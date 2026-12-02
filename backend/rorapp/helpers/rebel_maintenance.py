@@ -1,8 +1,27 @@
+from typing import Iterable, List, Set
+
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.helpers.force_strength import force_strength
 from rorapp.helpers.text import pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
+
+
+def filter_chargeable_rebel_legions(
+    campaign_legions: Iterable[Legion], rebel_senator_ids: Set[int]
+) -> List[Legion]:
+    """Return legions requiring rebel maintenance, sorted by number.
+
+    Veterans loyal to a rebel senator are exempt.
+    """
+    return sorted(
+        [
+            l
+            for l in campaign_legions
+            if not (l.veteran and l.allegiance_id in rebel_senator_ids)
+        ],
+        key=lambda l: l.number,
+    )
 
 
 def _advance_to_redistribution(game: Game) -> None:
@@ -38,10 +57,11 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         _advance_to_redistribution(game)
         return
 
-    chargeable_legions = list(
-        Legion.objects.filter(campaign=rebel_campaign)
-        .exclude(veteran=True, allegiance__rebel=True)
-        .order_by("number")
+    rebel_senator_ids = set(
+        Senator.objects.filter(game_id=game_id, rebel=True).values_list("id", flat=True)
+    )
+    chargeable_legions = filter_chargeable_rebel_legions(
+        Legion.objects.filter(campaign=rebel_campaign), rebel_senator_ids
     )
 
     total_cost = len(chargeable_legions) * 2
@@ -74,7 +94,8 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         total_balance = sum(s.talents for s in secondary_rebels)
         if total_balance >= remaining_charge:
             floors = [
-                (s.talents * remaining_charge) // total_balance for s in secondary_rebels
+                (s.talents * remaining_charge) // total_balance
+                for s in secondary_rebels
             ]
             remainders = [
                 (s.talents * remaining_charge) % total_balance for s in secondary_rebels
@@ -112,7 +133,8 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
             legion.campaign = None
         Legion.objects.bulk_update(chargeable_legions, ["campaign"])
         revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.all()), primary_rebel.military
+            sum(l.strength for l in rebel_campaign.legions.all()),
+            primary_rebel.military,
         )
         revolt.save()
         Log.create_object(

@@ -7,21 +7,30 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
+from rorapp.helpers.rebel_maintenance import filter_chargeable_rebel_legions
 from rorapp.helpers.text import pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.models import AvailableAction, Campaign, Faction, Game, Legion, Log, Senator, War
+from rorapp.models import (
+    AvailableAction,
+    Campaign,
+    Faction,
+    Game,
+    Legion,
+    Log,
+    Senator,
+    War,
+)
 
 
 class ReleaseRebelLegionsAction(ActionBase):
     NAME = "Release rebel legions"
     POSITION = 0
 
-    def _get_primary_rebel(self, game_state: GameStateLive | GameStateSnapshot) -> Optional[Senator]:
+    def _get_primary_rebel(
+        self, game_state: GameStateLive | GameStateSnapshot
+    ) -> Optional[Senator]:
         revolt = next(
-            (
-                w for w in game_state.wars
-                if w.primary_rebel_id is not None
-            ),
+            (w for w in game_state.wars if w.primary_rebel_id is not None),
             None,
         )
         if revolt is None:
@@ -67,13 +76,10 @@ class ReleaseRebelLegionsAction(ActionBase):
         if not rebel_campaign:
             return []
 
-        chargeable_legions = sorted(
-            [
-                l for l in snapshot.legions
-                if l.campaign_id == rebel_campaign.id
-                and not (l.veteran and l.allegiance_id == primary_rebel.id)
-            ],
-            key=lambda l: l.number,
+        rebel_senator_ids = {s.id for s in snapshot.senators if s.rebel}
+        chargeable_legions = filter_chargeable_rebel_legions(
+            [l for l in snapshot.legions if l.campaign_id == rebel_campaign.id],
+            rebel_senator_ids,
         )
 
         return [
@@ -123,15 +129,20 @@ class ReleaseRebelLegionsAction(ActionBase):
         if not rebel_campaign:
             return ExecutionResult(False, "No rebel campaign found.")
 
-        chargeable_legions = list(
-            Legion.objects.filter(campaign=rebel_campaign)
-            .exclude(veteran=True, allegiance=primary_rebel)
-            .order_by("number")
+        rebel_senator_ids = set(
+            Senator.objects.filter(game_id=game_id, rebel=True).values_list(
+                "id", flat=True
+            )
+        )
+        chargeable_legions = filter_chargeable_rebel_legions(
+            Legion.objects.filter(campaign=rebel_campaign), rebel_senator_ids
         )
         chargeable_ids = {l.id for l in chargeable_legions}
 
         selected = selection.get("Legions")
-        if not isinstance(selected, list) or not all(str(i).isdecimal() for i in selected):
+        if not isinstance(selected, list) or not all(
+            str(i).isdecimal() for i in selected
+        ):
             return ExecutionResult(False, "Invalid legion selected.")
         legion_ids = [int(i) for i in selected]
 
@@ -149,7 +160,8 @@ class ReleaseRebelLegionsAction(ActionBase):
             legion.campaign = None
         Legion.objects.bulk_update(released_legions, ["campaign"])
         revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.all()), primary_rebel.military
+            sum(l.strength for l in rebel_campaign.legions.all()),
+            primary_rebel.military,
         )
         revolt.save()
 
