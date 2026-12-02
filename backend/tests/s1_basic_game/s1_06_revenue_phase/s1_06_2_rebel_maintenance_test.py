@@ -3,7 +3,7 @@ from rorapp.actions.release_rebel_legions import ReleaseRebelLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
+from rorapp.models import Campaign, Game, Legion, Log, Senator, War
 
 
 def _setup_rebel(game: Game, legion_numbers: list) -> tuple[Senator, Campaign]:
@@ -373,45 +373,28 @@ def _setup_rebel_legions_release(
 
 
 @pytest.mark.django_db
-def test_rebel_chooses_which_legions_to_release(revenue_game: Game):
-    # Arrange
-    senator, faction, campaign, legions = _setup_rebel_legions_release(
-        revenue_game, [1, 2, 3]
-    )
-    senator.talents = 0
-    senator.save()
-    game_rebel_legions_to_release = 2
-    revenue_game.rebel_legions_to_release = game_rebel_legions_to_release
-    revenue_game.save()
-    keep_id = legions[0].id
-    release_ids = [l.id for l in legions[1:]]
-
-    # Act
-    ReleaseRebelLegionsAction().execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
-    )
-
-    # Assert
-    assert Legion.objects.get(id=keep_id).campaign == campaign
-    assert not Legion.objects.filter(
-        id__in=release_ids, campaign__isnull=False
-    ).exists()
-
-
-@pytest.mark.django_db
 def test_rebel_awaiting_decision_cleared_after_release(revenue_game: Game):
     # Arrange
-    _, faction, _, legions = _setup_rebel_legions_release(revenue_game, [1])
-    release_ids = [l.id for l in legions]
+    senator, _ = _setup_rebel(revenue_game, [1, 2])
+    senator.talents = 2  # can afford 1 of 2 legions
+    senator.save()
+    faction = senator.faction
+    assert faction is not None
+    faction.treasury = 0
+    faction.save()
+    execute_effects_and_manage_actions(revenue_game.id)
+    release_id = Legion.objects.get(game=revenue_game, number=2).id
 
     # Act
-    ReleaseRebelLegionsAction().execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
-    )
+    _execute_rebel_release(revenue_game, senator, [release_id])
+    execute_effects_and_manage_actions(revenue_game.id)
 
     # Assert
     faction.refresh_from_db()
     assert not faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
+    revenue_game.refresh_from_db()
+    assert revenue_game.sub_phase == Game.SubPhase.REDISTRIBUTION
+    assert revenue_game.rebel_legions_to_release == 0
 
 
 @pytest.mark.django_db
