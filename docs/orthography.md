@@ -42,8 +42,6 @@ Mortality Phase, Revenue Phase, Forum Phase, Population Phase, Senate Phase, Com
 - **Properties:** Influence, Popularity, Military, Oratory, Loyalty, Knights, Talents, Votes
 - **Statuses:** Aligned, Unaligned, Rebel, Captive, Corrupt, Major Corrupt
 
-Note: "military" should only be capitalized when referring to the senator property, not general military use.
-
 ### Other game terms
 
 Knight, Land Bill (e.g. "Type I Land Bill"), Popular Appeal, Sponsor / Co-sponsor (Land Bill roles), Sponsored Games (Slice and Dice, Blood Fest, Gladiator Gala), Tribune, Unrest, Personal Treasury, State Treasury
