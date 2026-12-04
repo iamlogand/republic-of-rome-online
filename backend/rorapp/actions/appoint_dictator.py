@@ -101,7 +101,7 @@ class AppointDictatorAction(ActionBase):
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         senator_id = selection["Dictator"]
-        nominee = Senator.objects.get(id=senator_id)
+        nominee = next(s for s in senators if s.id == senator_id)
 
         if nominee.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR):
             # Other consul already suggested this senator — both consuls agree → appoint

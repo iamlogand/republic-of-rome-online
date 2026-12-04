@@ -98,7 +98,7 @@ class ChangeAppointedDictatorAction(ActionBase):
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         senator_id = selection["Dictator"]
-        nominee = Senator.objects.get(id=senator_id)
+        nominee = next(s for s in senators if s.id == senator_id)
 
         # Clear previous nomination
         for s in senators:
