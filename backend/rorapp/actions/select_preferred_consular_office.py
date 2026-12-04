@@ -23,6 +23,16 @@ class SelectPreferredConsularOfficeAction(ActionBase):
                 game_state.game.current_proposal is None
                 or game_state.game.current_proposal == ""
             )
+            and len(
+                [
+                    s
+                    for s in game_state.senators
+                    if s.faction
+                    and s.faction.id == faction.id
+                    and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+                ]
+            )
+            == 1
             and any(
                 s
                 for s in game_state.senators
