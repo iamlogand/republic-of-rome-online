@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('rorapp', '0072_game_assassination_roll_result_nullable'),
+        ('rorapp', '0073_rebel_legions_release'),
     ]
 
     operations = [
