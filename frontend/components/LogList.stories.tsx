@@ -1,4 +1,4 @@
-import { useState } from "react"
+import React, { useState } from "react"
 
 import type { Meta, StoryObj } from "@storybook/react"
 
@@ -46,10 +46,12 @@ const clearLogListStorage = (key: string) => {
   localStorage.removeItem(`${key}-doneLogs`)
 }
 
-const InteractivePlayground = ({
+const Playground = ({
   initialLogCount = 0,
+  children,
 }: {
   initialLogCount?: number
+  children: (props: { logs: Log[]; mounted: boolean }) => React.ReactNode
 }) => {
   const [logs, setLogs] = useState<Log[]>(() => makeLogs(initialLogCount))
   const [count, setCount] = useState(1)
@@ -100,9 +102,7 @@ const InteractivePlayground = ({
           {mounted ? "Unmount" : "Mount"}
         </button>
       </div>
-      <div className="h-full border-x border-black">
-        {mounted && <LogList logs={logs} storageKey="storybook" />}
-      </div>
+      {children({ logs, mounted })}
     </div>
   )
 }
@@ -123,18 +123,67 @@ const meta: Meta<typeof LogList> = {
 export default meta
 type Story = StoryObj<typeof LogList>
 
+const SingleLogList = ({ logs, mounted }: { logs: Log[]; mounted: boolean }) => (
+  <div className="h-full border-x border-black">
+    {mounted && <LogList logs={logs} storageKey="storybook" />}
+  </div>
+)
+
+const DualLogList = ({ logs, mounted }: { logs: Log[]; mounted: boolean }) => (
+  <div className="flex h-full">
+    {mounted && (
+      <>
+        <div className="h-full border-x border-black">
+          <LogList logs={logs} storageKey="side-by-side" />
+        </div>
+        <div className="h-full border-r border-black">
+          <LogList logs={logs} storageKey="side-by-side" />
+        </div>
+      </>
+    )}
+  </div>
+)
+
 export const Empty: Story = {
-  render: () => <InteractivePlayground />,
+  render: () => (
+    <Playground>{(props) => <SingleLogList {...props} />}</Playground>
+  ),
 }
 
 export const OneLog: Story = {
-  render: () => <InteractivePlayground initialLogCount={1} />,
+  render: () => (
+    <Playground initialLogCount={1}>
+      {(props) => <SingleLogList {...props} />}
+    </Playground>
+  ),
 }
 
 export const FourLogs: Story = {
-  render: () => <InteractivePlayground initialLogCount={4} />,
+  render: () => (
+    <Playground initialLogCount={4}>
+      {(props) => <SingleLogList {...props} />}
+    </Playground>
+  ),
 }
 
 export const TwentyLogs: Story = {
-  render: () => <InteractivePlayground initialLogCount={20} />,
+  render: () => (
+    <Playground initialLogCount={20}>
+      {(props) => <SingleLogList {...props} />}
+    </Playground>
+  ),
+}
+
+export const SideBySide: Story = {
+  render: () => (
+    <Playground initialLogCount={10}>
+      {(props) => <DualLogList {...props} />}
+    </Playground>
+  ),
+  decorators: [
+    (Story) => {
+      clearLogListStorage("side-by-side")
+      return <Story />
+    },
+  ],
 }
