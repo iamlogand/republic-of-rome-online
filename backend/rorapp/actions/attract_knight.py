@@ -103,8 +103,13 @@ class AttractKnightAction(ActionBase):
         if talents < 0:
             return ExecutionResult(False, "Invalid talents amount.")
 
-        # Spend talents
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=sender)
+
+        # Only a senator in Rome may attract a knight (1.07.5)
+        if not senator.alive or senator.location != "Rome":
+            return ExecutionResult(False, "Senator is not in Rome.")
+
+        # Spend talents
         senator.talents -= talents
         if senator.talents < 0:
             return ExecutionResult(False, "Not enough talents.")
