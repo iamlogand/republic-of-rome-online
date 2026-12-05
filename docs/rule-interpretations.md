@@ -18,13 +18,31 @@ The rules place Contributions before State Debits, so players commit without kno
 
 The implementation reads a leader as matched with every active war in his series. Hannibal drawn while only the 1st Punic War is active is matched with the 1st; when the 2nd Punic War becomes active a turn later he is matched with both, and the 2nd Punic War's tax farmer roll (1.07.8) gains Hannibal's second roll from that turn on.
 
-`EnemyLeader` therefore records only whether a leader is active within his series, with no link to a particular war.
+`EnemyLeader` records whether a leader is active. Leaders associated with a war series match every active war in that series; a leader associated with an individual war matches only that war.
 
 ### Destroying a concession clears its corrupt marker (rule 1.07.321)
 
 The corrupt bar is printed on the concession card, so when the card is destroyed and moved to the Curia (1.07.321) the evidence goes with it. A senator who collected revenue on the mining concession and then lost it to a natural disaster in the same forum phase is not liable to a minor prosecution for it in the senate phase that follows.
 
 This matches the treatment of a senator's death, where his concessions return to the forum and his corrupt markers are cleared (1.05.3).
+
+### Enemy Leader Dies resolves after Putting Rome in Order (rule 1.07.21)
+
+The event takes effect "at the end of the Forum Phase", which is also when the tax farmer rolls and leader aging rolls happen (1.07.8, 1.07.344). Resolving it first would stop a discarded Hannibal making his tax farmer roll; resolving it last lets the HRAO see which inactive leaders died of age before choosing.
+
+The implementation resolves it last, after every step of Putting Rome in Order, in the same place Era Ends is checked.
+
+### The largest war to sue for peace is measured by current Land plus Fleet Strength (rule 1.07.21)
+
+Enemy Sues for Peace makes "the largest current Matching War" of the discarded leader sue for peace. The 1st Punic War has Land Strength 10 and Fleet Strength 10, and the 2nd Punic War has Land Strength 15, so the answer depends on which numbers are compared.
+
+The implementation adds the war's current Land and Fleet Strength, since both are the war's Strength (1.07.33). So the 1st Punic War sues for peace ahead of the 2nd while its fleet is undefeated, but once Rome has won the naval battle its Fleet Strength is 0 and the 2nd Punic War is the larger.
+
+### Evil omens reduce the extra chits drawn by more mob violence (rule 1.07.21)
+
+Evil omens apply a -1 penalty to "EVERY die or dice roll except for Initiative and further rolls on the Events table" (1.07.21), and the only roll the rules go on to exempt by name is the one that picks a concession for a natural disaster.
+
+The 1d6 that more mob violence adds to the unrest level is a die roll like any other, so the implementation subtracts 1 from it per evil omens card in play, down to a minimum of no extra chits. This does mean that evil omens make a riot less deadly.
 
 ## Population phase
 
@@ -76,6 +94,12 @@ The Enemy's Ally Deserts event lowers a war's strength on an odd battle roll, an
 The Gladiator Revolt has a Land Strength of 6 and fights at 11 while Spartacus is in play. Mercenaries deserting for 11 lower it to 0, not to 5.
 
 The alternative reading would apply the floor to the printed strength alone and then add the leader back, leaving his value untouched by the desertion. Nothing in the rules singles the leader out here, unlike the Disaster and Standoff numbers, which 1.07.343 does keep separate.
+
+### Capture in a revolt battle (rules 1.10.71, 1.11.37)
+
+In a revolt battle the Mortality Chits "can affect either Commander" (1.11.37), and the last of two or more chits drawn in a Stalemate captures its senator instead of killing him (1.10.71). The capture rule does not exclude revolts, so a Senate commander captured this way is held by the revolt as he would be by any other War, and is killed if the revolt fails.
+
+The Primary Rebel has no War to hold him, so when his chit is drawn he is killed rather than captured, and the revolt fails (1.11.372). The alternative would leave the Senate holding him for ransom while his army fights on without him, which the rules never describe.
 
 
 ## Revolution phase

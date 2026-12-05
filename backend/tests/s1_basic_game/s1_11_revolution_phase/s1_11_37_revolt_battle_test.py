@@ -256,3 +256,38 @@ def test_rebel_who_loses_his_army_is_killed_and_the_revolt_fails(
     assert Log.objects.filter(
         game=army.game_id, text__contains="bringing an end to the Revolt."
     ).exists()
+
+@pytest.mark.django_db
+def test_the_revolt_can_capture_the_senate_commander(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5, 6, 7, 8])
+    assert army.commander is not None
+    resolver.mortality_chits = [["99", army.commander.code]]
+
+    # Act
+    _fight(army, resolver, 11)
+
+    # Assert
+    army.commander.refresh_from_db()
+    assert army.commander.alive
+    assert army.commander.captor == War.objects.get(game=army.game_id, name="Revolt")
+
+
+@pytest.mark.django_db
+def test_a_captive_of_the_revolt_is_killed_when_it_fails(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5, 6, 7, 8])
+    assert army.commander is not None
+    resolver.mortality_chits = [[_rebel(army).code, army.commander.code]]
+
+    # Act
+    _fight(army, resolver, 11)
+
+    # Assert
+    assert Log.objects.filter(
+        game=army.game_id, text__contains="was killed in captivity."
+    ).exists()

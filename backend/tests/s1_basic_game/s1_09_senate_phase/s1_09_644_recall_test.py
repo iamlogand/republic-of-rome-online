@@ -1,5 +1,6 @@
 from typing import List
 import pytest
+from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Senator, War
@@ -70,6 +71,39 @@ def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: S
 
 
 @pytest.mark.django_db
+def test_fleet_only_proconsul_cannot_be_left_without_fleets(
+    proconsul_campaign: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    war = campaign.war
+    war.naval_strength = 10
+    war.save()
+    fleet = Fleet.objects.create(game=game, number=1, campaign=campaign)
+    faction = game.factions.get(position=1)
+
+    # Act
+    result = ProposeRecallingForcesAction().execute(
+        game_id=game.id,
+        faction_id=faction.id,
+        selection={
+            "Campaign": str(campaign.id),
+            "Fleets": [str(fleet.id)],
+            "Recall commander": False,
+        },
+        random_resolver=resolver,
+    )
+
+    # Assert
+    assert not result.success
+    assert result.message == (
+        "A minimum of 1 fleet must remain for the naval battle. "
+        "Leave at least 1 fleet or recall all forces."
+    )
+
+
+@pytest.mark.django_db
 def test_recently_deployed_campaign_cannot_be_recalled(proconsul_campaign: Game):
     # Arrange
     game = proconsul_campaign
@@ -127,6 +161,35 @@ def test_new_commander_takes_over_campaign(senate_game: Game):
     # Assert
     campaign.refresh_from_db()
     assert campaign.commander_id == field_consul.id
+
+
+@pytest.mark.django_db
+def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_campaign: Game):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    proconsul = Senator.objects.get(game=game, family_name="Julius")
+    proconsul.add_title(Senator.Title.PRIOR_CONSUL)
+    proconsul.save()
+    presiding_magistrate = Senator.objects.get(game=game, family_name="Cornelius")
+    game.current_proposal = (
+        f"Replace {proconsul.display_name} with {presiding_magistrate.display_name} "
+        f"in the {campaign.war.name}"
+    )
+    game.votes_yea = 15
+    game.save()
+    for faction in game.factions.all():
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+
+    # Act
+    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+
+    # Assert
+    game.refresh_from_db()
+    presiding_magistrate.refresh_from_db()
+    assert game.phase != Game.Phase.SENATE
+    assert not presiding_magistrate.has_title(Senator.Title.PRESIDING_MAGISTRATE)
 
 
 @pytest.mark.django_db
