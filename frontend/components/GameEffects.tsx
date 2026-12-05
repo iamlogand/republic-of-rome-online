@@ -48,6 +48,13 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
     label: (level) => (level === 1 ? "Drought" : "Severe drought"),
     annotation: (level) => `famine severity +${level}`,
   },
+  "enemy leader dies": {
+    label: (level) =>
+      level === 1 ? "Enemy leader dies" : "Enemy sues for peace",
+  },
+  "mob violence": {
+    label: () => "Mob violence",
+  },
   "rhodian alliance": {
     label: (level) =>
       level === 1
@@ -59,6 +66,10 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   "natural disaster": {
     label: (level) =>
       level === 1 ? "Natural disaster" : "Widespread natural disaster",
+  },
+  "new alliance": {
+    label: (level) => (level === 1 ? "New alliance" : "Another new alliance"),
+    annotation: () => "Ends a war at the end of the Senate phase",
   },
 }
 

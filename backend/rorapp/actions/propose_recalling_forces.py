@@ -4,12 +4,12 @@ from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
     AvailableAction,
     Campaign,
-    EnemyLeader,
     Faction,
     Fleet,
     Game,
@@ -235,21 +235,36 @@ class ProposeRecallingForcesAction(ActionBase):
                     f"Insufficient fleet support: a minimum of {fleet_text} must remain to support the land battle.",
                 )
         else:
-            if (
-                commander and not recall_commander and land_force > 0
-            ) and naval_force == 0:
+            if commander and not recall_commander and naval_force == 0:
                 return ExecutionResult(
                     False,
                     "A minimum of 1 fleet must remain for the naval battle. Leave at least 1 fleet or recall all forces.",
                 )
 
+        # Determine proposal
+        proposal = "Recall"
+        if commander and recall_commander:
+            proposal += f" {commander.display_name}"
+            if legions and fleets:
+                proposal += ","
+            else:
+                proposal += " and"
+        if legions or fleets:
+            proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
+        proposal += " from"
+        if not campaign.commander:
+            proposal += " the"
+        proposal += f" {campaign.display_name} in the {war.name}"
+
+        # Validate proposal
+        if game.has_defeated_proposal(proposal):
+            return ExecutionResult(False, "This proposal was previously rejected")
+
         # Create consent required status if below minimum force
         if commander and not recall_commander:
             leader_strength = sum(
                 l.strength
-                for l in EnemyLeader.objects.filter(
-                    game=game, series_name=war.series_name, active=True
-                )
+                for l in get_matching_enemy_leaders(game.id, war, active=True)
             )
             if war.naval_strength > 0:
                 effective_commander_strength = (
@@ -270,25 +285,6 @@ class ProposeRecallingForcesAction(ActionBase):
             if force_strength < minimum_force:
                 commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
                 commander.save()
-
-        # Determine proposal
-        proposal = "Recall"
-        if commander and recall_commander:
-            proposal += f" {commander.display_name}"
-            if legions and fleets:
-                proposal += ","
-            else:
-                proposal += " and"
-        if legions or fleets:
-            proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += " from"
-        if not campaign.commander:
-            proposal += " the"
-        proposal += f" {campaign.display_name} in the {war.name}"
-
-        # Validate proposal
-        if game.has_defeated_proposal(proposal):
-            return ExecutionResult(False, "This proposal was previously rejected")
 
         # Set current proposal
         game.current_proposal = proposal

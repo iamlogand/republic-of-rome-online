@@ -130,12 +130,16 @@ def load_preset(game: Game, preset_data: dict) -> None:
         if "series_name" in w:
             war.series_name = w["series_name"]
         war.save()
+        Senator.objects.filter(
+            game=game, code__in=[str(c) for c in w.get("captive_codes", [])]
+        ).update(captor=war, location=war.location)
 
     for l in preset_data.get("enemy_leaders", []):
         EnemyLeader.objects.create(
             game=game,
             name=l["name"],
-            series_name=l["series_name"],
+            series_name=l.get("series_name"),
+            war_name=l.get("war_name"),
             strength=l["strength"],
             disaster_number=l["disaster_number"],
             standoff_number=l["standoff_number"],

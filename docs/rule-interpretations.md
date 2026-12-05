@@ -18,13 +18,31 @@ The rules place Contributions before State Debits, so players commit without kno
 
 The implementation reads a leader as matched with every active war in his series. Hannibal drawn while only the 1st Punic War is active is matched with the 1st; when the 2nd Punic War becomes active a turn later he is matched with both, and the 2nd Punic War's tax farmer roll (1.07.8) gains Hannibal's second roll from that turn on.
 
-`EnemyLeader` therefore records only whether a leader is active within his series, with no link to a particular war.
+`EnemyLeader` records whether a leader is active. Leaders associated with a war series match every active war in that series; a leader associated with an individual war matches only that war.
 
 ### Destroying a concession clears its corrupt marker (rule 1.07.321)
 
 The corrupt bar is printed on the concession card, so when the card is destroyed and moved to the Curia (1.07.321) the evidence goes with it. A senator who collected revenue on the mining concession and then lost it to a natural disaster in the same forum phase is not liable to a minor prosecution for it in the senate phase that follows.
 
 This matches the treatment of a senator's death, where his concessions return to the forum and his corrupt markers are cleared (1.05.3).
+
+### Enemy Leader Dies resolves after Putting Rome in Order (rule 1.07.21)
+
+The event takes effect "at the end of the Forum Phase", which is also when the tax farmer rolls and leader aging rolls happen (1.07.8, 1.07.344). Resolving it first would stop a discarded Hannibal making his tax farmer roll; resolving it last lets the HRAO see which inactive leaders died of age before choosing.
+
+The implementation resolves it last, after every step of Putting Rome in Order, in the same place Era Ends is checked.
+
+### The largest war to sue for peace is measured by current Land plus Fleet Strength (rule 1.07.21)
+
+Enemy Sues for Peace makes "the largest current Matching War" of the discarded leader sue for peace. The 1st Punic War has Land Strength 10 and Fleet Strength 10, and the 2nd Punic War has Land Strength 15, so the answer depends on which numbers are compared.
+
+The implementation adds the war's current Land and Fleet Strength, since both are the war's Strength (1.07.33). So the 1st Punic War sues for peace ahead of the 2nd while its fleet is undefeated, but once Rome has won the naval battle its Fleet Strength is 0 and the 2nd Punic War is the larger.
+
+### Evil omens reduce the extra chits drawn by more mob violence (rule 1.07.21)
+
+Evil omens apply a -1 penalty to "EVERY die or dice roll except for Initiative and further rolls on the Events table" (1.07.21), and the only roll the rules go on to exempt by name is the one that picks a concession for a natural disaster.
+
+The 1d6 that more mob violence adds to the unrest level is a die roll like any other, so the implementation subtracts 1 from it per evil omens card in play, down to a minimum of no extra chits. This does mean that evil omens make a riot less deadly.
 
 ### The State picks which fleets to return to Rhodes (rule 1.07.21)
 
