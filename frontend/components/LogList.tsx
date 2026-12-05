@@ -17,9 +17,11 @@ const LogList = ({ logs, storageKey }: Props) => {
   const [timezone, setTimezone] = useState<string>("")
   const scrollRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
+  // Seen means it's been visible on screen
   const { value: seenLogIds, set: setSeenLogIds } = useLocalStorage<number[]>(
     `${storageKey}-seenLogs`,
   )
+  // Done means the user has acknowledged it by hovering over the dot
   const { value: doneLogIds, set: setDoneLogIds } = useLocalStorage<number[]>(
     `${storageKey}-doneLogs`,
   )
@@ -79,13 +81,15 @@ const LogList = ({ logs, storageKey }: Props) => {
       return next
     })
 
-    // Scroll to bottom when logs change, only if user hasn't scrolled up
+    setSeenLogIds([...(currentSeen ?? []), ...unseenLogs.map((log) => log.id)])
+  }, [logs])
+
+  // Scroll to bottom when logs change, only if user hasn't scrolled up
+  useEffect(() => {
     const el = scrollRef.current
     if (el && isAtBottomRef.current) {
       el.scrollTop = el.scrollHeight
     }
-
-    setSeenLogIds([...(currentSeen ?? []), ...unseenLogs.map((log) => log.id)])
   }, [logs])
 
   const handleScroll = () => {
