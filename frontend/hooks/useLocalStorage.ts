@@ -19,12 +19,28 @@ const useLocalStorage = <T>(key: string) => {
     }
   })
 
+  const readStorage = useCallback((): T | null => {
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw === null) return null
+      return JSON.parse(raw) as T
+    } catch {
+      return null
+    }
+  }, [key])
+
   const set = useCallback(
-    (next: T) => {
-      setValue(next)
+    (next: T | ((current: T | null) => T)) => {
+      const resolved =
+        typeof next === "function"
+          ? (next as (current: T | null) => T)(
+              storageAvailable.current ? readStorage() : value,
+            )
+          : next
+      setValue(resolved)
       if (!storageAvailable.current) return
       try {
-        localStorage.setItem(key, JSON.stringify(next))
+        localStorage.setItem(key, JSON.stringify(resolved))
       } catch (error) {
         console.warn(
           `localStorage write failed for key "${key}", falling back to in-memory state`,
@@ -33,7 +49,7 @@ const useLocalStorage = <T>(key: string) => {
         storageAvailable.current = false
       }
     },
-    [key],
+    [key, readStorage, value],
   )
 
   const remove = useCallback(() => {
