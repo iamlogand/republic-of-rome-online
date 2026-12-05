@@ -1,8 +1,11 @@
 import pytest
+from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.actions.propose_reinforcing_proconsul import (
     ProposeReinforcingProconsulAction,
 )
 from rorapp.actions.resolve_storm_at_sea import ResolveStormAtSeaAction
+from rorapp.actions.select_enemy_leader_to_die import SelectEnemyLeaderToDieAction
+from rorapp.actions.resolve_new_alliance import ResolveNewAllianceAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
@@ -10,16 +13,19 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
+from rorapp.helpers.game_data import load_enemy_leaders
 from rorapp.helpers.hrao import set_hrao
 from rorapp.helpers.handle_event import handle_storm_at_sea
 from rorapp.models import (
     AvailableAction,
     Campaign,
+    EnemyLeader,
     Faction,
     Fleet,
     Game,
     Legion,
     Log,
+    Province,
     Senator,
     War,
 )
@@ -117,7 +123,7 @@ def test_rolling_unimplemented_event_draws_a_card_instead(
     _setup_initiative_roll(game, faction)
     resolver.dice_rolls = [
         7,
-        5,
+        18,
     ]
 
     # Act
@@ -1213,3 +1219,1163 @@ def test_widespread_natural_disaster_destroys_more_without_further_payment(
     assert game.state_treasury == 50
     assert game.has_destroyed_concession(Concession.MINING)
     assert game.has_destroyed_concession(Concession.ARMAMENTS)
+
+
+@pytest.mark.django_db
+def test_rolling_7_on_initiative_triggers_mob_violence(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 4
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 3]
+    resolver.mortality_chits = [["1"]]
+    victim = game.senators.get(code="1")
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    victim.refresh_from_db()
+    assert game.count_effect(GameEffect.MOB_VIOLENCE) == 1
+    assert victim.alive == False
+
+
+@pytest.mark.django_db
+def test_mob_violence_spares_senators_as_popular_as_the_unrest_level(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 3
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    survivor = game.senators.get(code="1")
+    survivor.popularity = 3
+    survivor.save()
+    victim = game.senators.get(code="2")
+    victim.popularity = 2
+    victim.save()
+    resolver.dice_rolls = [7, 3]
+    resolver.mortality_chits = [["1", "2"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    survivor.refresh_from_db()
+    victim.refresh_from_db()
+    assert survivor.alive == True
+    assert victim.alive == False
+    assert survivor.faction is not None
+    assert Log.objects.filter(
+        game=game,
+        text=f"{survivor.display_name} of {survivor.faction.display_name} was caught by the mob but quickly released thanks to his popularity.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_mob_violence_does_not_kill_senators_away_from_rome(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 4
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    commander = game.senators.get(code="1")
+    commander.location = "Sicilia"
+    commander.save()
+    resolver.dice_rolls = [7, 3]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    commander.refresh_from_db()
+    assert commander.alive == True
+
+
+@pytest.mark.django_db
+def test_mob_violence_without_unrest_draws_no_chits(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 0
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    senator = game.senators.get(code="1")
+    senator.popularity = -1
+    senator.save()
+    resolver.dice_rolls = [7, 3]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    senator.refresh_from_db()
+    assert senator.alive == True
+
+
+@pytest.mark.django_db
+def test_drawing_mob_violence_twice_escalates_to_more_mob_violence(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 3]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+    game.refresh_from_db()
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 3, 2]
+    resolver.mortality_chits = [[]]
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.MOB_VIOLENCE) == 2
+
+
+@pytest.mark.django_db
+def test_more_mob_violence_draws_chits_without_any_unrest(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 0
+    game.add_effect(GameEffect.MOB_VIOLENCE)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    victim = game.senators.get(code="1")
+    victim.popularity = -1
+    victim.save()
+    resolver.dice_rolls = [7, 3, 2]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    victim.refresh_from_db()
+    assert victim.alive == False
+
+
+@pytest.mark.django_db
+def test_more_mob_violence_kills_senators_as_popular_as_the_unrest_level(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 3
+    game.add_effect(GameEffect.MOB_VIOLENCE)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    # More mob violence reaches one rank higher than mob violence does, so the
+    # senator as popular as the unrest level is no longer safe
+    victim = game.senators.get(code="1")
+    victim.popularity = 3
+    victim.save()
+    survivor = game.senators.get(code="2")
+    survivor.popularity = 4
+    survivor.save()
+    resolver.dice_rolls = [7, 3, 2]
+    resolver.mortality_chits = [["1", "2"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    victim.refresh_from_db()
+    survivor.refresh_from_db()
+    assert victim.alive == False
+    assert survivor.alive == True
+
+
+@pytest.mark.django_db
+def test_evil_omens_reduce_the_extra_chits_of_more_mob_violence(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 0
+    game.add_effect(GameEffect.MOB_VIOLENCE)
+    for _ in range(3):
+        game.add_effect(GameEffect.EVIL_OMENS)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    senator = game.senators.get(code="1")
+    senator.popularity = -1
+    senator.save()
+    resolver.dice_rolls = [7, 3, 3]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    senator.refresh_from_db()
+    assert senator.alive == True
+
+
+@pytest.mark.django_db
+def test_more_mob_violence_adds_the_roll_to_the_unrest_level(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.unrest = 2
+    game.add_effect(GameEffect.MOB_VIOLENCE)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    for senator in game.senators.all():
+        senator.popularity = 1
+        senator.save()
+    resolver.dice_rolls = [7, 3, 3]
+
+    # Five chits are drawn, for an unrest level of 2 plus a roll of 3, so the
+    # sixth queued chit is left in the bag
+    resolver.mortality_chits = [["1", "2", "3", "4", "5", "6"]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert game.senators.filter(code="5", alive=True).count() == 0
+    assert game.senators.filter(code="6", alive=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_rolling_7_on_initiative_triggers_allied_desertion(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 5]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ALLIED_DESERTION) == 1
+
+
+@pytest.mark.django_db
+def test_drawing_allied_desertion_twice_shakes_roman_troops(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 5]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ALLIED_DESERTION) == 2
+
+
+@pytest.mark.django_db
+def test_drawing_allied_desertion_at_max_has_no_effect(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 5]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ALLIED_DESERTION) == 2
+
+
+@pytest.mark.django_db
+def test_allied_desertion_ends_before_the_next_forum_phase(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.phase = Game.Phase.FORUM
+    game.sub_phase = Game.SubPhase.START
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    senator = Senator.objects.filter(game=game, alive=True).first()
+    assert senator is not None
+    senator.add_title(Senator.Title.HRAO)
+    senator.save()
+    resolver.dice_rolls = [6]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert not game.has_effect(GameEffect.ALLIED_DESERTION)
+
+
+@pytest.mark.django_db
+def test_allied_desertion_adds_the_black_die_to_war_strength_on_an_even_roll(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[4, 3, 3]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Rome's wavering allies deserted, strengthening the 1st Gallic War by 4.",
+    ).exists()
+    assert War.objects.get(game=game).status == War.Status.ACTIVE
+
+
+@pytest.mark.django_db
+def test_allied_desertion_leaves_war_strength_alone_on_an_odd_roll(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[4, 3, 2]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert not Log.objects.filter(game=game, text__contains="deserted").exists()
+    assert Legion.objects.filter(game=game).count() == 10
+
+
+@pytest.mark.django_db
+def test_shaken_roman_troops_add_the_white_dice_to_war_strength(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[6, 2, 2]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Rome's shaken troops deserted, strengthening the 1st Gallic War by 4.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_allied_desertion_strengthens_a_war_in_a_naval_battle(
+    naval_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = naval_campaign.game
+    game.add_effect(GameEffect.ALLIED_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Fleet.objects.create(game=game, number=i, campaign=naval_campaign)
+    resolver.dice_rolls = [[4, 3, 3]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Rome's wavering allies deserted, strengthening the 1st Punic War by 4.",
+    ).exists()
+    war = War.objects.get(game=game)
+    assert war.naval_strength == 10
+
+
+@pytest.mark.django_db
+def test_war_is_not_strengthened_without_allied_desertion(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[4, 3, 3]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert not Log.objects.filter(game=game, text__contains="deserted").exists()
+    assert War.objects.get(game=game).status == War.Status.DEFEATED
+
+
+@pytest.mark.django_db
+def test_rolling_7_on_initiative_triggers_enemy_desertion(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 16]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ENEMY_DESERTION) == 1
+
+
+@pytest.mark.django_db
+def test_drawing_enemy_desertion_twice_deserts_the_mercenaries(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 16]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ENEMY_DESERTION) == 2
+
+
+@pytest.mark.django_db
+def test_drawing_enemy_desertion_at_max_has_no_effect(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 16]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ENEMY_DESERTION) == 2
+
+
+@pytest.mark.django_db
+def test_enemy_desertion_subtracts_the_black_die_from_war_strength_on_an_odd_roll(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[3, 3, 3]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Enemy allies deserted, weakening the 1st Gallic War by 3.",
+    ).exists()
+    assert War.objects.get(game=game).status == War.Status.DEFEATED
+
+
+@pytest.mark.django_db
+def test_enemy_desertion_leaves_war_strength_alone_on_an_even_roll(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[2, 3, 3]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert not Log.objects.filter(game=game, text__contains="deserted").exists()
+    assert War.objects.get(game=game).status == War.Status.ACTIVE
+
+
+@pytest.mark.django_db
+def test_deserting_mercenaries_subtract_the_white_dice_from_war_strength(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    for i in range(1, 11):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[1, 4, 4]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Enemy mercenaries deserted, weakening the 1st Gallic War by 8.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_enemy_desertion_cannot_lower_war_strength_below_zero(
+    land_campaign: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_campaign.game
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.add_effect(GameEffect.ENEMY_DESERTION)
+    game.save()
+    war = land_campaign.war
+    assert war is not None
+    war.land_strength = 4
+    war.save()
+    EnemyLeader.objects.create(
+        game=game,
+        name="Vercingetorix",
+        series_name="Gallic",
+        strength=5,
+        disaster_number=3,
+        standoff_number=4,
+        active=True,
+    )
+    for i in range(1, 3):
+        Legion.objects.create(game=game, number=i, campaign=land_campaign)
+    resolver.dice_rolls = [[1, 6, 4]]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert Log.objects.filter(
+        game=game,
+        text="Enemy mercenaries deserted, weakening the 1st Gallic War by 9.",
+    ).exists()
+    assert War.objects.get(game=game).status == War.Status.DEFEATED
+
+
+def _create_leader(game: Game, name: str, active: bool = True) -> EnemyLeader:
+    data = load_enemy_leaders()[name]
+    return EnemyLeader.objects.create(game=game, name=name, active=active, **data)
+
+
+def _create_punic_war(game: Game, name: str) -> War:
+    war_data = {
+        "1st Punic War": {"index": 0, "land_strength": 10, "naval_strength": 10, "spoils": 35},
+        "2nd Punic War": {"index": 1, "land_strength": 15, "naval_strength": 0, "spoils": 25},
+    }[name]
+    return War.objects.create(
+        game=game,
+        name=name,
+        series_name="Punic",
+        fleet_support=5,
+        location="Italia",
+        status=War.Status.ACTIVE,
+        **war_data,
+    )
+
+
+def _setup_enemy_leader_dies(game: Game, sub_phase: str, level: int) -> None:
+    game.phase = Game.Phase.FORUM
+    game.sub_phase = sub_phase
+    for _ in range(level):
+        game.add_effect(GameEffect.ENEMY_LEADER_DIES)
+    game.save()
+    set_hrao(game.id)
+
+
+def _hrao_faction(game: Game) -> Faction:
+    hrao = game.senators.get(titles__contains=[Senator.Title.HRAO.value])
+    assert hrao.faction is not None
+    return hrao.faction
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("starting_level, expected_level", [(0, 1), (1, 2), (2, 2)])
+def test_drawing_enemy_leader_dies_flips_to_enemy_sues_for_peace(
+    basic_game: Game,
+    resolver: FakeRandomResolver,
+    starting_level: int,
+    expected_level: int,
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    for _ in range(starting_level):
+        game.add_effect(GameEffect.ENEMY_LEADER_DIES)
+    game.save()
+    resolver.dice_rolls = [7, 17]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.ENEMY_LEADER_DIES) == expected_level
+
+
+@pytest.mark.django_db
+def test_enemy_leader_dies_waits_for_the_hrao_to_choose_between_leaders(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.PUTTING_ROME_IN_ORDER, level=1)
+    hamilcar = _create_leader(game, "Hamilcar")
+    hannibal = _create_leader(game, "Hannibal")
+    _create_punic_war(game, "1st Punic War")
+    hrao_faction = _hrao_faction(game)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.phase == Game.Phase.FORUM
+    assert game.sub_phase == Game.SubPhase.ENEMY_LEADER_DIES
+    actions = AvailableAction.objects.filter(
+        game=game, base_name=SelectEnemyLeaderToDieAction.NAME
+    )
+    assert [a.faction_id for a in actions] == [hrao_faction.id]
+    options = actions[0].field_descriptors[0]["options"]
+    assert [o["value"] for o in options] == [hamilcar.id, hannibal.id]
+
+
+@pytest.mark.django_db
+def test_enemy_leader_dies_takes_the_only_leader_left_after_aging_rolls(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.PUTTING_ROME_IN_ORDER, level=1)
+    _create_leader(game, "Antiochus III", active=False)
+    _create_leader(game, "Philip V", active=False)
+    resolver.dice_rolls = [6, 1]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.phase == Game.Phase.POPULATION
+    assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
+    assert not EnemyLeader.objects.filter(game=game).exists()
+    assert game.logs.filter(text="Enemy leader Philip V died.").exists()
+
+
+@pytest.mark.django_db
+def test_enemy_leader_dies_has_no_effect_without_a_leader(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.PUTTING_ROME_IN_ORDER, level=1)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.phase == Game.Phase.POPULATION
+    assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
+
+
+@pytest.mark.django_db
+def test_hrao_selecting_an_enemy_leader_discards_him(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=1)
+    hamilcar = _create_leader(game, "Hamilcar")
+    hannibal = _create_leader(game, "Hannibal")
+    war = _create_punic_war(game, "1st Punic War")
+    hrao_faction = _hrao_faction(game)
+
+    # Act
+    result = SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: str(hannibal.id)},
+        resolver,
+    )
+
+    # Assert
+    assert result.success
+    game.refresh_from_db()
+    hamilcar.refresh_from_db()
+    assert game.phase == Game.Phase.POPULATION
+    assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
+    assert not EnemyLeader.objects.filter(id=hannibal.id).exists()
+    assert hamilcar.active
+    assert War.objects.filter(id=war.id).exists()
+
+
+@pytest.mark.django_db
+def test_hrao_must_select_an_enemy_leader_in_play(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=1)
+    _create_leader(game, "Hannibal")
+    hrao_faction = _hrao_faction(game)
+
+    # Act
+    result = SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: "Hannibal"},
+        resolver,
+    )
+
+    # Assert
+    assert not result.success
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.ENEMY_LEADER_DIES
+
+
+@pytest.mark.django_db
+def test_enemy_sues_for_peace_in_its_largest_matching_war(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=2)
+    game.state_treasury = 100
+    game.deck = [f"senator:{n}" for n in range(1, 9)]
+    game.save()
+    hamilcar = _create_leader(game, "Hamilcar")
+    hannibal = _create_leader(game, "Hannibal")
+    first_war = _create_punic_war(game, "1st Punic War")
+    second_war = _create_punic_war(game, "2nd Punic War")
+    hrao_faction = _hrao_faction(game)
+    commander = game.senators.exclude(faction=hrao_faction).first()
+    assert commander is not None
+    commander.location = "Italia"
+    commander.add_title(Senator.Title.PROCONSUL)
+    commander.save()
+    campaign = Campaign.objects.create(game=game, war=first_war, commander=commander)
+    legion = Legion.objects.create(game=game, number=1, campaign=campaign)
+
+    # Act
+    result = SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
+        resolver,
+    )
+
+    # Assert
+    assert result.success
+    game.refresh_from_db()
+    commander.refresh_from_db()
+    legion.refresh_from_db()
+    hamilcar.refresh_from_db()
+    assert game.state_treasury == 117
+    assert "war:1st Punic War" in game.deck[:7]
+    assert game.deck[7:] == ["senator:7", "senator:8"]
+    assert not War.objects.filter(id=first_war.id).exists()
+    assert War.objects.filter(id=second_war.id).exists()
+    assert commander.location == "Rome"
+    assert not commander.has_title(Senator.Title.PROCONSUL)
+    assert legion.campaign is None
+    assert hamilcar.active
+
+
+@pytest.mark.django_db
+def test_enemy_sues_for_peace_in_the_2nd_punic_war_once_the_1st_has_lost_its_fleet(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=2)
+    _create_leader(game, "Hamilcar")
+    hannibal = _create_leader(game, "Hannibal")
+    first_war = _create_punic_war(game, "1st Punic War")
+    first_war.naval_strength = 0
+    first_war.save()
+    second_war = _create_punic_war(game, "2nd Punic War")
+    hrao_faction = _hrao_faction(game)
+
+    # Act
+    SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
+        resolver,
+    )
+
+    # Assert
+    assert War.objects.filter(id=first_war.id).exists()
+    assert not War.objects.filter(id=second_war.id).exists()
+
+
+@pytest.mark.django_db
+def test_leaders_withdraw_when_peace_ends_their_last_active_war(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=2)
+    hamilcar = _create_leader(game, "Hamilcar")
+    hannibal = _create_leader(game, "Hannibal")
+    _create_punic_war(game, "2nd Punic War")
+    hrao_faction = _hrao_faction(game)
+
+    # Act
+    SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
+        resolver,
+    )
+
+    # Assert
+    hamilcar.refresh_from_db()
+    assert not hamilcar.active
+    assert game.logs.filter(text="Hamilcar withdrew following the peace.").exists()
+
+
+
+@pytest.mark.django_db
+def test_captives_of_a_war_that_sues_for_peace_are_killed(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_enemy_leader_dies(game, Game.SubPhase.ENEMY_LEADER_DIES, level=2)
+    hannibal = _create_leader(game, "Hannibal")
+    war = _create_punic_war(game, "1st Punic War")
+    hrao_faction = _hrao_faction(game)
+    captive = (
+        game.senators.filter(faction__isnull=False)
+        .exclude(faction=hrao_faction)
+        .first()
+    )
+    assert captive is not None
+    captive.captor = war
+    captive.location = war.location
+    captive.save()
+    captive_name = captive.display_name_with_faction
+
+    # Act
+    SelectEnemyLeaderToDieAction().execute(
+        game.id,
+        hrao_faction.id,
+        {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
+        resolver,
+    )
+
+    # Assert
+    captive.refresh_from_db()
+    assert captive.alive == False
+    assert game.logs.filter(
+        text=f"{captive_name} was killed in captivity."
+    ).exists()
+
+
+def _setup_senate_end_with_new_alliance(game: Game, level: int = 1) -> None:
+    for _ in range(level):
+        game.add_effect(GameEffect.NEW_ALLIANCE)
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.END
+    game.save()
+    set_hrao(game.id)
+
+
+@pytest.mark.django_db
+def test_rolling_7_on_initiative_triggers_new_alliance(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 14]
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.NEW_ALLIANCE) == 1
+
+
+@pytest.mark.django_db
+def test_new_alliance_collects_half_the_spoils_and_shuffles_the_war_into_the_deck(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.state_treasury = 100
+    game.deck = [f"senator:{code}" for code in range(1, 9)]
+    _setup_senate_end_with_new_alliance(game)
+    war = _create_war(game, "1st Punic War", fleet_support=0)
+    war.spoils = 35
+    war.save()
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert not War.objects.filter(id=war.id).exists()
+    assert game.state_treasury == 117
+    assert "war:1st Punic War" in game.deck[:7]
+    assert len(game.deck) == 9
+    assert not game.has_effect(GameEffect.NEW_ALLIANCE)
+
+
+@pytest.mark.django_db
+def test_new_alliance_waits_for_the_hrao_to_choose_between_wars(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_senate_end_with_new_alliance(game)
+    _create_war(game, "1st Punic War", fleet_support=0)
+    _create_war(game, "1st Illyrian War", fleet_support=0)
+    hrao = game.senators.get(titles__contains=[Senator.Title.HRAO.value])
+    hrao_faction = hrao.faction
+    assert hrao_faction is not None
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    hrao_faction.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.NEW_ALLIANCE
+    assert hrao_faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
+    assert AvailableAction.objects.filter(
+        game=game, faction=hrao_faction, base_name=ResolveNewAllianceAction.NAME
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_assassination_is_unavailable_while_the_hrao_chooses_a_war_for_new_alliance(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_senate_end_with_new_alliance(game)
+    _create_war(game, "1st Punic War", fleet_support=0)
+    _create_war(game, "1st Illyrian War", fleet_support=0)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.NEW_ALLIANCE
+    assert not AvailableAction.objects.filter(
+        game=game, base_name=AttemptAssassinationAction.NAME
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_hrao_choice_of_war_returns_its_forces_and_withdraws_its_leader(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_senate_end_with_new_alliance(game)
+    hrao = game.senators.get(titles__contains=[Senator.Title.HRAO.value])
+    hrao_faction = hrao.faction
+    assert hrao_faction is not None
+    commander = game.senators.exclude(id=hrao.id).first()
+    assert commander is not None
+    commander.location = "Sicilia"
+    commander.add_title(Senator.Title.PROCONSUL)
+    commander.save()
+    punic_war = _create_war(game, "1st Punic War", fleet_support=0)
+    punic_war.series_name = "Punic"
+    punic_war.save()
+    _create_war(game, "1st Illyrian War", fleet_support=0)
+    campaign = Campaign.objects.create(game=game, war=punic_war, commander=commander)
+    legion = Legion.objects.create(game=game, number=1, campaign=campaign)
+    hannibal = EnemyLeader.objects.create(
+        game=game,
+        name="Hannibal",
+        series_name="Punic",
+        strength=7,
+        disaster_number=16,
+        standoff_number=4,
+        active=True,
+    )
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Act
+    result = ResolveNewAllianceAction().execute(
+        game.id,
+        hrao_faction.id,
+        {ResolveNewAllianceAction.WAR_FIELD: punic_war.id},
+        resolver,
+    )
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    assert result.success
+    game.refresh_from_db()
+    commander.refresh_from_db()
+    legion.refresh_from_db()
+    hannibal.refresh_from_db()
+    hrao_faction.refresh_from_db()
+    assert game.phase != Game.Phase.SENATE
+    assert commander.location == "Rome"
+    assert not commander.has_title(Senator.Title.PROCONSUL)
+    assert legion.campaign_id is None
+    assert not hannibal.active
+    assert not hrao_faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
+
+
+@pytest.mark.django_db
+def test_another_new_alliance_collects_all_the_spoils_and_creates_provinces(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    game.state_treasury = 100
+    game.deck = ["senator:18"]
+    _setup_senate_end_with_new_alliance(game, level=2)
+    war = _create_war(game, "1st Punic War", fleet_support=0)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    war.refresh_from_db()
+    assert war.status == War.Status.DEFEATED
+    assert game.state_treasury == 110
+    assert game.deck == ["senator:18"]
+    assert Province.objects.filter(game=game).exists()
+
+
+@pytest.mark.django_db
+def test_new_alliance_without_a_war_has_no_effect(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_senate_end_with_new_alliance(game)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.phase != Game.Phase.SENATE
+    assert not game.has_effect(GameEffect.NEW_ALLIANCE)
+
+
+@pytest.mark.django_db
+def test_new_alliance_ignores_a_war_without_a_card(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    _setup_senate_end_with_new_alliance(game)
+    punic_war = _create_war(game, "1st Punic War", fleet_support=0)
+    civil_war = _create_war(game, "Civil War", fleet_support=0)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    civil_war.refresh_from_db()
+    assert not War.objects.filter(id=punic_war.id).exists()
+    assert civil_war.status == War.Status.ACTIVE
+
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("level", [1, 2])
+def test_new_alliance_kills_the_captives_of_the_war_it_ends(
+    basic_game: Game, resolver: FakeRandomResolver, level: int
+):
+    # Arrange
+    game = basic_game
+    game.deck = ["senator:18"]
+    _setup_senate_end_with_new_alliance(game, level=level)
+    war = _create_war(game, "1st Punic War", fleet_support=0)
+    hrao = game.senators.get(titles__contains=[Senator.Title.HRAO.value])
+    captive = game.senators.filter(faction__isnull=False).exclude(id=hrao.id).first()
+    assert captive is not None
+    captive.captor = war
+    captive.location = war.location
+    captive.save()
+    captive_name = captive.display_name_with_faction
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    captive.refresh_from_db()
+    assert captive.alive == False
+    assert game.logs.filter(
+        text=f"{captive_name} was killed in captivity."
+    ).exists()

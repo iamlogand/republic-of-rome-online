@@ -1,8 +1,9 @@
-from rorapp.classes.concession import Concession
+from rorapp.classes.concession import GRAIN_CONCESSION_REVENUE, Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.rebel_maintenance import pay_rebel_maintenance
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.models import Faction, Game, Log, Senator, War
 
@@ -31,7 +32,7 @@ class RevenueEffect(EffectBase):
                 f"{active_war_cost}T on {pluralize(active_war_count, 'active war')}"
             )
 
-        legions_count = game.legions.count()
+        legions_count = game.legions.exclude(campaign__commander__rebel=True).count()
         legions_cost = 2 * legions_count
         game.state_treasury -= legions_cost
         if legions_cost > 0:
@@ -77,14 +78,6 @@ class RevenueEffect(EffectBase):
                 text=f"The State received an additional {enthusiasm_bonus}T due to {'extreme ' if allied_enthusiasm_level >= 2 else ''}allied enthusiasm.",
             )
 
-        evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
-        if evil_omens_level > 0:
-            game.state_treasury -= evil_omens_level
-            Log.create_object(
-                game_id=game.id,
-                text=f"Evil omens reduced the State's income by {evil_omens_level}T.",
-            )
-
         # Senators earn personal revenue
         factions = Faction.objects.filter(game=game_id).order_by("position")
         for faction in factions:
@@ -93,6 +86,7 @@ class RevenueEffect(EffectBase):
                 faction=faction,
                 alive=True,
                 rebel=False,
+                captor__isnull=True,
             )
             revenue = 0
             for senator in senators:
@@ -107,10 +101,8 @@ class RevenueEffect(EffectBase):
                 revenue += senator.knights
 
                 for concession in senator.get_concessions():
-                    if concession == Concession.AEGYPTIAN_GRAIN:
-                        concession_revenue = 5
-                    elif concession == Concession.SICILIAN_GRAIN:
-                        concession_revenue = 4
+                    if concession in GRAIN_CONCESSION_REVENUE:
+                        concession_revenue = GRAIN_CONCESSION_REVENUE[concession]
                     elif concession in [Concession.HARBOR_FEES, Concession.MINING]:
                         concession_revenue = 3
                     elif concession == Concession.LAND_COMMISSIONER:
@@ -139,7 +131,6 @@ class RevenueEffect(EffectBase):
                 text=f"Senators in {faction.display_name} earned {revenue}T of revenue.",
             )
 
-        # Progress game
-        game.sub_phase = Game.SubPhase.REDISTRIBUTION
-        game.save()
+        # Rebel forces are maintained by the rebel, not the State (§1.06.2)
+        pay_rebel_maintenance(game_id, game)
         return True

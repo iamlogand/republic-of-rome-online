@@ -30,12 +30,17 @@ class Game(models.Model):
         DICTATOR_ELECTION = "dictator election", "dictator election"
         END = "end", "end"
         FACTION_LEADER = "faction leader", "faction leader"
-        MASTER_OF_HORSE_APPOINTMENT = "master of horse appointment", "master of horse appointment"
+        MASTER_OF_HORSE_APPOINTMENT = (
+            "master of horse appointment",
+            "master of horse appointment",
+        )
+        NEW_ALLIANCE = "new alliance", "new alliance"
         INITIATIVE_AUCTION = "initiative auction", "initiative auction"
         INITIATIVE_ROLL = "initiative roll", "initiative roll"
         OTHER_BUSINESS = "other business", "other business"
         PROSECUTION = "prosecution", "prosecution"
         REDISTRIBUTION = "redistribution", "redistribution"
+        REPOPULATION = "repopulation", "repopulation"
         RESOLUTION = "resolution", "resolution"
         REVOLT_DECLARATION = "revolt declaration", "revolt declaration"
         SPONSOR_GAMES = "sponsor games", "sponsor games"
@@ -52,6 +57,7 @@ class Game(models.Model):
         )
         PERSUASION_DECISION = "persuasion decision", "persuasion decision"
         PUTTING_ROME_IN_ORDER = "putting Rome in order", "putting Rome in order"
+        REBEL_LEGIONS_RELEASE = "rebel legions release", "rebel legions release"
         ERA_ENDS = "era ends", "era ends"
         STATE_OF_REPUBLIC_SPEECH = (
             "state of the Republic speech",
@@ -66,6 +72,7 @@ class Game(models.Model):
             "special major prosecution",
         )
         STORM_AT_SEA = "storm at sea", "storm at sea"
+        ENEMY_LEADER_DIES = "enemy leader dies", "enemy leader dies"
 
     name = models.CharField(max_length=100, unique=True)
     host = models.ForeignKey(User, related_name="games", on_delete=models.CASCADE)
@@ -98,9 +105,11 @@ class Game(models.Model):
     effects = models.JSONField(default=list, blank=True)
     interrupted_sub_phase = models.CharField(max_length=30, blank=True, default="")
     assassination_roll_modifier = models.IntegerField(default=0)
-    assassination_roll_result = models.IntegerField(default=0)
+    # None means the assassination dice have not been rolled yet
+    assassination_roll_result = models.IntegerField(null=True, blank=True)
     bodyguard_rerolls_remaining = models.IntegerField(default=0)
     storm_at_sea_fleet_losses = models.IntegerField(default=0)
+    rebel_legions_to_release = models.IntegerField(default=0)
     suspended_proposal = models.JSONField(default=dict, blank=True)
     # Trials awaiting the senate's attention, oldest first (1.09.74)
     special_major_prosecutions = models.JSONField(default=list, blank=True)
