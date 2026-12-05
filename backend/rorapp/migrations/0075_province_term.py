@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('rorapp', '0073_province_governor'),
+        ('rorapp', '0074_province_governor'),
     ]
 
     operations = [

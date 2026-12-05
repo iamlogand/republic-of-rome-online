@@ -34,14 +34,15 @@ class RedistributionDoneEffect(EffectBase):
 
         # Reduce each governor's term, returning him to Rome once it runs out (1.06.6)
         returned = False
+        serving = []
         for province in Province.objects.filter(
             game=game_id, governor__isnull=False
-        ).order_by("name"):
+        ).select_related("governor").order_by("name"):
             governor = province.governor
             assert governor is not None and province.term is not None
             if province.term > 1:
                 province.term -= 1
-                province.save()
+                serving.append(province)
                 continue
             return_governor(province, governor)
             returned = True
@@ -49,6 +50,7 @@ class RedistributionDoneEffect(EffectBase):
                 game_id,
                 f"{governor.display_name} completed his term as governor of {province.name} and returned to Rome.",
             )
+        Province.objects.bulk_update(serving, ["term"])
 
         # A senator returning to Rome may outrank the HRAO (1.09.11)
         if returned:
