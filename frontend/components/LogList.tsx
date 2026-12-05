@@ -108,6 +108,7 @@ const LogList = ({ logs, storageKey }: Props) => {
   }
 
   const handleDone = (id: number) => {
+    if (doneLogIdSet.has(id)) return
     setDoneLogIds([...(doneLogIds ?? []), id])
   }
 
