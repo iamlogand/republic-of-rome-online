@@ -60,7 +60,7 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
       level === 1
         ? "Rhodian maritime alliance"
         : "Increased Rhodian involvement",
-    annotation: () => "Lent fleets disbanded when the allied war is defeated",
+    annotation: () => "Fleets return to Rhodes when the allied war is defeated",
   },
   "natural disaster": {
     label: (level) =>
