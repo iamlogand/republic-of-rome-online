@@ -1,5 +1,6 @@
 import pytest
 from rorapp.actions.appoint_dictator import AppointDictatorAction
+from rorapp.actions.change_appointed_dictator import ChangeAppointedDictatorAction
 from rorapp.actions.skip_dictator_appointment import SkipDictatorAppointmentAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
@@ -400,3 +401,58 @@ def test_nomination_log_uses_both_senator_names_when_multiple_consuls_in_faction
     assert any(
         "Cornelius and Fabius nominated Julius as Dictator." in log.text for log in logs
     )
+
+
+@pytest.mark.django_db
+def test_appoint_dictator_accepts_string_senator_id(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = _setup_appointment_game(basic_game)
+    fabius = Senator.objects.get(game=game, family_name="Fabius")
+    fabius.add_title(Senator.Title.FIELD_CONSUL)
+    fabius.save()
+    julius = Senator.objects.get(game=game, family_name="Julius")
+    cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+    faction_0 = cornelius.faction
+    assert faction_0 is not None
+
+    # Act
+    AppointDictatorAction().execute(
+        game.id, faction_0.id, {"Dictator": str(julius.id)}, resolver
+    )
+
+    # Assert
+    julius.refresh_from_db()
+    assert julius.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
+
+
+@pytest.mark.django_db
+def test_change_appointed_dictator_same_nominee_does_not_appoint(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = _setup_appointment_game(basic_game)
+    claudius = Senator.objects.get(game=game, family_name="Claudius")
+    claudius.add_title(Senator.Title.FIELD_CONSUL)
+    claudius.save()
+    valerius = Senator.objects.get(game=game, family_name="Valerius")
+    cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+    faction_0 = cornelius.faction
+    faction_1 = claudius.faction
+    assert faction_0 is not None
+    assert faction_1 is not None
+    AppointDictatorAction().execute(
+        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    )
+
+    # Act
+    ChangeAppointedDictatorAction().execute(
+        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    )
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    valerius.refresh_from_db()
+    assert not valerius.has_title(Senator.Title.DICTATOR)
+    assert valerius.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
