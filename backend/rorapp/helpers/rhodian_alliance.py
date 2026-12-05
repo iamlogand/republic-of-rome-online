@@ -1,3 +1,5 @@
+from typing import List
+
 from django.db.models import F
 
 from rorapp.classes.game_effect_item import GameEffect
@@ -8,8 +10,8 @@ from rorapp.models import Fleet, Game, Log, War
 RHODIAN_FLEETS = {1: 8, 2: 12}
 
 
-def end_rhodian_alliance(game: Game) -> None:
-    count = RHODIAN_FLEETS[game.count_effect(GameEffect.RHODIAN_ALLIANCE)]
+def end_rhodian_alliance(game: Game) -> List[Fleet]:
+    count = game.rhodian_fleets_owed
     fleets = sorted(
         Fleet.objects.filter(game=game).order_by(
             F("campaign").asc(nulls_first=True), "number"
@@ -21,6 +23,7 @@ def end_rhodian_alliance(game: Game) -> None:
 
     game.remove_effect(GameEffect.RHODIAN_ALLIANCE)
     game.rhodian_alliance_rejectable = False
+    game.rhodian_fleets_owed = 0
     game.save()
 
     if fleets:
@@ -30,3 +33,4 @@ def end_rhodian_alliance(game: Game) -> None:
         )
     else:
         Log.create_object(game.id, "The Rhodian alliance ended.")
+    return fleets

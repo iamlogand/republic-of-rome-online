@@ -21,6 +21,8 @@ class InitiativeFirstEffect(EffectBase):
         permanent_effects = {
             GameEffect.LAND_BILL_2.value,
             GameEffect.LAND_BILL_3.value,
+            # The Rhodian alliance stays until rejected or its war is defeated (1.07.21)
+            GameEffect.RHODIAN_ALLIANCE.value,
         }
         original_effects = list(game.effects)
         expiring_effects = [

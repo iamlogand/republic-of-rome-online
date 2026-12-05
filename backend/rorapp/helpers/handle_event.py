@@ -172,15 +172,22 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
             )
             return True
 
+    # The fleets count towards the 25 fleet limit (1.07.21)
+    taken = set(Fleet.objects.filter(game=game).values_list("number", flat=True))
+    numbers = [n for n in range(1, 26) if n not in taken]
+    if not numbers:
+        Log.create_object(
+            game.id, f"{prefix} The State already has 25 fleets, so Rhodes lent none."
+        )
+        return True
+
+    if level == 0:
         # Defeating any one of the Wars tied for the most Fleets ends the alliance (1.07.21)
         most = max(w.fleet_support + w.naval_strength for w in wars)
         War.objects.filter(
             id__in=[w.id for w in wars if w.fleet_support + w.naval_strength == most]
         ).update(rhodian_alliance=True)
 
-    # The fleets count towards the 25 fleet limit (1.07.21)
-    taken = set(Fleet.objects.filter(game=game).values_list("number", flat=True))
-    numbers = [n for n in range(1, 26) if n not in taken]
     count = RHODIAN_FLEETS[level + 1] - RHODIAN_FLEETS.get(level, 0)
     fleets = [
         Fleet.objects.create(game=game, number=n, recently_raised=False)
@@ -189,6 +196,7 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
 
     game.add_effect(GameEffect.RHODIAN_ALLIANCE)
     game.rhodian_alliance_rejectable = True
+    game.rhodian_fleets_owed += len(fleets)
     game.save()
 
     wars_text = " or ".join(
@@ -196,9 +204,7 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
         for w in War.objects.filter(game=game, rhodian_alliance=True).order_by("id")
     )
     units = unit_list_to_string([], fleets)
-    if not fleets:
-        lent = "The State already has 25 fleets, so Rhodes lent none."
-    elif level == 0:
+    if level == 0:
         lent = f"Rhodes lent the State {units} until {wars_text} is defeated."
     else:
         lent = f"Rhodes increased its involvement, lending the State another {units} until {wars_text} is defeated."

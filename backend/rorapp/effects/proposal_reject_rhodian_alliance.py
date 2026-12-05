@@ -27,7 +27,9 @@ class ProposalRejectRhodianAllianceEffect(EffectBase):
 
         if game.votes_yea > game.votes_nay:
             log_motion_result(game, passed=True)
-            end_rhodian_alliance(game)
+            # Returned fleets cannot be rebuilt in the same Senate phase (1.09.63)
+            for fleet in end_rhodian_alliance(game):
+                game.add_disbanded_fleet_number(fleet.number)
         else:
             game.add_defeated_proposal(REJECT_RHODIAN_ALLIANCE_PROPOSAL)
             log_motion_result(game, passed=False)

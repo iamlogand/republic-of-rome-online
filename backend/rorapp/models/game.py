@@ -112,6 +112,8 @@ class Game(models.Model):
     rebel_legions_to_release = models.IntegerField(default=0)
     # The Rhodian alliance can only be rejected on the turn it appears (1.07.21)
     rhodian_alliance_rejectable = models.BooleanField(default=False)
+    # Fleets Rhodes lent and takes back when the alliance ends (1.07.21)
+    rhodian_fleets_owed = models.IntegerField(default=0)
     suspended_proposal = models.JSONField(default=dict, blank=True)
     # Trials awaiting the senate's attention, oldest first (1.09.74)
     special_major_prosecutions = models.JSONField(default=list, blank=True)
