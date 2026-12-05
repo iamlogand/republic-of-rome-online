@@ -19,7 +19,7 @@ Game-specific terms should be capitalized in all contexts, including mid-sentenc
 
 ### Office titles
 
-Censor, Consul for Life, Dictator, Faction Leader, Field Consul, Highest Ranking Available Official, Master of Horse, Pontifex Maximus, Presiding Magistrate, Priest, Prior Consul, Proconsul, Prosecutor, Rome Consul
+Censor, Consul, Consul for Life, Dictator, Faction Leader, Field Consul, Highest Ranking Available Official, Master of Horse, Pontifex Maximus, Presiding Magistrate, Priest, Prior Consul, Proconsul, Prosecutor, Rome Consul
 
 ### Phase names
 
@@ -28,7 +28,7 @@ Mortality Phase, Revenue Phase, Forum Phase, Population Phase, Senate Phase, Com
 ### Cards
 
 - **Card types:** Statesman, Concession, Secret Bodyguard
-- **Intrigue cards:** Blackmail, Graft, Mob Incited to Violence, Murder of a Tribune, Open Bodyguard, Proscription, Seduction, Secret Bodyguard, Tribune
+- **Intrigue cards:** Assassin, Blackmail, Graft, Influence Peddling, Mob Incited to Violence, Murder of a Tribune, Open Bodyguard, Proscription, Seduction, Secret Bodyguard, Tribune
 - **Concessions:** Armaments, Ship Building, Aegyptian Grain, Sicilian Grain, Harbor Fees, Mining, Land Commissioner, and Tax Farmers (e.g. "Latium Tax Farmer")
 - **Named events:** Evil Omens, Manpower Shortage, etc.
 
