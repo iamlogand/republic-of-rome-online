@@ -24,14 +24,30 @@ class RevolutionPhaseEndEffect(EffectBase):
         Faction.objects.bulk_update(factions, ["status_items"])
 
         senators = list(Senator.objects.filter(game=game_id, rebel=True))
-        for senator in senators:
-            if senator.has_status_item(Senator.StatusItem.DECLARED_REVOLT):
-                march_on_rome(Campaign.objects.get(game=game_id, commander=senator))
-            senator.remove_status_item(Senator.StatusItem.DECLARED_REVOLT)
-            # Once the rebels are determined, each loses his offices (1.11.33)
-            for office in MAJOR_OFFICES:
-                senator.remove_title(office)
-        Senator.objects.bulk_update(senators, ["status_items", "titles"])
+        if any(
+            senator.has_status_item(Senator.StatusItem.DECLARED_REVOLT)
+            for senator in senators
+        ):
+            for senator in senators:
+                if senator.has_status_item(Senator.StatusItem.DECLARED_REVOLT):
+                    march_on_rome(
+                        Campaign.objects.get(game=game_id, commander=senator)
+                    )
+                senator.remove_status_item(Senator.StatusItem.DECLARED_REVOLT)
+                # Once the rebels are determined, each loses his offices (1.11.33)
+                for office in MAJOR_OFFICES:
+                    senator.remove_title(office)
+            Senator.objects.bulk_update(senators, ["status_items", "titles"])
+
+        sounded_out = list(
+            Senator.objects.filter(
+                game=game_id,
+                status_items__contains=[Senator.StatusItem.SWAYED_LEGIONS.value],
+            )
+        )
+        for senator in sounded_out:
+            senator.remove_status_item(Senator.StatusItem.SWAYED_LEGIONS)
+        Senator.objects.bulk_update(sounded_out, ["status_items"])
 
         # Progress game
         game = Game.objects.get(id=game_id)
