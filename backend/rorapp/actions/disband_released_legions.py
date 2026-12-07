@@ -89,7 +89,12 @@ class DisbandReleasedLegionsAction(ActionBase):
             game=game_id, alive=True, titles__contains=[Senator.Title.HRAO.value]
         )
 
-        legion_ids = [int(i) for i in selection.get("Legions", [])]
+        selected = selection.get("Legions")
+        if not isinstance(selected, list) or not all(
+            str(i).isdecimal() for i in selected
+        ):
+            return ExecutionResult(False, "Invalid legions selected.")
+        legion_ids = [int(i) for i in selected]
 
         all_released_legions = list(
             Legion.objects.filter(game=game_id, released_by_rebel=True).order_by(
