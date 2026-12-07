@@ -28,10 +28,9 @@ def test_one_pending_decision_per_faction(basic_game: Game):
     pending = PendingDecision.objects.filter(game=game)
     assert pending.count() == len(factions)
     for faction in factions:
-        faction_pending = pending.filter(faction=faction)
-        assert faction_pending.count() == 1
+        decision = pending.get(faction=faction)
         assert (
-            faction_pending.first().description
+            decision.description
             == PendingDecisionDescription.PLAY_STATESMEN_AND_CONCESSIONS
         )
 
@@ -60,9 +59,8 @@ def test_lowest_position_wins(basic_game: Game):
     # Assert — both "Change faction leader" (POSITION=0) and
     # "Keep faction leader" (POSITION=1) are available, but only one
     # pending decision should exist for the faction
-    pending = PendingDecision.objects.filter(game=game, faction=faction)
-    assert pending.count() == 1
-    assert pending.first().description == PendingDecisionDescription.CHOOSE_FACTION_LEADER
+    decision = PendingDecision.objects.get(game=game, faction=faction)
+    assert decision.description == PendingDecisionDescription.CHOOSE_FACTION_LEADER
 
 
 @pytest.mark.django_db
