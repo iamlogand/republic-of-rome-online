@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import Log from "@/classes/Log"
 import { formatElapsedDate } from "@/helpers/date"
@@ -85,7 +85,7 @@ const LogList = ({ logs, storageKey }: Props) => {
   }, [logs])
 
   // Scroll to bottom when logs change, only if user hasn't scrolled up
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current
     if (el && isAtBottomRef.current) {
       el.scrollTop = el.scrollHeight
