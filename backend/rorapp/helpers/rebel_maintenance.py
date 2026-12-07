@@ -29,7 +29,7 @@ def _advance_to_redistribution(game: Game) -> None:
     game.save()
 
 
-def _advance_to_hrao_disbandment_or_redistribution(game: Game) -> None:
+def advance_to_hrao_disbandment_or_redistribution(game: Game) -> None:
     hrao = next(
         (
             s
@@ -164,7 +164,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
             f"The rebels couldn't afford to maintain any of their legions."
             f" {unit_list_to_string(chargeable_legions, [])} returned to the reserve forces.",
         )
-        _advance_to_hrao_disbandment_or_redistribution(game)
+        advance_to_hrao_disbandment_or_redistribution(game)
 
     else:
         maintained_count = len(chargeable_legions) - legions_to_release

@@ -8,7 +8,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
 from rorapp.helpers.rebel_maintenance import (
-    _advance_to_hrao_disbandment_or_redistribution,
+    advance_to_hrao_disbandment_or_redistribution,
     filter_chargeable_rebel_legions,
 )
 from rorapp.helpers.text import pluralize
@@ -180,7 +180,7 @@ class ReleaseRebelLegionsAction(ActionBase):
         game.rebel_legions_to_release = 0
 
         if released_legions:
-            _advance_to_hrao_disbandment_or_redistribution(game)
+            advance_to_hrao_disbandment_or_redistribution(game)
         else:
             game.sub_phase = Game.SubPhase.REDISTRIBUTION
             game.save()
