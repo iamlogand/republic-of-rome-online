@@ -150,6 +150,34 @@ def test_rebel_awaiting_decision_when_cannot_afford(revenue_game: Game):
 
 
 @pytest.mark.django_db
+def test_hrao_gets_disbandment_decision_when_rebels_afford_zero(revenue_game: Game):
+    # Arrange
+    senator, _ = _setup_rebel(revenue_game, [1, 2])
+    senator.talents = 0
+    senator.save()
+    faction = senator.faction
+    assert faction is not None
+    faction.treasury = 0
+    faction.save()
+    hrao = (
+        Senator.objects.filter(game=revenue_game, alive=True)
+        .exclude(id=senator.id)
+        .first()
+    )
+    assert hrao is not None
+    hrao.add_title(Senator.Title.HRAO)
+    hrao.save()
+
+    # Act
+    execute_effects_and_manage_actions(revenue_game.id)
+
+    # Assert
+    revenue_game.refresh_from_db()
+    assert revenue_game.sub_phase == Game.SubPhase.RELEASED_LEGIONS_DISBANDMENT
+    assert Legion.objects.filter(game=revenue_game, released_by_rebel=True).count() == 2
+
+
+@pytest.mark.django_db
 def test_rebel_releases_legions_it_cannot_afford(revenue_game: Game):
     # Arrange
     senator, campaign = _setup_rebel(revenue_game, [1, 2, 3])

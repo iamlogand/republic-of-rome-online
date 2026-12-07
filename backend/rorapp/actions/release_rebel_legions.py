@@ -7,7 +7,10 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.rebel_maintenance import filter_chargeable_rebel_legions
+from rorapp.helpers.rebel_maintenance import (
+    _advance_to_hrao_disbandment_or_redistribution,
+    filter_chargeable_rebel_legions,
+)
 from rorapp.helpers.text import pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.models import (
@@ -177,20 +180,8 @@ class ReleaseRebelLegionsAction(ActionBase):
         game.rebel_legions_to_release = 0
 
         if released_legions:
-            hrao = next(
-                (s for s in Senator.objects.filter(game=game_id, alive=True)
-                 if s.has_title(Senator.Title.HRAO)),
-                None,
-            )
-            if hrao and hrao.faction_id:
-                hrao_faction = Faction.objects.get(id=hrao.faction_id)
-                hrao_faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
-                hrao_faction.save()
-                game.sub_phase = Game.SubPhase.RELEASED_LEGIONS_DISBANDMENT
-            else:
-                game.sub_phase = Game.SubPhase.REDISTRIBUTION
+            _advance_to_hrao_disbandment_or_redistribution(game)
         else:
             game.sub_phase = Game.SubPhase.REDISTRIBUTION
-
-        game.save()
+            game.save()
         return ExecutionResult(True)
