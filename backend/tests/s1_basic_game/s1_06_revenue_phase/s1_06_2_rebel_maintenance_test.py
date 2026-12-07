@@ -3,7 +3,7 @@ from rorapp.actions.release_rebel_legions import ReleaseRebelLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
+from rorapp.models import Campaign, Game, Legion, Log, Senator, War
 
 
 def _setup_rebel(game: Game, legion_numbers: list) -> tuple[Senator, Campaign]:
@@ -352,7 +352,10 @@ def _setup_rebel_legions_release(
     ]
 
     hrao_candidate = (
-        Senator.objects.filter(game=game, alive=True).exclude(id=senator.id).first()
+        Senator.objects.filter(game=game, alive=True)
+        .exclude(id=senator.id)
+        .exclude(faction_id=senator.faction_id)
+        .first()
     )
     if hrao_candidate:
         hrao_candidate.add_title(Senator.Title.HRAO)
