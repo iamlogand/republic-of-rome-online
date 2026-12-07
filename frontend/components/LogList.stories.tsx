@@ -6,9 +6,6 @@ import Log from "@/classes/Log"
 
 import LogList from "./LogList"
 
-const FIXED_NOW = new Date("2025-06-15T12:05:00.000Z")
-const FIXED_LOG_DATE = "2025-06-15T12:00:00.000Z"
-
 const sampleTexts = [
   "All senators have survived the mortality phase.",
   "Aurelius contributed 3T to the State treasury. He gained 1 influence.",
@@ -39,7 +36,7 @@ const makeLogs = (count: number): Log[] =>
       id,
       turn: Math.floor(id / 5) + 1,
       phase: ["mortality", "revenue", "forum", "population", "senate"][id % 5],
-      created_on: FIXED_LOG_DATE,
+      created_on: new Date().toISOString(),
       text: sampleTexts[id % sampleTexts.length],
     })
   })
@@ -70,7 +67,7 @@ const Playground = ({
           phase: ["mortality", "revenue", "forum", "population", "senate"][
             nextId % 5
           ],
-          created_on: FIXED_LOG_DATE,
+          created_on: new Date().toISOString(),
           text: sampleTexts[nextId % sampleTexts.length],
         })
       })
@@ -117,22 +114,6 @@ const meta: Meta<typeof LogList> = {
   },
   decorators: [
     (Story) => {
-      const OriginalDate = globalThis.Date
-      const MockDate = class extends OriginalDate {
-        constructor(...args: Parameters<typeof OriginalDate>) {
-          if (args.length === 0) {
-            super(FIXED_NOW.getTime())
-          } else {
-            super(...args)
-          }
-        }
-
-        static now() {
-          return FIXED_NOW.getTime()
-        }
-      } as typeof Date
-      globalThis.Date = MockDate
-
       clearLogListStorage("storybook")
       return <Story />
     },
