@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -143,6 +144,11 @@ class ProposeRecallingForcesAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.RAISE_PROPOSAL
+
     def execute(
         self,
         game_id: int,
@@ -191,14 +197,20 @@ class ProposeRecallingForcesAction(ActionBase):
                 "Forces that were deployed or reinforced this turn can't be recalled.",
             )
 
-        # Check that something is being recalled
-        if not legions and not fleets:
-            return ExecutionResult(False, "No legions or fleets selected.")
-
-        # Check that all forces are recalled if the commander is being recalled
         recall_commander = (
             selection["Recall commander"] if "Recall commander" in selection else False
         )
+
+        # Check that something is being recalled
+        if not legions and not fleets and (
+            not recall_commander
+            or not campaign.commander
+            or campaign.legions.all()
+            or campaign.fleets.all()
+        ):
+            return ExecutionResult(False, "No legions or fleets selected.")
+
+        # Check that all forces are recalled if the commander is being recalled
         if recall_commander and (
             len(legions) < len(campaign.legions.all())
             or len(fleets) < len(campaign.fleets.all())
@@ -243,7 +255,7 @@ class ProposeRecallingForcesAction(ActionBase):
             proposal += f" {commander.display_name}"
             if legions and fleets:
                 proposal += ","
-            else:
+            elif legions or fleets:
                 proposal += " and"
         if legions or fleets:
             proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
