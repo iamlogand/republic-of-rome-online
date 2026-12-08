@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -151,6 +152,11 @@ class ProposeDeployingForcesAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.RAISE_PROPOSAL
+
     def execute(
         self,
         game_id: int,
@@ -257,6 +263,19 @@ class ProposeDeployingForcesAction(ActionBase):
                     False, "A minimum of 1 fleet is required for the naval battle."
                 )
 
+        # Determine proposal
+        proposal = f"Deploy {commander.display_name}"
+        if is_dictator and master_of_horse:
+            proposal += f" and {master_of_horse.display_name}"
+        if legions or fleets:
+            proposal += " with command of"
+        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
+        proposal += f" to the {war.name}"
+
+        # Validate proposal
+        if game.has_defeated_proposal(proposal):
+            return ExecutionResult(False, "This proposal was previously rejected")
+
         # Create consent required status if below minimum force
         leader_strength = sum(
             l.strength
@@ -278,19 +297,6 @@ class ProposeDeployingForcesAction(ActionBase):
         if force_strength < minimum_force:
             commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
             commander.save()
-
-        # Determine proposal
-        proposal = f"Deploy {commander.display_name}"
-        if is_dictator and master_of_horse:
-            proposal += f" and {master_of_horse.display_name}"
-        if legions or fleets:
-            proposal += " with command of"
-        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += f" to the {war.name}"
-
-        # Validate proposal
-        if game.has_defeated_proposal(proposal):
-            return ExecutionResult(False, "This proposal was previously rejected")
 
         # Set current proposal
         game.current_proposal = proposal

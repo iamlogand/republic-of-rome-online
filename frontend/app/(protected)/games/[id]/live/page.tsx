@@ -20,6 +20,7 @@ import { ActionSelection } from "@/components/GenericActionForm"
 import LogList from "@/components/LogList"
 import PersuasionCalculator from "@/components/PersuasionCalculator"
 import SenateBar from "@/components/SenateBar"
+import WaitingForBanner from "@/components/WaitingForBanner"
 import { useGameContext } from "@/contexts/GameContext"
 import { getDeployedForces } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
@@ -445,6 +446,10 @@ const LiveGamePage = () => {
           }
           showPlayerButtons={showPlayerButtons}
         />
+        <WaitingForBanner
+          publicGameState={publicGameState as PublicGameState}
+          myFactionId={privateGameState?.faction?.id}
+        />
         {devEndpointsEnabled && (
           <DebugPanel
             ref={debugPanelRef}
@@ -492,7 +497,9 @@ const LiveGamePage = () => {
               />
             )}
           </div>
-          <LogList publicGameState={publicGameState as PublicGameState} />
+          <div className="border-l border-neutral-300">
+            <LogList logs={(publicGameState as PublicGameState).logs} storageKey={`game-${params.id}`} />
+          </div>
         </div>
       </div>
     </>
