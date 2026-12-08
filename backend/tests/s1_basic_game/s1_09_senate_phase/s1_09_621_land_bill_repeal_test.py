@@ -293,6 +293,7 @@ def test_repeal_requires_consent_only_from_another_factions_sponsor(
     sponsor.refresh_from_db()
     assert sponsor.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     assert sponsor.has_status_item(Senator.StatusItem.CONSENT_REQUIRED) is not own_sponsor
+    assert sponsor.faction_id is not None
     actions = set(
         AvailableAction.objects.filter(game=game, faction_id=sponsor.faction_id).values_list(
             "base_name", flat=True
@@ -405,7 +406,7 @@ def test_advanced_vote_requires_repeal_sponsor_yea_but_allows_other_senators_nay
             "decision": sponsor_decision if s.id == sponsor.id else "nay",
             "bought_votes": 0,
         }
-        for s in Senator.objects.filter(game=game, faction_id=sponsor.faction_id, alive=True)
+        for s in Senator.objects.filter(game=game, faction=faction, alive=True)
     }
 
     # Act
