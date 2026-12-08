@@ -197,14 +197,20 @@ class ProposeRecallingForcesAction(ActionBase):
                 "Forces that were deployed or reinforced this turn can't be recalled.",
             )
 
-        # Check that something is being recalled
-        if not legions and not fleets:
-            return ExecutionResult(False, "No legions or fleets selected.")
-
-        # Check that all forces are recalled if the commander is being recalled
         recall_commander = (
             selection["Recall commander"] if "Recall commander" in selection else False
         )
+
+        # Check that something is being recalled
+        if not legions and not fleets and (
+            not recall_commander
+            or not campaign.commander
+            or campaign.legions.all()
+            or campaign.fleets.all()
+        ):
+            return ExecutionResult(False, "No legions or fleets selected.")
+
+        # Check that all forces are recalled if the commander is being recalled
         if recall_commander and (
             len(legions) < len(campaign.legions.all())
             or len(fleets) < len(campaign.fleets.all())
@@ -224,24 +230,20 @@ class ProposeRecallingForcesAction(ActionBase):
         naval_force = len(campaign.fleets.all()) - len(fleets)
 
         # Check remaining force won't be automatically recalled when senate closes
-        if war.naval_strength == 0:
-            if (
-                (commander and not recall_commander) or naval_force > 0
-            ) and land_force == 0:
-                return ExecutionResult(
-                    False,
-                    "A minimum of 1 legion must remain for the land battle. Leave at least 1 legion or recall all forces.",
-                )
-            if (
-                (commander and not recall_commander) or land_force > 0
-            ) and naval_force < war.fleet_support:
-                fleet_text = pluralize(war.fleet_support, "fleet")
-                return ExecutionResult(
-                    False,
-                    f"Insufficient fleet support: a minimum of {fleet_text} must remain to support the land battle.",
-                )
-        else:
-            if commander and not recall_commander and naval_force == 0:
+        if commander and not recall_commander:
+            if war.naval_strength == 0:
+                if land_force == 0:
+                    return ExecutionResult(
+                        False,
+                        "A minimum of 1 legion must remain for the land battle. Leave at least 1 legion or recall all forces.",
+                    )
+                if naval_force < war.fleet_support:
+                    fleet_text = pluralize(war.fleet_support, "fleet")
+                    return ExecutionResult(
+                        False,
+                        f"Insufficient fleet support: a minimum of {fleet_text} must remain to support the land battle.",
+                    )
+            elif naval_force == 0:
                 return ExecutionResult(
                     False,
                     "A minimum of 1 fleet must remain for the naval battle. Leave at least 1 fleet or recall all forces.",
@@ -253,7 +255,7 @@ class ProposeRecallingForcesAction(ActionBase):
             proposal += f" {commander.display_name}"
             if legions and fleets:
                 proposal += ","
-            else:
+            elif legions or fleets:
                 proposal += " and"
         if legions or fleets:
             proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
