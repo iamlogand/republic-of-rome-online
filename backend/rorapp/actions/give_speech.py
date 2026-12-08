@@ -227,8 +227,10 @@ class GiveSpeechAction(ActionBase):
         Log.create_object(game_id, message)
 
         # Kill mob victims
+        game.save()
         kill_senators(mob_victims, CauseOfDeath.MOB)
 
+        game.refresh_from_db()
         game.phase = Game.Phase.SENATE
         game.sub_phase = Game.SubPhase.START
         game.save()
