@@ -72,6 +72,22 @@ jobs:
         working-directory: backend
         run: mypy .
 
+      - name: Check migrations
+        working-directory: backend
+        run: python manage.py makemigrations --check
+
+      - name: Check migration indexes are continuous
+        run: |
+          dupes=$(ls backend/rorapp/migrations/[0-9]*.py \
+            | sed 's|.*/||' \
+            | grep -oP '^\d+' \
+            | sort \
+            | uniq -d)
+          if [ -n "$dupes" ]; then
+            echo "Duplicate migration indexes: $dupes"
+            exit 1
+          fi
+
       - name: Run tests
         working-directory: backend
         run: pytest
