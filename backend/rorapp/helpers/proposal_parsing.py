@@ -46,3 +46,13 @@ def is_land_bill_proposal(proposal: Optional[str]) -> bool:
     return proposal.startswith(LAND_BILL_PASS_PREFIX) or proposal.startswith(
         LAND_BILL_REPEAL_PREFIX
     )
+
+
+def get_land_bill_repeal_sponsor(
+    proposal: Optional[str], senators: List[Senator]
+) -> Optional[Senator]:
+    """Find the living repeal sponsor among the supplied senators."""
+    if not proposal or not proposal.startswith(LAND_BILL_REPEAL_PREFIX):
+        return None
+    sponsor, _ = extract_land_bill_sponsors(proposal, [s for s in senators if s.alive])
+    return sponsor

@@ -38,30 +38,14 @@ class ProposalLandBillRepealEffect(EffectBase):
         after_type = game.current_proposal[len("Repeal type ") :]
         bill_type = after_type.split(" ")[0]  # "II" or "III"
 
+        bill = _LAND_BILLS[bill_type]
+
         if game.votes_yea > game.votes_nay:
             log_motion_result(game, passed=True)
-
-            senators = list(Senator.objects.filter(game=game, alive=True))
-            sponsor, _ = extract_land_bill_sponsors(
-                game.current_proposal, senators
-            )
-
-            bill = _LAND_BILLS[bill_type]
 
             # Apply unrest change
             unrest_change = game.change_unrest(bill["repeal_unrest_change"])
             Log.create_object(game_id, f"Repeal of the land bill increased unrest by {unrest_change}.")
-
-            # Apply sponsor popularity loss
-            if sponsor is not None:
-                sponsor_pop_loss = bill["repeal_sponsor_popularity_loss"]
-                sponsor_pop_change = sponsor.change_popularity(-sponsor_pop_loss)
-                sponsor.save()
-                if sponsor_pop_change != 0:
-                    Log.create_object(
-                        game_id,
-                        f"{sponsor.display_name} lost {abs(sponsor_pop_change)} popularity for sponsoring the land bill repeal.",
-                    )
 
             game.decrement_effect(LAND_BILL_EFFECT[bill_type])
 
@@ -69,6 +53,20 @@ class ProposalLandBillRepealEffect(EffectBase):
             game.add_defeated_proposal(game.current_proposal)
             log_motion_result(game, passed=False)
             handle_unanimous_defeat(game_id)
+
+        senators = list(Senator.objects.filter(game=game, alive=True))
+        sponsor, _ = extract_land_bill_sponsors(game.current_proposal, senators)
+
+        # Apply sponsor popularity loss
+        if sponsor is not None:
+            sponsor_pop_loss = bill["repeal_sponsor_popularity_loss"]
+            sponsor_pop_change = sponsor.change_popularity(-sponsor_pop_loss)
+            sponsor.save()
+            if sponsor_pop_change != 0:
+                Log.create_object(
+                    game_id,
+                    f"{sponsor.display_name} lost {abs(sponsor_pop_change)} popularity for sponsoring the land bill repeal.",
+                )
 
         # Record so a second repeal cannot be attempted this turn
         game.add_unavailable_proposal(f"repeal type {bill_type} land bill")

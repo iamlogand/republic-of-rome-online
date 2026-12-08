@@ -128,6 +128,11 @@ class ProposeRepealingLandBillAction(ActionBase):
 
         sponsor = Senator.objects.get(game=game_id, id=selection["Sponsor"], alive=True)
 
+        if sponsor.location != "Rome" or sponsor.faction_id is None:
+            return ExecutionResult(
+                False, "Sponsor must be in Rome and belong to a faction."
+            )
+
         required_pop = LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED[bill_type]
         if sponsor.popularity < required_pop:
             return ExecutionResult(
@@ -142,6 +147,13 @@ class ProposeRepealingLandBillAction(ActionBase):
         game.current_proposal = proposal
         game.save()
 
-        log_proposal(game_id, faction, game)
+        sponsor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+        consent_note = ""
+        if sponsor.faction_id != faction.id:
+            sponsor.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+            consent_note = f" {sponsor.display_name} must consent to sponsor the land bill repeal."
+        sponsor.save()
+
+        log_proposal(game_id, faction, game, note=consent_note)
 
         return ExecutionResult(True)
