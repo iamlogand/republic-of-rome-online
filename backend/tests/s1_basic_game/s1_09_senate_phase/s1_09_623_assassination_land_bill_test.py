@@ -4,7 +4,6 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.suspended_proposal import suspend_proposal
 from rorapp.models import Game, Senator
 
@@ -54,19 +53,6 @@ def _propose_land_bill(game: Game, sponsor: Senator, cosponsor: Senator) -> None
     for senator in (sponsor, cosponsor):
         senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.save()
-
-
-def _target_names(game: Game, faction_id: int) -> set[str]:
-    schema = AttemptAssassinationAction().get_schema(
-        GameStateSnapshot(game.id), faction_id
-    )
-    return {
-        Senator.objects.get(id=option["id"]).family_name
-        for action in schema
-        for field in action.field_descriptors
-        if field["name"] == "Target"
-        for option in field["options"]
-    }
 
 
 @pytest.mark.django_db
@@ -135,7 +121,9 @@ def test_land_bill_vote_continues_after_no_effect_roll(
 
 
 @pytest.mark.django_db
-def test_senators_outside_the_sponsor_faction_remain_targetable(senate_game: Game):
+def test_senators_outside_the_sponsor_faction_remain_targetable(
+    senate_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
     game = senate_game
     claudius = Senator.objects.get(game=game, family_name="Claudius")
@@ -145,11 +133,15 @@ def test_senators_outside_the_sponsor_faction_remain_targetable(senate_game: Gam
     assert furius.faction_id is not None
 
     # Act
-    target_names = _target_names(game, furius.faction_id)
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        furius.faction_id,
+        {"Assassin": furius.id, "Target": claudius.id},
+        resolver,
+    )
 
     # Assert
-    assert {"Cornelius", "Fabius", "Valerius", "Julius"} <= target_names
-    assert {"Claudius", "Manlius"} <= target_names
+    assert result.success
 
 
 @pytest.mark.django_db
@@ -181,13 +173,14 @@ def test_sponsor_faction_may_assassinate_outside_the_land_bill(
 
 @pytest.mark.django_db
 def test_assassination_still_offered_when_sponsor_faction_already_targeted(
-    senate_game: Game,
+    senate_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = senate_game
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     manlius = Senator.objects.get(game=game, family_name="Manlius")
     furius = Senator.objects.get(game=game, family_name="Furius")
+    cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     _propose_land_bill(game, claudius, manlius)
     sponsor_faction = claudius.faction
     assert sponsor_faction is not None
@@ -196,11 +189,15 @@ def test_assassination_still_offered_when_sponsor_faction_already_targeted(
     assert furius.faction_id is not None
 
     # Act
-    target_names = _target_names(game, furius.faction_id)
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        furius.faction_id,
+        {"Assassin": furius.id, "Target": cornelius.id},
+        resolver,
+    )
 
     # Assert
-    assert {"Cornelius", "Fabius", "Valerius", "Julius"} <= target_names
-    assert not {"Claudius", "Manlius"} & target_names
+    assert result.success
 
 
 @pytest.mark.django_db

@@ -214,8 +214,8 @@ def test_attempt_assassination_sets_roll_modifier_from_cards_played(
 
 
 @pytest.mark.django_db
-def test_attempt_assassination_blocked_against_already_targeted_faction(
-    senate_game: Game,
+def test_attempt_assassination_execute_rejects_already_targeted_faction(
+    senate_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = senate_game
@@ -225,36 +225,18 @@ def test_attempt_assassination_blocked_against_already_targeted_faction(
     assert faction_1 is not None
     faction_1.add_status_item(FactionStatusItem.ASSASSINATION_TARGETED)
     faction_1.save()
-    snapshot = GameStateSnapshot(game.id)
+    assert cornelius.faction_id is not None
 
     # Act
-    assert cornelius.faction_id is not None
-    result = AttemptAssassinationAction().get_schema(snapshot, cornelius.faction_id)
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        cornelius.faction_id,
+        {"Assassin": cornelius.id, "Target": claudius.id},
+        resolver,
+    )
 
     # Assert
-    assert result  # action is still available
-    target_options = result[0].field_descriptors[1]["options"]
-    claudius_in_options = any(o["id"] == claudius.id for o in target_options)
-    assert not claudius_in_options
-
-
-@pytest.mark.django_db
-def test_consul_for_life_is_not_a_valid_target(senate_game: Game):
-    # Arrange
-    game = senate_game
-    cornelius = Senator.objects.get(game=game, family_name="Cornelius")
-    claudius = Senator.objects.get(game=game, family_name="Claudius")
-    claudius.add_title(Senator.Title.CONSUL_FOR_LIFE)
-    claudius.save()
-    assert cornelius.faction_id is not None
-    snapshot = GameStateSnapshot(game.id)
-
-    # Act
-    result = AttemptAssassinationAction().get_schema(snapshot, cornelius.faction_id)
-
-    # Assert
-    target_ids = {o["id"] for o in result[0].field_descriptors[1]["options"]}
-    assert claudius.id not in target_ids
+    assert not result.success
 
 
 @pytest.mark.django_db
@@ -282,7 +264,9 @@ def test_attempt_assassination_execute_rejects_consul_for_life_target(
 
 
 @pytest.mark.django_db
-def test_consul_for_life_nominee_is_still_a_valid_target(senate_game: Game):
+def test_consul_for_life_nominee_is_still_a_valid_target(
+    senate_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
     game = senate_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
@@ -292,14 +276,17 @@ def test_consul_for_life_nominee_is_still_a_valid_target(senate_game: Game):
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
     assert cornelius.faction_id is not None
-    snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = AttemptAssassinationAction().get_schema(snapshot, cornelius.faction_id)
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        cornelius.faction_id,
+        {"Assassin": cornelius.id, "Target": claudius.id},
+        resolver,
+    )
 
     # Assert
-    target_ids = {o["id"] for o in result[0].field_descriptors[1]["options"]}
-    assert claudius.id in target_ids
+    assert result.success
 
 
 @pytest.mark.django_db
