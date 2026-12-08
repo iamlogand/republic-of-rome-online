@@ -5,6 +5,7 @@ from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
 from rorapp.helpers.consul_for_life import (
     CONSUL_FOR_LIFE_PREFIX,
+    get_consul_for_life,
     grant_consul_for_life,
 )
 from rorapp.helpers.motion_result import log_motion_result
@@ -40,7 +41,7 @@ class ElectConsulForLifeEffect(EffectBase):
         if game.votes_yea > game.votes_nay:
             log_motion_result(game, passed=True)
             clear_proposal_state(game_id)
-            if candidate and not game.consul_for_life_appointed:
+            if candidate and get_consul_for_life(senators) is None:
                 grant_consul_for_life(game_id, candidate.id, appointed=False)
         else:
             game.add_defeated_proposal(game.current_proposal)
