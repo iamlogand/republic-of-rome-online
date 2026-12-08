@@ -85,10 +85,11 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
     # Arrange
     game = senate_censor_game
     senators = list(Senator.objects.filter(game=game, alive=True))
-    former_pm = senators[0]
-    nominee = senators[1]
-    censor = senators[2]
-    field_consul = senators[4]
+    former_pm = next(
+        s for s in senators if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+    )
+    other_senators = [s for s in senators if s.id != former_pm.id]
+    nominee, censor, field_consul = other_senators[:3]
     nominee.add_title(Senator.Title.PRIOR_CONSUL)
     nominee.add_status_item(Senator.StatusItem.MAJOR_CORRUPT)
     censor.add_title(Senator.Title.PRIOR_CONSUL)
