@@ -278,12 +278,12 @@ def test_repeal_requires_consent_only_from_another_factions_sponsor(
 ):
     # Arrange
     game = senate_game
-    proposer, sponsor = _setup_repeal_sponsor(game, own_sponsor)
+    proposing_faction, sponsor = _setup_repeal_sponsor(game, own_sponsor)
 
     # Act
     ProposeRepealingLandBillAction().execute(
         game.id,
-        proposer.id,
+        proposing_faction.id,
         {"Bill type": "II", "Sponsor": sponsor.id},
         resolver,
     )
@@ -317,7 +317,7 @@ def test_accepting_repeal_sponsorship_opens_voting(
 ):
     # Arrange
     game = senate_game
-    proposer, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
+    proposing_faction, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
     sponsor_faction = sponsor.faction
     assert sponsor_faction is not None
 
@@ -329,7 +329,7 @@ def test_accepting_repeal_sponsorship_opens_voting(
     sponsor.refresh_from_db()
     assert not sponsor.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
     assert AvailableAction.objects.filter(
-        game=game, faction_id=proposer.id, base_name="Vote yea"
+        game=game, faction_id=proposing_faction.id, base_name="Vote yea"
     ).exists()
     assert Log.objects.filter(
         game=game, text=f"{sponsor.display_name} agreed to sponsor the land bill repeal."
@@ -342,7 +342,7 @@ def test_refusing_repeal_sponsorship_allows_another_proposal(
 ):
     # Arrange
     game = senate_game
-    proposer, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
+    proposing_faction, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
     sponsor_faction = sponsor.faction
     assert sponsor_faction is not None
 
@@ -358,7 +358,9 @@ def test_refusing_repeal_sponsorship_allows_another_proposal(
     assert not sponsor.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     assert not game.has_unavailable_proposal("repeal type II land bill")
     assert AvailableAction.objects.filter(
-        game=game, faction_id=proposer.id, base_name="Propose repealing land bill"
+        game=game,
+        faction_id=proposing_faction.id,
+        base_name="Propose repealing land bill",
     ).exists()
     assert Log.objects.filter(
         game=game, text=f"{sponsor.display_name} declined to sponsor the land bill repeal."
@@ -372,14 +374,17 @@ def test_vote_nay_excluded_only_for_repeal_sponsors_faction(
 ):
     # Arrange
     game = senate_game
-    proposer, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
+    proposing_faction, sponsor = _propose_repeal(game, resolver, own_sponsor=False)
     sponsor_faction = sponsor.faction
     assert sponsor_faction is not None
     AcceptLandBillSponsorshipAction().execute(game.id, sponsor_faction.id, {}, resolver)
-    faction = sponsor_faction if sponsor_called else proposer
+    faction = sponsor_faction if sponsor_called else proposing_faction
     if sponsor_called:
         CallFactionToVoteAction().execute(
-            game.id, proposer.id, {"target_faction_id": sponsor_faction.id}, resolver
+            game.id,
+            proposing_faction.id,
+            {"target_faction_id": sponsor_faction.id},
+            resolver,
         )
 
     # Act
@@ -427,7 +432,7 @@ def test_repeal_rejects_sponsor_without_faction_or_outside_rome(
 ):
     # Arrange
     game = senate_game
-    proposer, sponsor = _setup_repeal_sponsor(game, own_sponsor=False)
+    proposing_faction, sponsor = _setup_repeal_sponsor(game, own_sponsor=False)
     if unaligned:
         sponsor.faction = None
     else:
@@ -437,7 +442,7 @@ def test_repeal_rejects_sponsor_without_faction_or_outside_rome(
     # Act
     result = ProposeRepealingLandBillAction().execute(
         game.id,
-        proposer.id,
+        proposing_faction.id,
         {"Bill type": "II", "Sponsor": sponsor.id},
         resolver,
     )
