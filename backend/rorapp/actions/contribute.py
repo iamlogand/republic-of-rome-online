@@ -26,6 +26,7 @@ class ContributeAction(ActionBase):
                 if s.faction
                 and s.faction.id == faction.id
                 and s.alive
+                and not s.rebel
                 and not s.captive
                 and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
             )
@@ -47,6 +48,7 @@ class ContributeAction(ActionBase):
                     if s.faction
                     and s.faction.id == faction.id
                     and s.alive
+                    and not s.rebel
                     and not s.captive
                     and s.talents > 0
                     and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
@@ -98,6 +100,7 @@ class ContributeAction(ActionBase):
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=senator_id)
         if (
             talents > senator.talents
+            or senator.rebel
             or senator.captive
             or senator.has_status_item(Senator.StatusItem.CONTRIBUTED)
         ):

@@ -2,15 +2,17 @@
 
 This is the developer reference for the actions system. For architectural context — how actions fit into the game loop, the effect system, and game state delivery — see [`docs/how-it-works.md`](../../../docs/how-it-works.md).
 
-Actions are how players interact with the game. Each action is implemented as a class inheriting `ActionBase` and registered in `meta/registry.py`. To register a new action, import it and add an entry to the `action_registry` dict:
+Actions are how players interact with the game. Each action is implemented as a class inheriting `ActionBase` and registered in `meta/registry.py`. To register a new action, import it and add an entry to the `action_registry` list (kept in alphabetical order):
 
 ```python
 # meta/registry.py
-action_registry: Dict[str, Type[ActionBase]] = {
+action_registry: List[Type[ActionBase]] = [
     ...
-    MyNewAction.NAME: MyNewAction,
-}
+    MyNewAction,
+]
 ```
+
+If multiple action classes share the same `NAME`, their `is_allowed` checks must be mutually exclusive — submission uses the first allowed match.
 
 ## Example
 

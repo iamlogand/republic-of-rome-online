@@ -28,12 +28,13 @@ class TransferTalentsAction(ActionBase):
                     if s.faction
                     and s.faction.id == faction.id
                     and s.alive
+                    and not s.rebel
                     and not s.captive
                 )
                 + faction.treasury
             )
             has_other_faction_senators = any(
-                s.alive and not s.captive
+                s.alive and not s.rebel and not s.captive
                 for s in game_state.senators
                 if s.faction and s.faction.id != faction.id
             )
@@ -54,6 +55,7 @@ class TransferTalentsAction(ActionBase):
                     if s.faction
                     and s.faction.id == faction.id
                     and s.alive
+                    and not s.rebel
                     and not s.captive
                     and s.talents > 0
                 ],
@@ -87,6 +89,7 @@ class TransferTalentsAction(ActionBase):
                     s
                     for s in snapshot.senators
                     if s.alive
+                    and not s.rebel
                     and not s.captive
                     and s.faction
                     and s.faction.id != faction.id
@@ -149,7 +152,7 @@ class TransferTalentsAction(ActionBase):
             sender = Senator.objects.get(
                 game=game_id, faction=faction_id, id=sender_id.split(":")[1]
             )
-            if talents > sender.talents or sender.captive:
+            if talents > sender.talents or sender.rebel or sender.captive:
                 return ExecutionResult(False)
             sender.talents -= talents
             sender.save()
@@ -164,7 +167,7 @@ class TransferTalentsAction(ActionBase):
             recipient = Senator.objects.get(game=game_id, id=recipient_id.split(":")[1])
             if recipient.faction and recipient.faction.id == faction_id:
                 return ExecutionResult(False)
-            if recipient.captive:
+            if recipient.rebel or recipient.captive:
                 return ExecutionResult(False)
             if not recipient.faction:
                 return ExecutionResult(False)
