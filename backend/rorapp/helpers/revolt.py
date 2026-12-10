@@ -57,7 +57,7 @@ def revolt_available(
     """Whether a land victor may declare, given any standing rebel (1.11.3)."""
 
     commander = campaign.commander
-    if not commander:
+    if not commander or commander.has_title(Senator.Title.CONSUL_FOR_LIFE):
         return False
     rebel = next((s for s in game_state.senators if s.rebel), None)
     if not rebel:
