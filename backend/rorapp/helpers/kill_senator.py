@@ -215,3 +215,5 @@ def kill_senator(
     # A revolt fails when its Primary Rebel dies, however he dies (1.11.372)
     if revolt:
         fail_revolt(revolt, display_name)
+        # Captives are killed if their War is defeated (1.10.71)
+        kill_senators(Senator.objects.filter(captor=revolt), CauseOfDeath.CAPTIVITY)

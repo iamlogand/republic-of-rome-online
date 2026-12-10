@@ -15,6 +15,7 @@ def get_eligible_consul_pairs(
             for s in senators
             if s.faction_id
             and s.alive
+            and s.location == "Rome"
             and not s.has_title(Senator.Title.ROME_CONSUL)
             and not s.has_title(Senator.Title.FIELD_CONSUL)
             and not s.has_title(Senator.Title.DICTATOR)

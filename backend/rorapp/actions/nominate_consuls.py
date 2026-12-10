@@ -139,10 +139,10 @@ class NominateConsulsAction(ActionBase):
 
         candidates = sorted([candidate_1, candidate_2], key=lambda s: s.family_name)
 
-        # Check if these candidates are outgoing consuls or current dictator
         for candidate in candidates:
             if (
-                candidate.has_title(Senator.Title.ROME_CONSUL)
+                candidate.location != "Rome"
+                or candidate.has_title(Senator.Title.ROME_CONSUL)
                 or candidate.has_title(Senator.Title.FIELD_CONSUL)
                 or candidate.has_title(Senator.Title.DICTATOR)
             ):

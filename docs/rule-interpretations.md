@@ -99,5 +99,11 @@ The Gladiator Revolt has a Land Strength of 6 and fights at 11 while Spartacus i
 
 The alternative reading would apply the floor to the printed strength alone and then add the leader back, leaving his value untouched by the desertion. Nothing in the rules singles the leader out here, unlike the Disaster and Standoff numbers, which 1.07.343 does keep separate.
 
+### Capture in a revolt battle (rules 1.10.71, 1.11.37)
+
+In a revolt battle the Mortality Chits "can affect either Commander" (1.11.37), and the last of two or more chits drawn in a Stalemate captures its senator instead of killing him (1.10.71). The capture rule does not exclude revolts, so a Senate commander captured this way is held by the revolt as he would be by any other War, and is killed if the revolt fails.
+
+The Primary Rebel has no War to hold him, so when his chit is drawn he is killed rather than captured, and the revolt fails (1.11.372). The alternative would leave the Senate holding him for ransom while his army fights on without him, which the rules never describe.
+
 
 ## Revolution phase
