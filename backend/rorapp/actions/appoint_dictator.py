@@ -2,6 +2,7 @@ from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -30,6 +31,8 @@ class AppointDictatorAction(ActionBase):
         ):
             return None
         if faction.has_status_item(FactionStatusItem.SKIPPED):
+            return None
+        if faction.has_status_item(FactionStatusItem.DONE):
             return None
         # Faction must control at least one consul senator
         has_consul = any(
@@ -88,6 +91,11 @@ class AppointDictatorAction(ActionBase):
             )
         ]
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.APPOINT_DICTATOR
+
     def execute(
         self,
         game_id: int,
@@ -98,18 +106,8 @@ class AppointDictatorAction(ActionBase):
         game = Game.objects.get(id=game_id)
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
-        senator_id = selection["Dictator"]
-        nominee = Senator.objects.get(id=senator_id)
-
-        # If this faction already nominated someone, clear that pick so we treat this as a fresh nomination
-        if faction.has_status_item(FactionStatusItem.DONE):
-            for s in senators:
-                if s.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR):
-                    s.remove_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
-                    s.save()
-                    break
-            faction.remove_status_item(FactionStatusItem.DONE)
-            faction.save()
+        senator_id = int(selection["Dictator"])
+        nominee = next(s for s in senators if s.id == senator_id)
 
         if nominee.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR):
             # Other consul already suggested this senator — both consuls agree → appoint

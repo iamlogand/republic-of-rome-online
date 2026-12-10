@@ -3,11 +3,15 @@ from typing import Any, Dict, List, Optional
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.rebel_maintenance import filter_chargeable_rebel_legions
+from rorapp.helpers.rebel_maintenance import (
+    advance_to_hrao_disbandment_or_redistribution,
+    filter_chargeable_rebel_legions,
+)
 from rorapp.helpers.text import pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.models import (
@@ -103,6 +107,11 @@ class ReleaseRebelLegionsAction(ActionBase):
             )
         ]
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.RELEASE_REBEL_LEGIONS
+
     def execute(
         self,
         game_id: int,
@@ -158,7 +167,8 @@ class ReleaseRebelLegionsAction(ActionBase):
 
         for legion in released_legions:
             legion.campaign = None
-        Legion.objects.bulk_update(released_legions, ["campaign"])
+            legion.released_by_rebel = True
+        Legion.objects.bulk_update(released_legions, ["campaign", "released_by_rebel"])
         revolt.land_strength = force_strength(
             sum(l.strength for l in rebel_campaign.legions.all()),
             primary_rebel.military,
@@ -174,7 +184,10 @@ class ReleaseRebelLegionsAction(ActionBase):
         faction.remove_status_item(FactionStatusItem.AWAITING_DECISION)
         faction.save()
         game.rebel_legions_to_release = 0
-        game.sub_phase = Game.SubPhase.REDISTRIBUTION
-        game.save()
 
+        if released_legions:
+            advance_to_hrao_disbandment_or_redistribution(game)
+        else:
+            game.sub_phase = Game.SubPhase.REDISTRIBUTION
+            game.save()
         return ExecutionResult(True)
