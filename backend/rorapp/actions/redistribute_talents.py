@@ -28,6 +28,7 @@ class RedistributeTalentsAction(ActionBase):
                     if s.faction
                     and s.faction.id == faction.id
                     and s.alive
+                    and not s.rebel
                     and not s.captive
                 )
                 + faction.treasury
@@ -66,10 +67,15 @@ class RedistributeTalentsAction(ActionBase):
             return ExecutionResult(False)
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        # Captive senators may not give or receive money at all (1.06.3)
+        # Captives may not give or receive money at all, and rebels may not move
+        # money to or from the faction treasury (1.06.3)
         own_senators = list(
             Senator.objects.filter(
-                game=game_id, faction=faction_id, alive=True, captor__isnull=True
+                game=game_id,
+                faction=faction_id,
+                alive=True,
+                rebel=False,
+                captor__isnull=True,
             )
         )
 
