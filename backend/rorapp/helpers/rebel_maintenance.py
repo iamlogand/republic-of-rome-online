@@ -29,6 +29,25 @@ def _advance_to_redistribution(game: Game) -> None:
     game.save()
 
 
+def advance_to_hrao_disbandment_or_redistribution(game: Game) -> None:
+    hrao = next(
+        (
+            s
+            for s in Senator.objects.filter(game=game.id, alive=True)
+            if s.has_title(Senator.Title.HRAO)
+        ),
+        None,
+    )
+    if hrao and hrao.faction_id:
+        hrao_faction = Faction.objects.get(id=hrao.faction_id)
+        hrao_faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
+        hrao_faction.save()
+        game.sub_phase = Game.SubPhase.RELEASED_LEGIONS_DISBANDMENT
+    else:
+        game.sub_phase = Game.SubPhase.REDISTRIBUTION
+    game.save()
+
+
 def pay_rebel_maintenance(game_id: int, game: Game) -> None:
     """
     Pay rebel maintenance and advance to redistribution, or to legion
@@ -131,7 +150,10 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
     elif legions_to_release >= len(chargeable_legions):
         for legion in chargeable_legions:
             legion.campaign = None
-        Legion.objects.bulk_update(chargeable_legions, ["campaign"])
+            legion.released_by_rebel = True
+        Legion.objects.bulk_update(
+            chargeable_legions, ["campaign", "released_by_rebel"]
+        )
         revolt.land_strength = force_strength(
             sum(l.strength for l in rebel_campaign.legions.all()),
             primary_rebel.military,
@@ -142,7 +164,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
             f"The rebels couldn't afford to maintain any of their legions."
             f" {unit_list_to_string(chargeable_legions, [])} returned to the reserve forces.",
         )
-        _advance_to_redistribution(game)
+        advance_to_hrao_disbandment_or_redistribution(game)
 
     else:
         maintained_count = len(chargeable_legions) - legions_to_release

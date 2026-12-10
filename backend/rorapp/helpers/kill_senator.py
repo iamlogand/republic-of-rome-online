@@ -100,6 +100,7 @@ def kill_senator(
     display_name_with_faction = senator.display_name_with_faction
     was_hrao = senator.has_title(Senator.Title.HRAO)
     was_presiding_magistrate = senator.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+    was_consul_for_life = senator.has_title(Senator.Title.CONSUL_FOR_LIFE)
     revolt = (
         War.objects.filter(primary_rebel=senator)
         .exclude(status=War.Status.DEFEATED)
@@ -220,6 +221,13 @@ def kill_senator(
 
         transfer_presiding_magistrate_to_hrao(game.id)
 
+    # Allow a new Consul for Life appointment when the current one dies (1.09.822)
+    if was_consul_for_life and game.consul_for_life_appointed:
+        game.consul_for_life_appointed = False
+        game.save()
+
     # A revolt fails when its Primary Rebel dies, however he dies (1.11.372)
     if revolt:
         fail_revolt(revolt, display_name)
+        # Captives are killed if their War is defeated (1.10.71)
+        kill_senators(Senator.objects.filter(captor=revolt), CauseOfDeath.CAPTIVITY)

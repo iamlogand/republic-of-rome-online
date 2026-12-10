@@ -1,10 +1,11 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
+from rorapp.helpers.minimum_force import requires_force_consent
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -143,6 +144,11 @@ class ProposeRecallingForcesAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.RAISE_PROPOSAL
+
     def execute(
         self,
         game_id: int,
@@ -191,14 +197,20 @@ class ProposeRecallingForcesAction(ActionBase):
                 "Forces that were deployed or reinforced this turn can't be recalled.",
             )
 
-        # Check that something is being recalled
-        if not legions and not fleets:
-            return ExecutionResult(False, "No legions or fleets selected.")
-
-        # Check that all forces are recalled if the commander is being recalled
         recall_commander = (
             selection["Recall commander"] if "Recall commander" in selection else False
         )
+
+        # Check that something is being recalled
+        if not legions and not fleets and (
+            not recall_commander
+            or not campaign.commander
+            or campaign.legions.all()
+            or campaign.fleets.all()
+        ):
+            return ExecutionResult(False, "No legions or fleets selected.")
+
+        # Check that all forces are recalled if the commander is being recalled
         if recall_commander and (
             len(legions) < len(campaign.legions.all())
             or len(fleets) < len(campaign.fleets.all())
@@ -218,24 +230,20 @@ class ProposeRecallingForcesAction(ActionBase):
         naval_force = len(campaign.fleets.all()) - len(fleets)
 
         # Check remaining force won't be automatically recalled when senate closes
-        if war.naval_strength == 0:
-            if (
-                (commander and not recall_commander) or naval_force > 0
-            ) and land_force == 0:
-                return ExecutionResult(
-                    False,
-                    "A minimum of 1 legion must remain for the land battle. Leave at least 1 legion or recall all forces.",
-                )
-            if (
-                (commander and not recall_commander) or land_force > 0
-            ) and naval_force < war.fleet_support:
-                fleet_text = pluralize(war.fleet_support, "fleet")
-                return ExecutionResult(
-                    False,
-                    f"Insufficient fleet support: a minimum of {fleet_text} must remain to support the land battle.",
-                )
-        else:
-            if commander and not recall_commander and naval_force == 0:
+        if commander and not recall_commander:
+            if war.naval_strength == 0:
+                if land_force == 0:
+                    return ExecutionResult(
+                        False,
+                        "A minimum of 1 legion must remain for the land battle. Leave at least 1 legion or recall all forces.",
+                    )
+                if naval_force < war.fleet_support:
+                    fleet_text = pluralize(war.fleet_support, "fleet")
+                    return ExecutionResult(
+                        False,
+                        f"Insufficient fleet support: a minimum of {fleet_text} must remain to support the land battle.",
+                    )
+            elif naval_force == 0:
                 return ExecutionResult(
                     False,
                     "A minimum of 1 fleet must remain for the naval battle. Leave at least 1 fleet or recall all forces.",
@@ -247,7 +255,7 @@ class ProposeRecallingForcesAction(ActionBase):
             proposal += f" {commander.display_name}"
             if legions and fleets:
                 proposal += ","
-            else:
+            elif legions or fleets:
                 proposal += " and"
         if legions or fleets:
             proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
@@ -262,27 +270,7 @@ class ProposeRecallingForcesAction(ActionBase):
 
         # Create consent required status if below minimum force
         if commander and not recall_commander:
-            leader_strength = sum(
-                l.strength
-                for l in get_matching_enemy_leaders(game.id, war, active=True)
-            )
-            if war.naval_strength > 0:
-                effective_commander_strength = (
-                    commander.military
-                    if naval_force > commander.military
-                    else naval_force
-                )
-                force_strength = effective_commander_strength + naval_force
-                minimum_force = war.naval_strength + leader_strength
-            else:
-                effective_commander_strength = (
-                    commander.military
-                    if land_force > commander.military
-                    else land_force
-                )
-                force_strength = effective_commander_strength + land_force
-                minimum_force = war.land_strength + leader_strength
-            if force_strength < minimum_force:
+            if requires_force_consent(game.id, war, land_force, naval_force, commander.military):
                 commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
                 commander.save()
 

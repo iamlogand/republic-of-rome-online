@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -33,6 +34,15 @@ class SelectPreferredConsularOfficeAction(ActionBase):
                 ]
             )
             == 1
+            and any(
+                s
+                for s in game_state.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+                and not s.has_status_item(Senator.StatusItem.PREFERS_ROME_CONSUL)
+                and not s.has_status_item(Senator.StatusItem.PREFERS_FIELD_CONSUL)
+            )
         ):
             return faction
         return None
@@ -44,13 +54,15 @@ class SelectPreferredConsularOfficeAction(ActionBase):
         faction = self.is_allowed(snapshot, faction_id)
         if not faction:
             return []
-        consul = [
+        consul = next(
             s
             for s in snapshot.senators
             if s.faction
             and s.faction.id == faction.id
             and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
-        ][0]
+            and not s.has_status_item(Senator.StatusItem.PREFERS_ROME_CONSUL)
+            and not s.has_status_item(Senator.StatusItem.PREFERS_FIELD_CONSUL)
+        )
         return [AvailableAction.objects.create(
             game=snapshot.game,
             faction=faction,
@@ -73,6 +85,11 @@ class SelectPreferredConsularOfficeAction(ActionBase):
                 }
             ],
         )]
+
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.SELECT_CONSULAR_OFFICE
 
     def execute(
         self,
