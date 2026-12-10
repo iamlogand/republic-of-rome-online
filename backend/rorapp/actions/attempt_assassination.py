@@ -52,68 +52,21 @@ class AttemptAssassinationAction(ActionBase):
         if not faction:
             return []
 
-        own_senators = sorted(
-            [
-                s
-                for s in snapshot.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.alive
-                and s.location == "Rome"
-            ],
-            key=lambda s: s.family_name,
-        )
-
-        targetable_senators = sorted(
-            [
-                s
-                for s in snapshot.senators
-                if s.faction
-                and s.faction.id != faction.id
-                and s.alive
-                and s.location == "Rome"
-                and not s.has_title(Senator.Title.CONSUL_FOR_LIFE)
-                and not s.faction.has_status_item(
-                    FactionStatusItem.ASSASSINATION_TARGETED
-                )
-            ],
-            key=lambda s: s.family_name,
-        )
-
-        if not targetable_senators:
-            return []
-
-        assassin_card_count = sum(1 for c in faction.cards if c == "assassin")
-
-        fields: list[dict] = [
-            {
-                "type": "select",
-                "name": "Assassin",
-                "options": [
-                    {"value": s.id, "object_class": "senator", "id": s.id}
-                    for s in own_senators
-                ],
-            },
-            {
-                "type": "select",
-                "name": "Target",
-                "group_by": "faction",
-                "options": [
-                    {"value": s.id, "object_class": "senator", "id": s.id}
-                    for s in targetable_senators
-                ],
-            },
-        ]
-
-        if assassin_card_count > 0:
-            fields.append(
-                {
-                    "type": "number",
-                    "name": "Assassin cards",
-                    "min": [0],
-                    "max": [assassin_card_count],
-                }
+        has_targetable_senator = any(
+            s
+            for s in snapshot.senators
+            if s.faction
+            and s.faction.id != faction.id
+            and s.alive
+            and s.location == "Rome"
+            and not s.has_title(Senator.Title.CONSUL_FOR_LIFE)
+            and not s.faction.has_status_item(
+                FactionStatusItem.ASSASSINATION_TARGETED
             )
+        )
+
+        if not has_targetable_senator:
+            return []
 
         return [
             AvailableAction.objects.create(
@@ -121,7 +74,7 @@ class AttemptAssassinationAction(ActionBase):
                 faction=faction,
                 base_name=self.NAME,
                 position=self.POSITION,
-                field_descriptors=fields,
+                field_descriptors=[],
             )
         ]
 
