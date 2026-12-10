@@ -17,6 +17,7 @@ class PendingDecisionDescription:
     DECIDE_LAND_BATTLE = "decide whether to fight the land battle"
     FINISH_CARD_TRADING = "finish card trading"
     FINISH_REDISTRIBUTION = "finish redistribution"
+    GOVERNORSHIP = "accept or refuse the governorship"
     LAY_DOWN_COMMAND = "lay down command"
     LAND_BILL_SPONSORSHIP = "accept or refuse the land bill sponsorship"
     NOMINATE_CENSOR = "nominate a Censor"
