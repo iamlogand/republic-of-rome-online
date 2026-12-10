@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -85,7 +86,7 @@ class ProposeMajorProsecutionAction(ActionBase):
             [
                 s
                 for s in snapshot.senators
-                if s.alive and s.faction and s.id != censor.id
+                if s.alive and s.faction and s.location == "Rome" and s.id != censor.id
             ],
             key=lambda s: s.family_name,
         )
@@ -134,6 +135,11 @@ class ProposeMajorProsecutionAction(ActionBase):
                 ],
             )
         ]
+
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.PROPOSE_PROSECUTION
 
     def execute(
         self,

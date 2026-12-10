@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -10,6 +11,7 @@ from rorapp.helpers.consul_for_life import (
     consul_for_life_vote_bonus_message,
 )
 from rorapp.helpers.game_data import load_land_bills
+from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
@@ -77,6 +79,11 @@ class VoteYeaAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.CAST_VOTE
+
     def execute(
         self,
         game_id: int,
@@ -97,7 +104,7 @@ class VoteYeaAction(ActionBase):
             bill_type = game.current_proposal[len("Repeal type "):].split(" ")[0]
             land_bill_repeal_yea_pop = _LAND_BILLS[bill_type]["repeal_voting_for_popularity_loss"]
 
-        senators = list(Senator.objects.filter(game=game_id, faction=faction))
+        senators = faction_senators_attending_senate(game_id, faction)
         vote_count = 0
         for senator in senators:
             senator.add_status_item(Senator.StatusItem.VOTED_YEA)

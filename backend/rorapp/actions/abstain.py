@@ -1,11 +1,13 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.proposal_parsing import is_land_bill_proposal
+from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
 
@@ -73,6 +75,11 @@ class AbstainAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.CAST_VOTE
+
     def execute(
         self,
         game_id: int,
@@ -86,7 +93,7 @@ class AbstainAction(ActionBase):
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
 
-        senators = Senator.objects.filter(game=game_id, faction=faction)
+        senators = faction_senators_attending_senate(game_id, faction)
         for senator in senators:
             senator.add_status_item(Senator.StatusItem.ABSTAINED)
         Senator.objects.bulk_update(senators, ["status_items"])

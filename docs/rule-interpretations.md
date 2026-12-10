@@ -6,9 +6,13 @@ This document records potentially controversial rule interpretations made for th
 
 ## Revenue phase
 
-### State debits are applied before contributions (rules 1.06.52–1.06.53)
+### State bankruptcy is deferred until after contributions (rules 1.06.52–1.06.53, 1.12.1)
 
-The rules place Contributions before State Debits, so players commit without knowing the exact debit total. The implementation inverts this: debits are applied first so players can see the resulting balance before contributing. Calculating debits is bookkeeping that should be automated, not left to players.
+State debits are applied before contributions so players can see the balance before deciding. If debits push the treasury negative, players still get a chance to contribute and rescue the state. Bankruptcy only triggers once redistribution and contributions are complete. This avoids surprising players with a game-ending bankruptcy before they've had a chance to act.
+
+### HRAO may keep released rebel legions the state cannot currently afford (rules 1.06.53, 1.11.35)
+
+1.11.35 says released legions "immediately return to the Senate" but references 1.06.53, the state debits section, which comes after redistribution in the printed order. The implementation has the HRAO decide immediately after the rebel releases legions, before redistribution. The state balance may go negative and the HRAO may keep more legions than the state can currently afford, since contributions during redistribution can cover the cost. This lets the HRAO optimistically keep legions that contributions can later pay for, rather than being forced to disband them prematurely.
 
 ## Forum phase
 
@@ -112,6 +116,12 @@ The Enemy's Ally Deserts event lowers a war's strength on an odd battle roll, an
 The Gladiator Revolt has a Land Strength of 6 and fights at 11 while Spartacus is in play. Mercenaries deserting for 11 lower it to 0, not to 5.
 
 The alternative reading would apply the floor to the printed strength alone and then add the leader back, leaving his value untouched by the desertion. Nothing in the rules singles the leader out here, unlike the Disaster and Standoff numbers, which 1.07.343 does keep separate.
+
+### Capture in a revolt battle (rules 1.10.71, 1.11.37)
+
+In a revolt battle the Mortality Chits "can affect either Commander" (1.11.37), and the last of two or more chits drawn in a Stalemate captures its senator instead of killing him (1.10.71). The capture rule does not exclude revolts, so a Senate commander captured this way is held by the revolt as he would be by any other War, and is killed if the revolt fails.
+
+The Primary Rebel has no War to hold him, so when his chit is drawn he is killed rather than captured, and the revolt fails (1.11.372). The alternative would leave the Senate holding him for ransom while his army fights on without him, which the rules never describe.
 
 
 ## Revolution phase

@@ -1,6 +1,7 @@
 from typing import Any, List, Dict, Optional
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -38,7 +39,10 @@ class InitiativeAuctionBidAction(ActionBase):
             if any(
                 s.talents >= min_bid
                 for s in game_state.senators
-                if s.faction and s.faction.id == faction.id and not s.captive
+                if s.faction
+                and s.faction.id == faction.id
+                and not s.captive
+                and s.location == "Rome"
             ):
                 return faction
         return None
@@ -55,7 +59,11 @@ class InitiativeAuctionBidAction(ActionBase):
         faction_senators = [
             s
             for s in snapshot.senators
-            if s.faction and s.faction.id == faction.id and s.alive and not s.captive
+            if s.faction
+            and s.faction.id == faction.id
+            and s.alive
+            and not s.captive
+            and s.location == "Rome"
         ]
         for senator in faction_senators:
             if senator.talents > max_bid:
@@ -82,6 +90,11 @@ class InitiativeAuctionBidAction(ActionBase):
                 ],
             )
         ]
+
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.BID_FOR_INITIATIVE
 
     def execute(
         self,

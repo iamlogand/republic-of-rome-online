@@ -1,6 +1,7 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -15,6 +16,7 @@ from rorapp.helpers.proposal_parsing import (
     LAND_BILL_REPEAL_PREFIX,
     is_land_bill_proposal,
 )
+from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
@@ -85,6 +87,11 @@ class AdvancedVoteAction(ActionBase):
             )
         ]
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.CAST_VOTE
+
     def execute(
         self,
         game_id: int,
@@ -98,7 +105,7 @@ class AdvancedVoteAction(ActionBase):
             return ExecutionResult(False)
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        own_senators = list(Senator.objects.filter(game=game_id, faction=faction))
+        own_senators = faction_senators_attending_senate(game_id, faction)
 
         # Keys must exactly match faction's senator IDs
         valid_ids = {str(s.id) for s in own_senators}

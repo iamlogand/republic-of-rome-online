@@ -3,6 +3,7 @@ from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -42,6 +43,7 @@ class AttractKnightAction(ActionBase):
                     if s.faction
                     and s.faction.id == faction.id
                     and s.alive
+                    and s.location == "Rome"
                     and s.talents >= evil_omens_level
                 ],
                 key=lambda s: s.family_name,
@@ -89,6 +91,11 @@ class AttractKnightAction(ActionBase):
             ]
         return []
 
+    def get_pending_decision(
+        self, snapshot: GameStateSnapshot, faction_id: int
+    ) -> Optional[str]:
+        return PendingDecisionDescription.ATTRACT_KNIGHT
+
     def execute(
         self,
         game_id: int,
@@ -102,8 +109,13 @@ class AttractKnightAction(ActionBase):
         if talents < 0:
             return ExecutionResult(False, "Invalid talents amount.")
 
-        # Spend talents
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=sender)
+
+        # Only a senator in Rome may attract a knight (1.07.5)
+        if not senator.alive or senator.location != "Rome":
+            return ExecutionResult(False, "Senator is not in Rome.")
+
+        # Spend talents
         senator.talents -= talents
         if senator.talents < 0:
             return ExecutionResult(False, "Not enough talents.")
