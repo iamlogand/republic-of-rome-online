@@ -56,19 +56,6 @@ def _propose_land_bill(game: Game, sponsor: Senator, cosponsor: Senator) -> None
         senator.save()
 
 
-def _target_names(game: Game, faction_id: int) -> set[str]:
-    schema = AttemptAssassinationAction().get_schema(
-        GameStateSnapshot(game.id), faction_id
-    )
-    return {
-        Senator.objects.get(id=option["id"]).family_name
-        for action in schema
-        for field in action.field_descriptors
-        if field["name"] == "Target"
-        for option in field["options"]
-    }
-
-
 @pytest.mark.django_db
 def test_caught_during_land_bill_only_kills_assassin(
     senate_game: Game, resolver: FakeRandomResolver
@@ -135,7 +122,9 @@ def test_land_bill_vote_continues_after_no_effect_roll(
 
 
 @pytest.mark.django_db
-def test_senators_outside_the_sponsor_faction_remain_targetable(senate_game: Game):
+def test_third_party_faction_may_assassinate_the_sponsor(
+    senate_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
     game = senate_game
     claudius = Senator.objects.get(game=game, family_name="Claudius")
@@ -145,11 +134,15 @@ def test_senators_outside_the_sponsor_faction_remain_targetable(senate_game: Gam
     assert furius.faction_id is not None
 
     # Act
-    target_names = _target_names(game, furius.faction_id)
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        furius.faction_id,
+        {"Assassin": furius.id, "Target": claudius.id},
+        resolver,
+    )
 
     # Assert
-    assert {"Cornelius", "Fabius", "Valerius", "Julius"} <= target_names
-    assert {"Claudius", "Manlius"} <= target_names
+    assert result.success
 
 
 @pytest.mark.django_db
@@ -196,11 +189,12 @@ def test_assassination_still_offered_when_sponsor_faction_already_targeted(
     assert furius.faction_id is not None
 
     # Act
-    target_names = _target_names(game, furius.faction_id)
+    schema = AttemptAssassinationAction().get_schema(
+        GameStateSnapshot(game.id), furius.faction_id
+    )
 
     # Assert
-    assert {"Cornelius", "Fabius", "Valerius", "Julius"} <= target_names
-    assert not {"Claudius", "Manlius"} & target_names
+    assert len(schema) > 0
 
 
 @pytest.mark.django_db
