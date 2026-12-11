@@ -52,6 +52,7 @@ from .proposal_repeal_land_bill import ProposalLandBillRepealEffect
 from .proposal_raise_forces import ProposalRaiseForcesEffect
 from .proposal_recall_forces import ProposalRecallForcesEffect
 from .proposal_reinforce_proconsul import ProposalReinforceProconsulEffect
+from .proposal_reject_rhodian_alliance import ProposalRejectRhodianAllianceEffect
 from .proposal_replace_proconsul import ProposalReplaceProconsulEffect
 from .putting_rome_in_order import PuttingRomeInOrderEffect
 from .redistribution_done import RedistributionDoneEffect

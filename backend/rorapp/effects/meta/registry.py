@@ -59,6 +59,7 @@ effect_registry: List[Type[EffectBase]] = [
     ProposalLandBillRepealEffect,
     ProposalRaiseForcesEffect,
     ProposalRecallForcesEffect,
+    ProposalRejectRhodianAllianceEffect,
     ProposalReinforceProconsulEffect,
     ProposalReplaceProconsulEffect,
     PuttingRomeInOrderEffect,

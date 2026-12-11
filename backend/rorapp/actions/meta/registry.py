@@ -58,6 +58,7 @@ action_registry: List[Type[ActionBase]] = [
     ProposeRaisingForcesAction,
     ProposeRecallingForcesAction,
     ProposeReinforcingProconsulAction,
+    ProposeRejectingRhodianAllianceAction,
     ProposeRepealingLandBillAction,
     ProposeReplacingProconsulAction,
     ReadyCardTradingAction,

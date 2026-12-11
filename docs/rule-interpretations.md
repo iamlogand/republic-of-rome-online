@@ -48,6 +48,24 @@ Evil omens apply a -1 penalty to "EVERY die or dice roll except for Initiative a
 
 The 1d6 that more mob violence adds to the unrest level is a die roll like any other, so the implementation subtracts 1 from it per evil omens card in play, down to a minimum of no extra chits. This does mean that evil omens make a riot less deadly.
 
+### The State picks which fleets to return to Rhodes (rule 1.07.21)
+
+When the Rhodian alliance ends, "8 fleets (or all Rome has, whichever is fewer) must be disbanded". The card does not say who chooses them.
+
+The implementation chooses automatically: reserve fleets go first, and deployed fleets only when the reserve runs out. A campaign that loses fleets this way can fall short of its fleet support and be recalled at the end of the next senate phase. The same applies when the senate rejects the alliance.
+
+Only the fleets Rhodes lent are disbanded. If the State was near the 25 fleet limit and Rhodes could lend fewer than 8, only that many go back.
+
+The alternative would be a decision for the HRAO, as with Storm at Sea.
+
+### Increased Rhodian involvement keeps the original war and can be rejected when it appears (rule 1.13.2)
+
+The dark side of the card is "identical to the Rhodian Maritime Alliance except the State receives 12 free fleets", and 1.13.2 makes that 4 more rather than 12 more. Two questions remain.
+
+The alliance still ends with the war it was tied to when the light side appeared. The implementation does not look again for the war requiring the most fleets when the card flips.
+
+The senate may reject the alliance on the turn the card flips, since that is the turn the dark side appears. Rejecting it disbands every fleet Rhodes lent, up to 12.
+
 ## Population phase
 
 ## Senate phase

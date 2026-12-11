@@ -64,7 +64,7 @@ The checklist below tracks implementation of the **early republic scenario** —
     - [x] Natural disaster
     - [x] New alliance
     - [ ] Refuge
-    - [ ] Rhodian maritime alliance
+    - [x] Rhodian maritime alliance
     - [x] Storm at sea
     - [ ] Trial of Verres
   - [x] New senator

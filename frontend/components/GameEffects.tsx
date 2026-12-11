@@ -55,6 +55,13 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   "mob violence": {
     label: () => "Mob violence",
   },
+  "rhodian alliance": {
+    label: (level) =>
+      level === 1
+        ? "Rhodian maritime alliance"
+        : "Increased Rhodian involvement",
+    annotation: () => "Fleets return to Rhodes when the allied war is defeated",
+  },
   "natural disaster": {
     label: (level) =>
       level === 1 ? "Natural disaster" : "Widespread natural disaster",
