@@ -60,6 +60,7 @@ def any_proposal_available(game_state) -> bool:
             or recalling_forces_proposal_available(game_state)
             or reinforcing_proconsul_proposal_available(game_state)
             or replacing_proconsul_proposal_available(game_state)
+            or governor_election_proposal_available(game_state)
         )
 
     return False
