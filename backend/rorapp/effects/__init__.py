@@ -1,5 +1,6 @@
 from .appoint_consul_for_life import AppointConsulForLifeEffect
 from .auto_appoint_censor import AutoAppointCensorEffect
+from .auto_appoint_consuls import AutoAppointConsulsEffect
 from .auto_appoint_governor import AutoAppointGovernorEffect
 from .auto_close_governor_elections import AutoCloseGovernorElectionsEffect
 from .auto_close_prosecutions import AutoCloseProsecutionsEffect
