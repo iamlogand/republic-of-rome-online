@@ -12,4 +12,7 @@ class ProvinceSerializer(serializers.ModelSerializer):
             "name",
             "developed",
             "frontier",
+            "governor",
+            "term",
+            "recently_elected",
         ]
