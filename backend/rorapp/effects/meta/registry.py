@@ -12,6 +12,7 @@ effect_registry: List[Type[EffectBase]] = [
     GameOverStateBankruptcyEffect,
     # Standard priority
     AutoAppointCensorEffect,
+    AutoAppointConsulsEffect,
     AutoAppointGovernorEffect,
     AutoCloseGovernorElectionsEffect,
     AutoCloseProsecutionsEffect,
