@@ -201,7 +201,12 @@ def resolve_combat(
     # Determine losses
     fleets = list(campaign.fleets.all())
     legions = list(campaign.legions.all())
-    fleet_losses = combat_losses(result, modified_result, len(fleets))
+    # Fleets play no role in a revolt (1.11.3)
+    fleet_losses = (
+        0
+        if war.primary_rebel_id
+        else combat_losses(result, modified_result, len(fleets))
+    )
     legion_losses = combat_losses(result, modified_result, len(legions))
 
     original_fleet_losses = fleet_losses
