@@ -13,6 +13,8 @@ effect_registry: List[Type[EffectBase]] = [
     # Standard priority
     AutoAppointCensorEffect,
     AutoAppointConsulsEffect,
+    AutoAppointGovernorEffect,
+    AutoCloseGovernorElectionsEffect,
     AutoCloseProsecutionsEffect,
     BodyguardCatchRerollEffect,
     CancelSpecialMajorProsecutionEffect,
@@ -25,7 +27,9 @@ effect_registry: List[Type[EffectBase]] = [
     ElectConsulForLifeEffect,
     ElectConsulsEffect,
     ElectDictatorEffect,
+    ElectGovernorEffect,
     FactionLeaderAutoSkipEffect,
+    GovernorElectionStartEffect,
     InitialPhaseDoneEffect,
     InitialPlayCardsDoneEffect,
     InitiativeAuctionAutoPayEffect,
