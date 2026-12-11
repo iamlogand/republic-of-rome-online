@@ -4,6 +4,7 @@ from rorapp.actions.meta.action_base import ActionBase
 
 action_registry: List[Type[ActionBase]] = [
     AbstainAction,
+    AcceptGovernorshipAction,
     AcceptLandBillSponsorshipAction,
     AcceptProsecutorRoleAction,
     AcceptRiskyCommandAction,
@@ -64,6 +65,7 @@ action_registry: List[Type[ActionBase]] = [
     ReadyNotRedistributionAction,
     ReadyRedistributionAction,
     RedistributeTalentsAction,
+    RefuseGovernorshipAction,
     RefuseLandBillSponsorshipAction,
     RefuseProsecutorRoleAction,
     RefuseRiskyCommandAction,
