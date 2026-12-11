@@ -6,6 +6,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
+from rorapp.helpers.proposal_parsing import is_land_bill_proposal
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
 
@@ -21,7 +22,7 @@ class RefuseRiskyCommandAction(ActionBase):
             return None
 
         proposal = game_state.game.current_proposal or ""
-        if proposal.startswith("Pass type "):
+        if is_land_bill_proposal(proposal):
             return None
 
         faction = game_state.get_faction(faction_id)

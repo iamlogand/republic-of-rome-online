@@ -10,6 +10,7 @@ from rorapp.helpers.consul_for_life import (
     consul_for_life_vote_bonus,
     consul_for_life_vote_bonus_message,
 )
+from rorapp.helpers.proposal_parsing import get_land_bill_repeal_sponsor
 from rorapp.helpers.game_data import load_land_bills
 from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.helpers.text import format_list, pluralize
@@ -59,6 +60,11 @@ class VoteNayAction(ActionBase):
                 )
             )
         ):
+            sponsor = get_land_bill_repeal_sponsor(
+                game_state.game.current_proposal, game_state.senators
+            )
+            if sponsor and sponsor.faction_id == faction.id:
+                return None
             return faction
         return None
 

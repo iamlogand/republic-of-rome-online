@@ -6,6 +6,10 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.proposal_parsing import (
+    LAND_BILL_REPEAL_PREFIX,
+    is_land_bill_proposal,
+)
 from rorapp.helpers.text import format_list
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
@@ -20,7 +24,7 @@ class AcceptLandBillSponsorshipAction(ActionBase):
         proposal = game_state.game.current_proposal or ""
         if (
             game_state.game.sub_phase != Game.SubPhase.OTHER_BUSINESS
-            or not proposal.startswith("Pass type ")
+            or not is_land_bill_proposal(proposal)
         ):
             return None
         faction = game_state.get_faction(faction_id)
@@ -71,5 +75,11 @@ class AcceptLandBillSponsorshipAction(ActionBase):
                 accepted.append(senator)
         if accepted:
             names = format_list([s.display_name for s in accepted])
-            Log.create_object(game_id, f"{names} agreed to sponsor the land bill.")
+            game = Game.objects.get(id=game_id)
+            subject = (
+                "land bill repeal"
+                if (game.current_proposal or "").startswith(LAND_BILL_REPEAL_PREFIX)
+                else "land bill"
+            )
+            Log.create_object(game_id, f"{names} agreed to sponsor the {subject}.")
         return ExecutionResult(True)

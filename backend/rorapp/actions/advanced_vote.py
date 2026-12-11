@@ -15,6 +15,7 @@ from rorapp.helpers.proposal_parsing import (
     LAND_BILL_PASS_PREFIX,
     LAND_BILL_REPEAL_PREFIX,
     is_land_bill_proposal,
+    get_land_bill_repeal_sponsor,
 )
 from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.helpers.text import format_list, pluralize
@@ -143,6 +144,10 @@ class AdvancedVoteAction(ActionBase):
             return ExecutionResult(
                 False, "Abstaining is not allowed during a land bill vote."
             )
+
+        sponsor = get_land_bill_repeal_sponsor(game.current_proposal, own_senators)
+        if sponsor and senator_votes[str(sponsor.id)]["decision"] == "nay":
+            return ExecutionResult(False, "The land bill repeal sponsor must vote yea.")
 
         # Apply changes
         faction.remove_status_item(FactionStatusItem.CALLED_TO_VOTE)

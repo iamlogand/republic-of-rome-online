@@ -27,7 +27,10 @@ def _land_bill_pass_proposal(game: Game) -> str:
 
 
 def _land_bill_repeal_proposal(game: Game) -> str:
-    sponsor = Senator.objects.filter(game=game, alive=True)[0]
+    sponsor = (
+        Senator.objects.filter(game=game, alive=True, location="Rome", faction__position=2)
+        .order_by("id")[0]
+    )
     return f"Repeal type II land bill sponsored by {sponsor.display_name}"
 
 
