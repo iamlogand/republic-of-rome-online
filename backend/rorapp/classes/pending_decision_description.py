@@ -23,6 +23,7 @@ class PendingDecisionDescription:
     NOMINATE_CONSUL_FOR_LIFE = "nominate a Consul for Life"
     NOMINATE_CONSULS = "nominate consuls"
     NOMINATE_DICTATOR = "nominate a Dictator"
+    NOMINATE_GOVERNORS = "nominate governors"
     PAY_FOR_INITIATIVE = "pay for initiative"
     PLAY_SECRET_BODYGUARD = "play a secret bodyguard"
     PLAY_STATESMEN_AND_CONCESSIONS = "play statesmen and concessions"

@@ -39,6 +39,7 @@ action_registry: List[Type[ActionBase]] = [
     NominateConsulForLifeAction,
     NominateConsulsAction,
     NominateDictatorAction,
+    NominateGovernorAction,
     PayRansomAction,
     PlayConcessionAction,
     PlayInfluencePeddlingAction,
