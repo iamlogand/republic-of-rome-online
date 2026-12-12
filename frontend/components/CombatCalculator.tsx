@@ -13,6 +13,7 @@ import { SelectField } from "@/classes/AvailableAction"
 import CombatCalculation from "@/classes/CombatCalculation"
 import PrivateGameState from "@/classes/PrivateGameState"
 import PublicGameState from "@/classes/PublicGameState"
+import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
 import { useAppContext } from "@/contexts/AppContext"
 import {
   createProposalCalculation,
@@ -21,6 +22,7 @@ import {
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import { pluralize } from "@/helpers/text"
 
+import Button from "./Button"
 import CombatCalculatorItem from "./CombatCalculatorItem"
 
 interface GenericActionFormProps {
@@ -33,9 +35,7 @@ interface GenericActionFormProps {
   onFocus?: () => void
 }
 
-export interface CombatCalculatorHandle {
-  open: () => void
-}
+export type CombatCalculatorHandle = DraggableDialogHandle
 
 const CombatCalculator = forwardRef<
   CombatCalculatorHandle,
@@ -53,80 +53,17 @@ const CombatCalculator = forwardRef<
   ref,
 ) {
   const { user } = useAppContext()
-  const [isOpen, setIsOpen] = useState(false)
-  const [position, setPosition] = useState({
-    x: (window.innerWidth - 800) / 2,
-    y: 10,
-  })
-  const [dragging, setDragging] = useState(false)
-  const offsetRef = useRef({ x: 0, y: 0 })
+  const dialogRef = useRef<DraggableDialogHandle>(null)
   const hasNewTabRef = useRef(false)
+
+  useImperativeHandle(ref, () => ({
+    open: () => dialogRef.current?.open(),
+    close: () => dialogRef.current?.close(),
+  }))
 
   const [selectedCalculationId, setSelectedCalculationId] = useState<
     number | "proposal" | null
   >(combatCalculations[0]?.id || null)
-
-  const handleOpen = () => {
-    if (isOpen) {
-      setPosition({
-        x: (window.innerWidth - 800) / 2,
-        y: 20,
-      })
-    }
-    setIsOpen(true)
-  }
-
-  useImperativeHandle(ref, () => ({ open: handleOpen }))
-
-  const handleClose = () => {
-    setIsOpen(false)
-  }
-
-  useEffect(() => {
-    setPosition((pos) => ({
-      x: (window.innerWidth - 800) / 2,
-      y: pos.y,
-    }))
-  }, [])
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setDragging(true)
-    offsetRef.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    }
-  }
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (dragging) {
-        setPosition({
-          x: e.clientX - offsetRef.current.x,
-          y: e.clientY - offsetRef.current.y,
-        })
-      }
-    },
-    [dragging],
-  )
-
-  const handleMouseUp = useCallback(() => {
-    setDragging(false)
-  }, [])
-
-  useEffect(() => {
-    if (dragging) {
-      document.addEventListener("mousemove", handleMouseMove)
-      document.addEventListener("mouseup", handleMouseUp)
-    } else {
-      document.removeEventListener("mousemove", handleMouseMove)
-      document.removeEventListener("mouseup", handleMouseUp)
-    }
-
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove)
-      document.removeEventListener("mouseup", handleMouseUp)
-    }
-  }, [dragging, handleMouseMove, handleMouseUp])
 
   const addTab = useCallback(() => {
     if (!publicGameState.game) return
@@ -430,19 +367,6 @@ const CombatCalculator = forwardRef<
 
   const CalculatorContent = (
     <>
-      <div
-        className="flex cursor-grab select-none items-center justify-between px-6 py-6"
-        onMouseDown={handleMouseDown}
-      >
-        <h3 className="text-xl">Combat Calculator</h3>
-        <button
-          onClick={handleClose}
-          className="text-neutral-600 hover:text-black"
-        >
-          ✕
-        </button>
-      </div>
-
       <div className="px-6 pb-6">
         <div className="mx-[-24px] flex max-w-[800px] select-none flex-wrap items-center gap-2 border-neutral-400 bg-neutral-100 px-6 py-2">
           {allCalculations.map((calculation, index) => {
@@ -546,28 +470,20 @@ const CombatCalculator = forwardRef<
         <div className="mt-4 flex justify-end gap-4">
           <button
             type="button"
-            onClick={handleClose}
+            onClick={() => dialogRef.current?.close()}
             className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
           >
             Close
           </button>
           {transferStatus.isVisible && selectedCalculation && (
-            <div className="group relative">
-              <button
-                type="button"
-                onClick={() => onTransferToProposal(selectedCalculation)}
-                disabled={!transferStatus.canTransfer}
-                className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-white"
-              >
-                Transfer to proposal
-              </button>
-              {!transferStatus.canTransfer && transferStatus.reason && (
-                <div className="absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-xs -translate-x-1/2 rounded bg-neutral-800 px-3 py-2 text-sm text-white shadow-lg group-hover:block">
-                  {transferStatus.reason}
-                  <div className="absolute left-1/2 top-full -mt-1 -translate-x-1/2 border-4 border-transparent border-t-neutral-800"></div>
-                </div>
-              )}
-            </div>
+            <Button
+              onClick={() => onTransferToProposal(selectedCalculation)}
+              disabled={!transferStatus.canTransfer}
+              disabledReason={transferStatus.reason}
+              className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-white"
+            >
+              Transfer to proposal
+            </Button>
           )}
         </div>
       </div>
@@ -575,21 +491,15 @@ const CombatCalculator = forwardRef<
   )
 
   return (
-    <div
-      className="rounded-lg border border-neutral-400 bg-white shadow-lg"
-      style={{
-        position: "fixed",
-        top: position.y,
-        left: position.x,
-        zIndex,
-        cursor: dragging ? "grabbing" : "default",
-        width: "800px",
-        display: isOpen ? "block" : "none",
-      }}
-      onMouseDown={onFocus}
+    <DraggableDialog
+      ref={dialogRef}
+      title="Combat Calculator"
+      width={800}
+      zIndex={zIndex}
+      onFocus={onFocus}
     >
       {CalculatorContent}
-    </div>
+    </DraggableDialog>
   )
 })
 

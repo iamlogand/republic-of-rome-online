@@ -1,16 +1,24 @@
+"use client"
+
+import { useRef } from "react"
+
 import PublicGameState from "@/classes/PublicGameState"
 import Popover from "@/components/Popover"
+import SenateDialog, { SenateDialogHandle } from "@/components/SenateDialog"
 
 interface Props {
   publicGameState: PublicGameState
+  zIndex?: number
+  onFocus?: () => void
 }
 
 const Cell = ({ children }: { children: React.ReactNode }) => (
   <div className="flex h-full items-center">{children}</div>
 )
 
-const SenateBar = ({ publicGameState }: Props) => {
+const SenateBar = ({ publicGameState, zIndex, onFocus }: Props) => {
   const game = publicGameState.game!
+  const senateDialogRef = useRef<SenateDialogHandle>(null)
 
   const presidingMagistrate = publicGameState.senators.find((s) =>
     s.titles.includes("presiding magistrate"),
@@ -19,6 +27,8 @@ const SenateBar = ({ publicGameState }: Props) => {
   if (game.phase !== "senate") return null
 
   return (
+    <>
+    <SenateDialog ref={senateDialogRef} publicGameState={publicGameState} zIndex={zIndex} onFocus={onFocus} />
     <div className="flex h-16 shrink-0 items-stretch divide-x divide-neutral-300 border-b border-neutral-300">
       {/* Presiding magistrate */}
       <Cell>
@@ -99,7 +109,20 @@ const SenateBar = ({ publicGameState }: Props) => {
           </div>
         </>
       )}
+
+      {/* View senate */}
+      <Cell>
+        <button
+          type="button"
+          onClick={() => senateDialogRef.current?.open()}
+          className="flex h-full flex-col justify-center px-4 text-sm hover:bg-neutral-100"
+        >
+          <span>View</span>
+          <span>Senate</span>
+        </button>
+      </Cell>
     </div>
+    </>
   )
 }
 

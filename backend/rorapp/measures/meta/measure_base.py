@@ -1,4 +1,8 @@
+from typing import List, Tuple
+
 from pydantic import BaseModel, ConfigDict
+
+from rorapp.game_state.game_state_projection import GameStateProjection
 
 
 class ParameterSchema(BaseModel):
@@ -11,3 +15,31 @@ class MeasureBase:
     @classmethod
     def validate_parameters(cls, parameters: dict) -> None:
         cls.parameter_schema.model_validate(parameters)
+
+    @classmethod
+    def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
+        """Whether this measure type can be added given the projected game state.
+        Returns (available, reasons) where reasons explains why it's unavailable."""
+        return False, ["Not yet available"]
+
+    @classmethod
+    def get_options(cls, projection: GameStateProjection) -> dict:
+        """Return valid parameter choices given the projected game state."""
+        return {}
+
+    @classmethod
+    def sanitize(cls, options: dict, parameters: dict) -> dict:
+        """Remove parameter values that are no longer valid given the options.
+        Returns a new dict with invalid values cleared."""
+        return parameters
+
+    @classmethod
+    def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
+        """Return validation errors for the given parameters (empty = valid)."""
+        return []
+
+    @classmethod
+    def project(cls, projection: GameStateProjection, parameters: dict) -> None:
+        """Mutate the projection to reflect this measure's effect on game state."""
+        pass
+

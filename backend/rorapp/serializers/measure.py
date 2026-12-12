@@ -12,4 +12,5 @@ class MeasureSerializer(serializers.ModelSerializer):
             "type",
             "position",
             "parameters",
+            "parameter_options",
         ]

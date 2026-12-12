@@ -34,6 +34,7 @@ from .initiative_roll import InitiativeRollEffect
 from .knight_auto_skip import KnightAutoSkipEffect
 from .lay_down_command import LayDownCommandEffect
 from .mortality import MortalityEffect
+from .create_motion import CreateMotionEffect
 from .new_alliance import NewAllianceEffect
 from .persuasion_auto_skip import PersuasionAutoSkipEffect
 from .persuasion_counter_bribe_first import PersuasionCounterBribeFirstEffect

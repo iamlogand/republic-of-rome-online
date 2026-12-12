@@ -18,7 +18,9 @@ import GameBar from "@/components/GameBar"
 import GameMain from "@/components/GameMain"
 import { ActionSelection } from "@/components/GenericActionForm"
 import LogList from "@/components/LogList"
-import PersuasionCalculator from "@/components/PersuasionCalculator"
+import PersuasionCalculator, {
+  PersuasionCalculatorHandle,
+} from "@/components/PersuasionCalculator"
 import SenateBar from "@/components/SenateBar"
 import WaitingForBanner from "@/components/WaitingForBanner"
 import { useGameContext } from "@/contexts/GameContext"
@@ -284,11 +286,10 @@ const LiveGamePage = () => {
   }
 
   const combatCalculatorRef = useRef<CombatCalculatorHandle>(null)
-  const [persuasionCalculatorOpenCount, setPersuasionCalculatorOpenCount] =
-    useState(0)
-  const [topPanel, setTopPanel] = useState<"combat" | "persuasion" | "debug">(
-    "combat",
-  )
+  const persuasionCalculatorRef = useRef<PersuasionCalculatorHandle>(null)
+  const [topPanel, setTopPanel] = useState<
+    "combat" | "persuasion" | "debug" | "senate"
+  >("combat")
 
   const handleActionSubmitSuccess = useCallback((id: string) => {
     setSelectionMap((prev) => ({ ...prev, [id]: {} }))
@@ -433,7 +434,7 @@ const LiveGamePage = () => {
             setTopPanel("combat")
           }}
           onPersuasionCalculatorOpen={() => {
-            setPersuasionCalculatorOpenCount((c) => c + 1)
+            persuasionCalculatorRef.current?.open()
             setTopPanel("persuasion")
           }}
           onDebugPanelOpen={
@@ -471,15 +472,18 @@ const LiveGamePage = () => {
           onFocus={() => setTopPanel("combat")}
         />
         <PersuasionCalculator
+          ref={persuasionCalculatorRef}
           publicGameState={publicGameState as PublicGameState}
-          openCount={persuasionCalculatorOpenCount}
-          onClose={() => setPersuasionCalculatorOpenCount(0)}
           zIndex={topPanel === "persuasion" ? 1001 : 1000}
           onFocus={() => setTopPanel("persuasion")}
         />
         <div className="flex flex-1 overflow-hidden border-t border-neutral-300">
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <SenateBar publicGameState={publicGameState as PublicGameState} />
+            <SenateBar
+              publicGameState={publicGameState as PublicGameState}
+              zIndex={topPanel === "senate" ? 1001 : 1000}
+              onFocus={() => setTopPanel("senate")}
+            />
             <GameMain
               publicGameState={publicGameState as PublicGameState}
               privateGameState={privateGameState}

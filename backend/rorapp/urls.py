@@ -26,6 +26,11 @@ urlpatterns = [
         views.SubmitActionViewSet.as_view({"post": "submit_action"}),
         name="submit_action",
     ),
+    path(
+        "api/games/<int:game_id>/motions/<int:motion_id>/measures/",
+        views.MotionMeasuresViewSet.as_view({"put": "update_measures"}),
+        name="update_measures",
+    ),
 ]
 
 

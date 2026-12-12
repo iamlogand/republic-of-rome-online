@@ -41,9 +41,4 @@ class Measure(models.Model):
     type = models.CharField(max_length=30, choices=Type.choices)
     position = models.IntegerField(default=0, validators=[MinValueValidator(0)])
     parameters = models.JSONField(default=dict, blank=True)
-
-    @property
-    def display_text(self) -> str:
-        # TODO: implement helper for parsing type and parameters
-        # into human readable description
-        return self.type
+    parameter_options = models.JSONField(default=dict, blank=True)

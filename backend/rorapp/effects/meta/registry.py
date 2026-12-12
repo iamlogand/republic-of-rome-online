@@ -42,6 +42,7 @@ effect_registry: List[Type[EffectBase]] = [
     KnightAutoSkipEffect,
     LayDownCommandEffect,
     MortalityEffect,
+    CreateMotionEffect,
     NewAllianceEffect,
     PersuasionAutoSkipEffect,
     PersuasionCounterBribeFirstEffect,

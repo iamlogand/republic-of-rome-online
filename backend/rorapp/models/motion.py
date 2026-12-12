@@ -16,7 +16,6 @@ class Motion(models.Model):
         PASSED = "passed", "passed"
         REJECTED = "rejected", "rejected"
         VETOED = "vetoed", "vetoed"
-        UNANIMOUSLY_DEFEATED = "unanimously defeated", "unanimously defeated"
         SUSPENDED = "suspended", "suspended"
         INVALIDATED = "invalidated", "invalidated"
         ACCUSED_FREED = "accused freed", "accused freed"
@@ -45,13 +44,14 @@ class Motion(models.Model):
     group_type = models.CharField(
         max_length=20, choices=GroupType.choices, blank=True, null=True
     )
-    proposing_faction = models.ForeignKey(
+    owner = models.ForeignKey(
         Faction, related_name="motions", on_delete=models.CASCADE
     )
     proposed_via_tribune = models.BooleanField(default=False)
     senator_votes = models.JSONField(default=dict, blank=True)
     faction_voting_states = models.JSONField(default=dict, blank=True)
     senator_roles = models.JSONField(default=dict, blank=True)
+    available_measure_types = models.JSONField(default=dict, blank=True)
     created_on = models.DateTimeField(default=now)
 
     # Voting operations

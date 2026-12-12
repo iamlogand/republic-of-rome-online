@@ -11,9 +11,10 @@ class MotionSerializer(serializers.ModelSerializer):
             "game",
             "status",
             "group_type",
-            "proposing_faction",
+            "owner",
             "proposed_via_tribune",
             "senator_votes",
             "faction_voting_states",
             "senator_roles",
+            "available_measure_types",
         ]
