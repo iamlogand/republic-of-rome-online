@@ -3,9 +3,10 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.game_data import load_provinces
 from rorapp.helpers.rebel_maintenance import pay_rebel_maintenance
 from rorapp.helpers.text import format_list, pluralize
-from rorapp.models import Faction, Game, Log, Senator, War
+from rorapp.models import Faction, Game, Log, Province, Senator, War
 
 
 class RevenueEffect(EffectBase):
@@ -67,6 +68,28 @@ class RevenueEffect(EffectBase):
             state_text += f" and spent {format_list(debits_descriptions)}"
         state_text += "."
         Log.create_object(game_id=game.id, text=state_text)
+
+        # Governors collect taxes for the State (1.06.51)
+        province_data = load_provinces()
+        evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
+        for province in Province.objects.filter(
+            game=game_id, governor__isnull=False
+        ).order_by("name"):
+            side = "developed" if province.developed else "undeveloped"
+            taxes = (
+                random_resolver.roll_dice_expression(
+                    province_data[province.name][side]["state"]
+                )
+                - evil_omens_level
+            )
+            game.state_treasury += taxes
+            if taxes > 0:
+                tax_text = f"{province.name} paid {taxes}T in taxes to the State."
+            elif taxes < 0:
+                tax_text = f"{province.name} cost the State {-taxes}T."
+            else:
+                tax_text = f"{province.name} paid no taxes."
+            Log.create_object(game_id=game.id, text=tax_text)
 
         allied_enthusiasm_level = game.count_effect(GameEffect.ALLIED_ENTHUSIASM)
         if allied_enthusiasm_level > 0:
