@@ -14,7 +14,9 @@ def _create_province(game: Game, name: str, developed: bool = False) -> Province
 
 
 def _govern(province: Province) -> Senator:
-    governor = Senator.objects.filter(game=province.game, alive=True).order_by("id")[0]
+    governor = Senator.objects.filter(
+        game=province.game, alive=True, location="Rome"
+    ).order_by("id")[0]
     assign_governor(province, governor)
     return governor
 
@@ -61,6 +63,9 @@ def test_province_without_governor_pays_no_taxes(
     # Assert
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 300
+    assert not Log.objects.filter(
+        game=revenue_game, text__startswith="The provinces"
+    ).exists()
 
 
 @pytest.mark.django_db
@@ -100,27 +105,40 @@ def test_evil_omens_reduce_the_total_rather_than_the_roll(
 
 
 @pytest.mark.parametrize(
-    "name, roll, expected_text",
+    "hispania_roll, sicilia_roll, expected_text, expected_details",
     [
-        ("Sicilia", 9, "Sicilia paid 7T in taxes to the State."),
-        ("Hispania Ulterior", 3, "Hispania Ulterior cost the State 4T."),
-        ("Sicilia", 2, "Sicilia paid no taxes."),
+        (
+            3,
+            9,
+            "The provinces paid 3T in taxes to the State.",
+            ["Hispania Ulterior cost 4T.", "Sicilia paid 7T."],
+        ),
+        (
+            1,
+            2,
+            "The provinces cost the State 2T.",
+            ["Hispania Ulterior cost 2T.", "Sicilia paid 0T."],
+        ),
     ],
 )
 @pytest.mark.django_db
-def test_taxes_are_logged(
+def test_taxes_are_logged_as_one_entry_with_a_breakdown(
     revenue_game: Game,
     resolver: FakeRandomResolver,
-    name: str,
-    roll: int,
+    hispania_roll: int,
+    sicilia_roll: int,
     expected_text: str,
+    expected_details: list[str],
 ):
     # Arrange
-    _govern(_create_province(revenue_game, name))
-    resolver.dice_rolls = [roll]
+    _govern(_create_province(revenue_game, "Hispania Ulterior"))
+    _govern(_create_province(revenue_game, "Sicilia"))
+    resolver.dice_rolls = [hispania_roll, sicilia_roll]
 
     # Act
     execute_effects_and_manage_actions(revenue_game.id, resolver)
 
     # Assert
-    assert Log.objects.filter(game=revenue_game, text=expected_text).exists()
+    log = Log.objects.get(game=revenue_game, text=expected_text)
+    assert log.details == expected_details
+
