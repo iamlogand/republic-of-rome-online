@@ -103,15 +103,22 @@ class CollectProvincialSpoilsAction(ActionBase):
         elif spoils < 0:
             game.state_treasury += spoils
             game.save()
+        was_corrupt = governor.has_status_item(Senator.StatusItem.CORRUPT)
         governor.add_status_item(Senator.StatusItem.CORRUPT)
         governor.add_status_item(Senator.StatusItem.COLLECTED_SPOILS)
         governor.save()
 
         if spoils > 0:
-            message = f"{governor.display_name} collected {spoils}T of provincial spoils from {province.name}."
+            message = f"{governor.display_name} exploited {province.name} for {spoils}T"
         else:
-            message = f"{governor.display_name} collected no provincial spoils from {province.name}"
-            message += f", costing the State {-spoils}T." if spoils < 0 else "."
-        Log.create_object(game_id=game_id, text=message)
+            message = f"{governor.display_name} exploited {province.name} but gained nothing"
+        consequences = []
+        if spoils < 0:
+            consequences.append(f"costing the State {-spoils}T")
+        if not was_corrupt:
+            consequences.append("becoming corrupt")
+        if consequences:
+            message += ", " + " and ".join(consequences)
+        Log.create_object(game_id=game_id, text=f"{message}.")
 
         return ExecutionResult(True)

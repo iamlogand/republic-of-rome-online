@@ -184,18 +184,27 @@ def test_spoils_can_be_collected_again_next_turn_but_corruption_stays(
 
 
 @pytest.mark.parametrize(
-    "name, roll, expected_text",
+    "name, roll, already_corrupt, expected_text",
     [
-        ("Sicilia", 4, "{governor} collected 4T of provincial spoils from Sicilia."),
+        ("Sicilia", 4, False, "{governor} exploited Sicilia for 4T, becoming corrupt."),
+        ("Sicilia", 4, True, "{governor} exploited Sicilia for 4T."),
         (
             "Sardinia et Corsica",
             5,
-            "{governor} collected no provincial spoils from Sardinia et Corsica.",
+            False,
+            "{governor} exploited Sardinia et Corsica but gained nothing, becoming corrupt.",
         ),
         (
             "Sardinia et Corsica",
             2,
-            "{governor} collected no provincial spoils from Sardinia et Corsica, costing the State 3T.",
+            False,
+            "{governor} exploited Sardinia et Corsica but gained nothing, costing the State 3T and becoming corrupt.",
+        ),
+        (
+            "Sardinia et Corsica",
+            2,
+            True,
+            "{governor} exploited Sardinia et Corsica but gained nothing, costing the State 3T.",
         ),
     ],
 )
@@ -205,10 +214,14 @@ def test_collecting_spoils_is_logged(
     resolver: FakeRandomResolver,
     name: str,
     roll: int,
+    already_corrupt: bool,
     expected_text: str,
 ):
     # Arrange
     governor = _setup_governor(basic_game, name)
+    if already_corrupt:
+        governor.add_status_item(Senator.StatusItem.CORRUPT)
+        governor.save()
 
     # Act
     _collect(governor, resolver, roll)
