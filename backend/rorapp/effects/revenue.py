@@ -92,9 +92,9 @@ class RevenueEffect(EffectBase):
         if tax_details:
             game.state_treasury += total_taxes
             if total_taxes >= 0:
-                tax_text = f"The provinces paid {total_taxes}T in taxes to the State."
+                tax_text = f"The State collected {total_taxes}T of provincial revenue."
             else:
-                tax_text = f"The provinces cost the State {-total_taxes}T."
+                tax_text = f"The State spent {-total_taxes}T subsidising its provinces."
             Log.create_object(game_id=game.id, text=tax_text, details=tax_details)
 
         allied_enthusiasm_level = game.count_effect(GameEffect.ALLIED_ENTHUSIASM)

@@ -64,7 +64,7 @@ def test_province_without_governor_pays_no_taxes(
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 300
     assert not Log.objects.filter(
-        game=revenue_game, text__startswith="The provinces"
+        game=revenue_game, text__contains="provinc"
     ).exists()
 
 
@@ -110,13 +110,13 @@ def test_evil_omens_reduce_the_total_rather_than_the_roll(
         (
             3,
             9,
-            "The provinces paid 3T in taxes to the State.",
+            "The State collected 3T of provincial revenue.",
             ["Hispania Ulterior cost 4T.", "Sicilia paid 7T."],
         ),
         (
             1,
             2,
-            "The provinces cost the State 2T.",
+            "The State spent 2T subsidising its provinces.",
             ["Hispania Ulterior cost 2T.", "Sicilia paid 0T."],
         ),
     ],
