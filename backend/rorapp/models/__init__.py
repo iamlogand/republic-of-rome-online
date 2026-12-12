@@ -7,7 +7,9 @@ from .fleet import Fleet
 from .game import Game
 from .legion import Legion
 from .log import Log
+from .motion import Motion
 from .pending_decision import PendingDecision
+from .sub_motion import SubMotion
 from .province import Province
 from .senator import Senator
 from .war import War
