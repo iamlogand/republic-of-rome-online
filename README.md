@@ -37,7 +37,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [ ] Faction elimination
 - [ ] Revenue phase
   - [x] Personal revenue
-  - [ ] Provincial spoils
+  - [x] Provincial spoils
   - [ ] Provincial development
   - [x] State revenue
   - [ ] Rebel maintenance

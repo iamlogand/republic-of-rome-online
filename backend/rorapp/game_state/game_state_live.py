@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from rorapp.models import AvailableAction, Campaign, Faction, Fleet, Game, Legion, Senator, War
+from rorapp.models import AvailableAction, Campaign, Faction, Fleet, Game, Legion, Province, Senator, War
 
 
 class GameStateLive:
@@ -30,6 +30,10 @@ class GameStateLive:
     @property
     def legions(self) -> List[Legion]:
         return list(Legion.objects.filter(game=self.game_id))
+
+    @property
+    def provinces(self) -> List[Province]:
+        return list(Province.objects.filter(game=self.game_id))
 
     @property
     def senators(self) -> List[Senator]:
