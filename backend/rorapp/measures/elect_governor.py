@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class ElectGovernorMotion(MotionBase):
+class ElectGovernorMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         province: int | None = None

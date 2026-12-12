@@ -5,7 +5,7 @@ class ParameterSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class MotionBase:
+class MeasureBase:
     parameter_schema: type[ParameterSchema] = ParameterSchema
 
     @classmethod

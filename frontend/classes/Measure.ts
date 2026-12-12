@@ -1,4 +1,4 @@
-export interface SubMotionData {
+export interface MeasureData {
   id: number
   motion: number
   type: string
@@ -6,14 +6,14 @@ export interface SubMotionData {
   parameters: Record<string, unknown>
 }
 
-class SubMotion {
+class Measure {
   id: number
   motion: number
   type: string
   position: number
   parameters: Record<string, unknown>
 
-  constructor(data: SubMotionData) {
+  constructor(data: MeasureData) {
     this.id = data.id
     this.motion = data.motion
     this.type = data.type
@@ -22,4 +22,4 @@ class SubMotion {
   }
 }
 
-export default SubMotion
+export default Measure

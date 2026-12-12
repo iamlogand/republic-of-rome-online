@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class ElectConsulsMotion(MotionBase):
+class ElectConsulsMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         consul_1: int | None = None

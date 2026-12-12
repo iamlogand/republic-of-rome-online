@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class DisbandForcesMotion(MotionBase):
+class DisbandForcesMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         legion_ids: list[int] | None = None

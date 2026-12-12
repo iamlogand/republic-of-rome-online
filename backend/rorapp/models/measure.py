@@ -4,7 +4,7 @@ from django.db import models
 from rorapp.models.motion import Motion
 
 
-class SubMotion(models.Model):
+class Measure(models.Model):
 
     class Type(models.TextChoices):
         ELECT_CONSULS = "elect consuls", "elect consuls"
@@ -36,7 +36,7 @@ class SubMotion(models.Model):
         )
 
     motion = models.ForeignKey(
-        Motion, related_name="sub_motions", on_delete=models.CASCADE
+        Motion, related_name="measures", on_delete=models.CASCADE
     )
     type = models.CharField(max_length=30, choices=Type.choices)
     position = models.IntegerField(default=0, validators=[MinValueValidator(0)])

@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class AwardConcessionMotion(MotionBase):
+class AwardConcessionMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         concession: str | None = None

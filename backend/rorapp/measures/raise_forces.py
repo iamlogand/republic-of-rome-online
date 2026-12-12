@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class RaiseForcesMotion(MotionBase):
+class RaiseForcesMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         legion_count: int | None = None

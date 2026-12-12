@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
-from rorapp.models.sub_motion import SubMotion
+from rorapp.models.measure import Measure
 
 
-class SubMotionSerializer(serializers.ModelSerializer):
+class MeasureSerializer(serializers.ModelSerializer):
     class Meta:
-        model = SubMotion
+        model = Measure
         fields = [
             "id",
             "motion",

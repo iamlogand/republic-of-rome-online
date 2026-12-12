@@ -1,7 +1,7 @@
-from rorapp.motions.meta.motion_base import MotionBase, ParameterSchema
+from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 
 
-class DeployForcesMotion(MotionBase):
+class DeployForcesMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
         commander: int | None = None
