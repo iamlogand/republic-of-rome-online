@@ -7,6 +7,18 @@ from rorapp.helpers.force_strength import force_strength
 from rorapp.models import Campaign, Game, Legion, Senator
 
 
+def rebel_unopposed(game_state: GameStateLive | GameStateSnapshot) -> bool:
+    """Whether a Combat Phase is ending with no Senate attack on the rebel (1.11.36)."""
+
+    return (
+        game_state.game.phase == Game.Phase.COMBAT
+        and game_state.game.sub_phase == Game.SubPhase.END
+        and any(
+            w.primary_rebel_id and not w.fought_land_battle for w in game_state.wars
+        )
+    )
+
+
 def land_victors_in_declaration_order(
     game_state: GameStateLive | GameStateSnapshot,
 ) -> List[Campaign]:

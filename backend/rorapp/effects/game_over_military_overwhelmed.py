@@ -2,6 +2,7 @@ from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.revolt import rebel_unopposed
 from rorapp.models import Game, Log, War
 
 
@@ -12,6 +13,7 @@ class GameOverMilitaryOverwhelmedEffect(EffectBase):
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.END
             and len([w for w in game_state.wars if w.status == War.Status.ACTIVE]) > 3
+            and not rebel_unopposed(game_state)
         )
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:

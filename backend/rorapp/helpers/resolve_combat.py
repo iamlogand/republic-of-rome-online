@@ -595,5 +595,7 @@ def resolve_combat(
                 ):
                     lay_down_command(senate_army)
                 set_hrao(game_id)
+                game.rebel_defeated_senate = True
+                game.save(update_fields=["rebel_defeated_senate"])
 
     return True

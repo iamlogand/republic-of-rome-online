@@ -9,6 +9,7 @@ effect_registry: List[Type[EffectBase]] = [
     GameOverConsulForLifeEffect,
     GameOverEraEndsEffect,
     GameOverMilitaryOverwhelmedEffect,
+    GameOverRebelEffect,
     GameOverStateBankruptcyEffect,
     # Standard priority
     AutoAppointCensorEffect,
