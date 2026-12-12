@@ -35,7 +35,9 @@ class CombatPhaseEndEffect(EffectBase):
 
         campaigns_by_war = defaultdict(list)
         for c in campaigns:
-            campaigns_by_war[c.war_id].append(c.id)
+            # Only Rome's own forces prosecute a war, never a rebel army (1.10.9)
+            if not c.rebel_army:
+                campaigns_by_war[c.war_id].append(c.id)
 
         for war in wars:
 

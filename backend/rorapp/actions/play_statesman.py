@@ -5,8 +5,9 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.force_strength import force_strength
 from rorapp.helpers.game_data import get_senator_codes, load_senators, load_statesmen
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Legion, Log, Senator, War
 
 _STATESMAN_PREFIX = "statesman:"
 
@@ -146,6 +147,14 @@ class PlayStatesmanAction(ActionBase):
             senator.popularity = max(senator.popularity, statesman_data["popularity"])
             senator.faction = faction
             senator.save()
+            # The rebel's Military rating is part of his revolt's strength (1.11.37)
+            revolt = senator.revolts.exclude(status=War.Status.DEFEATED).first()
+            if revolt:
+                legions = Legion.objects.filter(campaign__commander=senator)
+                revolt.land_strength = force_strength(
+                    sum(l.strength for l in legions), senator.military
+                )
+                revolt.save(update_fields=["land_strength"])
             Log.create_object(
                 game_id=game_id,
                 text=f"{outgoing_display_name} of {faction.display_name} became known as {senator.display_name}.",
