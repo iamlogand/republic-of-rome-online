@@ -12,8 +12,7 @@ import {
 interface Props {
   title: string
   width: number
-  zIndex?: number
-  onFocus?: () => void
+  onClose?: () => void
   children: React.ReactNode
 }
 
@@ -22,19 +21,23 @@ export interface DraggableDialogHandle {
   close: () => void
 }
 
+let globalZIndex = 1000
+
 const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
-  function DraggableDialog(
-    { title, width, zIndex = 1000, onFocus, children },
-    ref,
-  ) {
+  function DraggableDialog({ title, width, onClose, children }, ref) {
     const [isOpen, setIsOpen] = useState(false)
     const [position, setPosition] = useState({ x: 0, y: 10 })
+    const [ownZIndex, setOwnZIndex] = useState(1000)
     const [dragging, setDragging] = useState(false)
     const offsetRef = useRef({ x: 0, y: 0 })
 
     useEffect(() => {
       setPosition({ x: (window.innerWidth - width) / 2, y: 10 })
     }, [width])
+
+    const bringToFront = () => {
+      setOwnZIndex(++globalZIndex)
+    }
 
     const handleOpen = () => {
       if (isOpen) {
@@ -44,9 +47,13 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
         })
       }
       setIsOpen(true)
+      bringToFront()
     }
 
-    const handleClose = () => setIsOpen(false)
+    const handleClose = () => {
+      setIsOpen(false)
+      onClose?.()
+    }
 
     useImperativeHandle(ref, () => ({ open: handleOpen, close: handleClose }))
 
@@ -93,12 +100,12 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
           position: "fixed",
           top: position.y,
           left: position.x,
-          zIndex,
+          zIndex: ownZIndex,
           cursor: dragging ? "grabbing" : "default",
           width: `${width}px`,
           display: isOpen ? "block" : "none",
         }}
-        onMouseDown={onFocus}
+        onMouseDown={bringToFront}
       >
         <div
           className="flex cursor-grab select-none items-center justify-between px-6 py-4"

@@ -2,21 +2,32 @@
 
 import { useRef } from "react"
 
+import Measure from "@/classes/Measure"
 import PublicGameState from "@/classes/PublicGameState"
 import Popover from "@/components/Popover"
 import SenateDialog, { SenateDialogHandle } from "@/components/SenateDialog"
 
 interface Props {
   publicGameState: PublicGameState
-  zIndex?: number
-  onFocus?: () => void
+  localMeasures: Measure[]
+  localAvailableMeasureTypes: Record<string, { available: boolean; reasons: string[] }>
+  activeMotionId: number | null
+  updateMotionMeasures: (measures: { type: string; parameters: Record<string, unknown> }[]) => void
+  myFactionId?: number
 }
 
-const Cell = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex h-full items-center">{children}</div>
+const Cell = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={`flex h-full items-stretch ${className ?? ""}`}>{children}</div>
 )
 
-const SenateBar = ({ publicGameState, zIndex, onFocus }: Props) => {
+const SenateBar = ({
+  publicGameState,
+  localMeasures,
+  localAvailableMeasureTypes,
+  activeMotionId,
+  updateMotionMeasures,
+  myFactionId,
+}: Props) => {
   const game = publicGameState.game!
   const senateDialogRef = useRef<SenateDialogHandle>(null)
 
@@ -28,11 +39,19 @@ const SenateBar = ({ publicGameState, zIndex, onFocus }: Props) => {
 
   return (
     <>
-    <SenateDialog ref={senateDialogRef} publicGameState={publicGameState} zIndex={zIndex} onFocus={onFocus} />
+    <SenateDialog
+        ref={senateDialogRef}
+        publicGameState={publicGameState}
+        localMeasures={localMeasures}
+        localAvailableMeasureTypes={localAvailableMeasureTypes}
+        activeMotionId={activeMotionId}
+        updateMotionMeasures={updateMotionMeasures}
+        myFactionId={myFactionId}
+      />
     <div className="flex h-16 shrink-0 items-stretch divide-x divide-neutral-300 border-b border-neutral-300">
       {/* Presiding magistrate */}
       <Cell>
-        <span className="flex shrink-0 flex-col whitespace-nowrap px-4">
+        <span className="flex shrink-0 flex-col justify-center whitespace-nowrap px-4">
           <span className="text-sm text-neutral-600">Presiding magistrate</span>
           {presidingMagistrate ? (
             <span>{presidingMagistrate.displayName}</span>
@@ -44,26 +63,26 @@ const SenateBar = ({ publicGameState, zIndex, onFocus }: Props) => {
 
       {/* Defeated / vetoed proposals */}
       {game.defeatedProposals.length > 0 && (
-        <Cell>
+        <Cell className={!game.currentProposal ? "border-r border-neutral-300" : ""}>
           <Popover
-            className={`h-full ${!game.currentProposal ? "border-r border-neutral-300" : ""}`}
-            triggerClassName="h-full flex flex-col items-center justify-center px-4"
             trigger={
-              <>
+              <div className="h-full flex flex-col items-center justify-center px-4">
                 <span className="text-sm text-neutral-600">Defeated</span>
                 <span className="tabular-nums">
                   {game.defeatedProposals.length}
                 </span>
-              </>
+              </div>
             }
           >
-            <ul className="-mx-4 flex flex-col divide-y divide-neutral-300">
-              {game.defeatedProposals.map((proposal, index) => (
-                <li key={index} className="px-4 py-2 first:pt-0 last:pb-0">
-                  {proposal}
-                </li>
-              ))}
-            </ul>
+            <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg">
+              <ul className="-mx-4 flex flex-col divide-y divide-neutral-300">
+                {game.defeatedProposals.map((proposal, index) => (
+                  <li key={index} className="px-4 py-2 first:pt-0 last:pb-0">
+                    {proposal}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Popover>
         </Cell>
       )}
@@ -72,39 +91,39 @@ const SenateBar = ({ publicGameState, zIndex, onFocus }: Props) => {
       {game.currentProposal && (
         <>
           <Cell>
-            <span className="flex w-16 flex-col items-center">
+            <span className="flex w-16 flex-col items-center justify-center">
               <span className="text-sm text-neutral-600">Yea</span>
               <span className="tabular-nums">{game.votesYea}</span>
             </span>
           </Cell>
           <Cell>
-            <span className="flex w-16 flex-col items-center">
+            <span className="flex w-16 flex-col items-center justify-center">
               <span className="text-sm text-neutral-600">Nay</span>
               <span className="tabular-nums">{game.votesNay}</span>
             </span>
           </Cell>
           <Cell>
-            <span className="flex flex-col items-center">
+            <span className="flex flex-col items-center justify-center">
               <span className="px-4 text-sm text-neutral-600">Pending</span>
               <span className="tabular-nums">{game.votesPending}</span>
             </span>
           </Cell>
-          <div className="flex h-full min-w-0 flex-1 items-center">
+          <div className="flex h-full min-w-0 flex-1 items-stretch">
             <Popover
-              className="h-full w-full min-w-0"
-              triggerClassName="h-full min-w-0 w-full flex flex-col justify-center px-4 text-left"
               trigger={
-                <>
+                <div className="h-full min-w-0 w-full flex flex-col justify-center px-4 text-left">
                   <span className="text-sm text-neutral-600">
                     Current proposal
                   </span>
                   <span className="truncate font-bold">
                     {game.currentProposal}
                   </span>
-                </>
+                </div>
               }
             >
-              <div className="max-w-lg">{game.currentProposal}</div>
+              <div className="w-max max-w-lg rounded border border-neutral-300 bg-white p-4 shadow-lg">
+                {game.currentProposal}
+              </div>
             </Popover>
           </div>
         </>

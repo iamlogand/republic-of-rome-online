@@ -7,6 +7,7 @@ import { pluralize } from "@/helpers/text"
 import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
+import DraggableDialog from "../DraggableDialog"
 import { ActionSelection } from "../GenericActionForm"
 import NumberInput from "../NumberInput"
 
@@ -210,7 +211,7 @@ const AdvancedVoteForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={handleOpenDialog}
@@ -219,26 +220,25 @@ const AdvancedVoteForm = ({
         Advanced vote...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title="Advanced vote"
+        width={540}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">Advanced vote</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             {isLandBillVote && (
               <p className="text-sm text-neutral-600">
                 Abstaining is not allowed during a land bill vote, so every
                 senator must vote yea or nay.
               </p>
             )}
-          </div>
-          {feedback && (
-            <div className="inline-flex max-w-[600px] rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex max-w-[600px] rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
 
           <div className="flex items-center justify-between gap-10">
             <div className="flex gap-4">
@@ -387,9 +387,10 @@ const AdvancedVoteForm = ({
               Confirm
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

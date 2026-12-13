@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import React from "react"
 import toast from "react-hot-toast"
 
+import DraggableDialog, { DraggableDialogHandle } from "./DraggableDialog"
+
 import * as math from "mathjs"
 
 import AvailableAction, {
@@ -50,7 +52,7 @@ const GenericActionForm = ({
   resetKey,
   onSubmitSuccess,
 }: GenericActionFormProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useRef<DraggableDialogHandle | null>(null)
   const initializedActionRef = useRef<string | null>(null)
   const prevResetKeyRef = useRef<number | undefined>(resetKey)
   const prevSignalsRef = useRef<ActionSignals>({})
@@ -392,18 +394,23 @@ const GenericActionForm = ({
 
   useEffect(() => {
     if (isExpanded) {
-      dialogRef.current?.showModal()
+      dialogRef.current?.open()
     }
   }, [isExpanded])
 
   const openDialog = () => {
-    dialogRef.current?.showModal()
+    dialogRef.current?.open()
     setIsExpanded?.(true)
   }
 
   const closeDialog = () => {
     setFeedback("")
     dialogRef.current?.close()
+    setIsExpanded?.(false)
+  }
+
+  const handleDialogClose = () => {
+    setFeedback("")
     setIsExpanded?.(false)
   }
 
@@ -906,82 +913,87 @@ const GenericActionForm = ({
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit}>
-      {availableAction.field_descriptors.length === 0 ? (
+  if (availableAction.field_descriptors.length === 0) {
+    return (
+      <form onSubmit={handleSubmit}>
         <button
           type="submit"
           className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
         >
           {availableAction.name}
         </button>
-      ) : (
-        <button
-          type="button"
-          onClick={openDialog}
-          className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-        >
-          {availableAction.name}...
-        </button>
-      )}
+      </form>
+    )
+  }
 
-      <dialog
-        ref={dialogRef}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
+  return (
+    <>
+      <button
+        type="button"
+        onClick={openDialog}
+        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">{availableAction.name}</h3>
+        {availableAction.name}...
+      </button>
+
+      <DraggableDialog
+        ref={dialogRef}
+        title={availableAction.name}
+        width={480}
+        onClose={handleDialogClose}
+      >
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <ActionDescription
               actionName={availableAction.name}
               context={availableAction.context}
             />
-          </div>
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              {renderFeedback(feedback)}
-            </div>
-          )}
-          <div className="flex flex-col overflow-y-auto">
-            {renderedItems.map((item, index) => {
-              const prev = renderedItems[index - 1]
-              const needsSmallGap = prev && prev.isInfo && item.isInfo
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                {renderFeedback(feedback)}
+              </div>
+            )}
+            <div className="flex flex-col overflow-y-auto">
+              {renderedItems.map((item, index) => {
+                const prev = renderedItems[index - 1]
+                const needsSmallGap = prev && prev.isInfo && item.isInfo
 
-              return (
-                <React.Fragment key={item.key}>
-                  {index > 0 && (
-                    <div className={needsSmallGap ? "h-1" : "h-6"} />
-                  )}
-                  <div
-                    className={
-                      item.isInfo && renderedItems.length > 5 ? "text-sm" : ""
-                    }
-                  >
-                    {item.content}
-                  </div>
-                </React.Fragment>
-              )
-            })}
+                return (
+                  <React.Fragment key={item.key}>
+                    {index > 0 && (
+                      <div className={needsSmallGap ? "h-1" : "h-6"} />
+                    )}
+                    <div
+                      className={
+                        item.isInfo && renderedItems.length > 5 ? "text-sm" : ""
+                      }
+                    >
+                      {item.content}
+                    </div>
+                  </React.Fragment>
+                )
+              })}
+            </div>
+            <div className="mt-4 flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={closeDialog}
+                className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+                disabled={loading || hasInvalidRequiredSelection}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
-          <div className="mt-4 flex justify-end gap-4">
-            <button
-              type="button"
-              onClick={closeDialog}
-              className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-              disabled={loading || hasInvalidRequiredSelection}
-            >
-              Confirm
-            </button>
-          </div>
-        </div>
-      </dialog>
-    </form>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

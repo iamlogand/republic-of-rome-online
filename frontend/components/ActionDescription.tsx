@@ -132,8 +132,8 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
     return (
       <p>
         Instead of attempting to attract a knight, you may pressure your
-        senators' knights. Each pressured knight adds talents to its controlling
-        senator's personal treasury, then is removed and no longer provides
+        senators&apos; knights. Each pressured knight adds talents to its controlling
+        senator&apos;s personal treasury, then is removed and no longer provides
         personal revenue or votes.
       </p>
     )

@@ -1,11 +1,12 @@
 "use client"
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react"
+import { forwardRef, useRef, useState } from "react"
 import React from "react"
 
 import PublicGameState from "@/classes/PublicGameState"
 import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 import PersuasionCalculationPanel, {
   PersuasionCalculationState,
@@ -13,8 +14,6 @@ import PersuasionCalculationPanel, {
 
 interface Props {
   publicGameState: PublicGameState
-  zIndex?: number
-  onFocus?: () => void
 }
 
 export type PersuasionCalculatorHandle = DraggableDialogHandle
@@ -35,16 +34,11 @@ const newCalculation = (
 
 const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
   function PersuasionCalculator(
-    { publicGameState, zIndex = 1000, onFocus },
+    { publicGameState },
     ref,
   ) {
-    const dialogRef = useRef<DraggableDialogHandle>(null)
+    const dialogRef = useDraggableDialog(ref)
     const nextIdRef = useRef(2)
-
-    useImperativeHandle(ref, () => ({
-      open: () => dialogRef.current?.open(),
-      close: () => dialogRef.current?.close(),
-    }))
 
     const [calculations, setCalculations] = useState<
       PersuasionCalculationState[]
@@ -118,8 +112,6 @@ const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
         ref={dialogRef}
         title="Persuasion Calculator"
         width={760}
-        zIndex={zIndex}
-        onFocus={onFocus}
       >
         <div className="px-6 pb-6">
           <div

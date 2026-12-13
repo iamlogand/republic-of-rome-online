@@ -2,12 +2,11 @@
 
 import {
   forwardRef,
-  useImperativeHandle,
   useMemo,
-  useRef,
   useState,
 } from "react"
 
+import Measure from "@/classes/Measure"
 import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
 import DraggableDialog, {
@@ -15,7 +14,7 @@ import DraggableDialog, {
 } from "@/components/DraggableDialog"
 import Button from "@/components/Button"
 import MeasureItem from "@/components/MeasureItem"
-import getCSRFToken from "@/helpers/csrf"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 interface MeasureTypeGroup {
   label: string
@@ -64,13 +63,14 @@ const OTHER_BUSINESS_GROUP: MeasureTypeGroup = {
 
 interface Props {
   publicGameState: PublicGameState
-  zIndex?: number
-  onFocus?: () => void
+  localMeasures: Measure[]
+  localAvailableMeasureTypes: Record<string, { available: boolean; reasons: string[] }>
+  activeMotionId: number | null
+  updateMotionMeasures: (measures: { type: string; parameters: Record<string, unknown> }[]) => void
+  myFactionId?: number
 }
 
 export type SenateDialogHandle = DraggableDialogHandle
-
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_ORIGIN
 
 const STATUS_LABELS: Record<string, string> = {
   building: "Building",
@@ -98,20 +98,18 @@ const MeasureTypeButton = ({
   label,
   available,
   reasons,
-  saving,
   onAdd,
 }: {
   type: string
   label: string
   available: boolean
   reasons: string[]
-  saving: boolean
   onAdd: (type: string) => void
 }) => (
   <li>
     <Button
       onClick={() => onAdd(type)}
-      disabled={saving || !available}
+      disabled={!available}
       disabledReason={reasons.length > 0 ? reasons.join(". ") : undefined}
       className={`w-full select-none rounded-md border px-4 py-1 text-left ${
         available
@@ -127,12 +125,10 @@ const MeasureTypeButton = ({
 const MeasureTypeGroupList = ({
   group,
   measureTypeInfo,
-  saving,
   onAdd,
 }: {
   group: MeasureTypeGroup
   measureTypeInfo: Record<string, { available: boolean; reasons: string[] }>
-  saving: boolean
   onAdd: (type: string) => void
 }) => (
   <div className="flex flex-col gap-2">
@@ -149,7 +145,6 @@ const MeasureTypeGroupList = ({
             label={label}
             available={info?.available ?? false}
             reasons={info?.reasons ?? []}
-            saving={saving}
             onAdd={onAdd}
           />
         )
@@ -158,70 +153,48 @@ const MeasureTypeGroupList = ({
   </div>
 )
 
-interface MeasureEntry {
-  type: string
-  parameters: Record<string, unknown>
-}
-
-const serializeMeasures = (
-  measures: { type: string; parameters: Record<string, unknown> }[],
-): MeasureEntry[] =>
-  measures.map((m) => ({ type: m.type, parameters: m.parameters }))
-
 const MotionContent = ({
   motion,
   publicGameState,
+  localMeasures,
+  localAvailableMeasureTypes,
+  updateMotionMeasures,
+  myFactionId,
 }: {
   motion: Motion
   publicGameState: PublicGameState
+  localMeasures: Measure[]
+  localAvailableMeasureTypes: Record<string, { available: boolean; reasons: string[] }>
+  updateMotionMeasures: (measures: { type: string; parameters: Record<string, unknown> }[]) => void
+  myFactionId?: number
 }) => {
-  const [saving, setSaving] = useState(false)
-
   const proposingFaction = publicGameState.factions.find(
     (f) => f.id === motion.owner,
   )
-  const measures = publicGameState.measures
-    .filter((m) => m.motion === motion.id)
-    .sort((a, b) => a.position - b.position)
 
   const isBuilding = motion.status === "building"
-  const gameId = publicGameState.game?.id
-
-  const updateMeasures = async (newMeasures: MeasureEntry[]) => {
-    if (!gameId || saving) return
-    setSaving(true)
-    await fetch(
-      `${BACKEND}/api/games/${gameId}/motions/${motion.id}/measures/`,
-      {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": getCSRFToken(),
-        },
-        body: JSON.stringify({ measures: newMeasures }),
-      },
-    )
-    setSaving(false)
-  }
+  const isOwner = myFactionId === undefined || motion.owner === myFactionId
 
   const handleAddMeasure = (type: string) => {
-    updateMeasures([...serializeMeasures(measures), { type, parameters: {} }])
+    updateMotionMeasures([
+      ...localMeasures.map((m) => ({ type: m.type, parameters: m.parameters })),
+      { type, parameters: {} },
+    ])
   }
 
   const handleRemoveMeasure = (position: number) => {
-    const updated = serializeMeasures(measures)
+    const updated = localMeasures.map((m) => ({ type: m.type, parameters: m.parameters }))
     updated.splice(position, 1)
-    updateMeasures(updated)
+    updateMotionMeasures(updated)
   }
 
   const handleUpdateMeasureParameters = (
     position: number,
     parameters: Record<string, unknown>,
   ) => {
-    const updated = serializeMeasures(measures)
+    const updated = localMeasures.map((m) => ({ type: m.type, parameters: m.parameters }))
     updated[position].parameters = parameters
-    updateMeasures(updated)
+    updateMotionMeasures(updated)
   }
 
   return (
@@ -243,22 +216,25 @@ const MotionContent = ({
       <div className="flex gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="font-semibold">Measures</span>
-          {measures.length > 0 ? (
+          {localMeasures.length > 0 ? (
             <ol className="flex flex-col gap-2">
-              {measures.map((measure, index) => (
+              {localMeasures.map((measure: Measure, index: number) => (
                 <li key={measure.position}>
                   <MeasureItem
                     measure={measure}
                     publicGameState={publicGameState}
                     onRemove={
-                      isBuilding ? () => handleRemoveMeasure(index) : undefined
+                      isBuilding && isOwner
+                        ? () => handleRemoveMeasure(index)
+                        : undefined
                     }
                     onUpdateParameters={
-                      isBuilding
+                      isBuilding && isOwner
                         ? (params) =>
                             handleUpdateMeasureParameters(index, params)
                         : undefined
                     }
+                    disabled={isBuilding && !isOwner}
                   />
                 </li>
               ))}
@@ -277,8 +253,7 @@ const MotionContent = ({
                 <MeasureTypeGroupList
                   key={group.label}
                   group={group}
-                  measureTypeInfo={motion.availableMeasureTypes}
-                  saving={saving}
+                  measureTypeInfo={localAvailableMeasureTypes}
                   onAdd={handleAddMeasure}
                 />
               ))}
@@ -286,8 +261,7 @@ const MotionContent = ({
             <div className="flex flex-1 flex-col">
               <MeasureTypeGroupList
                 group={OTHER_BUSINESS_GROUP}
-                measureTypeInfo={motion.availableMeasureTypes}
-                saving={saving}
+                measureTypeInfo={localAvailableMeasureTypes}
                 onAdd={handleAddMeasure}
               />
             </div>
@@ -299,14 +273,9 @@ const MotionContent = ({
 }
 
 const SenateDialog = forwardRef<SenateDialogHandle, Props>(
-  function SenateDialog({ publicGameState, zIndex, onFocus }, ref) {
-    const dialogRef = useRef<DraggableDialogHandle>(null)
+  function SenateDialog({ publicGameState, localMeasures, localAvailableMeasureTypes, activeMotionId, updateMotionMeasures, myFactionId }, ref) {
+    const dialogRef = useDraggableDialog(ref)
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
-
-    useImperativeHandle(ref, () => ({
-      open: () => dialogRef.current?.open(),
-      close: () => dialogRef.current?.close(),
-    }))
 
     const motions = useMemo(
       () => [...publicGameState.motions].sort((a, b) => a.id - b.id),
@@ -329,8 +298,6 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
         ref={dialogRef}
         title="Senate"
         width={1200}
-        zIndex={zIndex}
-        onFocus={onFocus}
       >
         <div className="px-6 pb-6">
           {/* Motion navigation bar */}
@@ -370,6 +337,20 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
               <MotionContent
                 motion={currentMotion}
                 publicGameState={publicGameState}
+                localMeasures={
+                  currentMotion.id === activeMotionId
+                    ? localMeasures
+                    : publicGameState.measures
+                        .filter((m) => m.motion === currentMotion.id)
+                        .sort((a, b) => a.position - b.position)
+                }
+                localAvailableMeasureTypes={
+                  currentMotion.id === activeMotionId
+                    ? localAvailableMeasureTypes
+                    : currentMotion.availableMeasureTypes
+                }
+                updateMotionMeasures={updateMotionMeasures}
+                myFactionId={myFactionId}
               />
             ) : (
               <p className="text-center text-sm text-neutral-500">

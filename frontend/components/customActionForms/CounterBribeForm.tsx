@@ -4,6 +4,7 @@ import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
+import DraggableDialog from "../DraggableDialog"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
 const CounterBribeForm = ({
@@ -71,7 +72,7 @@ const CounterBribeForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -80,24 +81,23 @@ const CounterBribeForm = ({
         Counter-bribe...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title="Counter-bribe"
+        width={420}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">Counter-bribe</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <p>
               Prevent persuasion by transferring talents from your faction
               treasury to {target?.displayName} as a counter-bribe.
             </p>
-          </div>
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
           <PersuasionPanel
             bribe={newCounterBribe}
             setBribe={setTalents}
@@ -122,9 +122,10 @@ const CounterBribeForm = ({
               Confirm
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

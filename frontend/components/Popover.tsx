@@ -10,6 +10,7 @@ import {
   offset,
   safePolygon,
   shift,
+  useClick,
   useDismiss,
   useFloating,
   useFocus,
@@ -17,14 +18,27 @@ import {
   useInteractions,
 } from "@floating-ui/react"
 
-interface Props {
-  trigger: ReactNode
-  children: ReactNode
-  className?: string
-  triggerClassName?: string
+interface BaseProps {
+  disabled?: boolean
+  dimWhenDisabled?: boolean
 }
 
-const Popover = ({ trigger, children, className, triggerClassName }: Props) => {
+interface HoverProps extends BaseProps {
+  mode?: "hover"
+  trigger: ReactNode
+  children: ReactNode
+}
+
+interface ClickProps extends BaseProps {
+  mode: "click"
+  trigger: ReactNode | ((props: { open: boolean }) => ReactNode)
+  children: ReactNode | ((props: { close: () => void }) => ReactNode)
+}
+
+type Props = HoverProps | ClickProps
+
+const Popover = (props: Props) => {
+  const { disabled, dimWhenDisabled = true, mode = "hover" } = props
   const [isOpen, setIsOpen] = useState(false)
 
   const { refs, floatingStyles, context } = useFloating({
@@ -38,24 +52,42 @@ const Popover = ({ trigger, children, className, triggerClassName }: Props) => {
   const hover = useHover(context, {
     delay: { open: 150, close: 0 },
     handleClose: safePolygon(),
+    enabled: mode === "hover",
   })
-  const focus = useFocus(context)
+  const click = useClick(context, {
+    enabled: mode === "click",
+  })
+  const focus = useFocus(context, {
+    enabled: mode === "hover",
+  })
   const dismiss = useDismiss(context)
   const { getReferenceProps, getFloatingProps } = useInteractions([
     hover,
+    click,
     focus,
     dismiss,
   ])
 
+  const triggerContent: ReactNode =
+    mode === "click" && typeof props.trigger === "function"
+      ? props.trigger({ open: isOpen })
+      : (props.trigger as ReactNode)
+
+  const floatingContent: ReactNode =
+    mode === "click" && typeof props.children === "function"
+      ? props.children({ close: () => setIsOpen(false) })
+      : (props.children as ReactNode)
+
   return (
-    <div className={className}>
+    <>
       <button
         ref={refs.setReference}
         type="button"
-        className={`cursor-default outline-none ${isOpen ? "bg-neutral-100" : ""} ${triggerClassName ?? ""}`}
+        disabled={disabled}
+        className={`${mode === "click" ? "cursor-pointer" : "cursor-default"} ${isOpen ? "bg-neutral-100" : ""} disabled:cursor-not-allowed ${dimWhenDisabled ? "disabled:opacity-50" : ""}`}
         {...getReferenceProps()}
       >
-        {trigger}
+        {triggerContent}
       </button>
       {isOpen && (
         <FloatingPortal>
@@ -67,19 +99,17 @@ const Popover = ({ trigger, children, className, triggerClassName }: Props) => {
             <div
               ref={refs.setFloating}
               style={floatingStyles}
-              // Above the combat calculator (z-index 1000), so popovers
-              // triggered from inside it aren't hidden behind it
-              className="z-[1100]"
+              // Above all dialogs (which start at z-index 1000 and
+              // increment with each bringToFront call)
+              className="z-[9999]"
               {...getFloatingProps()}
             >
-              <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg">
-                {children}
-              </div>
+              {floatingContent}
             </div>
           </FloatingFocusManager>
         </FloatingPortal>
       )}
-    </div>
+    </>
   )
 }
 

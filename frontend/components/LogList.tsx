@@ -82,6 +82,7 @@ const LogList = ({ logs, storageKey }: Props) => {
     })
 
     setSeenLogIds([...(currentSeen ?? []), ...unseenLogs.map((log) => log.id)])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logs])
 
   // Scroll to bottom when logs change, only if user hasn't scrolled up

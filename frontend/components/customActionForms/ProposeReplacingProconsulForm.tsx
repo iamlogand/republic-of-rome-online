@@ -8,6 +8,7 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
 import ActionDescription from "../ActionDescription"
+import DraggableDialog from "../DraggableDialog"
 
 const ProposeReplacingProconsulForm = ({
   availableAction,
@@ -93,7 +94,7 @@ const ProposeReplacingProconsulForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -102,25 +103,24 @@ const ProposeReplacingProconsulForm = ({
         {availableAction.name}...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title={availableAction.name}
+        width={420}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">{availableAction.name}</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <ActionDescription
               actionName={availableAction.name}
               context={availableAction.context}
             />
-          </div>
 
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
 
           <div className="flex flex-col gap-6">
             {/* Campaign select */}
@@ -209,9 +209,10 @@ const ProposeReplacingProconsulForm = ({
               Confirm
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

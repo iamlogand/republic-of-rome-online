@@ -2,7 +2,6 @@ import {
   forwardRef,
   useCallback,
   useEffect,
-  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -15,6 +14,7 @@ import PrivateGameState from "@/classes/PrivateGameState"
 import PublicGameState from "@/classes/PublicGameState"
 import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
 import { useAppContext } from "@/contexts/AppContext"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 import {
   createProposalCalculation,
   getDeployedForces,
@@ -31,8 +31,6 @@ interface GenericActionFormProps {
   combatCalculations: CombatCalculation[]
   updateCombatCalculations: (combatCalculations: CombatCalculation[]) => void
   onTransferToProposal: (calculation: CombatCalculation) => void
-  zIndex?: number
-  onFocus?: () => void
 }
 
 export type CombatCalculatorHandle = DraggableDialogHandle
@@ -47,19 +45,12 @@ const CombatCalculator = forwardRef<
     combatCalculations,
     updateCombatCalculations,
     onTransferToProposal,
-    zIndex = 1000,
-    onFocus,
   }: GenericActionFormProps,
   ref,
 ) {
   const { user } = useAppContext()
-  const dialogRef = useRef<DraggableDialogHandle>(null)
+  const dialogRef = useDraggableDialog(ref)
   const hasNewTabRef = useRef(false)
-
-  useImperativeHandle(ref, () => ({
-    open: () => dialogRef.current?.open(),
-    close: () => dialogRef.current?.close(),
-  }))
 
   const [selectedCalculationId, setSelectedCalculationId] = useState<
     number | "proposal" | null
@@ -495,8 +486,6 @@ const CombatCalculator = forwardRef<
       ref={dialogRef}
       title="Combat Calculator"
       width={800}
-      zIndex={zIndex}
-      onFocus={onFocus}
     >
       {CalculatorContent}
     </DraggableDialog>

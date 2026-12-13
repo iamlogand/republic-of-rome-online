@@ -9,6 +9,7 @@ interface Props {
   publicGameState: PublicGameState
   onRemove?: () => void
   onUpdateParameters?: (parameters: Record<string, unknown>) => void
+  disabled?: boolean
 }
 
 const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {

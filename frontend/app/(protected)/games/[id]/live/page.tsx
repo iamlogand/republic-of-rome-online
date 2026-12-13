@@ -8,6 +8,8 @@ import { useParams, useRouter } from "next/navigation"
 import CombatCalculation, {
   CombatCalculationData,
 } from "@/classes/CombatCalculation"
+import Measure, { MeasureData } from "@/classes/Measure"
+import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
 import ActionBar from "@/components/ActionBar"
 import CombatCalculator, {
@@ -48,6 +50,20 @@ const LiveGamePage = () => {
     new Map(),
   )
   const debouncedSendRef = useRef<DebouncedFunc<() => void> | null>(null)
+
+  // Active motion measures — local state synced via WebSocket
+  const [localMeasures, setLocalMeasures] = useState<Measure[]>([])
+  const [localAvailableMeasureTypes, setLocalAvailableMeasureTypes] = useState<
+    Record<string, { available: boolean; reasons: string[] }>
+  >({})
+  const [activeMotionId, setActiveMotionId] = useState<number | null>(null)
+  const [motionMeasuresTimestamp, setMotionMeasuresTimestamp] = useState<string>(
+    new Date(Date.now() - 60000).toISOString(),
+  )
+  const latestMeasuresRef = useRef<Measure[]>([])
+  const activeMotionIdRef = useRef<number | null>(null)
+  const pendingMeasureUpdateRef = useRef(false)
+  const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(null)
 
   // Action selection — local UI state, never leaves the browser
   const [selectionMap, setSelectionMap] = useState<
@@ -118,8 +134,30 @@ const LiveGamePage = () => {
     }, 100)
   }
 
+  if (!debouncedSendMeasuresRef.current) {
+    debouncedSendMeasuresRef.current = debounce(() => {
+      if (activeMotionIdRef.current === null) return
+      const timestamp = new Date().toISOString()
+      sendJsonMessage({
+        motion_measures: {
+          motion_id: activeMotionIdRef.current,
+          measures: latestMeasuresRef.current.map((m) => ({
+            type: m.type,
+            parameters: m.parameters,
+          })),
+        },
+        timestamp,
+      })
+      setMotionMeasuresTimestamp(timestamp)
+      pendingMeasureUpdateRef.current = false
+    }, 100)
+  }
+
   useEffect(() => {
-    return () => debouncedSendRef.current?.cancel()
+    return () => {
+      debouncedSendRef.current?.cancel()
+      debouncedSendMeasuresRef.current?.cancel()
+    }
   }, [])
 
   useEffect(() => {
@@ -208,6 +246,56 @@ const LiveGamePage = () => {
     setCombatCalculationsTimestamp(timestamp)
   }, [lastGameMessage, combatCalculationsTimestamp])
 
+  // Receive motion_measures messages from the WebSocket
+  useEffect(() => {
+    const data = lastGameMessage?.data
+    if (!data) return
+    const parsedData = JSON.parse(data)
+    if (!("motion_measures" in parsedData)) return
+
+    const timestamp = parsedData.timestamp
+    if (timestamp < motionMeasuresTimestamp) return
+
+    const payload = parsedData.motion_measures
+    if (!payload) return
+
+    const incomingMeasures = payload.measures.map(
+      (item: MeasureData) => new Measure(item),
+    )
+    activeMotionIdRef.current = payload.motion_id
+    setActiveMotionId(payload.motion_id)
+    setLocalMeasures(incomingMeasures)
+    latestMeasuresRef.current = incomingMeasures
+    setLocalAvailableMeasureTypes(payload.available_measure_types ?? {})
+    setMotionMeasuresTimestamp(timestamp)
+  }, [lastGameMessage, motionMeasuresTimestamp])
+
+  // Seed local measure state from publicGameState when no edit is in flight.
+  // Handles initial load and transitions (e.g. building → voting).
+  const getActiveMotion = (motions: Motion[]): Motion | null => {
+    const sorted = [...motions].sort((a, b) => b.id - a.id)
+    return (
+      sorted.find((m) => m.status === "voting") ??
+      sorted.find((m) => m.status === "building") ??
+      sorted[0] ??
+      null
+    )
+  }
+
+  useEffect(() => {
+    if (!publicGameState || pendingMeasureUpdateRef.current) return
+    const activeMotion = getActiveMotion(publicGameState.motions)
+    if (!activeMotion) return
+    const measures = publicGameState.measures
+      .filter((m) => m.motion === activeMotion.id)
+      .sort((a, b) => a.position - b.position)
+    activeMotionIdRef.current = activeMotion.id
+    setActiveMotionId(activeMotion.id)
+    setLocalMeasures(measures)
+    latestMeasuresRef.current = measures
+    setLocalAvailableMeasureTypes(activeMotion.availableMeasureTypes)
+  }, [publicGameState])
+
   // Auto-switch naval calculations to land when a war's naval strength reaches 0.
   // Auto-clamp evil omens to the actual game level.
   useEffect(() => {
@@ -285,11 +373,30 @@ const LiveGamePage = () => {
     debouncedSendRef.current?.()
   }
 
+  const updateMotionMeasures = useCallback(
+    (measures: { type: string; parameters: Record<string, unknown> }[]) => {
+      if (activeMotionId === null) return
+      const newMeasures = measures.map(
+        (m, i) =>
+          new Measure({
+            id: localMeasures[i]?.id ?? 0,
+            motion: activeMotionId,
+            type: m.type,
+            position: i,
+            parameters: m.parameters,
+            parameter_options: localMeasures[i]?.parameterOptions ?? {},
+          }),
+      )
+      setLocalMeasures(newMeasures)
+      latestMeasuresRef.current = newMeasures
+      pendingMeasureUpdateRef.current = true
+      debouncedSendMeasuresRef.current?.()
+    },
+    [activeMotionId, localMeasures],
+  )
+
   const combatCalculatorRef = useRef<CombatCalculatorHandle>(null)
   const persuasionCalculatorRef = useRef<PersuasionCalculatorHandle>(null)
-  const [topPanel, setTopPanel] = useState<
-    "combat" | "persuasion" | "debug" | "senate"
-  >("combat")
 
   const handleActionSubmitSuccess = useCallback((id: string) => {
     setSelectionMap((prev) => ({ ...prev, [id]: {} }))
@@ -429,20 +536,13 @@ const LiveGamePage = () => {
         <GameBar
           publicGameState={publicGameState as PublicGameState}
           privateGameState={privateGameState}
-          onCombatCalculatorOpen={() => {
-            combatCalculatorRef.current?.open()
-            setTopPanel("combat")
-          }}
-          onPersuasionCalculatorOpen={() => {
+          onCombatCalculatorOpen={() => combatCalculatorRef.current?.open()}
+          onPersuasionCalculatorOpen={() =>
             persuasionCalculatorRef.current?.open()
-            setTopPanel("persuasion")
-          }}
+          }
           onDebugPanelOpen={
             devEndpointsEnabled
-              ? () => {
-                  debugPanelRef.current?.open()
-                  setTopPanel("debug")
-                }
+              ? () => debugPanelRef.current?.open()
               : undefined
           }
           showPlayerButtons={showPlayerButtons}
@@ -455,8 +555,6 @@ const LiveGamePage = () => {
           <DebugPanel
             ref={debugPanelRef}
             gameId={game.id}
-            zIndex={topPanel === "debug" ? 1001 : 1000}
-            onFocus={() => setTopPanel("debug")}
             showPlayerButtons={showPlayerButtons}
             onShowPlayerButtonsChange={handleShowPlayerButtonsChange}
           />
@@ -468,21 +566,20 @@ const LiveGamePage = () => {
           combatCalculations={combatCalculations}
           updateCombatCalculations={updateCombatCalculations}
           onTransferToProposal={handleTransferToProposal}
-          zIndex={topPanel === "combat" ? 1001 : 1000}
-          onFocus={() => setTopPanel("combat")}
         />
         <PersuasionCalculator
           ref={persuasionCalculatorRef}
           publicGameState={publicGameState as PublicGameState}
-          zIndex={topPanel === "persuasion" ? 1001 : 1000}
-          onFocus={() => setTopPanel("persuasion")}
         />
         <div className="flex flex-1 overflow-hidden border-t border-neutral-300">
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <SenateBar
               publicGameState={publicGameState as PublicGameState}
-              zIndex={topPanel === "senate" ? 1001 : 1000}
-              onFocus={() => setTopPanel("senate")}
+              localMeasures={localMeasures}
+              localAvailableMeasureTypes={localAvailableMeasureTypes}
+              activeMotionId={activeMotionId}
+              updateMotionMeasures={updateMotionMeasures}
+              myFactionId={privateGameState?.faction?.id}
             />
             <GameMain
               publicGameState={publicGameState as PublicGameState}

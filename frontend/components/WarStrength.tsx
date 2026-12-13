@@ -21,11 +21,13 @@ const WarStrength = ({ label, breakdown }: Props) => {
 
   return (
     <Popover
-      className="inline-block"
-      triggerClassName="tabular-nums underline decoration-dotted decoration-neutral-400 underline-offset-4"
-      trigger={<>{breakdown.total}</>}
+      trigger={
+        <span className="tabular-nums underline decoration-dotted decoration-neutral-400 underline-offset-4">
+          {breakdown.total}
+        </span>
+      }
     >
-      <div className="flex flex-col gap-1">
+      <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-1">
         <div className="font-semibold">{label}</div>
         <Row text="Base" value={`${breakdown.base}`} />
         {breakdown.multiplier > 1 && (

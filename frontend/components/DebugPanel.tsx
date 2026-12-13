@@ -1,10 +1,11 @@
 "use client"
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react"
+import { forwardRef, useEffect, useState } from "react"
 import useWebSocket from "react-use-websocket"
 
 import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
 import getCSRFToken from "@/helpers/csrf"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 interface ResolverState {
   dice_rolls: number[]
@@ -16,8 +17,6 @@ interface ResolverState {
 
 interface Props {
   gameId: number
-  zIndex?: number
-  onFocus?: () => void
   showPlayerButtons: boolean
   onShowPlayerButtonsChange: (show: boolean) => void
 }
@@ -133,19 +132,12 @@ const SECTIONS: QueueSection[] = [
 const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
   {
     gameId,
-    zIndex = 1000,
-    onFocus,
     showPlayerButtons,
     onShowPlayerButtonsChange,
   },
   ref,
 ) {
-  const dialogRef = useRef<DraggableDialogHandle>(null)
-
-  useImperativeHandle(ref, () => ({
-    open: () => dialogRef.current?.open(),
-    close: () => dialogRef.current?.close(),
-  }))
+  const dialogRef = useDraggableDialog(ref)
 
   const [resolverState, setResolverState] = useState<ResolverState>(EMPTY_STATE)
   const [inputs, setInputs] = useState({
@@ -232,8 +224,6 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
       ref={dialogRef}
       title="Debug Tools"
       width={PANEL_WIDTH}
-      zIndex={zIndex}
-      onFocus={onFocus}
     >
       <div className="flex flex-col gap-5 px-6 pb-6">
         <div className="flex flex-col gap-1">

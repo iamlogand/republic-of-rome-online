@@ -8,6 +8,7 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
 import Checkbox from "../Checkbox"
+import DraggableDialog from "../DraggableDialog"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
 const FACTION_LEADER = "faction leader"
@@ -120,6 +121,7 @@ const AttemptPersuasionForm = ({
     if (persuader && target && !isPossible(persuader, target)) {
       setTargetId("")
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persuaderId])
 
   useEffect(() => {
@@ -127,6 +129,7 @@ const AttemptPersuasionForm = ({
       setPersuaderId("")
       setBribe(0)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetId])
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -142,7 +145,7 @@ const AttemptPersuasionForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -151,24 +154,23 @@ const AttemptPersuasionForm = ({
         Attempt persuasion...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title="Attempt persuasion"
+        width={480}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">Attempt persuasion</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <p>
               You may attempt to persuade any non-faction leader senator to join
               your faction.
             </p>
-          </div>
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <label className="font-semibold">Persuader</label>
@@ -285,9 +287,10 @@ const AttemptPersuasionForm = ({
               Confirm
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

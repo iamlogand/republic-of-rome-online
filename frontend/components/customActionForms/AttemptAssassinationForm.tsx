@@ -6,7 +6,9 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
 import ActionDescription from "../ActionDescription"
+import DraggableDialog from "../DraggableDialog"
 import NumberInput from "../NumberInput"
+import SelectSenator from "../SelectSenator"
 
 interface AssassinationRow {
   result: string
@@ -135,7 +137,7 @@ const AttemptAssassinationForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -144,82 +146,60 @@ const AttemptAssassinationForm = ({
         {availableAction.name}...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title={availableAction.name}
+        width={480}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">{availableAction.name}</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <ActionDescription
               actionName={availableAction.name}
               context={availableAction.context}
             />
-          </div>
 
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
 
-          <div className="flex w-0 min-w-full flex-col gap-6">
+            <div className="flex w-0 min-w-full flex-col gap-6">
             {/* Assassin selector */}
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Assassin</label>
-              <select
-                value={assassinId}
-                onChange={(e) =>
-                  setSelection((prev) => ({
-                    ...(prev ?? {}),
-                    Assassin: e.target.value,
-                  }))
-                }
-                required
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select a senator --</option>
-                {ownSenators.map((s) => (
-                  <option key={s.id} value={String(s.id)}>
-                    {s.displayName}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectSenator
+              variant="form"
+              label="Assassin"
+              value={assassinId ? parseInt(assassinId) : null}
+              senators={ownSenators}
+              onChange={(id) =>
+                setSelection((prev) => {
+                  if (id === null) {
+                    const { Assassin: _Assassin, ...rest } = prev ?? {}
+                    return rest
+                  }
+                  return { ...(prev ?? {}), Assassin: String(id) }
+                })
+              }
+            />
 
             {/* Target selector, grouped by faction */}
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Target</label>
-              <select
-                value={targetId}
-                onChange={(e) =>
-                  setSelection((prev) => ({
-                    ...(prev ?? {}),
-                    Target: e.target.value,
-                  }))
-                }
-                required
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select a senator --</option>
-                {targetableFactions.map((faction) => {
-                  const senators = targetableSenators.filter(
-                    (s) => s.faction === faction.id,
-                  )
-                  if (senators.length === 0) return null
-                  return (
-                    <optgroup key={faction.id} label={faction.displayName}>
-                      {senators.map((s) => (
-                        <option key={s.id} value={String(s.id)}>
-                          {s.displayName}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )
-                })}
-              </select>
-            </div>
+            <SelectSenator
+              variant="form"
+              label="Target"
+              value={targetId ? parseInt(targetId) : null}
+              senators={targetableSenators}
+              factions={targetableFactions}
+              onChange={(id) =>
+                setSelection((prev) => {
+                  if (id === null) {
+                    const { Target: _Target, ...rest } = prev ?? {}
+                    return rest
+                  }
+                  return { ...(prev ?? {}), Target: String(id) }
+                })
+              }
+            />
 
             {/* Assassin cards input */}
             {assassinCardCount > 0 && (
@@ -257,10 +237,7 @@ const AttemptAssassinationForm = ({
                 </thead>
                 <tbody>
                   {ASSASSINATION_TABLE.map((row) => (
-                    <tr
-                      key={row.result}
-                      className=""
-                    >
+                    <tr key={row.result} className="">
                       <td className="py-1 pr-4">{row.chance(modifier)}</td>
                       <td className="py-1 pr-4">{row.result}</td>
                       <td className="py-1 text-neutral-600">
@@ -296,8 +273,9 @@ const AttemptAssassinationForm = ({
             </button>
           </div>
         </div>
-      </dialog>
-    </form>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

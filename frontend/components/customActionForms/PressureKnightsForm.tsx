@@ -6,12 +6,12 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
 import ActionDescription from "../ActionDescription"
+import DraggableDialog from "../DraggableDialog"
 import NumberInput from "../NumberInput"
 
 const PressureKnightsForm = ({
   availableAction,
   publicGameState,
-  privateGameState,
   selection,
   setSelection,
   isExpanded,
@@ -83,7 +83,7 @@ const PressureKnightsForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -92,14 +92,14 @@ const PressureKnightsForm = ({
         {availableAction.name}...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
-        className="min-w-[28rem] rounded-lg bg-white p-6 shadow-lg"
+        title={availableAction.name}
+        width={480}
         onClose={handleDialogClose}
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">{availableAction.name}</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <ActionDescription
               actionName={availableAction.name}
               context={availableAction.context}
@@ -110,13 +110,12 @@ const PressureKnightsForm = ({
               {Math.max(0, 6 - evilOmensLevel)} talents
               {evilOmensLevel > 0 ? " (reduced by evil omens)" : ""}.
             </p>
-          </div>
 
-          {feedback && (
-            <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-              {feedback}
-            </div>
-          )}
+            {feedback && (
+              <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+                {feedback}
+              </div>
+            )}
 
           {ownSenators.length === 0 ? (
             <p className="text-sm text-neutral-500">
@@ -174,9 +173,10 @@ const PressureKnightsForm = ({
               {loading ? "Submitting..." : "Confirm"}
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

@@ -6,6 +6,7 @@ import { pluralize } from "@/helpers/text"
 import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
+import DraggableDialog from "../DraggableDialog"
 import NumberInput from "../NumberInput"
 
 const RedistributeTalentsForm = ({
@@ -98,7 +99,7 @@ const RedistributeTalentsForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <>
       <button
         type="button"
         onClick={openDialog}
@@ -107,26 +108,25 @@ const RedistributeTalentsForm = ({
         Redistribute talents...
       </button>
 
-      <dialog
+      <DraggableDialog
         ref={dialogRef}
+        title="Redistribute talents"
+        width={420}
         onClose={handleDialogClose}
-        className="min-w-[24rem] rounded-lg bg-white p-6 shadow-lg"
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex w-0 min-w-full flex-col gap-4">
-            <h3 className="text-xl">Redistribute talents</h3>
+        <form onSubmit={handleSubmit}>
+          <div className="flex flex-col gap-6 px-6 pb-6">
             <p>Move talents between your senators and faction treasury.</p>
             <p className="text-sm">
               Senators spend their personal treasuries on votes and bribes. The
               faction treasury keeps your talents safe and defends against
               persuasion attempts.
             </p>
-          </div>
-          {feedback && (
-            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-              <p>{feedback}</p>
-            </div>
-          )}
+            {feedback && (
+              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+                <p>{feedback}</p>
+              </div>
+            )}
           <div className="flex items-baseline justify-between gap-3">
             <span
               className={`min-w-[180px] ${balanced ? "text-neutral-600" : "text-red-600"}`}
@@ -186,9 +186,10 @@ const RedistributeTalentsForm = ({
               Confirm
             </button>
           </div>
-        </div>
-      </dialog>
-    </form>
+          </div>
+        </form>
+      </DraggableDialog>
+    </>
   )
 }
 

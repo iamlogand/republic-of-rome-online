@@ -86,7 +86,7 @@ const GameMain = ({ publicGameState, privateGameState }: Props) => {
           <div className="flex items-baseline">
             {concessionSections.length > 0 ? (
               <Popover trigger={concessionCount}>
-                <div className="flex flex-col gap-2">
+                <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-2">
                   {concessionSections.map((section, index) => (
                     <Fragment key={section.heading}>
                       {index > 0 && <hr className="-mx-4 border-neutral-300" />}
@@ -179,7 +179,7 @@ const GameMain = ({ publicGameState, privateGameState }: Props) => {
                 </span>
               }
             >
-              <div className="flex flex-col gap-1">
+              <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-1">
                 <span>Families that may return to politics:</span>
                 <ul className="flex flex-col gap-1">
                   {deceasedSenators.map((senator, index) => (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import AvailableAction from "@/classes/AvailableAction"
 import PublicGameState from "@/classes/PublicGameState"
+import { DraggableDialogHandle } from "@/components/DraggableDialog"
 import getCSRFToken from "@/helpers/csrf"
 
 interface Options {
@@ -19,12 +20,12 @@ const useCustomActionForm = ({
   setIsExpanded,
   onSubmitSuccess,
 }: Options) => {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogRef = useRef<DraggableDialogHandle | null>(null)
   const [feedback, setFeedback] = useState<string>("")
   const [loading, setLoading] = useState<boolean>(false)
 
   const openDialog = () => {
-    dialogRef.current?.showModal()
+    dialogRef.current?.open()
     setIsExpanded?.(true)
   }
 
@@ -40,7 +41,7 @@ const useCustomActionForm = ({
 
   useEffect(() => {
     if (isExpanded) {
-      dialogRef.current?.showModal()
+      dialogRef.current?.open()
     }
   }, [isExpanded])
 
