@@ -61,13 +61,13 @@ class RedistributionDoneEffect(EffectBase):
             development_details.append(
                 f"{governor.display_name} developed {province.name} and gained 3 influence."
             )
-        if development_details:
-            if developed:
-                verb = "was" if len(developed) == 1 else "were"
-                development_text = f"{format_list(developed)} {verb} developed."
-            else:
-                development_text = "No provinces were developed."
-            Log.create_object(game_id, development_text, details=development_details)
+        if developed:
+            verb = "was" if len(developed) == 1 else "were"
+            Log.create_object(
+                game_id,
+                f"{format_list(developed)} {verb} developed.",
+                details=development_details,
+            )
 
         # Reduce each governor's term, returning him to Rome once it runs out (1.06.6)
         returned = False
