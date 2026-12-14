@@ -5,6 +5,8 @@ import NumberInput from "@/components/NumberInput"
 import PublicGameState from "@/classes/PublicGameState"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
+import SelectSenator from "@/components/SelectSenator"
+import SelectWar from "@/components/SelectWar"
 import WarStrength from "@/components/WarStrength"
 import { SERIES_NULLIFIERS } from "@/data/statesmen"
 import getDiceProbability from "@/helpers/dice"
@@ -207,35 +209,16 @@ const CombatCalculatorItem = ({
     <div className="flex flex-col gap-12 py-6 md:flex-row">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="commander" className="font-semibold">
-              Commander{" "}
-              <span className="text-sm font-normal text-neutral-600">
-                (military skill)
-              </span>
-            </label>
-            <select
-              id="commander"
-              value={commander?.id ?? ""}
-              onChange={(e) =>
-                setCommander(
-                  e.target.value !== "" ? Number(e.target.value) : null,
-                )
-              }
-              required
-              disabled={isReadOnly}
-              className="rounded-md border border-blue-600 p-1 disabled:cursor-not-allowed disabled:bg-neutral-100"
-            >
-              <option value="">-- select an option --</option>
-              {[...publicGameState.senators]
-                .sort((a, b) => a.familyName.localeCompare(b.familyName))
-                .map((senator: Senator) => (
-                  <option key={senator.id} value={senator.id}>
-                    {senator.displayName} ({senator.military})
-                  </option>
-                ))}
-            </select>
-          </div>
+          <SelectSenator
+            variant="form"
+            label="Commander (military skill)"
+            value={combatCalculation.commander}
+            senators={[...publicGameState.senators].sort((a, b) =>
+              a.familyName.localeCompare(b.familyName),
+            )}
+            onChange={(id) => setCommander(id)}
+            disabled={isReadOnly}
+          />
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -250,62 +233,26 @@ const CombatCalculatorItem = ({
             </label>
           </div>
           {combatCalculation.isDictator && (
-            <div className="flex flex-col gap-1">
-              <label htmlFor="master-of-horse" className="font-semibold">
-                Master of Horse{" "}
-                <span className="text-sm font-normal text-neutral-600">
-                  (military skill)
-                </span>
-              </label>
-              <select
-                id="master-of-horse"
-                value={combatCalculation.masterOfHorse ?? ""}
-                onChange={(e) =>
-                  setMasterOfHorse(
-                    e.target.value !== "" ? Number(e.target.value) : null,
-                  )
-                }
-                disabled={isReadOnly}
-                className="rounded-md border border-blue-600 p-1 disabled:cursor-not-allowed disabled:bg-neutral-100"
-              >
-                <option value="">-- select an option --</option>
-                {[...publicGameState.senators]
-                  .filter((s: Senator) => s.id !== combatCalculation.commander)
-                  .sort((a, b) => a.familyName.localeCompare(b.familyName))
-                  .map((senator: Senator) => (
-                    <option key={senator.id} value={senator.id}>
-                      {senator.displayName} ({senator.military})
-                    </option>
-                  ))}
-              </select>
-            </div>
+            <SelectSenator
+              variant="form"
+              label="Master of Horse (military skill)"
+              value={combatCalculation.masterOfHorse}
+              senators={[...publicGameState.senators]
+                .filter((s: Senator) => s.id !== combatCalculation.commander)
+                .sort((a, b) => a.familyName.localeCompare(b.familyName))}
+              onChange={(id) => setMasterOfHorse(id)}
+              disabled={isReadOnly}
+            />
           )}
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="war" className="font-semibold">
-            Target war
-          </label>
-          <select
-            id="war"
-            value={war?.id ?? ""}
-            onChange={(e) =>
-              setWar(e.target.value !== "" ? Number(e.target.value) : null)
-            }
-            required
-            disabled={isReadOnly}
-            className="rounded-md border border-blue-600 p-1 disabled:cursor-not-allowed disabled:bg-neutral-100"
-          >
-            <option value="">-- select an option --</option>
-            {publicGameState.wars
-              ?.slice()
-              .sort(compareWars)
-              .map((war: War) => (
-                <option key={war.id} value={war.id}>
-                  <>{war?.name}</>
-                </option>
-              ))}
-          </select>
-        </div>
+        <SelectWar
+          variant="form"
+          label="Target war"
+          value={combatCalculation.war}
+          wars={[...publicGameState.wars].sort(compareWars)}
+          onChange={(id) => setWar(id)}
+          disabled={isReadOnly}
+        />
         <div className="flex gap-2">
           {war?.navalStrength !== 0 && (
             <button

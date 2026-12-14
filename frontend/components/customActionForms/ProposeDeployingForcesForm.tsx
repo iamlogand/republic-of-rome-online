@@ -4,13 +4,15 @@ import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
-import { toSentenceCase } from "@/helpers/text"
 import { compareWars } from "@/helpers/wars"
 import useCustomActionForm from "@/hooks/useCustomActionForm"
 
 import { CustomActionFormProps } from "../ActionBar"
 import ActionDescription from "../ActionDescription"
 import DraggableDialog from "../DraggableDialog"
+import SelectForces from "../SelectForces"
+import SelectSenator from "../SelectSenator"
+import SelectWar from "../SelectWar"
 
 const ProposeDeployingForcesForm = ({
   availableAction,
@@ -88,21 +90,6 @@ const ProposeDeployingForcesForm = ({
       )
     : null
 
-  const toggleUnit = (fieldName: string, id: number) => {
-    const current = (selection[fieldName] ?? []) as number[]
-    const next = current.includes(id)
-      ? current.filter((v) => v !== id)
-      : [...current, id]
-    setSelection((prev) => ({ ...(prev ?? {}), [fieldName]: next }))
-  }
-
-  const selectAll = (fieldName: string, ids: number[]) => {
-    setSelection((prev) => ({ ...(prev ?? {}), [fieldName]: ids }))
-  }
-
-  const selectNone = (fieldName: string) => {
-    setSelection((prev) => ({ ...(prev ?? {}), [fieldName]: [] }))
-  }
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -144,37 +131,19 @@ const ProposeDeployingForcesForm = ({
           <div className="flex flex-col gap-6">
             {/* Commander select */}
             <div className="flex flex-col gap-2">
-              <div className="flex flex-col gap-1">
-                <label className="font-semibold">Commander</label>
-                <select
-                  value={(selection["Commander"] as string) ?? ""}
-                  onChange={(e) =>
-                    setSelection((prev) => ({
-                      ...(prev ?? {}),
-                      Commander: e.target.value,
-                    }))
-                  }
-                  required
-                  className="rounded-md border border-blue-600 p-1"
-                >
-                  <option value="">-- select an option --</option>
-                  {publicGameState.factions
-                    .filter((f) =>
-                      availableCommanders.some((s) => s.faction === f.id),
-                    )
-                    .map((f) => (
-                      <optgroup key={f.id} label={f.displayName}>
-                        {availableCommanders
-                          .filter((s) => s.faction === f.id)
-                          .map((senator) => (
-                            <option key={senator.id} value={senator.id}>
-                              {toSentenceCase(senator.displayName)}
-                            </option>
-                          ))}
-                      </optgroup>
-                    ))}
-                </select>
-              </div>
+              <SelectSenator
+                variant="form"
+                label="Commander"
+                value={selectedCommanderId}
+                senators={availableCommanders}
+                factions={publicGameState.factions}
+                onChange={(id) =>
+                  setSelection((prev) => ({
+                    ...(prev ?? {}),
+                    Commander: id !== null ? String(id) : "",
+                  }))
+                }
+              />
               {isDictator && masterOfHorse && (
                 <div className="flex w-0 min-w-full rounded-md text-sm">
                   The Dictator will be joined by the Master of Horse
@@ -183,126 +152,39 @@ const ProposeDeployingForcesForm = ({
             </div>
 
             {/* Target war select */}
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Target war</label>
-              <select
-                value={(selection["Target war"] as string) ?? ""}
-                onChange={(e) =>
-                  setSelection((prev) => ({
-                    ...(prev ?? {}),
-                    "Target war": e.target.value,
-                  }))
-                }
-                required
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select an option --</option>
-                {wars.map((war) => (
-                  <option key={war.id} value={war.id}>
-                    {toSentenceCase(war.name)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectWar
+              variant="form"
+              label="Target war"
+              value={
+                selection["Target war"]
+                  ? Number(selection["Target war"])
+                  : null
+              }
+              wars={wars}
+              onChange={(id) =>
+                setSelection((prev) => ({
+                  ...(prev ?? {}),
+                  "Target war": id !== null ? String(id) : "",
+                }))
+              }
+            />
 
-            {/* Legions + Fleets inline (side-by-side on sm+) */}
-            <div className="flex flex-col gap-6 sm:flex-row">
-              <div className="flex flex-1 flex-col gap-1">
-                <label className="font-semibold">Legions</label>
-                <div className="flex flex-col gap-1 overflow-hidden rounded-md border border-blue-600">
-                  <div className="inline-block w-full min-w-[180px] select-none px-2 pt-1 text-sm">
-                    Selected: {selectedLegions.length}{" "}
-                    <span className="text-neutral-600">/</span>{" "}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        selectAll(
-                          "Legions",
-                          availableLegions.map((l) => l.id),
-                        )
-                      }
-                      className="text-blue-600 hover:underline"
-                    >
-                      All
-                    </button>{" "}
-                    <span className="text-neutral-600">/</span>{" "}
-                    <button
-                      type="button"
-                      onClick={() => selectNone("Legions")}
-                      className="text-blue-600 hover:underline"
-                    >
-                      None
-                    </button>
-                  </div>
-                  <div className="flex max-h-48 flex-col gap-x-4 gap-y-1 overflow-auto pb-1 pl-2.5">
-                    {availableLegions.map((legion) => (
-                      <label
-                        key={legion.id}
-                        className="inline-flex items-center gap-2 whitespace-nowrap"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedLegions.includes(legion.id)}
-                          onChange={() => toggleUnit("Legions", legion.id)}
-                          className="rounded border-blue-600"
-                        />
-                        <span className="inline-block pr-4">
-                          Legion {toSentenceCase(legion.name)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-1 flex-col gap-1">
-                <label className="font-semibold">Fleets</label>
-                <div className="flex flex-col gap-1 overflow-hidden rounded-md border border-blue-600">
-                  <div className="inline-block w-full min-w-[180px] select-none px-2 pt-1 text-sm">
-                    Selected: {selectedFleets.length}{" "}
-                    <span className="text-neutral-600">/</span>{" "}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        selectAll(
-                          "Fleets",
-                          availableFleets.map((f) => f.id),
-                        )
-                      }
-                      className="text-blue-600 hover:underline"
-                    >
-                      All
-                    </button>{" "}
-                    <span className="text-neutral-600">/</span>{" "}
-                    <button
-                      type="button"
-                      onClick={() => selectNone("Fleets")}
-                      className="text-blue-600 hover:underline"
-                    >
-                      None
-                    </button>
-                  </div>
-                  <div className="flex max-h-48 flex-col gap-x-4 gap-y-1 overflow-auto pb-1 pl-2.5">
-                    {availableFleets.map((fleet) => (
-                      <label
-                        key={fleet.id}
-                        className="inline-flex items-center gap-2 whitespace-nowrap"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedFleets.includes(fleet.id)}
-                          onChange={() => toggleUnit("Fleets", fleet.id)}
-                          className="rounded border-blue-600"
-                        />
-                        <span className="inline-block pr-4">
-                          Fleet {toSentenceCase(fleet.name)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            {/* Forces select */}
+            <SelectForces
+              variant="form"
+              label="Forces"
+              legionIds={selectedLegions}
+              fleetIds={selectedFleets}
+              availableLegions={availableLegions}
+              availableFleets={availableFleets}
+              onChange={(legionIds, fleetIds) =>
+                setSelection((prev) => ({
+                  ...(prev ?? {}),
+                  Legions: legionIds,
+                  Fleets: fleetIds,
+                }))
+              }
+            />
           </div>
 
           <div className="mt-4 flex justify-end gap-4">

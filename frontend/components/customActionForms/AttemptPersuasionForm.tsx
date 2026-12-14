@@ -9,6 +9,7 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 import { CustomActionFormProps } from "../ActionBar"
 import Checkbox from "../Checkbox"
 import DraggableDialog from "../DraggableDialog"
+import SelectSenator from "../SelectSenator"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
 const FACTION_LEADER = "faction leader"
@@ -172,59 +173,20 @@ const AttemptPersuasionForm = ({
               </div>
             )}
           <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Persuader</label>
-              <select
-                value={persuaderId}
-                onChange={(e) => setPersuaderId(e.target.value)}
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select an option --</option>
-                {persuadingCandidates.map((s) => (
-                  <option key={s.id} value={String(s.id)}>
-                    {s.displayName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Target</label>
-              <select
-                value={targetId}
-                onChange={(e) => setTargetId(e.target.value)}
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select an option --</option>
-                {publicGameState.factions
-                  .filter(
-                    (f) =>
-                      f.id !== myFactionId &&
-                      targetCandidates.some((s) => s.faction === f.id),
-                  )
-                  .map((f) => (
-                    <optgroup key={f.id} label={f.displayName}>
-                      {targetCandidates
-                        .filter((s) => s.faction === f.id)
-                        .map((s) => (
-                          <option key={s.id} value={String(s.id)}>
-                            {s.displayName}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                {targetCandidates.some((s) => s.faction === null) && (
-                  <optgroup label="Unaligned">
-                    {targetCandidates
-                      .filter((s) => s.faction === null)
-                      .map((s) => (
-                        <option key={s.id} value={String(s.id)}>
-                          {s.displayName}
-                        </option>
-                      ))}
-                  </optgroup>
-                )}
-              </select>
-            </div>
+            <SelectSenator
+              variant="form"
+              label="Persuader"
+              value={persuaderId ? Number(persuaderId) : null}
+              senators={persuadingCandidates}
+              onChange={(id) => setPersuaderId(id !== null ? String(id) : "")}
+            />
+            <SelectSenator
+              variant="form"
+              label="Target"
+              value={targetId ? Number(targetId) : null}
+              senators={targetCandidates}
+              onChange={(id) => setTargetId(id !== null ? String(id) : "")}
+            />
           </div>
           <PersuasionPanel
             bribe={talents}

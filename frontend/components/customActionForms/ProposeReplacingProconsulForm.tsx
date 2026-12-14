@@ -9,6 +9,7 @@ import useCustomActionForm from "@/hooks/useCustomActionForm"
 import { CustomActionFormProps } from "../ActionBar"
 import ActionDescription from "../ActionDescription"
 import DraggableDialog from "../DraggableDialog"
+import SelectSenator from "../SelectSenator"
 
 const ProposeReplacingProconsulForm = ({
   availableAction,
@@ -153,37 +154,19 @@ const ProposeReplacingProconsulForm = ({
             </div>
 
             {/* Replacement commander select */}
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Replacement commander</label>
-              <select
-                value={(selection["Replacement commander"] as string) ?? ""}
-                onChange={(e) =>
-                  setSelection((prev) => ({
-                    ...(prev ?? {}),
-                    "Replacement commander": e.target.value,
-                  }))
-                }
-                required
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select an option --</option>
-                {publicGameState.factions
-                  .filter((f) =>
-                    availableCommanders.some((s) => s.faction === f.id),
-                  )
-                  .map((f) => (
-                    <optgroup key={f.id} label={f.displayName}>
-                      {availableCommanders
-                        .filter((s) => s.faction === f.id)
-                        .map((senator) => (
-                          <option key={senator.id} value={senator.id}>
-                            {toSentenceCase(senator.displayName)}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-              </select>
-            </div>
+            <SelectSenator
+              variant="form"
+              label="Replacement commander"
+              value={selectedReplacementId}
+              senators={availableCommanders}
+              factions={publicGameState.factions}
+              onChange={(id) =>
+                setSelection((prev) => ({
+                  ...(prev ?? {}),
+                  "Replacement commander": id !== null ? String(id) : "",
+                }))
+              }
+            />
 
             {/* MoH info banner (when Dictator selected as replacement) */}
             {isDictator && masterOfHorse && (

@@ -6,6 +6,7 @@ import { calculatePersuasion } from "@/helpers/persuasion"
 
 import Checkbox from "./Checkbox"
 import NumberInput from "./NumberInput"
+import SelectSenator from "./SelectSenator"
 
 export interface PersuasionCalculationState {
   id: number
@@ -67,34 +68,6 @@ const PersuasionCalculationPanel = ({
         })
       : null
 
-  const persuaderGroupList = publicGameState.factions
-    .filter((faction) => eligiblePersuaders.some((s) => s.faction === faction.id))
-    .map((faction) => ({
-      id: faction.id,
-      label: faction.displayName,
-      senators: eligiblePersuaders
-        .filter((s) => s.faction === faction.id)
-        .sort((a, b) => b.oratory + b.influence - (a.oratory + a.influence)),
-    }))
-
-  const targetGroupList = publicGameState.factions
-    .filter((faction) => availableTargets.some((s) => s.faction === faction.id))
-    .map((faction) => ({
-      id: faction.id,
-      label: faction.displayName,
-      senators: availableTargets
-        .filter((s) => s.faction === faction.id)
-        .sort((a, b) => a.loyalty + a.talents - (b.loyalty + b.talents)),
-    }))
-  if (availableTargets.some((s) => s.faction === null)) {
-    targetGroupList.push({
-      id: -1,
-      label: "Unaligned",
-      senators: availableTargets
-        .filter((s) => s.faction === null)
-        .sort((a, b) => a.loyalty + a.talents - (b.loyalty + b.talents)),
-    })
-  }
 
   const clampValue = (value: number, maximum?: number) =>
     Math.max(
@@ -106,46 +79,27 @@ const PersuasionCalculationPanel = ({
     <>
       <div className="grid grid-cols-2 gap-12">
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor={`persuader-${calculation.id}`}
-              className="font-semibold"
-            >
-              Persuader
-            </label>
-            <select
-              id={`persuader-${calculation.id}`}
-              value={calculation.persuaderId ?? ""}
-              onChange={(event) => {
-                const newPersuaderId = event.target.value
-                  ? Number(event.target.value)
+          <SelectSenator
+            variant="form"
+            label="Persuader"
+            value={calculation.persuaderId}
+            senators={eligiblePersuaders}
+            factions={publicGameState.factions}
+            onChange={(id) => {
+              const newPersuader =
+                id !== null
+                  ? (eligibleSenators.find((s) => s.id === id) ?? null)
                   : null
-                const newPersuader =
-                  eligibleSenators.find((s) => s.id === newPersuaderId) ?? null
-                const targetBecomesInvalid =
-                  newPersuader !== null &&
-                  newPersuader.faction !== null &&
-                  target?.faction === newPersuader.faction
-                updateCalculation({
-                  persuaderId: newPersuaderId,
-                  ...(targetBecomesInvalid ? { targetId: null } : {}),
-                })
-              }}
-              className="rounded-md border border-blue-600 p-1"
-            >
-              <option value="">-- select an option --</option>
-              {persuaderGroupList.map((group) => (
-                <optgroup key={group.id} label={group.label}>
-                  {group.senators.map((senator) => (
-                    <option key={senator.id} value={senator.id}>
-                      {senator.displayName} (ORA {senator.oratory}, INF{" "}
-                      {senator.influence}, {senator.talents}T)
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+              const targetBecomesInvalid =
+                newPersuader !== null &&
+                newPersuader.faction !== null &&
+                target?.faction === newPersuader.faction
+              updateCalculation({
+                persuaderId: id,
+                ...(targetBecomesInvalid ? { targetId: null } : {}),
+              })
+            }}
+          />
 
           <div className="flex flex-col gap-1">
             <NumberInput
@@ -197,38 +151,13 @@ const PersuasionCalculationPanel = ({
         </div>
 
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor={`target-${calculation.id}`}
-              className="font-semibold"
-            >
-              Target
-            </label>
-            <select
-              id={`target-${calculation.id}`}
-              value={calculation.targetId ?? ""}
-              onChange={(event) =>
-                updateCalculation({
-                  targetId: event.target.value
-                    ? Number(event.target.value)
-                    : null,
-                })
-              }
-              className="rounded-md border border-blue-600 p-1"
-            >
-              <option value="">-- select an option --</option>
-              {targetGroupList.map((group) => (
-                <optgroup key={group.id} label={group.label}>
-                  {group.senators.map((senator) => (
-                    <option key={senator.id} value={senator.id}>
-                      {senator.displayName} (LOY {senator.loyalty},{" "}
-                      {senator.talents}T)
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          <SelectSenator
+            variant="form"
+            label="Target"
+            value={calculation.targetId}
+            senators={availableTargets}
+            onChange={(id) => updateCalculation({ targetId: id })}
+          />
 
           <div className="flex flex-col gap-1">
             <NumberInput
