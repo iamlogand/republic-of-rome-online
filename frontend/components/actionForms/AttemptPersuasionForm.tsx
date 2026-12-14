@@ -3,13 +3,12 @@
 import { useEffect } from "react"
 
 import Senator from "@/classes/Senator"
+import Checkbox from "@/components/Checkbox"
+import DraggableDialog from "@/components/DraggableDialog"
+import SelectSenator from "@/components/SelectSenator"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
-import useCustomActionForm from "@/hooks/useCustomActionForm"
 
-import { CustomActionFormProps } from "../ActionBar"
-import Checkbox from "../Checkbox"
-import DraggableDialog from "../DraggableDialog"
-import SelectSenator from "../SelectSenator"
+import { ActionProps } from "./meta/types"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
 const FACTION_LEADER = "faction leader"
@@ -20,26 +19,13 @@ const AttemptPersuasionForm = ({
   privateGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
-  onSubmitSuccess,
-}: CustomActionFormProps) => {
-  const {
-    dialogRef,
-    feedback,
-    loading,
-    openDialog,
-    closeDialog,
-    handleDialogClose,
-    submit,
-  } = useCustomActionForm({
-    availableAction,
-    publicGameState,
-    isExpanded,
-    setIsExpanded,
-    onSubmitSuccess,
-  })
-
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   const persuaderId = (selection["Persuader"] as string) ?? ""
   const targetId = (selection["Target"] as string) ?? ""
   const talents = parseInt((selection["Talents"] as string) ?? "0")
@@ -146,32 +132,23 @@ const AttemptPersuasionForm = ({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        Attempt persuasion...
-      </button>
-
-      <DraggableDialog
-        ref={dialogRef}
-        title="Attempt persuasion"
-        width={480}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <p>
-              You may attempt to persuade any non-faction leader senator to join
-              your faction.
-            </p>
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                <p>{feedback}</p>
-              </div>
-            )}
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={480}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <p>
+            You may attempt to persuade any non-faction leader senator to join
+            your faction.
+          </p>
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              <p>{feedback}</p>
+            </div>
+          )}
           <div className="flex flex-col gap-6">
             <SelectSenator
               variant="form"
@@ -236,7 +213,7 @@ const AttemptPersuasionForm = ({
           <div className="mt-4 flex justify-end gap-4">
             <button
               type="button"
-              onClick={closeDialog}
+              onClick={onCancel}
               className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
             >
               Cancel
@@ -249,10 +226,9 @@ const AttemptPersuasionForm = ({
               Confirm
             </button>
           </div>
-          </div>
-        </form>
-      </DraggableDialog>
-    </>
+        </div>
+      </form>
+    </DraggableDialog>
   )
 }
 

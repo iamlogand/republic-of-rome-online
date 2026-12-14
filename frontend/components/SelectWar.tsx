@@ -4,21 +4,20 @@ import War from "@/classes/War"
 
 import Popover from "./Popover"
 
-interface InlineProps {
-  variant: "inline"
+interface BaseProps {
   value: number | null | undefined
   wars: War[]
   onChange: (id: number | null) => void
   disabled?: boolean
 }
 
-interface FormProps {
+interface InlineProps extends BaseProps {
+  variant: "inline"
+}
+
+interface FormProps extends BaseProps {
   variant: "form"
   label: string
-  value: number | null | undefined
-  wars: War[]
-  onChange: (id: number | null) => void
-  disabled?: boolean
 }
 
 type SelectWarProps = InlineProps | FormProps
@@ -27,9 +26,6 @@ interface SelectOption {
   id: number
   label: string
 }
-
-const DROPDOWN_CONTENT_CLASS =
-  "max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg"
 
 const SelectWarField = ({
   value,
@@ -64,10 +60,15 @@ const SelectWarField = ({
       }
     >
       {({ close }) => (
-        <div className={`${DROPDOWN_CONTENT_CLASS} ${block ? "w-full" : ""}`}>
+        <div
+          className={`max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
+        >
           <button
             type="button"
-            onClick={() => { onChange(null); close() }}
+            onClick={() => {
+              onChange(null)
+              close()
+            }}
             className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
           >
             {placeholder}
@@ -106,7 +107,7 @@ const SelectWar = (props: SelectWarProps) => {
       <SelectWarField
         value={value}
         options={options}
-        placeholder="select a war"
+        placeholder="Select a war"
         onChange={onChange}
         disabled={disabled}
       />
@@ -119,7 +120,7 @@ const SelectWar = (props: SelectWarProps) => {
       <SelectWarField
         value={value}
         options={options}
-        placeholder="— select a war —"
+        placeholder="Select a war"
         onChange={onChange}
         disabled={disabled}
         block

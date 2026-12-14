@@ -1,37 +1,23 @@
 "use client"
 
+import DraggableDialog from "@/components/DraggableDialog"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
-import useCustomActionForm from "@/hooks/useCustomActionForm"
 
-import { CustomActionFormProps } from "../ActionBar"
-import DraggableDialog from "../DraggableDialog"
+import { ActionProps } from "./meta/types"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
 const ContinuePersuasionForm = ({
-  publicGameState,
   availableAction,
+  publicGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
-  onSubmitSuccess,
-}: CustomActionFormProps) => {
-  const {
-    dialogRef,
-    feedback,
-    loading,
-    openDialog,
-    closeDialog,
-    handleDialogClose,
-    submit,
-  } = useCustomActionForm({
-    availableAction,
-    publicGameState,
-    isExpanded,
-    setIsExpanded,
-    onSubmitSuccess,
-  })
-
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   const threshold = publicGameState.game?.eraEnds ? 9 : 10
 
   const persuader = publicGameState.senators.find((s) =>
@@ -73,40 +59,31 @@ const ContinuePersuasionForm = ({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        Continue persuasion attempt...
-      </button>
-
-      <DraggableDialog
-        ref={dialogRef}
-        title="Continue persuasion attempt"
-        width={420}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <p>
-              {persuader?.displayName} may resolve the persuasion attempt now or
-              choose to give {target?.displayName} {bribe ? "another" : "a"}{" "}
-              bribe.
-            </p>
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                <p>{feedback}</p>
-              </div>
-            )}
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={420}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <p>
+            {persuader?.displayName} may resolve the persuasion attempt now or
+            choose to give {target?.displayName} {bribe ? "another" : "a"}{" "}
+            bribe.
+          </p>
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              <p>{feedback}</p>
+            </div>
+          )}
           <PersuasionPanel
             bribe={talents}
             setBribe={setAdditionalBribe}
             maxBribe={maxAdditionalBribe}
             modifier={modifier}
             threshold={threshold}
-            label="Talents"
+            label="Additional bribe"
           />
 
           <div className="text-sm font-semibold">
@@ -120,7 +97,7 @@ const ContinuePersuasionForm = ({
           <div className="mt-4 flex justify-end gap-4">
             <button
               type="button"
-              onClick={closeDialog}
+              onClick={onCancel}
               className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
             >
               Cancel
@@ -133,10 +110,9 @@ const ContinuePersuasionForm = ({
               Confirm
             </button>
           </div>
-          </div>
-        </form>
-      </DraggableDialog>
-    </>
+        </div>
+      </form>
+    </DraggableDialog>
   )
 }
 

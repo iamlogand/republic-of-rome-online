@@ -1,4 +1,4 @@
-import NumberInput from "../../NumberInput"
+import NumberInput from "@/components/NumberInput"
 
 function successChance(modifier: number, threshold: number): number {
   let successes = 0

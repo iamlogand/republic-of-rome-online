@@ -2,8 +2,7 @@ import { useState } from "react"
 
 import type { Meta, StoryObj } from "@storybook/react"
 
-import Fleet from "@/classes/Fleet"
-import Legion from "@/classes/Legion"
+import { makeFleet, makeLegion } from "@/storyHelpers/storyFactories"
 
 import SelectForces from "./SelectForces"
 
@@ -16,27 +15,6 @@ const meta: Meta<typeof SelectForces> = {
 
 export default meta
 type Story = StoryObj<typeof SelectForces>
-
-const makeLegion = (id: number, number: number, name: string): Legion =>
-  new Legion({
-    id,
-    game: 1,
-    number,
-    veteran: false,
-    allegiance: null,
-    name,
-    strength: 1,
-    campaign: null,
-  })
-
-const makeFleet = (id: number, number: number, name: string): Fleet =>
-  new Fleet({
-    id,
-    game: 1,
-    number,
-    name,
-    campaign: null,
-  })
 
 const legions = [
   makeLegion(1, 1, "I"),

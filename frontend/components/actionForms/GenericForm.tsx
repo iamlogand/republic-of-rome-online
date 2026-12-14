@@ -1,65 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import React from "react"
-import toast from "react-hot-toast"
-
-import DraggableDialog, { DraggableDialogHandle } from "./DraggableDialog"
 
 import * as math from "mathjs"
 
-import AvailableAction, {
+import {
   ActionCondition,
   ActionSignals,
   Field,
   SelectOption,
 } from "@/classes/AvailableAction"
-import PublicGameState from "@/classes/PublicGameState"
-import getCSRFToken from "@/helpers/csrf"
+import ActionDescription from "@/components/ActionDescription"
+import DraggableDialog from "@/components/DraggableDialog"
+import NumberInput from "@/components/NumberInput"
 import getDiceProbability from "@/helpers/dice"
 import { toSentenceCase } from "@/helpers/text"
-import { SetSelection } from "@/types/setSelection"
 
-import ActionDescription from "./ActionDescription"
-import NumberInput from "./NumberInput"
+import { ActionProps, ActionSelection } from "./meta/types"
 
-export type ActionSelection = {
-  [key: string]:
-    | string
-    | number
-    | (string | number)[]
-    | boolean
-    | { [id: string]: number }
-    | { [id: string]: { [key: string]: string | number } }
-}
-
-interface GenericActionFormProps {
-  availableAction: AvailableAction
-  publicGameState: PublicGameState
-  selection: ActionSelection
-  setSelection: (newSelection: SetSelection) => void
-  isExpanded?: boolean
-  setIsExpanded?: (expanded: boolean) => void
-  resetKey?: number
-  onSubmitSuccess?: () => void
-}
-
-const GenericActionForm = ({
+const GenericFormContent = ({
   availableAction,
   publicGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
   resetKey,
-  onSubmitSuccess,
-}: GenericActionFormProps) => {
-  const dialogRef = useRef<DraggableDialogHandle | null>(null)
-  const suppressOpenEffect = useRef(false)
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   const initializedActionRef = useRef<string | null>(null)
   const prevResetKeyRef = useRef<number | undefined>(resetKey)
   const prevSignalsRef = useRef<ActionSignals>({})
   const [signals, setSignals] = useState<ActionSignals>({})
-  const [feedback, setFeedback] = useState<string>("")
-  const [loading, setLoading] = useState<boolean>(false)
 
   const resolveSignal = useCallback(
     (value: string | number | undefined) => {
@@ -389,66 +363,9 @@ const GenericActionForm = ({
     checkConditions,
   ])
 
-  useEffect(() => {
-    setFeedback("")
-  }, [selection, setFeedback])
-
-  useEffect(() => {
-    if (isExpanded) {
-      if (!suppressOpenEffect.current) {
-        dialogRef.current?.open()
-      }
-      suppressOpenEffect.current = false
-    }
-  }, [isExpanded])
-
-  const openDialog = () => {
-    suppressOpenEffect.current = true
-    dialogRef.current?.open()
-    setIsExpanded?.(true)
-  }
-
-  const closeDialog = () => {
-    setFeedback("")
-    dialogRef.current?.close()
-    setIsExpanded?.(false)
-  }
-
-  const handleDialogClose = () => {
-    setFeedback("")
-    setIsExpanded?.(false)
-  }
-
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setLoading(true)
-    if (!publicGameState.game) return null
-    const csrfToken = getCSRFToken()
-
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_ORIGIN}/api/games/${publicGameState.game.id}/submit-action/${availableAction.id}`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": csrfToken,
-        },
-        body: JSON.stringify(selection),
-      },
-    )
-    setLoading(false)
-    if (response.ok) {
-      closeDialog()
-      onSubmitSuccess?.()
-    } else {
-      const result = await response.json()
-      if (result.message) {
-        setFeedback(result.message)
-      } else {
-        toast.error("Action failed")
-      }
-    }
+    await submit(selection)
   }
 
   const renderObject = (objectClass: string, id: number) => {
@@ -902,11 +819,11 @@ const GenericActionForm = ({
     },
   )
 
-  const renderFeedback = (feedback: string) => {
-    if (feedback.includes(":")) {
-      const colonIndex = feedback.indexOf(":")
-      const boldText = feedback.slice(0, colonIndex)
-      const normalText = feedback.slice(colonIndex)
+  const renderFeedback = (text: string) => {
+    if (text.includes(":")) {
+      const colonIndex = text.indexOf(":")
+      const boldText = text.slice(0, colonIndex)
+      const normalText = text.slice(colonIndex)
       return (
         <p>
           <strong className="font-semibold">{boldText}</strong>
@@ -914,92 +831,69 @@ const GenericActionForm = ({
         </p>
       )
     } else {
-      return <p>{feedback}</p>
+      return <p>{text}</p>
     }
   }
 
-  if (availableAction.field_descriptors.length === 0) {
-    return (
-      <form onSubmit={handleSubmit}>
-        <button
-          type="submit"
-          className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-        >
-          {availableAction.name}
-        </button>
-      </form>
-    )
-  }
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        {availableAction.name}...
-      </button>
-
-      <DraggableDialog
-        ref={dialogRef}
-        title={availableAction.name}
-        width={480}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <ActionDescription
-              actionName={availableAction.name}
-              context={availableAction.context}
-            />
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                {renderFeedback(feedback)}
-              </div>
-            )}
-            <div className="flex flex-col overflow-y-auto">
-              {renderedItems.map((item, index) => {
-                const prev = renderedItems[index - 1]
-                const needsSmallGap = prev && prev.isInfo && item.isInfo
-
-                return (
-                  <React.Fragment key={item.key}>
-                    {index > 0 && (
-                      <div className={needsSmallGap ? "h-1" : "h-6"} />
-                    )}
-                    <div
-                      className={
-                        item.isInfo && renderedItems.length > 5 ? "text-sm" : ""
-                      }
-                    >
-                      {item.content}
-                    </div>
-                  </React.Fragment>
-                )
-              })}
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={480}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <ActionDescription
+            actionName={availableAction.name}
+            context={availableAction.context}
+          />
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              {renderFeedback(feedback)}
             </div>
-            <div className="mt-4 flex justify-end gap-4">
-              <button
-                type="button"
-                onClick={closeDialog}
-                className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-                disabled={loading || hasInvalidRequiredSelection}
-              >
-                Confirm
-              </button>
-            </div>
+          )}
+          <div className="flex flex-col overflow-y-auto">
+            {renderedItems.map((item, index) => {
+              const prev = renderedItems[index - 1]
+              const needsSmallGap = prev && prev.isInfo && item.isInfo
+
+              return (
+                <React.Fragment key={item.key}>
+                  {index > 0 && (
+                    <div className={needsSmallGap ? "h-1" : "h-6"} />
+                  )}
+                  <div
+                    className={
+                      item.isInfo && renderedItems.length > 5 ? "text-sm" : ""
+                    }
+                  >
+                    {item.content}
+                  </div>
+                </React.Fragment>
+              )
+            })}
           </div>
-        </form>
-      </DraggableDialog>
-    </>
+          <div className="mt-4 flex justify-end gap-4">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+              disabled={loading || hasInvalidRequiredSelection}
+            >
+              Confirm
+            </button>
+          </div>
+        </div>
+      </form>
+    </DraggableDialog>
   )
 }
 
-export default GenericActionForm
+export default GenericFormContent

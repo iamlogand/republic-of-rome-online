@@ -1,14 +1,13 @@
 "use client"
 
 import Senator from "@/classes/Senator"
+import ActionDescription from "@/components/ActionDescription"
+import DraggableDialog from "@/components/DraggableDialog"
+import NumberInput from "@/components/NumberInput"
+import SelectSenator from "@/components/SelectSenator"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
-import useCustomActionForm from "@/hooks/useCustomActionForm"
 
-import { CustomActionFormProps } from "../ActionBar"
-import ActionDescription from "../ActionDescription"
-import DraggableDialog from "../DraggableDialog"
-import NumberInput from "../NumberInput"
-import SelectSenator from "../SelectSenator"
+import { ActionProps } from "./meta/types"
 
 interface AssassinationRow {
   result: string
@@ -48,26 +47,13 @@ const AttemptAssassinationForm = ({
   privateGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
-  onSubmitSuccess,
-}: CustomActionFormProps) => {
-  const {
-    dialogRef,
-    feedback,
-    loading,
-    openDialog,
-    closeDialog,
-    handleDialogClose,
-    submit,
-  } = useCustomActionForm({
-    availableAction,
-    publicGameState,
-    isExpanded,
-    setIsExpanded,
-    onSubmitSuccess,
-  })
-
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   const myFactionId = availableAction.faction
 
   const ownSenators = publicGameState.senators
@@ -137,35 +123,26 @@ const AttemptAssassinationForm = ({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        {availableAction.name}...
-      </button>
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={480}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <ActionDescription
+            actionName={availableAction.name}
+            context={availableAction.context}
+          />
 
-      <DraggableDialog
-        ref={dialogRef}
-        title={availableAction.name}
-        width={480}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <ActionDescription
-              actionName={availableAction.name}
-              context={availableAction.context}
-            />
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              <p>{feedback}</p>
+            </div>
+          )}
 
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                <p>{feedback}</p>
-              </div>
-            )}
-
-            <div className="flex w-0 min-w-full flex-col gap-6">
+          <div className="flex w-0 min-w-full flex-col gap-6">
             {/* Assassin selector */}
             <SelectSenator
               variant="form"
@@ -259,7 +236,7 @@ const AttemptAssassinationForm = ({
           <div className="mt-4 flex justify-end gap-4">
             <button
               type="button"
-              onClick={closeDialog}
+              onClick={onCancel}
               className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
             >
               Cancel
@@ -273,9 +250,8 @@ const AttemptAssassinationForm = ({
             </button>
           </div>
         </div>
-        </form>
-      </DraggableDialog>
-    </>
+      </form>
+    </DraggableDialog>
   )
 }
 

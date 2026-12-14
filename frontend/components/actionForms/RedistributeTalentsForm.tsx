@@ -2,12 +2,11 @@
 
 import { AllocationEntry } from "@/classes/AvailableAction"
 import Senator from "@/classes/Senator"
+import DraggableDialog from "@/components/DraggableDialog"
+import NumberInput from "@/components/NumberInput"
 import { pluralize } from "@/helpers/text"
-import useCustomActionForm from "@/hooks/useCustomActionForm"
 
-import { CustomActionFormProps } from "../ActionBar"
-import DraggableDialog from "../DraggableDialog"
-import NumberInput from "../NumberInput"
+import { ActionProps } from "./meta/types"
 
 const RedistributeTalentsForm = ({
   availableAction,
@@ -15,26 +14,13 @@ const RedistributeTalentsForm = ({
   privateGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
-  onSubmitSuccess,
-}: CustomActionFormProps) => {
-  const {
-    dialogRef,
-    feedback,
-    loading,
-    openDialog,
-    closeDialog,
-    handleDialogClose,
-    submit,
-  } = useCustomActionForm({
-    availableAction,
-    publicGameState,
-    isExpanded,
-    setIsExpanded,
-    onSubmitSuccess,
-  })
-
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   const factionId = availableAction.faction
   const treasury = privateGameState.faction?.treasury ?? 0
 
@@ -99,34 +85,25 @@ const RedistributeTalentsForm = ({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        Redistribute talents...
-      </button>
-
-      <DraggableDialog
-        ref={dialogRef}
-        title="Redistribute talents"
-        width={420}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <p>Move talents between your senators and faction treasury.</p>
-            <p className="text-sm">
-              Senators spend their personal treasuries on votes and bribes. The
-              faction treasury keeps your talents safe and defends against
-              persuasion attempts.
-            </p>
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                <p>{feedback}</p>
-              </div>
-            )}
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={420}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <p>Move talents between your senators and faction treasury.</p>
+          <p className="text-sm">
+            Senators spend their personal treasuries on votes and bribes. The
+            faction treasury keeps your talents safe and defends against
+            persuasion attempts.
+          </p>
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              <p>{feedback}</p>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3">
             <span
               className={`min-w-[180px] ${balanced ? "text-neutral-600" : "text-red-600"}`}
@@ -173,7 +150,7 @@ const RedistributeTalentsForm = ({
           <div className="mt-4 flex justify-end gap-4">
             <button
               type="button"
-              onClick={closeDialog}
+              onClick={onCancel}
               className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
             >
               Cancel
@@ -186,10 +163,9 @@ const RedistributeTalentsForm = ({
               Confirm
             </button>
           </div>
-          </div>
-        </form>
-      </DraggableDialog>
-    </>
+        </div>
+      </form>
+    </DraggableDialog>
   )
 }
 

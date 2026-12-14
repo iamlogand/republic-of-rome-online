@@ -3,39 +3,25 @@
 import Campaign from "@/classes/Campaign"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
+import ActionDescription from "@/components/ActionDescription"
+import DraggableDialog from "@/components/DraggableDialog"
+import SelectSenator from "@/components/SelectSenator"
 import { toSentenceCase } from "@/helpers/text"
-import useCustomActionForm from "@/hooks/useCustomActionForm"
 
-import { CustomActionFormProps } from "../ActionBar"
-import ActionDescription from "../ActionDescription"
-import DraggableDialog from "../DraggableDialog"
-import SelectSenator from "../SelectSenator"
+import { ActionProps } from "./meta/types"
 
 const ProposeReplacingProconsulForm = ({
   availableAction,
   publicGameState,
   selection,
   setSelection,
-  isExpanded,
-  setIsExpanded,
-  onSubmitSuccess,
-}: CustomActionFormProps) => {
-  const {
-    dialogRef,
-    feedback,
-    loading,
-    openDialog,
-    closeDialog,
-    handleDialogClose,
-    submit,
-  } = useCustomActionForm({
-    availableAction,
-    publicGameState,
-    isExpanded,
-    setIsExpanded,
-    onSubmitSuccess,
-  })
-
+  onCancel,
+  loading,
+  feedback,
+  submit,
+  dialogRef,
+  onDialogClose,
+}: ActionProps) => {
   // Replaceable campaigns: those commanded by a Proconsul
   const proconsulIds = new Set(
     publicGameState.senators
@@ -95,33 +81,24 @@ const ProposeReplacingProconsulForm = ({
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100"
-      >
-        {availableAction.name}...
-      </button>
+    <DraggableDialog
+      ref={dialogRef}
+      title={availableAction.name}
+      width={420}
+      onClose={onDialogClose}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          <ActionDescription
+            actionName={availableAction.name}
+            context={availableAction.context}
+          />
 
-      <DraggableDialog
-        ref={dialogRef}
-        title={availableAction.name}
-        width={420}
-        onClose={handleDialogClose}
-      >
-        <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6 px-6 pb-6">
-            <ActionDescription
-              actionName={availableAction.name}
-              context={availableAction.context}
-            />
-
-            {feedback && (
-              <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
-                <p>{feedback}</p>
-              </div>
-            )}
+          {feedback && (
+            <div className="inline-flex rounded-md bg-red-50 px-2 py-1 text-red-600">
+              <p>{feedback}</p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-6">
             {/* Campaign select */}
@@ -179,7 +156,7 @@ const ProposeReplacingProconsulForm = ({
           <div className="mt-4 flex justify-end gap-4">
             <button
               type="button"
-              onClick={closeDialog}
+              onClick={onCancel}
               className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
             >
               Cancel
@@ -192,10 +169,9 @@ const ProposeReplacingProconsulForm = ({
               Confirm
             </button>
           </div>
-          </div>
-        </form>
-      </DraggableDialog>
-    </>
+        </div>
+      </form>
+    </DraggableDialog>
   )
 }
 

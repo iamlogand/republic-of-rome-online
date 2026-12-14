@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import type { Meta, StoryObj } from "@storybook/react"
 
-import War from "@/classes/War"
+import { makeWar } from "@/storyHelpers/storyFactories"
 
 import SelectWar from "./SelectWar"
 
@@ -15,26 +15,6 @@ const meta: Meta<typeof SelectWar> = {
 
 export default meta
 type Story = StoryObj<typeof SelectWar>
-
-const makeWar = (id: number, name: string): War =>
-  new War({
-    id,
-    game_id: 1,
-    name,
-    series_name: null,
-    index: id,
-    land_strength: 0,
-    fleet_support: 0,
-    naval_strength: 0,
-    disaster_numbers: [],
-    standoff_numbers: [],
-    spoils: 0,
-    famine: false,
-    location: "Italy",
-    status: "active",
-    unprosecuted: false,
-    rhodian_alliance: false,
-  })
 
 const wars = [
   makeWar(1, "1st Punic War"),

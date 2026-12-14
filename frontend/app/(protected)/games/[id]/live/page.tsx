@@ -11,20 +11,20 @@ import CombatCalculation, {
 import Measure, { MeasureData } from "@/classes/Measure"
 import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
-import ActionBar from "@/components/ActionBar"
 import CombatCalculator, {
   CombatCalculatorHandle,
 } from "@/components/CombatCalculator"
 import DebugPanel, { DebugPanelHandle } from "@/components/DebugPanel"
 import GameBar from "@/components/GameBar"
 import GameMain from "@/components/GameMain"
-import { ActionSelection } from "@/components/GenericActionForm"
 import LogList from "@/components/LogList"
 import PersuasionCalculator, {
   PersuasionCalculatorHandle,
 } from "@/components/PersuasionCalculator"
 import SenateBar from "@/components/SenateBar"
 import WaitingForBanner from "@/components/WaitingForBanner"
+import { ActionSelection } from "@/components/actionForms/meta/types"
+import ActionBar from "@/components/actionForms/meta/ActionBar"
 import { useGameContext } from "@/contexts/GameContext"
 import { getDeployedForces } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
@@ -57,13 +57,14 @@ const LiveGamePage = () => {
     Record<string, { available: boolean; reasons: string[] }>
   >({})
   const [activeMotionId, setActiveMotionId] = useState<number | null>(null)
-  const [motionMeasuresTimestamp, setMotionMeasuresTimestamp] = useState<string>(
-    new Date(Date.now() - 60000).toISOString(),
-  )
+  const [motionMeasuresTimestamp, setMotionMeasuresTimestamp] =
+    useState<string>(new Date(Date.now() - 60000).toISOString())
   const latestMeasuresRef = useRef<Measure[]>([])
   const activeMotionIdRef = useRef<number | null>(null)
   const pendingMeasureUpdateRef = useRef(false)
-  const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(null)
+  const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(
+    null,
+  )
 
   // Action selection — local UI state, never leaves the browser
   const [selectionMap, setSelectionMap] = useState<
@@ -599,7 +600,10 @@ const LiveGamePage = () => {
             )}
           </div>
           <div className="border-l border-neutral-300">
-            <LogList logs={(publicGameState as PublicGameState).logs} storageKey={`game-${params.id}`} />
+            <LogList
+              logs={(publicGameState as PublicGameState).logs}
+              storageKey={`game-${params.id}`}
+            />
           </div>
         </div>
       </div>

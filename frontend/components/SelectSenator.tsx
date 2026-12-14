@@ -34,9 +34,6 @@ interface SelectGroup {
   options: SelectOption[]
 }
 
-const DROPDOWN_CONTENT_CLASS =
-  "max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg"
-
 const SelectSenatorField = ({
   value,
   options,
@@ -73,10 +70,15 @@ const SelectSenatorField = ({
       }
     >
       {({ close }) => (
-        <div className={`${DROPDOWN_CONTENT_CLASS} ${block ? "w-full" : ""}`}>
+        <div
+          className={`max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
+        >
           <button
             type="button"
-            onClick={() => { onChange(null); close() }}
+            onClick={() => {
+              onChange(null)
+              close()
+            }}
             className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
           >
             {placeholder}
@@ -133,7 +135,9 @@ const SelectSenator = (props: SelectSenatorProps) => {
     label: s.displayName,
   }))
 
-  const uniqueFactionIds = new Set(senators.map((s) => s.faction).filter((f) => f !== null))
+  const uniqueFactionIds = new Set(
+    senators.map((s) => s.faction).filter((f) => f !== null),
+  )
   const grouped = uniqueFactionIds.size > 1
 
   const groups: SelectGroup[] | undefined =
@@ -154,7 +158,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
         value={value}
         options={options}
         groups={groups}
-        placeholder="select a senator"
+        placeholder="Select a senator"
         onChange={onChange}
         disabled={disabled}
       />
@@ -168,7 +172,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
         value={value}
         options={options}
         groups={groups}
-        placeholder="— select a senator —"
+        placeholder="Select a senator"
         onChange={onChange}
         disabled={disabled}
         block
