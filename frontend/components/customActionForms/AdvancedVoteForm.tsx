@@ -240,153 +240,164 @@ const AdvancedVoteForm = ({
               </div>
             )}
 
-          <div className="flex items-center justify-between gap-10">
-            <div className="flex gap-4">
-              <span className="inline-block w-14">Yea: {projectedYea}</span>
-              <span className="inline-block w-14">Nay: {projectedNay}</span>
+            <div className="flex items-center justify-between gap-10">
+              <div className="flex gap-4">
+                <span className="inline-block w-14">Yea: {projectedYea}</span>
+                <span className="inline-block w-14">Nay: {projectedNay}</span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleAllYea}
+                  disabled={ownSenators.every(
+                    (s) => decisionFor(s.id) === "yea",
+                  )}
+                  className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+                >
+                  All yea
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAllNay}
+                  disabled={ownSenators.every(
+                    (s) => decisionFor(s.id) === "nay",
+                  )}
+                  className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+                >
+                  All nay
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  disabled={ownSenators.every(
+                    (s) =>
+                      decisionFor(s.id) === defaultDecision &&
+                      voteState[s.id]?.boughtVotes === 0,
+                  )}
+                  className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleAllYea}
-                disabled={ownSenators.every((s) => decisionFor(s.id) === "yea")}
-                className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-              >
-                All yea
-              </button>
-              <button
-                type="button"
-                onClick={handleAllNay}
-                disabled={ownSenators.every((s) => decisionFor(s.id) === "nay")}
-                className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-              >
-                All nay
-              </button>
-              <button
-                type="button"
-                onClick={handleClear}
-                disabled={ownSenators.every(
-                  (s) =>
-                    decisionFor(s.id) === defaultDecision &&
-                    voteState[s.id]?.boughtVotes === 0,
-                )}
-                className="select-none rounded-md border border-neutral-600 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
 
-          <div className="flex flex-col gap-4">
-            {ownSenators.map((senator) => {
-              const entry = voteState[senator.id]
-              const decision = decisionFor(senator.id)
-              const boughtVotes = entry?.boughtVotes ?? 0
-              const votesLocked = decision !== "yea" && decision !== "nay"
-              return (
-                <div key={senator.id} className="flex flex-col">
-                  <span>{senator.displayName}</span>
-                  <div className="flex justify-between gap-6">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-sm text-neutral-600">
-                        {pluralize(votesFor(senator), "vote")}
-                      </span>
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setDecision(senator.id, "yea")}
-                          className={
-                            decision === "yea"
-                              ? "cursor-default select-none rounded-md border border-green-600 bg-green-100 px-3 py-1 text-green-800"
-                              : "select-none rounded-md border border-neutral-400 px-3 py-1 text-neutral-600 hover:bg-neutral-100"
-                          }
-                        >
-                          Yea
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDecision(senator.id, "nay")}
-                          className={
-                            decision === "nay"
-                              ? "cursor-default select-none rounded-md border border-red-600 bg-red-100 px-3 py-1 text-red-800"
-                              : "select-none rounded-md border border-neutral-400 px-3 py-1 text-neutral-600 hover:bg-neutral-100"
-                          }
-                        >
-                          Nay
-                        </button>
-                        {!isLandBillVote && (
+            <div className="flex flex-col gap-4">
+              {ownSenators.map((senator) => {
+                const entry = voteState[senator.id]
+                const decision = decisionFor(senator.id)
+                const boughtVotes = entry?.boughtVotes ?? 0
+                const votesLocked = decision !== "yea" && decision !== "nay"
+                return (
+                  <div key={senator.id} className="flex flex-col">
+                    <span>{senator.displayName}</span>
+                    <div className="flex justify-between gap-6">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-sm text-neutral-600">
+                          {pluralize(votesFor(senator), "vote")}
+                        </span>
+                        <div className="flex gap-1">
                           <button
                             type="button"
-                            onClick={() => setDecision(senator.id, "abstain")}
+                            onClick={() => setDecision(senator.id, "yea")}
                             className={
-                              decision === "abstain"
-                                ? "cursor-default select-none rounded-md border border-blue-600 bg-blue-100 px-3 py-1 text-blue-800"
+                              decision === "yea"
+                                ? "cursor-default select-none rounded-md border border-green-600 bg-green-100 px-3 py-1 text-green-800"
                                 : "select-none rounded-md border border-neutral-400 px-3 py-1 text-neutral-600 hover:bg-neutral-100"
                             }
                           >
-                            Abstain
+                            Yea
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            onClick={() => setDecision(senator.id, "nay")}
+                            className={
+                              decision === "nay"
+                                ? "cursor-default select-none rounded-md border border-red-600 bg-red-100 px-3 py-1 text-red-800"
+                                : "select-none rounded-md border border-neutral-400 px-3 py-1 text-neutral-600 hover:bg-neutral-100"
+                            }
+                          >
+                            Nay
+                          </button>
+                          {!isLandBillVote && (
+                            <button
+                              type="button"
+                              onClick={() => setDecision(senator.id, "abstain")}
+                              className={
+                                decision === "abstain"
+                                  ? "cursor-default select-none rounded-md border border-blue-600 bg-blue-100 px-3 py-1 text-blue-800"
+                                  : "select-none rounded-md border border-neutral-400 px-3 py-1 text-neutral-600 hover:bg-neutral-100"
+                              }
+                            >
+                              Abstain
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex flex-col gap-1 text-sm text-neutral-600">
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setBoughtVotes(senator.id, senator.talents)
-                          }
-                          disabled={
-                            votesLocked || boughtVotes >= senator.talents
-                          }
-                          className="cursor-pointer text-blue-600 underline-offset-2 hover:underline disabled:cursor-default disabled:text-neutral-400 disabled:no-underline"
-                        >
-                          Max {senator.talents}T
-                        </button>
+                      <div className="flex flex-col gap-1 text-sm text-neutral-600">
+                        <div className="flex justify-between">
+                          <span
+                            className={votesLocked ? "text-neutral-400" : ""}
+                          >
+                            Buy votes
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBoughtVotes(senator.id, senator.talents)
+                            }
+                            disabled={
+                              votesLocked || boughtVotes >= senator.talents
+                            }
+                            className="cursor-pointer text-blue-600 underline-offset-2 hover:underline disabled:cursor-default disabled:text-neutral-400 disabled:no-underline"
+                          >
+                            Max {senator.talents}T
+                          </button>
+                        </div>
+                        <NumberInput
+                          label=""
+                          value={boughtVotes}
+                          onChange={(v) => setBoughtVotes(senator.id, v)}
+                          min={0}
+                          max={senator.talents}
+                          disabled={votesLocked}
+                          hideSlider
+                          className="w-auto"
+                        />
                       </div>
-                      <NumberInput
-                        label="Buy votes"
-                        value={boughtVotes}
-                        onChange={(v) => setBoughtVotes(senator.id, v)}
-                        min={0}
-                        max={senator.talents}
-                        disabled={votesLocked}
-                        hideSlider
-                      />
                     </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
 
-          <div className="text-sm">
-            {totalCost === 0 ? (
-              <span className="text-neutral-600">No talents spent</span>
-            ) : (
-              <span>
-                Senators will spend{" "}
-                <span className="font-semibold">{totalCost}T</span> to buy votes
-              </span>
-            )}
-          </div>
+            <div className="text-sm">
+              {totalCost === 0 ? (
+                <span className="text-neutral-600">No talents spent</span>
+              ) : (
+                <span>
+                  Senators will spend{" "}
+                  <span className="font-semibold">{totalCost}T</span> to buy
+                  votes
+                </span>
+              )}
+            </div>
 
-          <div className="mt-4 flex justify-end gap-4">
-            <button
-              type="button"
-              onClick={closeDialog}
-              className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-              disabled={loading || undecided}
-            >
-              Confirm
-            </button>
-          </div>
+            <div className="mt-4 flex justify-end gap-4">
+              <button
+                type="button"
+                onClick={closeDialog}
+                className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="select-none rounded-md border border-blue-600 px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
+                disabled={loading || undecided}
+              >
+                Confirm
+              </button>
+            </div>
           </div>
         </form>
       </DraggableDialog>

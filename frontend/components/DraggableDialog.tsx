@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react"
@@ -25,33 +26,45 @@ let globalZIndex = 1000
 
 const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
   function DraggableDialog({ title, width, onClose, children }, ref) {
-    const [isOpen, setIsOpen] = useState(false)
-    const [position, setPosition] = useState({ x: 0, y: 10 })
+    const [phase, setPhase] = useState<"closed" | "measuring" | "open">(
+      "closed",
+    )
+    const [position, setPosition] = useState({ x: 0, y: 0 })
     const [ownZIndex, setOwnZIndex] = useState(1000)
     const [dragging, setDragging] = useState(false)
     const offsetRef = useRef({ x: 0, y: 0 })
+    const divRef = useRef<HTMLDivElement>(null)
 
-    useEffect(() => {
-      setPosition({ x: (window.innerWidth - width) / 2, y: 10 })
+    const centeredPosition = useCallback(() => {
+      const h = divRef.current?.offsetHeight ?? 0
+      return {
+        x: (window.innerWidth - width) / 2,
+        y: (window.innerHeight - h) / 2,
+      }
     }, [width])
+
+    useLayoutEffect(() => {
+      if (phase === "measuring") {
+        setPosition(centeredPosition())
+        setPhase("open")
+      }
+    }, [phase, centeredPosition])
 
     const bringToFront = () => {
       setOwnZIndex(++globalZIndex)
     }
 
     const handleOpen = () => {
-      if (isOpen) {
-        setPosition({
-          x: (window.innerWidth - width) / 2,
-          y: 20,
-        })
+      if (phase === "open") {
+        setPosition(centeredPosition())
+      } else {
+        setPhase("measuring")
       }
-      setIsOpen(true)
       bringToFront()
     }
 
     const handleClose = () => {
-      setIsOpen(false)
+      setPhase("closed")
       onClose?.()
     }
 
@@ -95,6 +108,7 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
 
     return (
       <div
+        ref={divRef}
         className="rounded-lg border border-neutral-400 bg-white shadow-lg"
         style={{
           position: "fixed",
@@ -103,7 +117,8 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
           zIndex: ownZIndex,
           cursor: dragging ? "grabbing" : "default",
           width: `${width}px`,
-          display: isOpen ? "block" : "none",
+          visibility: phase === "measuring" ? "hidden" : "visible",
+          display: phase === "closed" ? "none" : "block",
         }}
         onMouseDown={bringToFront}
       >

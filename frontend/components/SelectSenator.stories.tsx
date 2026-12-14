@@ -61,9 +61,9 @@ const makeFaction = (id: number, displayName: string): Faction =>
   })
 
 const factions = [
-  makeFaction(1, "The Optimates"),
-  makeFaction(2, "The Populists"),
-  makeFaction(3, "The Imperials"),
+  makeFaction(1, "Faction 1"),
+  makeFaction(2, "Faction 2"),
+  makeFaction(3, "Faction 3"),
 ]
 
 const senators = [

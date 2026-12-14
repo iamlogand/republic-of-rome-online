@@ -53,6 +53,7 @@ const GenericActionForm = ({
   onSubmitSuccess,
 }: GenericActionFormProps) => {
   const dialogRef = useRef<DraggableDialogHandle | null>(null)
+  const suppressOpenEffect = useRef(false)
   const initializedActionRef = useRef<string | null>(null)
   const prevResetKeyRef = useRef<number | undefined>(resetKey)
   const prevSignalsRef = useRef<ActionSignals>({})
@@ -394,11 +395,15 @@ const GenericActionForm = ({
 
   useEffect(() => {
     if (isExpanded) {
-      dialogRef.current?.open()
+      if (!suppressOpenEffect.current) {
+        dialogRef.current?.open()
+      }
+      suppressOpenEffect.current = false
     }
   }, [isExpanded])
 
   const openDialog = () => {
+    suppressOpenEffect.current = true
     dialogRef.current?.open()
     setIsExpanded?.(true)
   }

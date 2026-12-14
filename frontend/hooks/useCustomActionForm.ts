@@ -21,10 +21,12 @@ const useCustomActionForm = ({
   onSubmitSuccess,
 }: Options) => {
   const dialogRef = useRef<DraggableDialogHandle | null>(null)
+  const suppressOpenEffect = useRef(false)
   const [feedback, setFeedback] = useState<string>("")
   const [loading, setLoading] = useState<boolean>(false)
 
   const openDialog = () => {
+    suppressOpenEffect.current = true
     dialogRef.current?.open()
     setIsExpanded?.(true)
   }
@@ -41,7 +43,10 @@ const useCustomActionForm = ({
 
   useEffect(() => {
     if (isExpanded) {
-      dialogRef.current?.open()
+      if (!suppressOpenEffect.current) {
+        dialogRef.current?.open()
+      }
+      suppressOpenEffect.current = false
     }
   }, [isExpanded])
 

@@ -8,6 +8,7 @@ interface NumberInputProps {
   required?: boolean
   disabled?: boolean
   hideSlider?: boolean
+  className?: string
 }
 
 const NumberInput = ({
@@ -20,6 +21,7 @@ const NumberInput = ({
   required,
   disabled,
   hideSlider,
+  className,
 }: NumberInputProps) => {
   const showSlider = !hideSlider && min !== undefined && max !== undefined && min < max
 
@@ -40,10 +42,12 @@ const NumberInput = ({
   }
 
   return (
-    <div className="flex w-[350px] flex-col gap-1">
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
+    <div className={`flex w-[350px] flex-col gap-1${className ? ` ${className}` : ""}`}>
+      {label && (
+        <label htmlFor={id} className="font-semibold">
+          {label}
+        </label>
+      )}
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2">
           <button
