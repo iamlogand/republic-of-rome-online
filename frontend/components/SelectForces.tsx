@@ -61,10 +61,6 @@ const SelectForcesField = ({
   block?: boolean
   disabled?: boolean
 }) => {
-  if (options.length === 0) {
-    return <span className="text-neutral-400">Select forces</span>
-  }
-
   return (
     <Popover
       mode="click"
@@ -84,22 +80,28 @@ const SelectForcesField = ({
         <div
           className={`max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
         >
-          {options.map((option) => {
-            const checked = selectedIds.includes(option.id)
-            return (
-              <label
-                key={option.id}
-                className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-blue-50"
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => onToggle(option.id)}
-                />
-                {option.label}
-              </label>
-            )
-          })}
+          {options.length === 0 ? (
+            <span className="block px-3 py-1.5 text-neutral-400">
+              No forces available
+            </span>
+          ) : (
+            options.map((option) => {
+              const checked = selectedIds.includes(option.id)
+              return (
+                <label
+                  key={option.id}
+                  className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-blue-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggle(option.id)}
+                  />
+                  {option.label}
+                </label>
+              )
+            })
+          )}
         </div>
       )}
     </Popover>

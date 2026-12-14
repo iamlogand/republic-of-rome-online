@@ -73,6 +73,12 @@ const SelectSenatorField = ({
         <div
           className={`max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
         >
+          {allOptions.length === 0 ? (
+            <span className="block px-3 py-1.5 text-neutral-400">
+              No senators available
+            </span>
+          ) : (
+            <>
           <button
             type="button"
             onClick={() => {
@@ -121,6 +127,8 @@ const SelectSenatorField = ({
                   {option.label}
                 </button>
               ))}
+            </>
+          )}
         </div>
       )}
     </Popover>
