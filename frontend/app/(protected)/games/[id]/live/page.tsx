@@ -150,7 +150,6 @@ const LiveGamePage = () => {
         timestamp,
       })
       setMotionMeasuresTimestamp(timestamp)
-      pendingMeasureUpdateRef.current = false
     }, 100)
   }
 
@@ -177,6 +176,15 @@ const LiveGamePage = () => {
     calc1.regularLegions === calc2.regularLegions &&
     calc1.veteranLegions === calc2.veteranLegions &&
     calc1.fleets === calc2.fleets
+
+  const measuresMatch = (local: Measure[], incoming: Measure[]): boolean => {
+    if (local.length !== incoming.length) return false
+    return local.every(
+      (m, i) =>
+        m.type === incoming[i].type &&
+        JSON.stringify(m.parameters) === JSON.stringify(incoming[i].parameters),
+    )
+  }
 
   useEffect(() => {
     const data = lastGameMessage?.data
@@ -260,13 +268,40 @@ const LiveGamePage = () => {
     const payload = parsedData.motion_measures
     if (!payload) return
 
+    // Echo for a different motion — ignore
+    if (
+      activeMotionIdRef.current !== null &&
+      payload.motion_id !== activeMotionIdRef.current
+    ) {
+      setMotionMeasuresTimestamp(timestamp)
+      return
+    }
+
     const incomingMeasures = payload.measures.map(
       (item: MeasureData) => new Measure(item),
     )
+
+    setLocalMeasures((prev) => {
+      let result: Measure[]
+      if (pendingMeasureUpdateRef.current) {
+        if (measuresMatch(prev, incomingMeasures)) {
+          // Echo confirms our edit — accept (gets server-assigned IDs, parameterOptions)
+          pendingMeasureUpdateRef.current = false
+          result = incomingMeasures
+        } else {
+          // Mismatch — keep local version (user's newer edit wins)
+          result = prev
+        }
+      } else {
+        // Not pending — accept incoming (from another player or initial seed)
+        result = incomingMeasures
+      }
+      latestMeasuresRef.current = result
+      return result
+    })
+
     activeMotionIdRef.current = payload.motion_id
     setActiveMotionId(payload.motion_id)
-    setLocalMeasures(incomingMeasures)
-    latestMeasuresRef.current = incomingMeasures
     setLocalAvailableMeasureTypes(payload.available_measure_types ?? {})
     setMotionMeasuresTimestamp(timestamp)
   }, [lastGameMessage, motionMeasuresTimestamp])
@@ -376,16 +411,18 @@ const LiveGamePage = () => {
 
   const updateMotionMeasures = useCallback(
     (measures: { type: string; parameters: Record<string, unknown> }[]) => {
-      if (activeMotionId === null) return
+      const motionId = activeMotionIdRef.current
+      if (motionId === null) return
+      const currentMeasures = latestMeasuresRef.current
       const newMeasures = measures.map(
         (m, i) =>
           new Measure({
-            id: localMeasures[i]?.id ?? 0,
-            motion: activeMotionId,
+            id: currentMeasures[i]?.id ?? 0,
+            motion: motionId,
             type: m.type,
             position: i,
             parameters: m.parameters,
-            parameter_options: localMeasures[i]?.parameterOptions ?? {},
+            parameter_options: currentMeasures[i]?.parameterOptions ?? {},
           }),
       )
       setLocalMeasures(newMeasures)
@@ -393,7 +430,7 @@ const LiveGamePage = () => {
       pendingMeasureUpdateRef.current = true
       debouncedSendMeasuresRef.current?.()
     },
-    [activeMotionId, localMeasures],
+    [],
   )
 
   const combatCalculatorRef = useRef<CombatCalculatorHandle>(null)
