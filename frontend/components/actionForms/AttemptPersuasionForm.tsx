@@ -155,6 +155,7 @@ const AttemptPersuasionForm = ({
               label="Persuader"
               value={persuaderId ? Number(persuaderId) : null}
               senators={persuadingCandidates}
+              factions={publicGameState.factions}
               onChange={(id) => setPersuaderId(id !== null ? String(id) : "")}
             />
             <SelectSenator
@@ -162,6 +163,7 @@ const AttemptPersuasionForm = ({
               label="Target"
               value={targetId ? Number(targetId) : null}
               senators={targetCandidates}
+              factions={publicGameState.factions}
               onChange={(id) => setTargetId(id !== null ? String(id) : "")}
             />
           </div>

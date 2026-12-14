@@ -1,6 +1,7 @@
 "use client"
 
 import War from "@/classes/War"
+import { compareWars } from "@/helpers/wars"
 
 import Popover from "./Popover"
 
@@ -105,7 +106,7 @@ const SelectWarField = ({
 const SelectWar = (props: SelectWarProps) => {
   const { value, wars, onChange, disabled } = props
 
-  const options: SelectOption[] = wars.map((w) => ({
+  const options: SelectOption[] = [...wars].sort(compareWars).map((w) => ({
     id: w.id,
     label: w.name,
   }))

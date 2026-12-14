@@ -119,14 +119,18 @@ const SelectForces = (props: SelectForcesProps) => {
   } = props
 
   const options: SelectOption[] = [
-    ...availableLegions.map((l) => ({
-      id: `l${l.id}`,
-      label: `Legion ${l.name}`,
-    })),
-    ...availableFleets.map((f) => ({
-      id: `f${f.id}`,
-      label: `Fleet ${f.name}`,
-    })),
+    ...[...availableLegions]
+      .sort((a, b) => a.number - b.number)
+      .map((l) => ({
+        id: `l${l.id}`,
+        label: `Legion ${l.name}`,
+      })),
+    ...[...availableFleets]
+      .sort((a, b) => a.number - b.number)
+      .map((f) => ({
+        id: `f${f.id}`,
+        label: `Fleet ${f.name}`,
+      })),
   ]
 
   const selectedIds = [

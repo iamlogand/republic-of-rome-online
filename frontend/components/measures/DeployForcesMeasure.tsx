@@ -100,6 +100,7 @@ const DeployForcesMeasure = ({
             variant="inline"
             value={params.commander}
             senators={availableCommanders}
+            factions={publicGameState.factions}
             onChange={(id) => updateParam("commander", id)}
             disabled={disabled}
           />

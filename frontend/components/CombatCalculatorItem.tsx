@@ -213,9 +213,8 @@ const CombatCalculatorItem = ({
             variant="form"
             label="Commander (military skill)"
             value={combatCalculation.commander}
-            senators={[...publicGameState.senators].sort((a, b) =>
-              a.familyName.localeCompare(b.familyName),
-            )}
+            senators={publicGameState.senators}
+            factions={publicGameState.factions}
             onChange={(id) => setCommander(id)}
             disabled={isReadOnly}
           />
@@ -237,9 +236,10 @@ const CombatCalculatorItem = ({
               variant="form"
               label="Master of Horse (military skill)"
               value={combatCalculation.masterOfHorse}
-              senators={[...publicGameState.senators]
-                .filter((s: Senator) => s.id !== combatCalculation.commander)
-                .sort((a, b) => a.familyName.localeCompare(b.familyName))}
+              senators={publicGameState.senators.filter(
+                (s: Senator) => s.id !== combatCalculation.commander,
+              )}
+              factions={publicGameState.factions}
               onChange={(id) => setMasterOfHorse(id)}
               disabled={isReadOnly}
             />

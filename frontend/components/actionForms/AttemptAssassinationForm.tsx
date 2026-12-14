@@ -149,6 +149,7 @@ const AttemptAssassinationForm = ({
               label="Assassin"
               value={assassinId ? parseInt(assassinId) : null}
               senators={ownSenators}
+              factions={publicGameState.factions}
               onChange={(id) =>
                 setSelection((prev) => {
                   if (id === null) {

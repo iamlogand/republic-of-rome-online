@@ -156,6 +156,7 @@ const PersuasionCalculationPanel = ({
             label="Target"
             value={calculation.targetId}
             senators={availableTargets}
+            factions={publicGameState.factions}
             onChange={(id) => updateCalculation({ targetId: id })}
           />
 

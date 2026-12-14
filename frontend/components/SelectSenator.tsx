@@ -9,7 +9,7 @@ interface BaseProps {
   value: number | null | undefined
   senators: Senator[]
   onChange: (id: number | null) => void
-  factions?: Faction[]
+  factions: Faction[]
   disabled?: boolean
 }
 
@@ -135,30 +135,35 @@ const SelectSenatorField = ({
   )
 }
 
+const sortByLabel = (a: SelectOption, b: SelectOption) =>
+  a.label.localeCompare(b.label)
+
 const SelectSenator = (props: SelectSenatorProps) => {
   const { value, senators, onChange, factions, disabled } = props
 
-  const options: SelectOption[] = senators.map((s) => ({
-    id: s.id,
-    label: s.displayName,
-  }))
+  const options: SelectOption[] = senators
+    .map((s) => ({
+      id: s.id,
+      label: s.displayName,
+    }))
+    .sort(sortByLabel)
 
   const uniqueFactionIds = new Set(
     senators.map((s) => s.faction).filter((f) => f !== null),
   )
   const grouped = uniqueFactionIds.size > 1
 
-  const groups: SelectGroup[] | undefined =
-    grouped && factions
-      ? factions
-          .map((f) => ({
-            label: f.displayName,
-            options: senators
-              .filter((s) => s.faction === f.id)
-              .map((s) => ({ id: s.id, label: s.displayName })),
-          }))
-          .filter((g) => g.options.length > 0)
-      : undefined
+  const groups: SelectGroup[] | undefined = grouped
+    ? factions
+        .map((f) => ({
+          label: f.displayName,
+          options: senators
+            .filter((s) => s.faction === f.id)
+            .map((s) => ({ id: s.id, label: s.displayName }))
+            .sort(sortByLabel),
+        }))
+        .filter((g) => g.options.length > 0)
+    : undefined
 
   if (props.variant === "inline") {
     return (
