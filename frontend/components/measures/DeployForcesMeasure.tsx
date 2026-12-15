@@ -161,22 +161,9 @@ const DeployForcesMeasure = ({
   }
 
   return (
-    <div className="rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3">
-      <div className="flex items-center gap-3">
-        <span className="flex-1">
-          Deploy {renderCommander()} with {renderUnits()} to the {renderWar()}
-        </span>
-        {onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="shrink-0 text-sm text-neutral-500 hover:text-red-600"
-          >
-            Remove
-          </button>
-        )}
-      </div>
-    </div>
+    <span>
+      Deploy {renderCommander()} with {renderUnits()} to the {renderWar()}
+    </span>
   )
 }
 

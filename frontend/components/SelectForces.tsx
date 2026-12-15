@@ -68,7 +68,7 @@ const SelectForcesField = ({
       dimWhenDisabled={false}
       trigger={
         <span
-          className={`rounded border px-1.5 ${block ? "block w-full text-left" : ""} ${
+          className={`rounded border bg-white px-1.5 ${block ? "block w-full text-left" : ""} ${
             disabled ? "border-neutral-300" : "border-blue-600"
           } ${selectedIds.length > 0 ? "text-neutral-900" : "text-neutral-400"}`}
         >

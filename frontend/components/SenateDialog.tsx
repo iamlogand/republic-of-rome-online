@@ -1,18 +1,15 @@
 "use client"
 
-import {
-  forwardRef,
-  useMemo,
-  useState,
-} from "react"
+import { forwardRef, useMemo, useState } from "react"
+import { FaChevronLeft, FaChevronRight, FaPlus } from "react-icons/fa"
 
 import Measure from "@/classes/Measure"
 import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
+import Button from "@/components/Button"
 import DraggableDialog, {
   DraggableDialogHandle,
 } from "@/components/DraggableDialog"
-import Button from "@/components/Button"
 import MeasureItem from "@/components/MeasureItem"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
@@ -64,33 +61,42 @@ const OTHER_BUSINESS_GROUP: MeasureTypeGroup = {
 interface Props {
   publicGameState: PublicGameState
   localMeasures: Measure[]
-  localAvailableMeasureTypes: Record<string, { available: boolean; reasons: string[] }>
+  localAvailableMeasureTypes: Record<
+    string,
+    { available: boolean; reasons: string[] }
+  >
   activeMotionId: number | null
-  updateMotionMeasures: (measures: { type: string; parameters: Record<string, unknown> }[]) => void
+  updateMotionMeasures: (
+    measures: { type: string; parameters: Record<string, unknown> }[],
+  ) => void
   myFactionId?: number
 }
 
 export type SenateDialogHandle = DraggableDialogHandle
 
-const STATUS_LABELS: Record<string, string> = {
-  building: "Building",
-  voting: "Voting",
-  passed: "Passed",
-  rejected: "Rejected",
-  vetoed: "Vetoed",
-  suspended: "Suspended",
-  invalidated: "Invalidated",
-  "accused freed": "Accused freed",
-  "accused killed": "Accused killed",
-}
-
-const statusBadgeClass = (status: string): string => {
-  if (status === "passed") return "bg-green-100 text-green-800"
-  if (status === "rejected" || status === "vetoed")
-    return "bg-red-100 text-red-800"
-  if (status === "voting") return "bg-blue-100 text-blue-800"
-  if (status === "building") return "bg-amber-100 text-amber-800"
-  return "bg-neutral-100 text-neutral-700"
+const statusSentence = (factionName: string, status: string): string => {
+  switch (status) {
+    case "building":
+      return `${factionName} is building this motion`
+    case "voting":
+      return `${factionName}'s motion is being voted on`
+    case "passed":
+      return `${factionName}'s motion passed`
+    case "rejected":
+      return `${factionName}'s motion was rejected`
+    case "vetoed":
+      return `${factionName}'s motion was vetoed`
+    case "suspended":
+      return `${factionName}'s motion was suspended`
+    case "invalidated":
+      return `${factionName}'s motion was invalidated`
+    case "accused freed":
+      return `${factionName}'s accused was freed`
+    case "accused killed":
+      return `${factionName}'s accused was killed`
+    default:
+      return `${factionName}'s motion — ${status}`
+  }
 }
 
 const MeasureTypeButton = ({
@@ -113,7 +119,7 @@ const MeasureTypeButton = ({
       onClick={() => onAdd(type)}
       disabled={!available || !editable}
       disabledReason={disabledReason}
-      className={`w-full select-none rounded-md border px-4 py-1 text-left ${
+      className={`w-full select-none rounded-md border px-2 py-1 text-left text-sm ${
         !available
           ? "border-neutral-300 text-neutral-400 disabled:cursor-not-allowed"
           : !editable
@@ -121,7 +127,9 @@ const MeasureTypeButton = ({
             : "border-blue-600 text-blue-600 hover:bg-blue-100"
       }`}
     >
-      {label}
+      <span className="flex items-center gap-1.5">
+        <FaPlus className="text-xs" /> {label}
+      </span>
     </Button>
   </li>
 )
@@ -140,9 +148,7 @@ const MeasureTypeGroupList = ({
   onAdd: (type: string) => void
 }) => (
   <div className="flex flex-col gap-2">
-    <span className="text-xs font-medium uppercase tracking-wide">
-      {group.label}
-    </span>
+    <span className="text-sm font-medium tracking-wide">{group.label}</span>
     <ul className="flex flex-col gap-1">
       {group.types.map(([type, label]) => {
         const info = measureTypeInfo[type]
@@ -180,8 +186,13 @@ const MotionContent = ({
   motion: Motion
   publicGameState: PublicGameState
   localMeasures: Measure[]
-  localAvailableMeasureTypes: Record<string, { available: boolean; reasons: string[] }>
-  updateMotionMeasures: (measures: { type: string; parameters: Record<string, unknown> }[]) => void
+  localAvailableMeasureTypes: Record<
+    string,
+    { available: boolean; reasons: string[] }
+  >
+  updateMotionMeasures: (
+    measures: { type: string; parameters: Record<string, unknown> }[],
+  ) => void
   myFactionId?: number
 }) => {
   const proposingFaction = publicGameState.factions.find(
@@ -199,7 +210,10 @@ const MotionContent = ({
   }
 
   const handleRemoveMeasure = (position: number) => {
-    const updated = localMeasures.map((m) => ({ type: m.type, parameters: m.parameters }))
+    const updated = localMeasures.map((m) => ({
+      type: m.type,
+      parameters: m.parameters,
+    }))
     updated.splice(position, 1)
     updateMotionMeasures(updated)
   }
@@ -208,32 +222,28 @@ const MotionContent = ({
     position: number,
     parameters: Record<string, unknown>,
   ) => {
-    const updated = localMeasures.map((m) => ({ type: m.type, parameters: m.parameters }))
+    const updated = localMeasures.map((m) => ({
+      type: m.type,
+      parameters: m.parameters,
+    }))
     updated[position].parameters = parameters
     updateMotionMeasures(updated)
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <span className="text-neutral-500">
-          Created by{" "}
-          <span className="text-neutral-900">
-            {proposingFaction?.displayName ?? "Unknown"}
-          </span>
-        </span>
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-sm ${statusBadgeClass(motion.status)}`}
-        >
-          {STATUS_LABELS[motion.status] ?? motion.status}
-        </span>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <p className="shrink-0 text-center text-sm text-neutral-500">
+        {statusSentence(
+          proposingFaction?.displayName ?? "Unknown",
+          motion.status,
+        )}
+      </p>
 
-      <div className="flex gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="font-semibold">Measures</span>
+      <div className="flex min-h-0 flex-1 gap-6">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          <span className="shrink-0 font-semibold">Measures</span>
           {localMeasures.length > 0 ? (
-            <ol className="flex flex-col gap-2">
+            <ol className="flex min-h-0 flex-col gap-2 overflow-y-auto">
               {localMeasures.map((measure: Measure, index: number) => (
                 <li key={measure.position}>
                   <MeasureItem
@@ -271,7 +281,9 @@ const MotionContent = ({
                   group={group}
                   measureTypeInfo={localAvailableMeasureTypes}
                   editable={isOwner}
-                  ownerName={proposingFaction?.displayName ?? "the motion owner"}
+                  ownerName={
+                    proposingFaction?.displayName ?? "the motion owner"
+                  }
                   onAdd={handleAddMeasure}
                 />
               ))}
@@ -293,7 +305,17 @@ const MotionContent = ({
 }
 
 const SenateDialog = forwardRef<SenateDialogHandle, Props>(
-  function SenateDialog({ publicGameState, localMeasures, localAvailableMeasureTypes, activeMotionId, updateMotionMeasures, myFactionId }, ref) {
+  function SenateDialog(
+    {
+      publicGameState,
+      localMeasures,
+      localAvailableMeasureTypes,
+      activeMotionId,
+      updateMotionMeasures,
+      myFactionId,
+    },
+    ref,
+  ) {
     const dialogRef = useDraggableDialog(ref)
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
@@ -318,8 +340,9 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
         ref={dialogRef}
         title="Senate"
         width={1200}
+        scrollable={false}
       >
-        <div className="px-6 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
           {/* Motion navigation bar */}
           <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
             <button
@@ -330,7 +353,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
               }
               className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
             >
-              &#x2039;
+              <FaChevronLeft className="text-sm" />
             </button>
             <span className="font-semibold">
               {motions.length > 0
@@ -347,12 +370,12 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
               }
               className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
             >
-              &#x203A;
+              <FaChevronRight className="text-sm" />
             </button>
           </div>
 
           {/* Motion content */}
-          <div className="pt-6">
+          <div className="flex min-h-0 flex-1 flex-col pt-6">
             {currentMotion ? (
               <MotionContent
                 motion={currentMotion}
@@ -377,16 +400,6 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
                 No motions have been created yet.
               </p>
             )}
-          </div>
-
-          <div className="mt-4 flex justify-end">
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              className="select-none rounded-md border border-neutral-600 px-4 py-1 text-neutral-600 hover:bg-neutral-100"
-            >
-              Close
-            </button>
           </div>
         </div>
       </DraggableDialog>

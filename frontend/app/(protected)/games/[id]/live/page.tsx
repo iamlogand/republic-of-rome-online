@@ -28,6 +28,7 @@ import ActionBar from "@/components/actionForms/meta/ActionBar"
 import { useGameContext } from "@/contexts/GameContext"
 import { getDeployedForces } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
+import useIsViewportSupported from "@/hooks/useIsViewportSupported"
 
 /** Stringify parameters for comparison, stripping null/undefined values and
  *  sorting keys so that key-order differences (e.g. from PostgreSQL's jsonb
@@ -49,6 +50,7 @@ const LiveGamePage = () => {
   } = useGameContext()
   const params = useParams()
   const router = useRouter()
+  const isViewportSupported = useIsViewportSupported()
 
   // Combat calculations — local state synced to other players via WebSocket
   const [combatCalculations, setCombatCalculations] = useState<
@@ -587,12 +589,16 @@ const LiveGamePage = () => {
 
   return (
     <>
-      <div className="flex h-screen items-center justify-center xl:hidden">
-        <p className="m-2 text-center text-neutral-600">
-          This page requires a larger screen to display correctly
-        </p>
-      </div>
-      <div className="hidden h-screen flex-col overflow-hidden xl:flex">
+      {!isViewportSupported && (
+        <div className="flex h-screen items-center justify-center">
+          <p className="m-2 text-center text-neutral-600">
+            This page requires a larger screen to display correctly
+          </p>
+        </div>
+      )}
+      <div
+        className={`h-screen flex-col overflow-hidden ${isViewportSupported ? "flex" : "hidden"}`}
+      >
         <GameBar
           publicGameState={publicGameState as PublicGameState}
           privateGameState={privateGameState}

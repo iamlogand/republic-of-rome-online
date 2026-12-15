@@ -14,6 +14,7 @@ interface Props {
   title: string
   width: number
   onClose?: () => void
+  scrollable?: boolean
   children: React.ReactNode
 }
 
@@ -25,7 +26,10 @@ export interface DraggableDialogHandle {
 let globalZIndex = 1000
 
 const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
-  function DraggableDialog({ title, width, onClose, children }, ref) {
+  function DraggableDialog(
+    { title, width, onClose, scrollable = true, children },
+    ref,
+  ) {
     const [phase, setPhase] = useState<"closed" | "measuring" | "open">(
       "closed",
     )
@@ -109,7 +113,7 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
     return (
       <div
         ref={divRef}
-        className="rounded-lg border border-neutral-400 bg-white shadow-lg"
+        className="flex flex-col rounded-lg border border-neutral-400 bg-white shadow-lg"
         style={{
           position: "fixed",
           top: position.y,
@@ -117,13 +121,14 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
           zIndex: ownZIndex,
           cursor: dragging ? "grabbing" : "default",
           width: `${width}px`,
+          maxHeight: "85vh",
           visibility: phase === "measuring" ? "hidden" : "visible",
-          display: phase === "closed" ? "none" : "block",
+          display: phase === "closed" ? "none" : "flex",
         }}
         onMouseDown={bringToFront}
       >
         <div
-          className="flex cursor-grab select-none items-center justify-between px-6 py-4"
+          className="flex shrink-0 cursor-grab select-none items-center justify-between px-6 py-4"
           onMouseDown={handleMouseDown}
         >
           <h2 className="text-xl">{title}</h2>
@@ -134,7 +139,15 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
             ✕
           </button>
         </div>
-        {children}
+        <div
+          className={
+            scrollable
+              ? "overflow-y-auto"
+              : "flex min-h-0 flex-1 flex-col"
+          }
+        >
+          {children}
+        </div>
       </div>
     )
   },
