@@ -42,3 +42,4 @@ class Measure(models.Model):
     position = models.IntegerField(default=0, validators=[MinValueValidator(0)])
     parameters = models.JSONField(default=dict, blank=True)
     parameter_options = models.JSONField(default=dict, blank=True)
+    validation_errors = models.JSONField(default=list, blank=True)

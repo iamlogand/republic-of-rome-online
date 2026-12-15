@@ -29,6 +29,17 @@ import { useGameContext } from "@/contexts/GameContext"
 import { getDeployedForces } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
+/** Stringify parameters for comparison, stripping null/undefined values and
+ *  sorting keys so that key-order differences (e.g. from PostgreSQL's jsonb
+ *  alphabetical sorting) don't cause false mismatches. */
+const normalizeParameters = (params: Record<string, unknown>): string => {
+  const stripped: Record<string, unknown> = {}
+  for (const key of Object.keys(params).sort()) {
+    if (params[key] !== null && params[key] !== undefined) stripped[key] = params[key]
+  }
+  return JSON.stringify(stripped)
+}
+
 const LiveGamePage = () => {
   const {
     publicGameState,
@@ -62,6 +73,7 @@ const LiveGamePage = () => {
   const latestMeasuresRef = useRef<Measure[]>([])
   const activeMotionIdRef = useRef<number | null>(null)
   const pendingMeasureUpdateRef = useRef(false)
+  const sentMeasurePayloadRef = useRef<string | null>(null)
   const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(
     null,
   )
@@ -138,11 +150,18 @@ const LiveGamePage = () => {
   if (!debouncedSendMeasuresRef.current) {
     debouncedSendMeasuresRef.current = debounce(() => {
       if (activeMotionIdRef.current === null) return
+      const measures = latestMeasuresRef.current
+      sentMeasurePayloadRef.current = JSON.stringify(
+        measures.map((m) => ({
+          type: m.type,
+          params: normalizeParameters(m.parameters),
+        })),
+      )
       const timestamp = new Date().toISOString()
       sendJsonMessage({
         motion_measures: {
           motion_id: activeMotionIdRef.current,
-          measures: latestMeasuresRef.current.map((m) => ({
+          measures: measures.map((m) => ({
             type: m.type,
             parameters: m.parameters,
           })),
@@ -176,15 +195,6 @@ const LiveGamePage = () => {
     calc1.regularLegions === calc2.regularLegions &&
     calc1.veteranLegions === calc2.veteranLegions &&
     calc1.fleets === calc2.fleets
-
-  const measuresMatch = (local: Measure[], incoming: Measure[]): boolean => {
-    if (local.length !== incoming.length) return false
-    return local.every(
-      (m, i) =>
-        m.type === incoming[i].type &&
-        JSON.stringify(m.parameters) === JSON.stringify(incoming[i].parameters),
-    )
-  }
 
   useEffect(() => {
     const data = lastGameMessage?.data
@@ -284,12 +294,21 @@ const LiveGamePage = () => {
     setLocalMeasures((prev) => {
       let result: Measure[]
       if (pendingMeasureUpdateRef.current) {
-        if (measuresMatch(prev, incomingMeasures)) {
-          // Echo confirms our edit — accept (gets server-assigned IDs, parameterOptions)
+        // Check if local state still matches what we last sent.
+        // If so, the server response is authoritative (pipeline may have
+        // sanitized parameters, updated options, or recomputed validation).
+        const localSnapshot = JSON.stringify(
+          prev.map((m) => ({
+            type: m.type,
+            params: normalizeParameters(m.parameters),
+          })),
+        )
+        if (localSnapshot === sentMeasurePayloadRef.current) {
+          // No new edits since we sent — accept server's authoritative response
           pendingMeasureUpdateRef.current = false
           result = incomingMeasures
         } else {
-          // Mismatch — keep local version (user's newer edit wins)
+          // User made edits after we sent — keep local, wait for next response
           result = prev
         }
       } else {
@@ -415,15 +434,18 @@ const LiveGamePage = () => {
       if (motionId === null) return
       const currentMeasures = latestMeasuresRef.current
       const newMeasures = measures.map(
-        (m, i) =>
-          new Measure({
-            id: currentMeasures[i]?.id ?? 0,
+        (m, i) => {
+          const current = currentMeasures[i]
+          return new Measure({
+            id: current?.id ?? 0,
             motion: motionId,
             type: m.type,
             position: i,
             parameters: m.parameters,
-            parameter_options: currentMeasures[i]?.parameterOptions ?? {},
-          }),
+            parameter_options: current?.parameterOptions ?? {},
+            validation_errors: current?.validationErrors ?? ["Not yet validated"],
+          })
+        },
       )
       setLocalMeasures(newMeasures)
       latestMeasuresRef.current = newMeasures

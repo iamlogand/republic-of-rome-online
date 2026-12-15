@@ -97,24 +97,28 @@ const MeasureTypeButton = ({
   type,
   label,
   available,
-  reasons,
+  editable,
+  disabledReason,
   onAdd,
 }: {
   type: string
   label: string
   available: boolean
-  reasons: string[]
+  editable: boolean
+  disabledReason?: string
   onAdd: (type: string) => void
 }) => (
   <li>
     <Button
       onClick={() => onAdd(type)}
-      disabled={!available}
-      disabledReason={reasons.length > 0 ? reasons.join(". ") : undefined}
+      disabled={!available || !editable}
+      disabledReason={disabledReason}
       className={`w-full select-none rounded-md border px-4 py-1 text-left ${
-        available
-          ? "border-blue-600 text-blue-600 hover:bg-blue-100"
-          : "border-neutral-300 text-neutral-400 disabled:cursor-not-allowed"
+        !available
+          ? "border-neutral-300 text-neutral-400 disabled:cursor-not-allowed"
+          : !editable
+            ? "border-neutral-300 disabled:cursor-not-allowed"
+            : "border-blue-600 text-blue-600 hover:bg-blue-100"
       }`}
     >
       {label}
@@ -125,10 +129,14 @@ const MeasureTypeButton = ({
 const MeasureTypeGroupList = ({
   group,
   measureTypeInfo,
+  editable,
+  ownerName,
   onAdd,
 }: {
   group: MeasureTypeGroup
   measureTypeInfo: Record<string, { available: boolean; reasons: string[] }>
+  editable: boolean
+  ownerName: string
   onAdd: (type: string) => void
 }) => (
   <div className="flex flex-col gap-2">
@@ -138,13 +146,21 @@ const MeasureTypeGroupList = ({
     <ul className="flex flex-col gap-1">
       {group.types.map(([type, label]) => {
         const info = measureTypeInfo[type]
+        const available = info?.available ?? false
+        const reasons = info?.reasons ?? []
+        const disabledReason = !editable
+          ? `Only ${ownerName} can add measures`
+          : reasons.length > 0
+            ? reasons.join(". ")
+            : undefined
         return (
           <MeasureTypeButton
             key={type}
             type={type}
             label={label}
-            available={info?.available ?? false}
-            reasons={info?.reasons ?? []}
+            available={available}
+            editable={editable}
+            disabledReason={disabledReason}
             onAdd={onAdd}
           />
         )
@@ -254,6 +270,8 @@ const MotionContent = ({
                   key={group.label}
                   group={group}
                   measureTypeInfo={localAvailableMeasureTypes}
+                  editable={isOwner}
+                  ownerName={proposingFaction?.displayName ?? "the motion owner"}
                   onAdd={handleAddMeasure}
                 />
               ))}
@@ -262,6 +280,8 @@ const MotionContent = ({
               <MeasureTypeGroupList
                 group={OTHER_BUSINESS_GROUP}
                 measureTypeInfo={localAvailableMeasureTypes}
+                editable={isOwner}
+                ownerName={proposingFaction?.displayName ?? "the motion owner"}
                 onAdd={handleAddMeasure}
               />
             </div>

@@ -24,9 +24,13 @@ def run_pipeline(motion: Motion) -> None:
 
         measure.parameter_options = options
         measure.parameters = sanitized
-        measure.save(update_fields=["parameter_options", "parameters"])
 
         errors = measure_cls.validate(projection, sanitized)
+        measure.validation_errors = errors
+        measure.save(
+            update_fields=["parameter_options", "parameters", "validation_errors"]
+        )
+
         if not errors:
             measure_cls.project(projection, sanitized)
 

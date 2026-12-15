@@ -13,4 +13,5 @@ class MeasureSerializer(serializers.ModelSerializer):
             "position",
             "parameters",
             "parameter_options",
+            "validation_errors",
         ]

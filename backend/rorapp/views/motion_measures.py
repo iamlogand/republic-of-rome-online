@@ -5,8 +5,11 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.measures.meta.pipeline import run_pipeline
+from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Faction, Game, Measure, Motion
 
 
@@ -57,6 +60,27 @@ class MotionMeasuresViewSet(viewsets.ViewSet):
                 return Response(
                     {"message": f"Invalid measure type: {entry['type']}"}, status=400
                 )
+
+        # Validate measure availability by projecting each in order
+        snapshot = GameStateSnapshot(motion.game_id)
+        projection = GameStateProjection(snapshot)
+        for entry in incoming_measures:
+            measure_cls = measure_registry.get(entry["type"])
+            if not measure_cls:
+                return Response(
+                    {"message": f"Unknown measure type: {entry['type']}"}, status=400
+                )
+            available, reasons = measure_cls.is_available(projection)
+            if not available:
+                return Response(
+                    {"message": f"Measure type not available: {entry['type']}. {'. '.join(reasons)}"},
+                    status=400,
+                )
+            options = measure_cls.get_options(projection)
+            sanitized = measure_cls.sanitize(options, entry.get("parameters", {}))
+            errors = measure_cls.validate(projection, sanitized)
+            if not errors:
+                measure_cls.project(projection, sanitized)
 
         # Delete all existing measures and recreate from scratch
         motion.measures.all().delete()

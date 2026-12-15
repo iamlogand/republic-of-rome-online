@@ -18,7 +18,17 @@ const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {
 
 const MeasureItem = (props: Props) => {
   const Component = MEASURE_COMPONENTS[props.measure.type] ?? DefaultMeasure
-  return <Component {...props} />
+  const isValid = props.measure.validationErrors.length === 0
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <Component {...props} />
+      </div>
+      <div className="flex w-10 shrink-0 items-center justify-center">
+        {isValid && <span className="text-sm text-green-600">Valid</span>}
+      </div>
+    </div>
+  )
 }
 
 export type { Props as MeasureItemProps }
