@@ -21,6 +21,8 @@ const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {
 const MeasureItem = (props: Props) => {
   const Component = MEASURE_COMPONENTS[props.measure.type] ?? DefaultMeasure
   const isValid = props.measure.validationErrors.length === 0
+  const typeLabel =
+    props.measure.type.charAt(0).toUpperCase() + props.measure.type.slice(1)
   return (
     <div
       className={`flex flex-col items-start gap-2 rounded-md border px-4 py-3 ${
@@ -30,11 +32,18 @@ const MeasureItem = (props: Props) => {
       }`}
     >
       <div className="flex w-full justify-between">
-        {isValid ? (
-          <p className="text-center text-sm text-green-600">Valid</p>
-        ) : (
-          <p className="text-center text-sm text-neutral-500">Invalid</p>
-        )}
+        <p className="flex items-center gap-2">
+          <span className="font-semibold">{typeLabel}</span>
+          {isValid ? (
+            <span className="rounded-full bg-green-100 px-2 text-sm text-green-600">
+              Valid
+            </span>
+          ) : (
+            <span className="rounded-full bg-neutral-200 px-2 text-sm text-neutral-600">
+              Invalid
+            </span>
+          )}
+        </p>
         {props.onRemove && (
           <button
             type="button"
