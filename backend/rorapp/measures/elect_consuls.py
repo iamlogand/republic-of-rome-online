@@ -1,8 +1,117 @@
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from typing import List
+
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.models import Senator
 
 
 class ElectConsulsMeasure(MeasureBase):
+    group_type = GroupType.NONE
 
     class parameter_schema(ParameterSchema):
         consul_1: int | None = None
         consul_2: int | None = None
+
+    @classmethod
+    def is_available(cls, projection: GameStateProjection):
+        options = cls.get_options(projection)
+        reasons = []
+        if len(options["consul_1"]) < 2:
+            reasons.append("Not enough eligible senators")
+        return len(reasons) == 0, reasons
+
+    @classmethod
+    def get_options(cls, projection: GameStateProjection) -> dict:
+        candidates = sorted(
+            [
+                s
+                for s in projection.senators
+                if s.faction_id
+                and s.alive
+                and s.location == "Rome"
+                and not s.has_title(Senator.Title.ROME_CONSUL)
+                and not s.has_title(Senator.Title.FIELD_CONSUL)
+                and not s.has_title(Senator.Title.DICTATOR)
+                and not s.has_title(Senator.Title.PROCONSUL)
+            ],
+            key=lambda s: s.family_name,
+        )
+        options_list = [
+            {"id": s.id, "object_class": "senator"} for s in candidates
+        ]
+        return {
+            "consul_1": options_list,
+            "consul_2": options_list,
+        }
+
+    @classmethod
+    def sanitize(cls, options: dict, parameters: dict) -> dict:
+        sanitized = dict(parameters)
+        valid_ids = {o["id"] for o in options["consul_1"]}
+        if sanitized.get("consul_1") not in valid_ids:
+            sanitized["consul_1"] = None
+        if sanitized.get("consul_2") not in valid_ids:
+            sanitized["consul_2"] = None
+        return sanitized
+
+    @classmethod
+    def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
+        errors = []
+        options = cls.get_options(projection)
+        valid_ids = {o["id"] for o in options["consul_1"]}
+
+        consul_1 = parameters.get("consul_1")
+        consul_2 = parameters.get("consul_2")
+
+        if consul_1 is None:
+            errors.append("First consul is required")
+        elif consul_1 not in valid_ids:
+            errors.append("Invalid first consul selected")
+
+        if consul_2 is None:
+            errors.append("Second consul is required")
+        elif consul_2 not in valid_ids:
+            errors.append("Invalid second consul selected")
+
+        if consul_1 and consul_2 and consul_1 == consul_2:
+            errors.append("Both consuls must be different senators")
+
+        return errors
+
+    @classmethod
+    def get_description(cls, game_id: int, parameters: dict) -> str:
+        consul_1 = Senator.objects.get(game_id=game_id, id=parameters["consul_1"])
+        consul_2 = Senator.objects.get(game_id=game_id, id=parameters["consul_2"])
+        names = sorted([consul_1.display_name, consul_2.display_name])
+        return f"Elect consuls {names[0]} and {names[1]}"
+
+    @classmethod
+    def get_named_senator_ids(cls, parameters: dict) -> List[int]:
+        ids = []
+        if parameters.get("consul_1"):
+            ids.append(parameters["consul_1"])
+        if parameters.get("consul_2"):
+            ids.append(parameters["consul_2"])
+        return ids
+
+    @classmethod
+    def project(cls, projection: GameStateProjection, parameters: dict) -> None:
+        consul_1_id = parameters.get("consul_1")
+        consul_2_id = parameters.get("consul_2")
+
+        consul_1 = next(
+            (s for s in projection.senators if s.id == consul_1_id), None
+        )
+        consul_2 = next(
+            (s for s in projection.senators if s.id == consul_2_id), None
+        )
+        if not consul_1 or not consul_2:
+            return
+
+        consul_1.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
+        consul_2.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
+
+        projection.log_messages.append(
+            f"{consul_1.display_name} and {consul_2.display_name} "
+            f"have been elected as the new Consuls."
+        )

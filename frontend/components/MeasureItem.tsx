@@ -6,6 +6,7 @@ import Tooltip from "@/components/Tooltip"
 
 import DefaultMeasure from "./measures/DefaultMeasure"
 import DeployForcesMeasure from "./measures/DeployForcesMeasure"
+import ElectConsulsMeasure from "./measures/ElectConsulsMeasure"
 
 interface Props {
   measure: Measure
@@ -13,10 +14,12 @@ interface Props {
   onRemove?: () => void
   onUpdateParameters?: (parameters: Record<string, unknown>) => void
   disabled?: boolean
+  disabledReason?: string | string[]
 }
 
 const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {
   "deploy forces": DeployForcesMeasure,
+  "elect consuls": ElectConsulsMeasure,
 }
 
 const MeasureItem = (props: Props) => {

@@ -10,7 +10,6 @@ class MotionSerializer(serializers.ModelSerializer):
             "id",
             "game",
             "status",
-            "group_type",
             "owner",
             "proposed_via_tribune",
             "senator_votes",

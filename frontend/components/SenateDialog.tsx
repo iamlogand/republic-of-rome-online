@@ -158,8 +158,7 @@ const MeasureTypeGroupList = ({
           ...(!editable ? [`Only ${ownerName} can add measures`] : []),
           ...reasons,
         ]
-        const disabledReason =
-          allReasons.length > 0 ? allReasons : undefined
+        const disabledReason = allReasons.length > 0 ? allReasons : undefined
         return (
           <MeasureTypeButton
             key={type}
@@ -201,7 +200,7 @@ const MotionContent = ({
   )
 
   const isBuilding = motion.status === "building"
-  const isOwner = myFactionId === undefined || motion.owner === myFactionId
+  const isOwner = myFactionId !== undefined && motion.owner === myFactionId
 
   const handleAddMeasure = (type: string) => {
     updateMotionMeasures([
@@ -262,6 +261,7 @@ const MotionContent = ({
                         : undefined
                     }
                     disabled={isBuilding && !isOwner}
+                    disabledReason={`Only ${proposingFaction?.displayName ?? "the motion owner"} can edit measures`}
                   />
                 </li>
               ))}

@@ -5,7 +5,9 @@ from channels.db import database_sync_to_async
 from django.utils.timezone import now
 from rest_framework import serializers
 
+from rorapp.actions.meta.action_manager import manage_actions
 from rorapp.game_state.get_game_state import get_public_game_state
+from rorapp.game_state.send_game_state import send_game_state
 from rorapp.measures.meta.pipeline import run_pipeline
 from rorapp.models import Game, CombatCalculation, Faction, Measure, Motion, War, Senator
 from rorapp.serializers import CombatCalculationSerializer, MeasureSerializer
@@ -287,6 +289,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             )
 
         run_pipeline(motion)
+
+        manage_actions(int(self.game_id))
+        send_game_state(int(self.game_id))
 
         measures = Measure.objects.filter(motion=motion).order_by("position")
         motion.refresh_from_db(fields=["available_measure_types"])

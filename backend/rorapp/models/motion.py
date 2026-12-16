@@ -21,12 +21,6 @@ class Motion(models.Model):
         ACCUSED_FREED = "accused freed", "accused freed"
         ACCUSED_KILLED = "accused killed", "accused killed"
 
-    class GroupType(models.TextChoices):
-        NONE = "none", "none"
-        CONCESSIONS = "concessions", "concessions"
-        RECRUITMENT = "recruitment", "recruitment"
-        DEPLOYMENT = "deployment", "deployment"
-
     class VoteChoice(Enum):
         YEA = "yea"
         NAY = "nay"
@@ -41,12 +35,7 @@ class Motion(models.Model):
 
     game = models.ForeignKey(Game, related_name="motions", on_delete=models.CASCADE)
     status = models.CharField(max_length=25, choices=Status.choices)
-    group_type = models.CharField(
-        max_length=20, choices=GroupType.choices, blank=True, null=True
-    )
-    owner = models.ForeignKey(
-        Faction, related_name="motions", on_delete=models.CASCADE
-    )
+    owner = models.ForeignKey(Faction, related_name="motions", on_delete=models.CASCADE)
     proposed_via_tribune = models.BooleanField(default=False)
     senator_votes = models.JSONField(default=dict, blank=True)
     faction_voting_states = models.JSONField(default=dict, blank=True)

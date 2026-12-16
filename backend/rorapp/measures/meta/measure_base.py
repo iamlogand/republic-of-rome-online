@@ -1,8 +1,18 @@
+from enum import Enum
 from typing import List, Tuple
 
 from pydantic import BaseModel, ConfigDict
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.game_state.persist_projection import persist_projection
+
+
+class GroupType(Enum):
+    NONE = "none"
+    CONCESSIONS = "concessions"
+    RECRUITMENT = "recruitment"
+    DEPLOYMENT = "deployment"
 
 
 class ParameterSchema(BaseModel):
@@ -11,6 +21,7 @@ class ParameterSchema(BaseModel):
 
 class MeasureBase:
     parameter_schema: type[ParameterSchema] = ParameterSchema
+    group_type: GroupType = GroupType.NONE
 
     @classmethod
     def validate_parameters(cls, parameters: dict) -> None:
@@ -42,4 +53,22 @@ class MeasureBase:
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:
         """Mutate the projection to reflect this measure's effect on game state."""
         pass
+
+    @classmethod
+    def get_description(cls, game_id: int, parameters: dict) -> str:
+        """Generate a human-readable description of this measure."""
+        return ""
+
+    @classmethod
+    def get_named_senator_ids(cls, parameters: dict) -> List[int]:
+        """Return senator IDs that should be marked NAMED_IN_PROPOSAL."""
+        return []
+
+    @classmethod
+    def execute(cls, game_id: int, parameters: dict) -> None:
+        """Execute this measure's effects and persist to the database."""
+        snapshot = GameStateSnapshot(game_id)
+        projection = GameStateProjection(snapshot)
+        cls.project(projection, parameters)
+        persist_projection(projection)
 

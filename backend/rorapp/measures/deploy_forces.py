@@ -3,11 +3,13 @@ from typing import List
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.hrao import highest_ranking_senator
 from rorapp.helpers.text import format_list
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Campaign, Senator, War
+from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.models import Campaign, Fleet, Legion, Senator, War
 
 
 class DeployForcesMeasure(MeasureBase):
+    group_type = GroupType.DEPLOYMENT
 
     class parameter_schema(ParameterSchema):
         commander: int | None = None
@@ -143,6 +145,39 @@ class DeployForcesMeasure(MeasureBase):
         return errors
 
     @classmethod
+    def get_description(cls, game_id: int, parameters: dict) -> str:
+        commander = Senator.objects.get(game_id=game_id, id=parameters["commander"])
+        war = War.objects.get(game_id=game_id, id=parameters["war"])
+
+        proposal = f"Deploy {commander.display_name}"
+        is_dictator = commander.has_title(Senator.Title.DICTATOR)
+        if is_dictator:
+            master_of_horse = Senator.objects.filter(
+                game_id=game_id, titles__contains=[Senator.Title.MASTER_OF_HORSE]
+            ).first()
+            if master_of_horse:
+                proposal += f" and {master_of_horse.display_name}"
+
+        legion_ids = parameters.get("legion_ids") or []
+        fleet_ids = parameters.get("fleet_ids") or []
+        legions = sorted(
+            Legion.objects.filter(id__in=legion_ids), key=lambda l: l.number
+        )
+        fleets = sorted(Fleet.objects.filter(id__in=fleet_ids), key=lambda f: f.number)
+        if legions or fleets:
+            proposal += " with command of"
+        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
+        proposal += f" to the {war.name}"
+        return proposal
+
+    @classmethod
+    def get_named_senator_ids(cls, parameters: dict) -> List[int]:
+        ids = []
+        if parameters.get("commander"):
+            ids.append(parameters["commander"])
+        return ids
+
+    @classmethod
     def project(cls, state: GameStateProjection, parameters: dict) -> None:
         commander_id = parameters.get("commander")
         war_id = parameters.get("war")
@@ -264,4 +299,3 @@ class DeployForcesMeasure(MeasureBase):
                     new_hrao.add_title(Senator.Title.HRAO)
 
             state.game.sub_phase = state.game.SubPhase.END
-

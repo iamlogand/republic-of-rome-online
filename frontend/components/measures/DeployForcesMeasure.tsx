@@ -38,6 +38,7 @@ const DeployForcesMeasure = ({
   onRemove,
   onUpdateParameters,
   disabled,
+  disabledReason,
 }: MeasureItemProps) => {
   const params = measure.parameters as {
     commander?: number | null
@@ -103,6 +104,7 @@ const DeployForcesMeasure = ({
             factions={publicGameState.factions}
             onChange={(id) => updateParam("commander", id)}
             disabled={disabled}
+            disabledReason={disabledReason}
           />
           {isDictator && masterOfHorse && ` and ${masterOfHorse.displayName}`}
         </>
@@ -136,6 +138,7 @@ const DeployForcesMeasure = ({
             })
           }}
           disabled={disabled}
+          disabledReason={disabledReason}
         />
       )
     }
@@ -153,6 +156,7 @@ const DeployForcesMeasure = ({
           wars={availableWars}
           onChange={(id) => updateParam("war", id)}
           disabled={disabled}
+          disabledReason={disabledReason}
         />
       )
     }

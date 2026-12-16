@@ -4,12 +4,14 @@ import War from "@/classes/War"
 import { compareWars } from "@/helpers/wars"
 
 import Popover from "./Popover"
+import Tooltip from "./Tooltip"
 
 interface BaseProps {
   value: number | null | undefined
   wars: War[]
   onChange: (id: number | null) => void
   disabled?: boolean
+  disabledReason?: string | string[]
 }
 
 interface InlineProps extends BaseProps {
@@ -35,6 +37,7 @@ const SelectWarField = ({
   onChange,
   block = false,
   disabled,
+  disabledReason,
 }: {
   value: number | null | undefined
   options: SelectOption[]
@@ -42,10 +45,11 @@ const SelectWarField = ({
   onChange: (id: number | null) => void
   block?: boolean
   disabled?: boolean
+  disabledReason?: string | string[]
 }) => {
   const selected = options.find((o) => o.id === value)
 
-  return (
+  const popover = (
     <Popover
       mode="click"
       disabled={disabled}
@@ -101,10 +105,16 @@ const SelectWarField = ({
       )}
     </Popover>
   )
+
+  if (disabled && disabledReason) {
+    return <Tooltip content={disabledReason}>{popover}</Tooltip>
+  }
+
+  return popover
 }
 
 const SelectWar = (props: SelectWarProps) => {
-  const { value, wars, onChange, disabled } = props
+  const { value, wars, onChange, disabled, disabledReason } = props
 
   const options: SelectOption[] = [...wars].sort(compareWars).map((w) => ({
     id: w.id,
@@ -119,6 +129,7 @@ const SelectWar = (props: SelectWarProps) => {
         placeholder="Select a war"
         onChange={onChange}
         disabled={disabled}
+        disabledReason={disabledReason}
       />
     )
   }
@@ -132,6 +143,7 @@ const SelectWar = (props: SelectWarProps) => {
         placeholder="Select a war"
         onChange={onChange}
         disabled={disabled}
+        disabledReason={disabledReason}
         block
       />
     </div>

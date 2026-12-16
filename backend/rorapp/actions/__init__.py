@@ -84,6 +84,7 @@ from .skip_persuasion_attempt import SkipPersuasionAttemptAction
 from .skip_sponsor_games import SkipSponsorGamesAction
 from .sponsor_games import SponsorGamesAction
 from .step_down_as_presiding_magistrate import StepDownAsPresidingMagistrateAction
+from .submit_motion import SubmitMotionAction
 from .sway_the_legions import SwayTheLegionsAction
 from .trade_card import TradeCardAction
 from .transfer_talents import TransferTalentsAction

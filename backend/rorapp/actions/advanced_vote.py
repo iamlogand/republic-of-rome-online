@@ -17,6 +17,10 @@ from rorapp.helpers.proposal_parsing import (
     is_land_bill_proposal,
 )
 from rorapp.helpers.senate_voting import faction_senators_attending_senate
+from rorapp.helpers.submit_motion_helper import (
+    auto_submit_pm_motion,
+    has_pm_submittable_motion,
+)
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
@@ -35,39 +39,56 @@ class AdvancedVoteAction(ActionBase):
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
+        if not faction:
+            return None
+        if game_state.game.phase != Game.Phase.SENATE:
+            return None
+        if game_state.game.sub_phase == Game.SubPhase.ASSASSINATION_RESOLUTION:
+            return None
+        if any(
+            s
+            for s in game_state.senators
+            if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+        ):
+            return None
+
+        has_proposal = not (
+            game_state.game.current_proposal is None
+            or game_state.game.current_proposal == ""
+        )
+        is_pm = any(
+            s
+            for s in game_state.senators
+            if s.faction
+            and s.faction.id == faction.id
+            and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+        )
+        no_one_called = not any(
+            f
+            for f in game_state.factions
+            if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
+        )
+
+        if has_proposal and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
+            return faction
+
         if (
-            faction
-            and game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase != Game.SubPhase.ASSASSINATION_RESOLUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            )
-            and (
-                faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-                or (
-                    any(
-                        s
-                        for s in game_state.senators
-                        if s.faction
-                        and s.faction.id == faction.id
-                        and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                    )
-                    and not faction.has_status_item(FactionStatusItem.DONE)
-                    and not any(
-                        f
-                        for f in game_state.factions
-                        if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-                    )
-                )
-            )
+            has_proposal
+            and is_pm
+            and not faction.has_status_item(FactionStatusItem.DONE)
+            and no_one_called
         ):
             return faction
+
+        if (
+            not has_proposal
+            and is_pm
+            and not faction.has_status_item(FactionStatusItem.DONE)
+            and no_one_called
+            and has_pm_submittable_motion(game_state, faction_id)
+        ):
+            return faction
+
         return None
 
     def get_schema(
@@ -99,6 +120,11 @@ class AdvancedVoteAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
+
+        game_check = Game.objects.get(id=game_id)
+        if not game_check.current_proposal:
+            if not auto_submit_pm_motion(game_id, faction_id):
+                return ExecutionResult(False, "No proposal on the floor")
 
         senator_votes = selection.get("senator_votes")
         if not isinstance(senator_votes, dict):

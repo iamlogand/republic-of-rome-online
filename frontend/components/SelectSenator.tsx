@@ -4,6 +4,7 @@ import Faction from "@/classes/Faction"
 import Senator from "@/classes/Senator"
 
 import Popover from "./Popover"
+import Tooltip from "./Tooltip"
 
 interface BaseProps {
   value: number | null | undefined
@@ -11,6 +12,7 @@ interface BaseProps {
   onChange: (id: number | null) => void
   factions: Faction[]
   disabled?: boolean
+  disabledReason?: string | string[]
 }
 
 interface InlineProps extends BaseProps {
@@ -42,6 +44,7 @@ const SelectSenatorField = ({
   onChange,
   block = false,
   disabled,
+  disabledReason,
 }: {
   value: number | null | undefined
   options: SelectOption[]
@@ -50,11 +53,12 @@ const SelectSenatorField = ({
   onChange: (id: number | null) => void
   block?: boolean
   disabled?: boolean
+  disabledReason?: string | string[]
 }) => {
   const allOptions = groups ? groups.flatMap((g) => g.options) : options
   const selected = allOptions.find((o) => o.id === value)
 
-  return (
+  const popover = (
     <Popover
       mode="click"
       disabled={disabled}
@@ -133,13 +137,19 @@ const SelectSenatorField = ({
       )}
     </Popover>
   )
+
+  if (disabled && disabledReason) {
+    return <Tooltip content={disabledReason}>{popover}</Tooltip>
+  }
+
+  return popover
 }
 
 const sortByLabel = (a: SelectOption, b: SelectOption) =>
   a.label.localeCompare(b.label)
 
 const SelectSenator = (props: SelectSenatorProps) => {
-  const { value, senators, onChange, factions, disabled } = props
+  const { value, senators, onChange, factions, disabled, disabledReason } = props
 
   const options: SelectOption[] = senators
     .map((s) => ({
@@ -174,6 +184,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
         placeholder="Select a senator"
         onChange={onChange}
         disabled={disabled}
+        disabledReason={disabledReason}
       />
     )
   }
@@ -188,6 +199,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
         placeholder="Select a senator"
         onChange={onChange}
         disabled={disabled}
+        disabledReason={disabledReason}
         block
       />
     </div>

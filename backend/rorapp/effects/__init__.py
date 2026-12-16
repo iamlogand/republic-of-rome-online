@@ -59,6 +59,7 @@ from .putting_rome_in_order import PuttingRomeInOrderEffect
 from .redistribution_done import RedistributionDoneEffect
 from .repopulate_rome import RepopulateRomeEffect
 from .resolve_assassination import ResolveAssassinationEffect
+from .resolve_motion import ResolveMotionEffect
 from .resolve_prosecution import ResolveProsecutionEffect
 from .resolve_special_major_prosecution import ResolveSpecialMajorProsecutionEffect
 from .revenue import RevenueEffect

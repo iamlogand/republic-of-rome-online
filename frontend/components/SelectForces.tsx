@@ -5,6 +5,7 @@ import Legion from "@/classes/Legion"
 import { forceListToString } from "@/helpers/forceLists"
 
 import Popover from "./Popover"
+import Tooltip from "./Tooltip"
 
 interface BaseProps {
   legionIds: number[]
@@ -13,6 +14,7 @@ interface BaseProps {
   availableFleets: Fleet[]
   onChange: (legionIds: number[], fleetIds: number[]) => void
   disabled?: boolean
+  disabledReason?: string | string[]
 }
 
 interface InlineProps extends BaseProps {
@@ -53,6 +55,7 @@ const SelectForcesField = ({
   onToggle,
   block = false,
   disabled,
+  disabledReason,
 }: {
   options: SelectOption[]
   selectedIds: string[]
@@ -60,8 +63,9 @@ const SelectForcesField = ({
   onToggle: (id: string) => void
   block?: boolean
   disabled?: boolean
+  disabledReason?: string | string[]
 }) => {
-  return (
+  const popover = (
     <Popover
       mode="click"
       disabled={disabled}
@@ -106,6 +110,12 @@ const SelectForcesField = ({
       )}
     </Popover>
   )
+
+  if (disabled && disabledReason) {
+    return <Tooltip content={disabledReason}>{popover}</Tooltip>
+  }
+
+  return popover
 }
 
 const SelectForces = (props: SelectForcesProps) => {
@@ -116,6 +126,7 @@ const SelectForces = (props: SelectForcesProps) => {
     availableFleets,
     onChange,
     disabled,
+    disabledReason,
   } = props
 
   const options: SelectOption[] = [
@@ -171,6 +182,7 @@ const SelectForces = (props: SelectForcesProps) => {
         summary={summary}
         onToggle={handleToggle}
         disabled={disabled}
+        disabledReason={disabledReason}
       />
     )
   }
@@ -184,6 +196,7 @@ const SelectForces = (props: SelectForcesProps) => {
         summary={summary}
         onToggle={handleToggle}
         disabled={disabled}
+        disabledReason={disabledReason}
         block
       />
     </div>
