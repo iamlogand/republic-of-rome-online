@@ -26,6 +26,7 @@ class Senator(models.Model):
         STEPPED_DOWN = "stepped down"
         VOTED_NAY = "voted nay"
         VOTED_YEA = "voted yea"
+        INCOMING_CENSOR = "incoming censor"
         INCOMING_CONSUL = "incoming consul"
         PREFERS_FIELD_CONSUL = "prefers Field Consul"
         PREFERS_ROME_CONSUL = "prefers Rome Consul"

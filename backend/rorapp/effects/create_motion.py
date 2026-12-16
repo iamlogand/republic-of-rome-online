@@ -10,6 +10,7 @@ _MOTION_SUB_PHASES = {
     Game.SubPhase.CENSOR_ELECTION,
     Game.SubPhase.DICTATOR_ELECTION,
     Game.SubPhase.GOVERNOR_ELECTION,
+    Game.SubPhase.PROSECUTION,
     Game.SubPhase.OTHER_BUSINESS,
 }
 
@@ -28,7 +29,18 @@ class CreateMotionEffect(EffectBase):
             for m in Motion.objects.filter(game=game_state.game)
             if m.status in (Motion.Status.BUILDING, Motion.Status.VOTING)
         )
-        return not has_active_motion
+        if has_active_motion:
+            return False
+
+        # Don't create a motion while an election result is pending installation
+        if any(
+            s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+            or s.has_status_item(Senator.StatusItem.INCOMING_CENSOR)
+            for s in game_state.senators
+        ):
+            return False
+
+        return True
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
         from rorapp.models import Faction

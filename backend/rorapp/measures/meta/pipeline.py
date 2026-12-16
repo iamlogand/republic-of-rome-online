@@ -13,7 +13,9 @@ def run_pipeline(motion: Motion) -> None:
 
     snapshot = GameStateSnapshot(motion.game_id)
     projection = GameStateProjection(snapshot)
-    measures = list(motion.measures.order_by("position"))
+    measures = _enforce_group_compatibility(
+        list(motion.measures.order_by("position"))
+    )
 
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
@@ -49,6 +51,58 @@ def execute_motion(motion: Motion) -> None:
         if not measure_cls:
             continue
         measure_cls.execute(motion.game_id, measure.parameters)
+
+
+def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:
+    """Remove measures that conflict with the last measure's group type.
+
+    The last measure always wins: if it is standalone (NONE) only it survives;
+    if it belongs to a named group, all measures sharing that group survive and
+    the rest are deleted.
+    """
+    if not measures:
+        return measures
+
+    last_cls = measure_registry.get(measures[-1].type)
+    if not last_cls:
+        return measures
+
+    last_group = last_cls.group_type
+
+    to_keep: List[Measure] = []
+    to_delete: List[Measure] = []
+
+    for measure in measures:
+        measure_cls = measure_registry.get(measure.type)
+        if not measure_cls:
+            to_delete.append(measure)
+            continue
+
+        if last_group == GroupType.NONE:
+            # Standalone: only keep the last measure
+            if measure is measures[-1]:
+                to_keep.append(measure)
+            else:
+                to_delete.append(measure)
+        else:
+            # Named group: keep measures with the same group
+            if measure_cls.group_type == last_group:
+                to_keep.append(measure)
+            else:
+                to_delete.append(measure)
+
+    if not to_delete:
+        return measures
+
+    for measure in to_delete:
+        measure.delete()
+
+    for i, measure in enumerate(to_keep):
+        if measure.position != i:
+            measure.position = i
+            measure.save(update_fields=["position"])
+
+    return to_keep
 
 
 def _get_motion_group_type(measures: List[Measure]) -> Optional[GroupType]:

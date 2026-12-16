@@ -65,6 +65,12 @@ def submit_motion_for_voting(
     # Log the proposal
     log_proposal(game_id, faction, game)
 
+    # Run measure-specific submission hooks (e.g. prosecution setup)
+    for measure in measures:
+        measure_cls = measure_registry.get(measure.type)
+        if measure_cls:
+            measure_cls.prepare_for_voting(game, motion, measure.parameters)
+
     return True, ""
 
 

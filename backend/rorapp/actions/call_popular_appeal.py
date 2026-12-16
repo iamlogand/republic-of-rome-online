@@ -17,7 +17,7 @@ from rorapp.helpers.popular_appeal import (
 )
 from rorapp.helpers.special_major_prosecution import censor_in_rome
 from rorapp.helpers.text import pluralize
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Motion, Senator, Log
 
 
 class CallPopularAppealAction(ActionBase):
@@ -117,6 +117,14 @@ class CallPopularAppealAction(ActionBase):
             prosecutor.influence += math.ceil(accused_influence_before / 2)
             prosecutor.save()
 
+            # Update motion status
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                motion.status = Motion.Status.ACCUSED_KILLED
+                motion.save(update_fields=["status"])
+
             # All factions mark DONE so finish_prosecution can fire
             all_factions = list(Faction.objects.filter(game=game_id))
             for f in all_factions:
@@ -147,6 +155,14 @@ class CallPopularAppealAction(ActionBase):
             assert game.current_proposal is not None
             game.add_defeated_proposal(game.current_proposal)
             game.save()
+
+            # Update motion status
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                motion.status = Motion.Status.ACCUSED_FREED
+                motion.save(update_fields=["status"])
 
             # All factions mark DONE
             all_factions = list(Faction.objects.filter(game=game_id))

@@ -6,7 +6,10 @@ import Tooltip from "@/components/Tooltip"
 
 import DefaultMeasure from "./measures/DefaultMeasure"
 import DeployForcesMeasure from "./measures/DeployForcesMeasure"
+import ElectCensorMeasure from "./measures/ElectCensorMeasure"
 import ElectConsulsMeasure from "./measures/ElectConsulsMeasure"
+import MajorProsecutionMeasure from "./measures/MajorProsecutionMeasure"
+import MinorProsecutionMeasure from "./measures/MinorProsecutionMeasure"
 
 interface Props {
   measure: Measure
@@ -19,7 +22,10 @@ interface Props {
 
 const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {
   "deploy forces": DeployForcesMeasure,
+  "elect censor": ElectCensorMeasure,
   "elect consuls": ElectConsulsMeasure,
+  "major prosecution": MajorProsecutionMeasure,
+  "minor prosecution": MinorProsecutionMeasure,
 }
 
 const MeasureItem = (props: Props) => {

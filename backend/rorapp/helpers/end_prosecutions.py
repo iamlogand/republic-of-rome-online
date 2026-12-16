@@ -1,4 +1,4 @@
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Motion, Senator
 from rorapp.models.log import Log
 
 
@@ -30,6 +30,11 @@ def end_prosecutions(game_id: int) -> None:
             game_id,
             f"With prosecutions over, {hrao.display_name} took over as presiding magistrate.",
         )
+
+    # Invalidate any orphaned BUILDING motions from the prosecution sub-phase
+    Motion.objects.filter(
+        game_id=game_id, status=Motion.Status.BUILDING
+    ).update(status=Motion.Status.INVALIDATED)
 
     # Reset prosecution tracking
     game.prosecutions_remaining = 0

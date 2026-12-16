@@ -1,6 +1,7 @@
 from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
 from rorapp.models import Senator
 
@@ -22,18 +23,11 @@ class ElectConsulsMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
+        pairs = get_eligible_consul_pairs(
+            projection.senators, projection.game.defeated_proposals
+        )
         candidates = sorted(
-            [
-                s
-                for s in projection.senators
-                if s.faction_id
-                and s.alive
-                and s.location == "Rome"
-                and not s.has_title(Senator.Title.ROME_CONSUL)
-                and not s.has_title(Senator.Title.FIELD_CONSUL)
-                and not s.has_title(Senator.Title.DICTATOR)
-                and not s.has_title(Senator.Title.PROCONSUL)
-            ],
+            {s for pair in pairs for s in pair},
             key=lambda s: s.family_name,
         )
         options_list = [
@@ -75,6 +69,15 @@ class ElectConsulsMeasure(MeasureBase):
 
         if consul_1 and consul_2 and consul_1 == consul_2:
             errors.append("Both consuls must be different senators")
+
+        if consul_1 and consul_2 and consul_1 != consul_2:
+            s1 = next((s for s in projection.senators if s.id == consul_1), None)
+            s2 = next((s for s in projection.senators if s.id == consul_2), None)
+            if s1 and s2:
+                names = sorted([s1.display_name, s2.display_name])
+                description = f"Elect consuls {names[0]} and {names[1]}"
+                if projection.game.has_defeated_proposal(description):
+                    errors.append("This consul pair was previously rejected")
 
         return errors
 

@@ -1,11 +1,16 @@
+from __future__ import annotations
+
 from enum import Enum
-from typing import List, Tuple
+from typing import List, Tuple, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
+
+if TYPE_CHECKING:
+    from rorapp.models import Game, Motion
 
 
 class GroupType(Enum):
@@ -63,6 +68,18 @@ class MeasureBase:
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
         """Return senator IDs that should be marked NAMED_IN_PROPOSAL."""
         return []
+
+    @classmethod
+    def prepare_for_voting(
+        cls, game: "Game", motion: "Motion", parameters: dict
+    ) -> None:
+        """Called after a motion is submitted for voting.
+
+        Override this to set up measure-specific state at submission time,
+        such as marking senators with ACCUSED or CONSENT_REQUIRED status
+        for prosecution measures.
+        """
+        pass
 
     @classmethod
     def execute(cls, game_id: int, parameters: dict) -> None:

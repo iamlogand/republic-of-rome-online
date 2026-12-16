@@ -13,6 +13,19 @@ import DraggableDialog, {
 import MeasureItem from "@/components/MeasureItem"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
+/**
+ * Grouping rules for measures within a motion. Measures with group "none" are
+ * standalone (only one per motion). Measures sharing a named group can coexist
+ * but are incompatible with other groups. Must match the backend GroupType enum.
+ */
+const MEASURE_GROUP: Record<string, string> = {
+  "deploy forces": "deployment",
+}
+
+function getMeasureGroup(type: string): string {
+  return MEASURE_GROUP[type] ?? "none"
+}
+
 interface MeasureTypeGroup {
   label: string
   types: [string, string][]
@@ -203,10 +216,20 @@ const MotionContent = ({
   const isOwner = myFactionId !== undefined && motion.owner === myFactionId
 
   const handleAddMeasure = (type: string) => {
-    updateMotionMeasures([
-      ...localMeasures.map((m) => ({ type: m.type, parameters: m.parameters })),
-      { type, parameters: {} },
-    ])
+    const newGroup = getMeasureGroup(type)
+    const existing = localMeasures.map((m) => ({
+      type: m.type,
+      parameters: m.parameters,
+    }))
+
+    // Standalone measure: replace everything
+    // Named group: keep only compatible measures
+    const compatible =
+      newGroup === "none"
+        ? []
+        : existing.filter((m) => getMeasureGroup(m.type) === newGroup)
+
+    updateMotionMeasures([...compatible, { type, parameters: {} }])
   }
 
   const handleRemoveMeasure = (position: number) => {
@@ -273,15 +296,14 @@ const MotionContent = ({
           )}
         </div>
 
-        {isBuilding && (
-          <div className="flex w-[28rem] shrink-0 gap-4">
+        <div className="flex w-[28rem] shrink-0 gap-4">
             <div className="flex flex-1 flex-col gap-4">
               {PROCEDURAL_GROUPS.map((group) => (
                 <MeasureTypeGroupList
                   key={group.label}
                   group={group}
                   measureTypeInfo={localAvailableMeasureTypes}
-                  editable={isOwner}
+                  editable={isBuilding && isOwner}
                   ownerName={
                     proposingFaction?.displayName ?? "the motion owner"
                   }
@@ -293,13 +315,12 @@ const MotionContent = ({
               <MeasureTypeGroupList
                 group={OTHER_BUSINESS_GROUP}
                 measureTypeInfo={localAvailableMeasureTypes}
-                editable={isOwner}
+                editable={isBuilding && isOwner}
                 ownerName={proposingFaction?.displayName ?? "the motion owner"}
                 onAdd={handleAddMeasure}
               />
             </div>
           </div>
-        )}
       </div>
     </div>
   )

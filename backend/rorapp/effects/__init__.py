@@ -11,11 +11,6 @@ from .combat_phase_end import CombatPhaseEndEffect
 from .combat_phase_start import CombatPhaseStartEffect
 from .combat_resolution import CombatResolutionEffect
 from .dictator_appointment_resolve import DictatorAppointmentResolveEffect
-from .elect_censor import ElectCensorEffect
-from .elect_consul_for_life import ElectConsulForLifeEffect
-from .elect_consuls import ElectConsulsEffect
-from .elect_dictator import ElectDictatorEffect
-from .elect_governor import ElectGovernorEffect
 from .faction_leader_auto_skip import FactionLeaderAutoSkipEffect
 from .game_over_consul_for_life import GameOverConsulForLifeEffect
 from .game_over_era_ends import GameOverEraEndsEffect
@@ -23,6 +18,7 @@ from .game_over_military_overwhelmed import GameOverMilitaryOverwhelmedEffect
 from .game_over_state_bankruptcy import GameOverStateBankruptcyEffect
 from .governor_election_start import GovernorElectionStartEffect
 from .initial_phase_done import InitialPhaseDoneEffect
+from .install_censor import InstallCensorEffect
 from .initial_play_cards_done import InitialPlayCardsDoneEffect
 from .initiative_auction_auto_pay import InitiativeAuctionAutoPayEffect
 from .initiative_auction_auto_skip import InitiativeAuctionAutoSkipEffect
