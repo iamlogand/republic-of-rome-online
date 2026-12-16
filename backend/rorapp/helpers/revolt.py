@@ -4,7 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
-from rorapp.models import Campaign, Game, Legion, Senator
+from rorapp.models import Campaign, Game, Legion, Senator, War
 
 
 def rebel_unopposed(game_state: GameStateLive | GameStateSnapshot) -> bool:
@@ -14,7 +14,10 @@ def rebel_unopposed(game_state: GameStateLive | GameStateSnapshot) -> bool:
         game_state.game.phase == Game.Phase.COMBAT
         and game_state.game.sub_phase == Game.SubPhase.END
         and any(
-            w.primary_rebel_id and not w.fought_land_battle for w in game_state.wars
+            w.primary_rebel_id
+            and w.status == War.Status.ACTIVE
+            and not w.fought_land_battle
+            for w in game_state.wars
         )
     )
 
