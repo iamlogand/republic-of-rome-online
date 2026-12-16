@@ -1,5 +1,3 @@
-import { useCallback, useRef, useState } from "react"
-
 import Tooltip from "@/components/Tooltip"
 
 const Button = ({
@@ -11,41 +9,26 @@ const Button = ({
 }: {
   onClick: () => void
   disabled?: boolean
-  disabledReason?: string
+  disabledReason?: string | string[]
   className?: string
   children: React.ReactNode
 }) => {
-  const [showTooltip, setShowTooltip] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const handleMouseEnter = useCallback(() => {
-    if (!disabled || !disabledReason) return
-    timerRef.current = setTimeout(() => setShowTooltip(true), 500)
-  }, [disabled, disabledReason])
-
-  const handleMouseLeave = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = null
-    setShowTooltip(false)
-  }, [])
-
-  return (
-    <div
-      className="relative"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+  const button = (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
     >
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className={className}
-      >
-        {children}
-      </button>
-      {showTooltip && disabledReason && <Tooltip text={disabledReason} />}
-    </div>
+      {children}
+    </button>
   )
+
+  if (disabled && disabledReason) {
+    return <Tooltip content={disabledReason}>{button}</Tooltip>
+  }
+
+  return button
 }
 
 export default Button

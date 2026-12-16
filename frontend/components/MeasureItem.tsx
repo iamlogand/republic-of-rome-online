@@ -2,6 +2,7 @@ import { FaTrash } from "react-icons/fa"
 
 import Measure from "@/classes/Measure"
 import PublicGameState from "@/classes/PublicGameState"
+import Tooltip from "@/components/Tooltip"
 
 import DefaultMeasure from "./measures/DefaultMeasure"
 import DeployForcesMeasure from "./measures/DeployForcesMeasure"
@@ -32,18 +33,20 @@ const MeasureItem = (props: Props) => {
       }`}
     >
       <div className="flex w-full justify-between">
-        <p className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="font-semibold">{typeLabel}</span>
           {isValid ? (
             <span className="rounded-full bg-green-100 px-2 text-sm text-green-600">
               Valid
             </span>
           ) : (
-            <span className="rounded-full bg-neutral-200 px-2 text-sm text-neutral-600">
-              Invalid
-            </span>
+            <Tooltip content={props.measure.validationErrors}>
+              <span className="cursor-help rounded-full bg-neutral-200 px-2 text-sm text-neutral-600">
+                Invalid
+              </span>
+            </Tooltip>
           )}
-        </p>
+        </div>
         {props.onRemove && (
           <button
             type="button"

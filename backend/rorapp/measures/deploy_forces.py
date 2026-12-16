@@ -24,6 +24,8 @@ class DeployForcesMeasure(MeasureBase):
             reasons.append("No available commanders")
         if not options["war"]:
             reasons.append("No active wars")
+        if not options["legion_ids"] and not options["fleet_ids"]:
+            reasons.append("No available forces")
         return len(reasons) == 0, reasons
 
     @classmethod

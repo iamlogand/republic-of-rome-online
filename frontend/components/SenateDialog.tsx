@@ -111,7 +111,7 @@ const MeasureTypeButton = ({
   label: string
   available: boolean
   editable: boolean
-  disabledReason?: string
+  disabledReason?: string | string[]
   onAdd: (type: string) => void
 }) => (
   <li>
@@ -154,11 +154,12 @@ const MeasureTypeGroupList = ({
         const info = measureTypeInfo[type]
         const available = info?.available ?? false
         const reasons = info?.reasons ?? []
-        const disabledReason = !editable
-          ? `Only ${ownerName} can add measures`
-          : reasons.length > 0
-            ? reasons.join(". ")
-            : undefined
+        const allReasons = [
+          ...(!editable ? [`Only ${ownerName} can add measures`] : []),
+          ...reasons,
+        ]
+        const disabledReason =
+          allReasons.length > 0 ? allReasons : undefined
         return (
           <MeasureTypeButton
             key={type}
