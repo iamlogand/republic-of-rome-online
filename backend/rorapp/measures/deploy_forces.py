@@ -183,7 +183,7 @@ class DeployForcesMeasure(MeasureBase):
             campaign = Campaign(
                 id=state.next_id(),
                 game_id=state.game.id,
-                war_id=war_id,
+                war_id=war.id,
                 commander_id=commander.id,
             )
             state.campaigns.append(campaign)
