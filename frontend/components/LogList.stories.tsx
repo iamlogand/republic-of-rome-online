@@ -38,6 +38,7 @@ const makeLogs = (count: number): Log[] =>
       phase: ["mortality", "revenue", "forum", "population", "senate"][id % 5],
       created_on: new Date().toISOString(),
       text: sampleTexts[id % sampleTexts.length],
+      details: [],
     })
   })
 
@@ -69,6 +70,7 @@ const Playground = ({
           ],
           created_on: new Date().toISOString(),
           text: sampleTexts[nextId % sampleTexts.length],
+          details: [],
         })
       })
       return [...prev, ...newLogs]

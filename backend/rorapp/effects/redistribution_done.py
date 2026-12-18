@@ -1,9 +1,11 @@
+from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.elect_governor import return_governor
 from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.text import format_list
 from rorapp.models import Faction, Game, Log, Province, Senator
 
 
@@ -31,6 +33,41 @@ class RedistributionDoneEffect(EffectBase):
             senator.clear_profiteered()
             senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
         Senator.objects.bulk_update(senators, ["status_items"])
+
+        # Governors roll to develop their provinces, with +1 for an honest governor (1.06.4)
+        evil_omens_level = Game.objects.get(id=game_id).count_effect(
+            GameEffect.EVIL_OMENS
+        )
+        developed = []
+        development_details = []
+        for province in (
+            Province.objects.filter(
+                game=game_id, governor__isnull=False, developed=False
+            )
+            .select_related("governor")
+            .order_by("name")
+        ):
+            governor = province.governor
+            assert governor is not None
+            honest = not governor.has_status_item(Senator.StatusItem.CORRUPT)
+            if random_resolver.roll_dice() + honest - evil_omens_level < 6:
+                development_details.append(f"{province.name} was not developed.")
+                continue
+            province.developed = True
+            province.save()
+            governor.influence += 3
+            governor.save()
+            developed.append(province.name)
+            development_details.append(
+                f"{governor.display_name} developed {province.name} and gained 3 influence."
+            )
+        if developed:
+            verb = "was" if len(developed) == 1 else "were"
+            Log.create_object(
+                game_id,
+                f"{format_list(developed)} {verb} developed.",
+                details=development_details,
+            )
 
         # Reduce each governor's term, returning him to Rome once it runs out (1.06.6)
         returned = False
