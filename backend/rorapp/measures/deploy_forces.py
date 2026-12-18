@@ -1,8 +1,8 @@
 from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.hrao import highest_ranking_senator
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.measures.meta.projection_helpers import close_senate_for_departure
 from rorapp.helpers.text import format_list
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
@@ -386,35 +386,4 @@ class DeployForcesMeasure(MeasureBase):
             state.log_messages.append(message)
 
         # Close senate if the presiding magistrate is departing
-        if commander.has_title(Senator.Title.PRESIDING_MAGISTRATE):
-            for senator in state.senators:
-                if senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
-                    senator.remove_title(Senator.Title.PRESIDING_MAGISTRATE)
-
-            state.log_messages.append(
-                f"Following the departure of {commander.display_name}, "
-                f"the presiding magistrate, the Senate meeting has closed."
-            )
-
-            if commander.has_title(Senator.Title.HRAO):
-                eligible = [
-                    s
-                    for s in state.senators
-                    if s.faction_id and s.alive and s.location == "Rome"
-                ]
-                new_hrao = highest_ranking_senator(eligible)
-                if new_hrao:
-                    for s in state.senators:
-                        if s.has_title(Senator.Title.HRAO) and s.id != new_hrao.id:
-                            s.remove_title(Senator.Title.HRAO)
-                    new_hrao.add_title(Senator.Title.HRAO)
-                    faction = next(
-                        (f for f in state.factions if f.id == new_hrao.faction_id),
-                        None,
-                    )
-                    if faction:
-                        state.log_messages.append(
-                            f"{new_hrao.display_name} of {faction.display_name} became HRAO"
-                        )
-
-            state.game.sub_phase = state.game.SubPhase.END
+        close_senate_for_departure(state, commander)
