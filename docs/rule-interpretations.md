@@ -137,5 +137,11 @@ In a revolt battle the Mortality Chits "can affect either Commander" (1.11.37), 
 
 The Primary Rebel has no War to hold him, so when his chit is drawn he is killed rather than captured, and the revolt fails (1.11.372). The alternative would leave the Senate holding him for ransom while his army fights on without him, which the rules never describe.
 
+### A rebel the Senate does not attack wins, even with a Senate force on the revolt (rules 1.11.36, 1.12.2)
+
+1.11.36 says the Primary Rebel's coup succeeds "If the Senate fails to deploy an Army against him", while the Winning Condition in 1.12.2 is that "the Senate fails to attack his Army in a Combat Phase". The two part ways when a Senate force sits on the revolt with no commander to lead it, such as the surviving legions of a Senate commander killed or captured in an earlier battle, since only a commander fights a battle (1.10.1).
+
+The implementation follows 1.12.2: the rebel wins at the end of any Combat Phase in which no land battle was fought against him. The alternative would treat that leaderless force as an army deployed against him and keep the revolt going for another turn.
+
 
 ## Revolution phase

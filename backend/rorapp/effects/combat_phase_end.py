@@ -5,6 +5,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.revolt import rebel_unopposed
 from rorapp.helpers.rhodian_alliance import end_rhodian_alliance
 from rorapp.helpers.text import format_list
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
@@ -16,6 +17,7 @@ class CombatPhaseEndEffect(EffectBase):
         return (
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.END
+            and not rebel_unopposed(game_state)
         )
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
