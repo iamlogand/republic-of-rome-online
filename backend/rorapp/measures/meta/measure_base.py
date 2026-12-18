@@ -28,6 +28,28 @@ class MeasureBase:
     parameter_schema: type[ParameterSchema] = ParameterSchema
     group_type: GroupType = GroupType.NONE
 
+    _required_overrides = frozenset(
+        {
+            "is_available",
+            "get_options",
+            "sanitize",
+            "validate",
+            "project",
+            "get_description",
+            "get_named_senator_ids",
+        }
+    )
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        missing = {
+            name for name in cls._required_overrides if name not in cls.__dict__
+        }
+        if missing:
+            raise TypeError(
+                f"{cls.__name__} must implement: {', '.join(sorted(missing))}"
+            )
+
     @classmethod
     def validate_parameters(cls, parameters: dict) -> None:
         cls.parameter_schema.model_validate(parameters)
