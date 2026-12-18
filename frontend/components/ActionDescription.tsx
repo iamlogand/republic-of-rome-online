@@ -32,6 +32,15 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Change faction leader") {
     return factionLeaderDescription
   }
+  if (actionName === "Collect provincial spoils") {
+    return (
+      <p>
+        A governor may exploit his province for personal gain, but he becomes
+        corrupt and can be prosecuted once he is back in Rome. Any loss the
+        province makes is paid by the State.
+      </p>
+    )
+  }
   if (actionName === "Contribute") {
     return (
       <>

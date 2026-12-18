@@ -9,6 +9,8 @@ def get_minor_prosecution_reasons(
     reasons = []
     if senator.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
         reasons.append("corruption in office")
+    if senator.has_status_item(Senator.StatusItem.CORRUPT):
+        reasons.append("provincial corruption")
     for concession in senator.get_corrupt_concessions():
         formatted = f"corruption via {concession.value} concession"
         if formatted not in reasons:
@@ -32,20 +34,7 @@ def has_minor_prosecution_target(
             and senator.id != censor_id
         ):
             continue
-        reasons = []
-        if senator.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
-            reasons.append("corruption in office")
-        for concession in senator.get_corrupt_concessions():
-            formatted = f"corruption via {concession.value} concession"
-            if formatted not in reasons:
-                reasons.append(formatted)
-        if not reasons:
-            continue
-        prefix = f"Prosecute {senator.display_name} for "
-        failed_reasons = {
-            p[len(prefix) :] for p in defeated_proposals if p.startswith(prefix)
-        }
-        if any(r for r in reasons if r not in failed_reasons):
+        if get_minor_prosecution_reasons(senator, defeated_proposals):
             return True
     return False
 

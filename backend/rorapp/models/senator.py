@@ -16,6 +16,7 @@ class Senator(models.Model):
         ABSTAINED = "abstained"
         ACCUSED = "accused"
         APPEALED_TO_PEOPLE = "appealed to people"
+        COLLECTED_SPOILS = "collected spoils"
         CONTRIBUTED = "contributed"
         CONSENT_REQUIRED = "consent required"
         CORRUPT = "corrupt"
