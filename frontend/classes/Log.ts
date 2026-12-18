@@ -4,6 +4,7 @@ export interface LogData {
   phase: string
   created_on: string
   text: string
+  details: string[]
 }
 
 class Log {
@@ -12,6 +13,7 @@ class Log {
   phase: string
   createdOn: string
   text: string
+  details: string[]
 
   constructor(data: LogData) {
     this.id = data.id
@@ -19,6 +21,7 @@ class Log {
     this.phase = data.phase
     this.createdOn = data.created_on
     this.text = data.text
+    this.details = data.details
   }
 }
 

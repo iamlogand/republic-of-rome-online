@@ -1,6 +1,7 @@
 from typing import List, Optional, Sequence, Tuple, Union
 from abc import ABC, abstractmethod
 import random
+import re
 
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
@@ -29,6 +30,19 @@ class RandomResolver(ABC):
             Total from dice rolls
         """
         return sum(self.roll_dice_values(count))
+
+    def roll_dice_expression(self, expression: str) -> int:
+        """
+        Roll a dice expression printed on a card, such as "2d6-4" or "-1d6+1".
+
+        Returns:
+            Total from dice rolls with the sign and modifier applied
+        """
+        match = re.fullmatch(r"(-?)(\d)d6([+-]\d+)?", expression)
+        assert match is not None, f"Unrecognised dice expression: {expression}"
+        sign, count, modifier = match.groups()
+        roll = self.roll_dice(int(count))
+        return (-roll if sign else roll) + int(modifier or 0)
 
     @abstractmethod
     def select_casualties(
