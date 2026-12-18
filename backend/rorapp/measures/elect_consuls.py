@@ -77,7 +77,7 @@ class ElectConsulsMeasure(MeasureBase):
                 names = sorted([s1.display_name, s2.display_name])
                 description = f"Elect consuls {names[0]} and {names[1]}"
                 if projection.game.has_defeated_proposal(description):
-                    errors.append("This consul pair was previously rejected")
+                    errors.append("This proposal was previously rejected.")
 
         return errors
 
@@ -103,18 +103,15 @@ class ElectConsulsMeasure(MeasureBase):
         consul_2_id = parameters.get("consul_2")
 
         consul_1 = next(
-            (s for s in projection.senators if s.id == consul_1_id), None
+            (s for s in projection.senators if s.id == consul_1_id and s.alive),
+            None,
         )
         consul_2 = next(
-            (s for s in projection.senators if s.id == consul_2_id), None
+            (s for s in projection.senators if s.id == consul_2_id and s.alive),
+            None,
         )
         if not consul_1 or not consul_2:
             return
 
         consul_1.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
         consul_2.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
-
-        projection.log_messages.append(
-            f"{consul_1.display_name} and {consul_2.display_name} "
-            f"have been elected as the new Consuls."
-        )

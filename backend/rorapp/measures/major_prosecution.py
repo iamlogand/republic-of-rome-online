@@ -4,7 +4,7 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Motion, Senator
+from rorapp.models import Game, Log, Motion, Senator
 
 
 class MajorProsecutionMeasure(MeasureBase):
@@ -112,7 +112,7 @@ class MajorProsecutionMeasure(MeasureBase):
             errors.append("Invalid prosecutor selected")
 
         if accused and prosecutor and accused == prosecutor:
-            errors.append("Accused and prosecutor must be different senators")
+            errors.append("The accused cannot serve as their own prosecutor.")
 
         return errors
 
@@ -156,12 +156,13 @@ class MajorProsecutionMeasure(MeasureBase):
         game.votes_nay += accused.influence
         game.save()
 
-        from rorapp.models import Log
+        last_log = Log.objects.filter(game=game).order_by("-id").first()
+        if last_log:
+            last_log.text += (
+                f" {prosecutor.display_name} must consent to serve as prosecutor."
+            )
+            last_log.save()
 
-        Log.create_object(
-            game.id,
-            f"{prosecutor.display_name} must consent to serve as prosecutor.",
-        )
         if accused.influence > 0:
             Log.create_object(
                 game.id,

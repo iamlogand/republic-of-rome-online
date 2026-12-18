@@ -7,7 +7,7 @@ from rorapp.helpers.prosecution_eligible import (
 )
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Motion, Senator
+from rorapp.models import Game, Log, Motion, Senator
 
 
 class MinorProsecutionMeasure(MeasureBase):
@@ -89,7 +89,17 @@ class MinorProsecutionMeasure(MeasureBase):
                 if r not in all_reasons:
                     all_reasons.append(r)
 
-        reason_options = [{"id": r, "name": r} for r in sorted(all_reasons)]
+        reason_options = [
+            {
+                "id": r,
+                "name": (
+                    r[len("corruption via "):]
+                    if r.startswith("corruption via ")
+                    else r
+                ),
+            }
+            for r in sorted(all_reasons)
+        ]
 
         return {
             "accused": accused_options,
@@ -214,12 +224,13 @@ class MinorProsecutionMeasure(MeasureBase):
         game.votes_nay += accused.influence
         game.save()
 
-        from rorapp.models import Log
+        last_log = Log.objects.filter(game=game).order_by("-id").first()
+        if last_log:
+            last_log.text += (
+                f" {prosecutor.display_name} must consent to serve as prosecutor."
+            )
+            last_log.save()
 
-        Log.create_object(
-            game.id,
-            f"{prosecutor.display_name} must consent to serve as prosecutor.",
-        )
         if accused.influence > 0:
             Log.create_object(
                 game.id,

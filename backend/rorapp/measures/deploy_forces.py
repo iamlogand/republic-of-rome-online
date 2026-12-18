@@ -2,10 +2,11 @@ from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.hrao import highest_ranking_senator
+from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.text import format_list
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Campaign, Fleet, Legion, Senator, War
+from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, War
 
 
 class DeployForcesMeasure(MeasureBase):
@@ -142,6 +143,40 @@ class DeployForcesMeasure(MeasureBase):
         if not legion_ids and not fleet_ids:
             errors.append("At least one legion or fleet must be selected")
 
+        # Validate minimum force for the war type
+        if not errors and war_id:
+            war = next((w for w in projection.wars if w.id == war_id), None)
+            if war:
+                selected_legions = [
+                    l for l in projection.legions if l.id in legion_ids
+                ]
+                land_force = sum(l.strength for l in selected_legions)
+                naval_force = len(fleet_ids)
+
+                existing_campaign = next(
+                    (
+                        c
+                        for c in projection.campaigns
+                        if c.war_id == war_id and c.commander_id is None
+                    ),
+                    None,
+                )
+                if existing_campaign:
+                    land_force += sum(
+                        l.strength
+                        for l in projection.legions
+                        if l.campaign_id == existing_campaign.id
+                    )
+                    naval_force += sum(
+                        1
+                        for f in projection.fleets
+                        if f.campaign_id == existing_campaign.id
+                    )
+
+                force_error = get_minimum_force_error(war, land_force, naval_force)
+                if force_error:
+                    errors.append(force_error)
+
         return errors
 
     @classmethod
@@ -153,7 +188,10 @@ class DeployForcesMeasure(MeasureBase):
         is_dictator = commander.has_title(Senator.Title.DICTATOR)
         if is_dictator:
             master_of_horse = Senator.objects.filter(
-                game_id=game_id, titles__contains=[Senator.Title.MASTER_OF_HORSE]
+                game_id=game_id,
+                alive=True,
+                faction__isnull=False,
+                titles__contains=[Senator.Title.MASTER_OF_HORSE],
             ).first()
             if master_of_horse:
                 proposal += f" and {master_of_horse.display_name}"
@@ -176,6 +214,79 @@ class DeployForcesMeasure(MeasureBase):
         if parameters.get("commander"):
             ids.append(parameters["commander"])
         return ids
+
+    @classmethod
+    def prepare_for_voting(
+        cls, game: Game, motion: Motion, parameters: dict
+    ) -> None:
+        commander_id = parameters.get("commander")
+        war_id = parameters.get("war")
+        legion_ids = parameters.get("legion_ids") or []
+        fleet_ids = parameters.get("fleet_ids") or []
+
+        senators = list(Senator.objects.filter(game=game, alive=True))
+        commander = next((s for s in senators if s.id == commander_id), None)
+        if not commander:
+            return
+
+        war = War.objects.get(game=game, id=war_id)
+        is_dictator = commander.has_title(Senator.Title.DICTATOR)
+
+        # Mark Master of Horse as named in proposal
+        if is_dictator:
+            master_of_horse = next(
+                (
+                    s
+                    for s in senators
+                    if s.has_title(Senator.Title.MASTER_OF_HORSE)
+                ),
+                None,
+            )
+            if master_of_horse:
+                master_of_horse.add_status_item(
+                    Senator.StatusItem.NAMED_IN_PROPOSAL
+                )
+                master_of_horse.save()
+        else:
+            master_of_horse = None
+
+        # Compute total force including existing campaign units
+        legions = list(Legion.objects.filter(game=game, id__in=legion_ids))
+        fleets = list(Fleet.objects.filter(game=game, id__in=fleet_ids))
+        land_force = sum(l.strength for l in legions)
+        naval_force = len(fleets)
+
+        existing_campaign = Campaign.objects.filter(
+            war=war, commander__isnull=True
+        ).first()
+        if existing_campaign:
+            land_force += sum(
+                l.strength for l in existing_campaign.legions.all()
+            )
+            naval_force += existing_campaign.fleets.count()
+
+        # Check if force consent is required
+        combined_military = commander.military + (
+            master_of_horse.military if master_of_horse else 0
+        )
+        if requires_force_consent(
+            game.id, war, land_force, naval_force, combined_military
+        ):
+            commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+            commander.save()
+
+            motion.add_senator_role(
+                commander.id, Motion.SenatorRole.CONSENT_REQUIRED
+            )
+            motion.save(update_fields=["senator_roles"])
+
+            last_log = Log.objects.filter(game=game).order_by("-id").first()
+            if last_log:
+                last_log.text += (
+                    f" {commander.display_name} must consent to"
+                    f" the risky command."
+                )
+                last_log.save()
 
     @classmethod
     def project(cls, state: GameStateProjection, parameters: dict) -> None:
@@ -297,5 +408,13 @@ class DeployForcesMeasure(MeasureBase):
                         if s.has_title(Senator.Title.HRAO) and s.id != new_hrao.id:
                             s.remove_title(Senator.Title.HRAO)
                     new_hrao.add_title(Senator.Title.HRAO)
+                    faction = next(
+                        (f for f in state.factions if f.id == new_hrao.faction_id),
+                        None,
+                    )
+                    if faction:
+                        state.log_messages.append(
+                            f"{new_hrao.display_name} of {faction.display_name} became HRAO"
+                        )
 
             state.game.sub_phase = state.game.SubPhase.END

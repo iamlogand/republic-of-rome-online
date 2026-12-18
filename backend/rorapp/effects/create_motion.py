@@ -48,6 +48,8 @@ class CreateMotionEffect(EffectBase):
         senators = list(Senator.objects.filter(game_id=game_id))
         factions = list(Faction.objects.filter(game_id=game_id))
 
+        game = Game.objects.get(id=game_id)
+
         # Check if a faction played a tribune — they own the motion
         tribune_faction = next(
             (
@@ -57,6 +59,10 @@ class CreateMotionEffect(EffectBase):
             ),
             None,
         )
+
+        # Tribunes cannot propose prosecutions
+        if tribune_faction and game.sub_phase == Game.SubPhase.PROSECUTION:
+            return False
 
         if tribune_faction:
             owner_id = tribune_faction.id

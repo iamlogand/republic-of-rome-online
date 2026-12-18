@@ -82,7 +82,3 @@ class ElectCensorMeasure(MeasureBase):
             return
 
         senator.add_status_item(Senator.StatusItem.INCOMING_CENSOR)
-
-        projection.log_messages.append(
-            f"{senator.display_name} has been elected as the new Censor."
-        )
