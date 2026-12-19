@@ -27,6 +27,8 @@ class ElectGovernorMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.GOVERNOR_ELECTIONS:
+            reasons.append("Only available during governor election")
         if not governor_election_proposal_available(projection):
             reasons.append("No provinces available for governor election")
         if any(

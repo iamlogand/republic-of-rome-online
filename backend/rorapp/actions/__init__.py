@@ -11,6 +11,7 @@ from .attract_knight import AttractKnightAction
 from .vote_call_faction import CallFactionToVoteAction
 from .call_popular_appeal import CallPopularAppealAction
 from .cancel_tribune import CancelTribuneAction
+from .close_governor_elections import CloseGovernorElectionsAction
 from .close_prosecutions import CloseProsecutionsAction
 from .close_senate import CloseSenateAction
 from .contribute import ContributeAction

@@ -7,6 +7,7 @@ from rorapp.helpers.proposal_available import (
 )
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.models import Game
 
 
 class RejectRhodianAllianceMeasure(MeasureBase):
@@ -17,6 +18,8 @@ class RejectRhodianAllianceMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not rhodian_alliance_rejection_proposal_available(projection):
             reasons.append("No Rhodian alliance to reject")
         return len(reasons) == 0, reasons

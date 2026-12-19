@@ -51,6 +51,8 @@ class RepealLandBillMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not land_bill_repeal_proposal_available(projection):
             reasons.append("No land bills available to repeal")
         return len(reasons) == 0, reasons

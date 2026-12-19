@@ -3,7 +3,7 @@ from typing import List
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Senator
+from rorapp.models import Game, Senator
 
 
 class ElectCensorMeasure(MeasureBase):
@@ -15,6 +15,8 @@ class ElectCensorMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection):
         options = cls.get_options(projection)
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.CENSOR_ELECTION:
+            reasons.append("Only available during censor election")
         if len(options["senator"]) < 1:
             reasons.append("No eligible censor candidates")
         return len(reasons) == 0, reasons

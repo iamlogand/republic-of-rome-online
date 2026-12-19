@@ -8,7 +8,7 @@ from rorapp.helpers.consul_for_life import (
 )
 from rorapp.helpers.proposal_available import consul_for_life_proposal_available
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Senator
+from rorapp.models import Game, Senator
 
 
 class NominateConsulForLifeMeasure(MeasureBase):
@@ -19,6 +19,14 @@ class NominateConsulForLifeMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase not in (
+            Game.SubPhase.CENSOR_ELECTION,
+            Game.SubPhase.DICTATOR_ELECTION,
+            Game.SubPhase.OTHER_BUSINESS,
+        ):
+            reasons.append(
+                "Only available during censor election, dictator election, or other business"
+            )
         if not consul_for_life_proposal_available(projection):
             reasons.append("Consul for Life nomination is not available")
         return len(reasons) == 0, reasons

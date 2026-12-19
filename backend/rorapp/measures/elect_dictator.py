@@ -5,7 +5,7 @@ from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
 from rorapp.helpers.proposal_available import dictator_election_proposal_available
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.measures.meta.projection_helpers import recompute_hrao
-from rorapp.models import Senator
+from rorapp.models import Game, Senator
 
 
 class ElectDictatorMeasure(MeasureBase):
@@ -16,6 +16,8 @@ class ElectDictatorMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.DICTATOR_ELECTION:
+            reasons.append("Only available during dictator election")
         if not dictator_election_proposal_available(projection):
             reasons.append("Dictator election is not available")
         if any(

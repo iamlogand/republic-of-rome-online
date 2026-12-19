@@ -23,6 +23,8 @@ class DeployForcesMeasure(MeasureBase):
     def is_available(cls, projection):
         options = cls.get_options(projection)
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not options["commander"]:
             reasons.append("No available commanders")
         if not options["war"]:

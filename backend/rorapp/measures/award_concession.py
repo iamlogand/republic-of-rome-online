@@ -4,7 +4,7 @@ from rorapp.classes.concession import Concession
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.proposal_available import awarding_concession_proposal_available
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Senator
+from rorapp.models import Game, Senator
 
 
 class AwardConcessionMeasure(MeasureBase):
@@ -17,6 +17,8 @@ class AwardConcessionMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not awarding_concession_proposal_available(projection):
             reasons.append("No concessions available to award")
         return len(reasons) == 0, reasons

@@ -16,7 +16,6 @@ from .game_over_consul_for_life import GameOverConsulForLifeEffect
 from .game_over_era_ends import GameOverEraEndsEffect
 from .game_over_military_overwhelmed import GameOverMilitaryOverwhelmedEffect
 from .game_over_state_bankruptcy import GameOverStateBankruptcyEffect
-from .governor_election_start import GovernorElectionStartEffect
 from .initial_phase_done import InitialPhaseDoneEffect
 from .install_censor import InstallCensorEffect
 from .initial_play_cards_done import InitialPlayCardsDoneEffect

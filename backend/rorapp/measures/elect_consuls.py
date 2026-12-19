@@ -3,7 +3,7 @@ from typing import List
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Senator
+from rorapp.models import Game, Senator
 
 
 class ElectConsulsMeasure(MeasureBase):
@@ -17,6 +17,8 @@ class ElectConsulsMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection):
         options = cls.get_options(projection)
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.CONSULAR_ELECTION:
+            reasons.append("Only available during consular election")
         if len(options["consul_1"]) < 2:
             reasons.append("Not enough eligible senators")
         return len(reasons) == 0, reasons

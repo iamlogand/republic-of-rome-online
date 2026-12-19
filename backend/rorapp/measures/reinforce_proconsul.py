@@ -30,6 +30,8 @@ class ReinforceProconsulMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not reinforcing_proconsul_proposal_available(projection):
             reasons.append("No campaigns available to reinforce or no reserve forces")
         return len(reasons) == 0, reasons

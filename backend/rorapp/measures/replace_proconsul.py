@@ -74,6 +74,8 @@ class ReplaceProconsulMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not replacing_proconsul_proposal_available(projection):
             reasons.append("No campaigns available for proconsul replacement")
         return len(reasons) == 0, reasons

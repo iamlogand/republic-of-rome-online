@@ -4,7 +4,7 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Fleet, Legion
+from rorapp.models import Fleet, Game, Legion
 
 
 class DisbandForcesMeasure(MeasureBase):
@@ -17,6 +17,8 @@ class DisbandForcesMeasure(MeasureBase):
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
+        if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
+            reasons.append("Only available during other business")
         if not disbanding_forces_proposal_available(projection):
             reasons.append("No reserve forces available to disband")
         return len(reasons) == 0, reasons

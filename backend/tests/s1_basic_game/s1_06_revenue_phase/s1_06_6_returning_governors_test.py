@@ -126,7 +126,7 @@ def test_a_vacated_province_reopens_the_elections_next_senate(
 
     # Assert
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db

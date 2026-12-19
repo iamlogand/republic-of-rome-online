@@ -13,7 +13,7 @@ _ELECTION_SUB_PHASES = {
     Game.SubPhase.CONSULAR_ELECTION,
     Game.SubPhase.CENSOR_ELECTION,
     Game.SubPhase.DICTATOR_ELECTION,
-    Game.SubPhase.GOVERNOR_ELECTION,
+    Game.SubPhase.GOVERNOR_ELECTIONS,
 }
 
 
