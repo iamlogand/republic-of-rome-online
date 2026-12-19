@@ -1,4 +1,6 @@
-from django.db.models import ForeignKey
+from typing import Any
+
+from django.db.models import ForeignKey, Model
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.models import Log
@@ -9,7 +11,7 @@ def persist_projection(projection: GameStateProjection) -> None:
 
     # Ordered so that FK targets are saved before FK sources.
     # E.g. campaigns must be saved before legions that reference them.
-    ordered_lists = [
+    ordered_lists: list[list[Any]] = [
         projection.wars,
         projection.factions,
         projection.provinces,
@@ -43,7 +45,7 @@ def persist_projection(projection: GameStateProjection) -> None:
         Log.create_object(projection.game.id, message)
 
 
-def _remap_foreign_keys(obj: object, id_map: dict[int, int]) -> None:
+def _remap_foreign_keys(obj: Model, id_map: dict[int, int]) -> None:
     if not id_map:
         return
     for field in type(obj)._meta.get_fields():

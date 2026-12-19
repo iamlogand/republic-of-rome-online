@@ -18,6 +18,7 @@ def _build_consul_motion(
     """Create a BUILDING motion with an elect consuls measure."""
     if owner_id is None:
         cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+        assert cornelius.faction_id is not None
         owner_id = cornelius.faction_id
     motion = Motion.objects.create(
         game=game,
@@ -111,6 +112,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     other_faction = (
         Faction.objects.filter(game=game).exclude(id=motion.owner_id).first()
     )
+    assert other_faction is not None
 
     # Act
     result = CallFactionToVoteAction().execute(
@@ -189,10 +191,12 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
     # Arrange
     game = senate_consular_election_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+    assert cornelius.faction_id is not None
     pm_faction = Faction.objects.get(id=cornelius.faction_id)
     tribune_faction = (
         Faction.objects.filter(game=game).exclude(id=pm_faction.id).first()
     )
+    assert tribune_faction is not None
     tribune_faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
     tribune_faction.save()
 
@@ -228,10 +232,12 @@ def test_submit_tribune_motion_is_allowed(senate_consular_election_game: Game):
     # Arrange
     game = senate_consular_election_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+    assert cornelius.faction_id is not None
     pm_faction = Faction.objects.get(id=cornelius.faction_id)
     tribune_faction = (
         Faction.objects.filter(game=game).exclude(id=pm_faction.id).first()
     )
+    assert tribune_faction is not None
     motion = _build_consul_motion(
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
     )
@@ -252,6 +258,7 @@ def test_submit_motion_not_allowed_without_motion(
     # Arrange
     game = senate_consular_election_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
+    assert cornelius.faction_id is not None
     snapshot = GameStateSnapshot(game.id)
     action = SubmitMotionAction()
 

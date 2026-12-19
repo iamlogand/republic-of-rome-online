@@ -228,7 +228,7 @@ class DeployForcesMeasure(MeasureBase):
 
         senators = list(Senator.objects.filter(game=game, alive=True))
         commander = next((s for s in senators if s.id == commander_id), None)
-        if not commander:
+        if not commander or war_id is None:
             return
 
         war = War.objects.get(game=game, id=war_id)
