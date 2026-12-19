@@ -43,7 +43,6 @@ const PROCEDURAL_GROUPS: MeasureTypeGroup[] = [
     types: [
       ["major prosecution", "Major prosecution"],
       ["minor prosecution", "Minor prosecution"],
-      ["special major prosecution", "Special major prosecution"],
     ],
   },
   {
