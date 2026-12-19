@@ -8,7 +8,7 @@ from rorapp.helpers.finish_prosecution import finish_prosecution
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.helpers.motion_result import log_motion_result
 from rorapp.helpers.text import format_list
-from rorapp.models import Game, Log, Senator
+from rorapp.models import Game, Log, Motion, Senator
 
 
 class ResolveProsecutionEffect(EffectBase):
@@ -110,6 +110,7 @@ class ResolveProsecutionEffect(EffectBase):
                         concession_log = f"The conviction of {accused.display_name} has made the {format_list([c.value for c in concessions_taken])} concessions available."
                     Log.create_object(game_id=game.id, text=concession_log)
 
+            self._update_motion_status(game_id, Motion.Status.ACCUSED_KILLED)
             finish_prosecution(game_id, is_major, guilty=True)
 
         else:
@@ -122,9 +123,18 @@ class ResolveProsecutionEffect(EffectBase):
                 accused.save()
             log_motion_result(game, passed=False)
             game.save()
+            self._update_motion_status(game_id, Motion.Status.ACCUSED_FREED)
             finish_prosecution(game_id, is_major, guilty=False)
 
         return True
+
+    def _update_motion_status(self, game_id: int, status: str) -> None:
+        motion = Motion.objects.filter(
+            game_id=game_id, status=Motion.Status.VOTING
+        ).first()
+        if motion:
+            motion.status = status
+            motion.save(update_fields=["status"])
 
     def _get_reason(self, proposal: str) -> str:
         parts = proposal.split(" for ", 1)

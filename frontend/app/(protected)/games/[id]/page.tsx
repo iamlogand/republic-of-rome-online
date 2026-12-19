@@ -6,7 +6,7 @@ import toast from "react-hot-toast"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 
-import Breadcrumb from "@/components/Breadcrumb"
+import Breadcrumb from "@/components/elements/Breadcrumb"
 import NavBar from "@/components/NavBar"
 import { useAppContext } from "@/contexts/AppContext"
 import { useGameContext } from "@/contexts/GameContext"

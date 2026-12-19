@@ -1,12 +1,12 @@
 import PublicGameState from "@/classes/PublicGameState"
 import { formatList } from "@/helpers/text"
 
-interface Props {
+interface WaitingForBannerProps {
   publicGameState: PublicGameState
   myFactionId?: number
 }
 
-const WaitingForBanner = ({ publicGameState, myFactionId }: Props) => {
+const WaitingForBanner = ({ publicGameState, myFactionId }: WaitingForBannerProps) => {
   const groups = publicGameState.pendingDecisions.reduce<
     Record<string, string[]>
   >((acc, pd) => {

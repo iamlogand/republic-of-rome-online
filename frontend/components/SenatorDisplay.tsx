@@ -1,5 +1,5 @@
 import Senator from "@/classes/Senator"
-import Popover from "@/components/Popover"
+import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
 import { STATESMAN_ABILITIES } from "@/data/statesmen"
 import { formatSigned } from "@/helpers/numbers"
@@ -52,14 +52,15 @@ const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
                       <div key={index} className="flex items-center gap-1">
                         {income ? (
                           <Popover
-                            className="flex"
                             trigger={
                               <span className="text-yellow-900">
                                 {toSentenceCase(concession)}
                               </span>
                             }
                           >
-                            <span>{income}</span>
+                            <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg">
+                              <span>{income}</span>
+                            </div>
                           </Popover>
                         ) : (
                           <span className="text-yellow-900">

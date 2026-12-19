@@ -6,7 +6,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Motion, Senator, Log
 
 
 class RefuseProsecutorRoleAction(ActionBase):
@@ -84,6 +84,14 @@ class RefuseProsecutorRoleAction(ActionBase):
             game_id,
             f"{prosecutor.display_name} refused the role of prosecutor.",
         )
+
+        # Invalidate the voting motion
+        motion = Motion.objects.filter(
+            game_id=game_id, status=Motion.Status.VOTING
+        ).first()
+        if motion:
+            motion.status = Motion.Status.INVALIDATED
+            motion.save(update_fields=["status"])
 
         clear_proposal_state(game_id)
 

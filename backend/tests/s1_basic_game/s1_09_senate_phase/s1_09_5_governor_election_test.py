@@ -4,6 +4,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from rorapp.actions.close_governor_elections import CloseGovernorElectionsAction
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -22,7 +23,7 @@ from rorapp.models import AvailableAction, Faction, Game, Province, Senator
 def election_game(basic_game: Game) -> Game:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     presiding = Senator.objects.filter(game=game, alive=True).order_by("id").first()
     assert presiding is not None
@@ -71,19 +72,22 @@ def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
 
 
 @pytest.mark.django_db
-def test_elections_open_when_a_province_is_vacant(
-    election_game: Game
+def test_pm_can_close_elections_when_no_vacant_provinces_remain(
+    election_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = election_game
-    _add_province(game, "Sicilia")
+    faction = _presiding_faction(game)
 
-    # Act
-    execute_effects_and_manage_actions(game.id)
+    # Act — no provinces at all, so vacancies are filled
+    result = CloseGovernorElectionsAction().execute(
+        game.id, faction.id, {}, resolver
+    )
 
     # Assert
+    assert result.success
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 
 
 @pytest.mark.django_db
@@ -199,7 +203,7 @@ def test_the_sole_candidate_for_two_provinces_still_needs_a_vote(
     # Assert
     assert not Province.objects.filter(game=game, governor__isnull=False).exists()
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
@@ -209,7 +213,7 @@ def test_elections_close_when_no_candidate_remains(
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTION
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     for senator in Senator.objects.filter(game=game, alive=True):
         if not senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
@@ -290,7 +294,7 @@ def test_a_governors_death_reopens_the_election(
     province.refresh_from_db()
     assert province.governor_id is None
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db

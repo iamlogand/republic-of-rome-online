@@ -3,6 +3,7 @@ from typing import List, Optional
 from rorapp.models import (
     AvailableAction,
     Campaign,
+    EnemyLeader,
     Faction,
     Fleet,
     Game,
@@ -20,6 +21,9 @@ class GameStateSnapshot:
         )
         self.campaigns: List[Campaign] = list(
             Campaign.objects.filter(game=game_id).select_related("commander", "war")
+        )
+        self.enemy_leaders: List[EnemyLeader] = list(
+            EnemyLeader.objects.filter(game=game_id)
         )
         self.factions: List[Faction] = list(Faction.objects.filter(game=game_id).order_by("position"))
         self.fleets: List[Fleet] = list(Fleet.objects.filter(game=game_id))

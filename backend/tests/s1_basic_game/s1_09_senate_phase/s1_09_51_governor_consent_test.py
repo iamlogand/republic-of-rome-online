@@ -17,7 +17,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 def returned_governor(basic_game: Game) -> Senator:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     senators = list(Senator.objects.filter(game=game, alive=True).order_by("id"))
     presiding = senators[0]

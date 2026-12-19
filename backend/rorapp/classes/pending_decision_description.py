@@ -8,6 +8,7 @@ class PendingDecisionDescription:
     CALL_FACTION_TO_VOTE = "call a faction to vote"
     CAST_VOTE = "vote"
     CHOOSE_FACTION_LEADER = "choose a faction leader"
+    CLOSE_GOVERNOR_ELECTIONS = "close governor elections"
     CLOSE_PROSECUTIONS = "close prosecutions"
     CLOSE_SENATE = "close the Senate"
     DECIDE_WHETHER_TO_REVOLT = "decide whether to revolt"

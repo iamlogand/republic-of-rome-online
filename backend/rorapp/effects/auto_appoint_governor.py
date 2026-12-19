@@ -17,7 +17,7 @@ class AutoAppointGovernorEffect(EffectBase):
     def validate(self, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+            and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
             and not game_state.game.current_proposal
             and not any(
                 f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)

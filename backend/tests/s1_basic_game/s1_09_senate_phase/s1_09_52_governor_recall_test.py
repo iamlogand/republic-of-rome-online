@@ -16,7 +16,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 def seated_governor(basic_game: Game) -> Province:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     senators = list(Senator.objects.filter(game=game, alive=True).order_by("id"))
     presiding = senators[0]
@@ -82,7 +82,7 @@ def test_a_recall_may_be_proposed_after_the_elections_are_over(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     execute_effects_and_manage_actions(game.id)
 
@@ -93,7 +93,7 @@ def test_a_recall_may_be_proposed_after_the_elections_are_over(
 
     # Assert
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
     assert seated_governor.id in _option_ids(schema, "Province")
 
 
@@ -108,7 +108,7 @@ def test_electing_a_replacement_brings_the_governor_home(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     execute_effects_and_manage_actions(game.id)
     faction = _presiding_faction(game)
@@ -155,7 +155,7 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     execute_effects_and_manage_actions(game.id)
 

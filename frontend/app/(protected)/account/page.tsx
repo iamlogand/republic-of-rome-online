@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import Breadcrumb from "@/components/Breadcrumb"
+import Breadcrumb from "@/components/elements/Breadcrumb"
 import NavBar from "@/components/NavBar"
 import { useAppContext } from "@/contexts/AppContext"
 

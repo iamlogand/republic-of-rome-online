@@ -46,7 +46,7 @@ def any_proposal_available(game_state) -> bool:
             game_state
         ) or consul_for_life_proposal_available(game_state)
 
-    if sub_phase == Game.SubPhase.GOVERNOR_ELECTION:
+    if sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS:
         return governor_election_proposal_available(game_state)
 
     if sub_phase == Game.SubPhase.OTHER_BUSINESS:
@@ -62,7 +62,6 @@ def any_proposal_available(game_state) -> bool:
             or reinforcing_proconsul_proposal_available(game_state)
             or replacing_proconsul_proposal_available(game_state)
             or rhodian_alliance_rejection_proposal_available(game_state)
-            or governor_election_proposal_available(game_state)
         )
 
     return False
