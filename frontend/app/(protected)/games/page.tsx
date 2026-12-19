@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 
 import Game, { GameData } from "@/classes/Game"
-import Breadcrumb from "@/components/Breadcrumb"
+import Breadcrumb from "@/components/elements/Breadcrumb"
 import NavBar from "@/components/NavBar"
 import { useAppContext } from "@/contexts/AppContext"
 import { formatDate } from "@/helpers/date"

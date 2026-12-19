@@ -1,4 +1,12 @@
-import Tooltip from "@/components/Tooltip"
+import Tooltip from "@/components/elements/Tooltip"
+
+interface ButtonProps {
+  onClick: () => void
+  disabled?: boolean
+  disabledReason?: string | string[]
+  className?: string
+  children: React.ReactNode
+}
 
 const Button = ({
   onClick,
@@ -6,13 +14,7 @@ const Button = ({
   disabledReason,
   className,
   children,
-}: {
-  onClick: () => void
-  disabled?: boolean
-  disabledReason?: string | string[]
-  className?: string
-  children: React.ReactNode
-}) => {
+}: ButtonProps) => {
   const button = (
     <button
       type="button"

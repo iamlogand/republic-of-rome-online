@@ -5,10 +5,10 @@ import Legion from "@/classes/Legion"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import SelectForces from "@/components/SelectForces"
-import SelectSenator from "@/components/SelectSenator"
-import SelectWar from "@/components/SelectWar"
+import Dialog from "@/components/elements/Dialog"
+import SelectForcesField from "@/components/fields/SelectForcesField"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
+import SelectWarField from "@/components/fields/SelectWarField"
 import { compareWars } from "@/helpers/wars"
 
 import { ActionProps } from "./meta/types"
@@ -85,7 +85,7 @@ const ProposeDeployingForcesForm = ({
   const selectedFleets = (selection["Fleets"] ?? []) as number[]
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={540}
@@ -107,7 +107,7 @@ const ProposeDeployingForcesForm = ({
           <div className="flex flex-col gap-6">
             {/* Commander select */}
             <div className="flex flex-col gap-2">
-              <SelectSenator
+              <SelectSenatorField
                 variant="form"
                 label="Commander"
                 value={selectedCommanderId}
@@ -128,7 +128,7 @@ const ProposeDeployingForcesForm = ({
             </div>
 
             {/* Target war select */}
-            <SelectWar
+            <SelectWarField
               variant="form"
               label="Target war"
               value={
@@ -144,7 +144,7 @@ const ProposeDeployingForcesForm = ({
             />
 
             {/* Forces select */}
-            <SelectForces
+            <SelectForcesField
               variant="form"
               label="Forces"
               legionIds={selectedLegions}
@@ -179,7 +179,7 @@ const ProposeDeployingForcesForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

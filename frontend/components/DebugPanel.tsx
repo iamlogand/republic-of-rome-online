@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useState } from "react"
 import useWebSocket from "react-use-websocket"
 
-import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
+import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import getCSRFToken from "@/helpers/csrf"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
@@ -15,7 +15,7 @@ interface ResolverState {
   veteran_order: string[]
 }
 
-interface Props {
+interface DebugPanelProps {
   gameId: number
   showPlayerButtons: boolean
   onShowPlayerButtonsChange: (show: boolean) => void
@@ -129,12 +129,8 @@ const SECTIONS: QueueSection[] = [
   },
 ]
 
-const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
-  {
-    gameId,
-    showPlayerButtons,
-    onShowPlayerButtonsChange,
-  },
+const DebugPanel = forwardRef<DebugPanelHandle, DebugPanelProps>(function DebugPanel(
+  { gameId, showPlayerButtons, onShowPlayerButtonsChange },
   ref,
 ) {
   const dialogRef = useDraggableDialog(ref)
@@ -220,11 +216,7 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
   )
 
   return (
-    <DraggableDialog
-      ref={dialogRef}
-      title="Debug Tools"
-      width={PANEL_WIDTH}
-    >
+    <Dialog ref={dialogRef} title="Debug Tools" width={PANEL_WIDTH}>
       <div className="flex flex-col gap-5 px-6 pb-6">
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
@@ -343,7 +335,7 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
           )
         })}
       </div>
-    </DraggableDialog>
+    </Dialog>
   )
 })
 

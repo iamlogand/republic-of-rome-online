@@ -1,5 +1,5 @@
 import Senator from "@/classes/Senator"
-import Popover from "@/components/Popover"
+import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
 import { STATESMAN_ABILITIES } from "@/data/statesmen"
 import { formatSigned } from "@/helpers/numbers"

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react"
 
-import { DraggableDialogHandle } from "@/components/DraggableDialog"
 import {
   ActionSelection,
   SetSelection,
 } from "@/components/actionForms/meta/types"
+import { DraggableDialogHandle } from "@/components/elements/Dialog"
 
 export function FormWrapper({
   children,

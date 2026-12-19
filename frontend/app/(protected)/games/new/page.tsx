@@ -5,7 +5,7 @@ import toast from "react-hot-toast"
 
 import { useRouter } from "next/navigation"
 
-import Breadcrumb from "@/components/Breadcrumb"
+import Breadcrumb from "@/components/elements/Breadcrumb"
 import NavBar from "@/components/NavBar"
 import getCSRFToken from "@/helpers/csrf"
 

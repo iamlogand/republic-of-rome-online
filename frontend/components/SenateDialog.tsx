@@ -6,11 +6,9 @@ import { FaChevronLeft, FaChevronRight, FaPlus } from "react-icons/fa"
 import Measure from "@/classes/Measure"
 import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
-import Button from "@/components/Button"
-import DraggableDialog, {
-  DraggableDialogHandle,
-} from "@/components/DraggableDialog"
 import MeasureItem from "@/components/MeasureItem"
+import Button from "@/components/elements/Button"
+import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 /**
@@ -71,7 +69,7 @@ const OTHER_BUSINESS_GROUP: MeasureTypeGroup = {
   ],
 }
 
-interface Props {
+interface SenateDialogProps {
   publicGameState: PublicGameState
   localMeasures: Measure[]
   localAvailableMeasureTypes: Record<
@@ -297,36 +295,34 @@ const MotionContent = ({
         </div>
 
         <div className="flex w-[28rem] shrink-0 gap-4">
-            <div className="flex flex-1 flex-col gap-4">
-              {PROCEDURAL_GROUPS.map((group) => (
-                <MeasureTypeGroupList
-                  key={group.label}
-                  group={group}
-                  measureTypeInfo={localAvailableMeasureTypes}
-                  editable={isBuilding && isOwner}
-                  ownerName={
-                    proposingFaction?.displayName ?? "the motion owner"
-                  }
-                  onAdd={handleAddMeasure}
-                />
-              ))}
-            </div>
-            <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col gap-4">
+            {PROCEDURAL_GROUPS.map((group) => (
               <MeasureTypeGroupList
-                group={OTHER_BUSINESS_GROUP}
+                key={group.label}
+                group={group}
                 measureTypeInfo={localAvailableMeasureTypes}
                 editable={isBuilding && isOwner}
                 ownerName={proposingFaction?.displayName ?? "the motion owner"}
                 onAdd={handleAddMeasure}
               />
-            </div>
+            ))}
           </div>
+          <div className="flex flex-1 flex-col">
+            <MeasureTypeGroupList
+              group={OTHER_BUSINESS_GROUP}
+              measureTypeInfo={localAvailableMeasureTypes}
+              editable={isBuilding && isOwner}
+              ownerName={proposingFaction?.displayName ?? "the motion owner"}
+              onAdd={handleAddMeasure}
+            />
+          </div>
+        </div>
       </div>
     </div>
   )
 }
 
-const SenateDialog = forwardRef<SenateDialogHandle, Props>(
+const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
   function SenateDialog(
     {
       publicGameState,
@@ -358,12 +354,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
     const currentMotion = currentIndex !== null ? motions[currentIndex] : null
 
     return (
-      <DraggableDialog
-        ref={dialogRef}
-        title="Senate"
-        width={1200}
-        scrollable={false}
-      >
+      <Dialog ref={dialogRef} title="Senate" width={1200} scrollable={false}>
         <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
           {/* Motion navigation bar */}
           <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
@@ -424,7 +415,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, Props>(
             )}
           </div>
         </div>
-      </DraggableDialog>
+      </Dialog>
     )
   },
 )

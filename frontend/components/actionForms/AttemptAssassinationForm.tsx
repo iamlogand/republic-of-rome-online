@@ -2,9 +2,9 @@
 
 import Senator from "@/classes/Senator"
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
-import SelectSenator from "@/components/SelectSenator"
+import Dialog from "@/components/elements/Dialog"
+import NumberField from "@/components/fields/NumberField"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
 import { ActionProps } from "./meta/types"
@@ -123,7 +123,7 @@ const AttemptAssassinationForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={480}
@@ -144,7 +144,7 @@ const AttemptAssassinationForm = ({
 
           <div className="flex w-0 min-w-full flex-col gap-6">
             {/* Assassin selector */}
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Assassin"
               value={assassinId ? parseInt(assassinId) : null}
@@ -162,7 +162,7 @@ const AttemptAssassinationForm = ({
             />
 
             {/* Target selector, grouped by faction */}
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Target"
               value={targetId ? parseInt(targetId) : null}
@@ -181,7 +181,8 @@ const AttemptAssassinationForm = ({
 
             {/* Assassin cards input */}
             {assassinCardCount > 0 && (
-              <NumberInput
+              <NumberField
+                variant="form"
                 label="Assassin cards to play"
                 value={assassinCards}
                 onChange={setAssassinCards}
@@ -252,7 +253,7 @@ const AttemptAssassinationForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

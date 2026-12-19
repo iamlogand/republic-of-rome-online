@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef } from "react"
 
-import type { DraggableDialogHandle } from "@/components/DraggableDialog"
+import type { DraggableDialogHandle } from "@/components/elements/Dialog"
 
 const useDraggableDialog = (ref: React.ForwardedRef<DraggableDialogHandle>) => {
   const dialogRef = useRef<DraggableDialogHandle>(null)

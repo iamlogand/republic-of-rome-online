@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 
 import Senator from "@/classes/Senator"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
+import Dialog from "@/components/elements/Dialog"
+import NumberField from "@/components/fields/NumberField"
 import { pluralize } from "@/helpers/text"
 
 import { ActionProps, ActionSelection } from "./meta/types"
@@ -130,7 +130,11 @@ const AdvancedVoteForm = ({
     setVoteState((prev) => {
       const next = { ...prev }
       ownSenators.forEach((s) => {
-        next[s.id] = { ...next[s.id], boughtVotes: next[s.id]?.boughtVotes ?? 0, decision: "yea" }
+        next[s.id] = {
+          ...next[s.id],
+          boughtVotes: next[s.id]?.boughtVotes ?? 0,
+          decision: "yea",
+        }
       })
       return next
     })
@@ -140,7 +144,11 @@ const AdvancedVoteForm = ({
     setVoteState((prev) => {
       const next = { ...prev }
       ownSenators.forEach((s) => {
-        next[s.id] = { ...next[s.id], boughtVotes: next[s.id]?.boughtVotes ?? 0, decision: "nay" }
+        next[s.id] = {
+          ...next[s.id],
+          boughtVotes: next[s.id]?.boughtVotes ?? 0,
+          decision: "nay",
+        }
       })
       return next
     })
@@ -192,7 +200,7 @@ const AdvancedVoteForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={540}
@@ -319,7 +327,8 @@ const AdvancedVoteForm = ({
                           Max {senator.talents}T
                         </button>
                       </div>
-                      <NumberInput
+                      <NumberField
+                        variant="form"
                         label=""
                         value={boughtVotes}
                         onChange={(v) => setBoughtVotes(senator.id, v)}
@@ -365,7 +374,7 @@ const AdvancedVoteForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

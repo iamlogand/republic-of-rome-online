@@ -4,8 +4,8 @@ import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 import { forceListToString } from "@/helpers/forceLists"
 
-import Popover from "./Popover"
-import Tooltip from "./Tooltip"
+import Popover from "../elements/Popover"
+import Tooltip from "../elements/Tooltip"
 
 interface BaseProps {
   legionIds: number[]
@@ -26,7 +26,7 @@ interface FormProps extends BaseProps {
   label: string
 }
 
-type SelectForcesProps = InlineProps | FormProps
+type SelectForcesFieldProps = InlineProps | FormProps
 
 interface SelectOption {
   id: string
@@ -48,15 +48,7 @@ function forcesSummary(legions: Legion[], fleets: Fleet[]): string {
   return parts.join(", ")
 }
 
-const SelectForcesField = ({
-  options,
-  selectedIds,
-  summary,
-  onToggle,
-  block = false,
-  disabled,
-  disabledReason,
-}: {
+interface FieldProps {
   options: SelectOption[]
   selectedIds: string[]
   summary: string | null
@@ -64,7 +56,17 @@ const SelectForcesField = ({
   block?: boolean
   disabled?: boolean
   disabledReason?: string | string[]
-}) => {
+}
+
+const Field = ({
+  options,
+  selectedIds,
+  summary,
+  onToggle,
+  block = false,
+  disabled,
+  disabledReason,
+}: FieldProps) => {
   const popover = (
     <Popover
       mode="click"
@@ -118,7 +120,7 @@ const SelectForcesField = ({
   return popover
 }
 
-const SelectForces = (props: SelectForcesProps) => {
+const SelectForcesField = (props: SelectForcesFieldProps) => {
   const {
     legionIds,
     fleetIds,
@@ -176,7 +178,7 @@ const SelectForces = (props: SelectForcesProps) => {
 
   if (props.variant === "inline") {
     return (
-      <SelectForcesField
+      <Field
         options={options}
         selectedIds={selectedIds}
         summary={summary}
@@ -190,7 +192,7 @@ const SelectForces = (props: SelectForcesProps) => {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-semibold">{props.label}</label>
-      <SelectForcesField
+      <Field
         options={options}
         selectedIds={selectedIds}
         summary={summary}
@@ -203,4 +205,4 @@ const SelectForces = (props: SelectForcesProps) => {
   )
 }
 
-export default SelectForces
+export default SelectForcesField

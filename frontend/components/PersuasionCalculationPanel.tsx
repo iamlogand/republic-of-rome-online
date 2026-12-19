@@ -1,12 +1,12 @@
 "use client"
 
 import PublicGameState from "@/classes/PublicGameState"
+import NumberField from "@/components/fields/NumberField"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import { calculatePersuasion } from "@/helpers/persuasion"
 
-import Checkbox from "./Checkbox"
-import NumberInput from "./NumberInput"
-import SelectSenator from "./SelectSenator"
+import CheckboxField from "./fields/CheckboxField"
 
 export interface PersuasionCalculationState {
   id: number
@@ -18,7 +18,7 @@ export interface PersuasionCalculationState {
   eraEnds: boolean
 }
 
-interface Props {
+interface PersuasionCalculationPanelProps {
   calculation: PersuasionCalculationState
   publicGameState: PublicGameState
   updateCalculation: (
@@ -30,7 +30,7 @@ const PersuasionCalculationPanel = ({
   calculation,
   publicGameState,
   updateCalculation,
-}: Props) => {
+}: PersuasionCalculationPanelProps) => {
   const eligibleSenators = publicGameState.senators.filter(
     (s) => s.alive && s.location === "Rome",
   )
@@ -68,7 +68,6 @@ const PersuasionCalculationPanel = ({
         })
       : null
 
-
   const clampValue = (value: number, maximum?: number) =>
     Math.max(
       0,
@@ -79,7 +78,7 @@ const PersuasionCalculationPanel = ({
     <>
       <div className="grid grid-cols-2 gap-12">
         <div className="flex flex-col gap-6">
-          <SelectSenator
+          <SelectSenatorField
             variant="form"
             label="Persuader"
             value={calculation.persuaderId}
@@ -102,7 +101,8 @@ const PersuasionCalculationPanel = ({
           />
 
           <div className="flex flex-col gap-1">
-            <NumberInput
+            <NumberField
+              variant="form"
               id={`persuader-bribe-${calculation.id}`}
               label="Persuader bribe"
               value={calculation.persuaderBribe}
@@ -127,15 +127,16 @@ const PersuasionCalculationPanel = ({
             )}
           </div>
 
-          <Checkbox
+          <CheckboxField
             checked={calculation.eraEnds}
             onChange={(checked) => updateCalculation({ eraEnds: checked })}
           >
             Era Ends
-          </Checkbox>
+          </CheckboxField>
 
           {actualEvilOmens > 0 && (
-            <NumberInput
+            <NumberField
+              variant="form"
               id={`evil-omens-${calculation.id}`}
               label="Evil omens"
               value={calculation.evilOmens}
@@ -151,7 +152,7 @@ const PersuasionCalculationPanel = ({
         </div>
 
         <div className="flex flex-col gap-6">
-          <SelectSenator
+          <SelectSenatorField
             variant="form"
             label="Target"
             value={calculation.targetId}
@@ -161,7 +162,8 @@ const PersuasionCalculationPanel = ({
           />
 
           <div className="flex flex-col gap-1">
-            <NumberInput
+            <NumberField
+              variant="form"
               id={`counter-bribe-${calculation.id}`}
               label="Talents and counter-bribes"
               value={calculation.counterBribes}

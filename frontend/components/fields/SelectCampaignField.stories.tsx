@@ -2,21 +2,16 @@ import { useState } from "react"
 
 import type { Meta, StoryObj } from "@storybook/react"
 
-import { makeWar } from "@/storyHelpers/storyFactories"
+import { makeCampaign } from "@/storyHelpers/storyFactories"
 
-import SelectWar from "./SelectWar"
+import SelectCampaignField from "./SelectCampaignField"
 
-const allWars = [
-  makeWar(1, "1st Punic War"),
-  makeWar(2, "2nd Punic War"),
-  makeWar(3, "3rd Punic War"),
-  makeWar(4, "1st Macedonian War"),
-  makeWar(5, "2nd Macedonian War"),
-  makeWar(6, "3rd Macedonian War"),
-  makeWar(7, "Syrian War"),
-  makeWar(8, "Jugurthine War"),
-  makeWar(9, "Germanic Migrations"),
-  makeWar(10, "Social War"),
+const allCampaigns = [
+  makeCampaign(1, "Fabius vs. 1st Punic War", 1, 1),
+  makeCampaign(2, "Scipio vs. 2nd Punic War", 2, 2),
+  makeCampaign(3, "Flamininus vs. 1st Macedonian War", 3, 3),
+  makeCampaign(4, "Paullus vs. 2nd Macedonian War", 4, 4),
+  makeCampaign(5, "Aemilius vs. 3rd Macedonian War", 5, 5),
 ]
 
 interface StoryArgs {
@@ -24,17 +19,17 @@ interface StoryArgs {
 }
 
 const meta: Meta = {
-  component: SelectWar,
+  component: SelectCampaignField,
   parameters: {
     layout: "padded",
   },
   argTypes: {
     count: {
-      control: { type: "range", min: 0, max: allWars.length },
+      control: { type: "range", min: 0, max: allCampaigns.length },
     },
   },
   args: {
-    count: allWars.length,
+    count: allCampaigns.length,
   },
 }
 
@@ -44,14 +39,14 @@ type Story = StoryObj<StoryArgs>
 export const FormVariant: Story = {
   render: function FormVariant({ count }) {
     const [value, setValue] = useState<number | null>(null)
-    const wars = allWars.slice(0, count)
+    const campaigns = allCampaigns.slice(0, count)
     return (
       <div className="w-64">
-        <SelectWar
+        <SelectCampaignField
           variant="form"
-          label="War"
+          label="Campaign"
           value={value}
-          wars={wars}
+          campaigns={campaigns}
           onChange={setValue}
         />
       </div>
@@ -62,17 +57,17 @@ export const FormVariant: Story = {
 export const InlineVariant: Story = {
   render: function InlineVariant({ count }) {
     const [value, setValue] = useState<number | null>(null)
-    const wars = allWars.slice(0, count)
+    const campaigns = allCampaigns.slice(0, count)
     return (
       <p>
-        Deploy Fabius with 4 legions to the{" "}
-        <SelectWar
+        Join{" "}
+        <SelectCampaignField
           variant="inline"
           value={value}
-          wars={wars}
+          campaigns={campaigns}
           onChange={setValue}
-        />
-        .
+        />{" "}
+        as master of horse.
       </p>
     )
   },

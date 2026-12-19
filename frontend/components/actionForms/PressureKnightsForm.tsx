@@ -2,8 +2,8 @@
 
 import Senator from "@/classes/Senator"
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
+import Dialog from "@/components/elements/Dialog"
+import NumberField from "@/components/fields/NumberField"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
 import { ActionProps } from "./meta/types"
@@ -69,7 +69,7 @@ const PressureKnightsForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={480}
@@ -105,8 +105,9 @@ const PressureKnightsForm = ({
                 const max = senator.knights
 
                 return (
-                  <NumberInput
+                  <NumberField
                     key={senator.id}
+                    variant="form"
                     label={senator.displayName}
                     value={current}
                     onChange={(v) => updateSenator(senator, v)}
@@ -152,7 +153,7 @@ const PressureKnightsForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

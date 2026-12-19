@@ -3,8 +3,8 @@
 import Faction from "@/classes/Faction"
 import Senator from "@/classes/Senator"
 
-import Popover from "./Popover"
-import Tooltip from "./Tooltip"
+import Popover from "../elements/Popover"
+import Tooltip from "../elements/Tooltip"
 
 interface BaseProps {
   value: number | null | undefined
@@ -24,7 +24,7 @@ interface FormProps extends BaseProps {
   label: string
 }
 
-type SelectSenatorProps = InlineProps | FormProps
+type SelectSenatorFieldProps = InlineProps | FormProps
 
 interface SelectOption {
   id: number
@@ -36,16 +36,7 @@ interface SelectGroup {
   options: SelectOption[]
 }
 
-const SelectSenatorField = ({
-  value,
-  options,
-  groups,
-  placeholder,
-  onChange,
-  block = false,
-  disabled,
-  disabledReason,
-}: {
+interface FieldProps {
   value: number | null | undefined
   options: SelectOption[]
   groups?: SelectGroup[]
@@ -54,7 +45,18 @@ const SelectSenatorField = ({
   block?: boolean
   disabled?: boolean
   disabledReason?: string | string[]
-}) => {
+}
+
+const Field = ({
+  value,
+  options,
+  groups,
+  placeholder,
+  onChange,
+  block = false,
+  disabled,
+  disabledReason,
+}: FieldProps) => {
   const allOptions = groups ? groups.flatMap((g) => g.options) : options
   const selected = allOptions.find((o) => o.id === value)
 
@@ -83,23 +85,40 @@ const SelectSenatorField = ({
             </span>
           ) : (
             <>
-          <button
-            type="button"
-            onClick={() => {
-              onChange(null)
-              close()
-            }}
-            className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
-          >
-            {placeholder}
-          </button>
-          {groups
-            ? groups.map((group) => (
-                <div key={group.label}>
-                  <div className="px-3 py-1 text-sm tracking-wide text-neutral-400">
-                    {group.label}
-                  </div>
-                  {group.options.map((option) => (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(null)
+                  close()
+                }}
+                className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
+              >
+                {placeholder}
+              </button>
+              {groups
+                ? groups.map((group) => (
+                    <div key={group.label}>
+                      <div className="px-3 py-1 text-sm tracking-wide text-neutral-400">
+                        {group.label}
+                      </div>
+                      {group.options.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => {
+                            onChange(option.id)
+                            close()
+                          }}
+                          className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
+                            option.id === value ? "bg-blue-50" : ""
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  ))
+                : options.map((option) => (
                     <button
                       key={option.id}
                       type="button"
@@ -114,23 +133,6 @@ const SelectSenatorField = ({
                       {option.label}
                     </button>
                   ))}
-                </div>
-              ))
-            : options.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(option.id)
-                    close()
-                  }}
-                  className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                    option.id === value ? "bg-blue-50" : ""
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
             </>
           )}
         </div>
@@ -148,8 +150,9 @@ const SelectSenatorField = ({
 const sortByLabel = (a: SelectOption, b: SelectOption) =>
   a.label.localeCompare(b.label)
 
-const SelectSenator = (props: SelectSenatorProps) => {
-  const { value, senators, onChange, factions, disabled, disabledReason } = props
+const SelectSenatorField = (props: SelectSenatorFieldProps) => {
+  const { value, senators, onChange, factions, disabled, disabledReason } =
+    props
 
   const options: SelectOption[] = senators
     .map((s) => ({
@@ -177,7 +180,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
 
   if (props.variant === "inline") {
     return (
-      <SelectSenatorField
+      <Field
         value={value}
         options={options}
         groups={groups}
@@ -192,7 +195,7 @@ const SelectSenator = (props: SelectSenatorProps) => {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-semibold">{props.label}</label>
-      <SelectSenatorField
+      <Field
         value={value}
         options={options}
         groups={groups}
@@ -206,4 +209,4 @@ const SelectSenator = (props: SelectSenatorProps) => {
   )
 }
 
-export default SelectSenator
+export default SelectSenatorField

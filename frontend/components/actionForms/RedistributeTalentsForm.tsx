@@ -2,8 +2,8 @@
 
 import { AllocationEntry } from "@/classes/AvailableAction"
 import Senator from "@/classes/Senator"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
+import Dialog from "@/components/elements/Dialog"
+import NumberField from "@/components/fields/NumberField"
 import { pluralize } from "@/helpers/text"
 
 import { ActionProps } from "./meta/types"
@@ -85,7 +85,7 @@ const RedistributeTalentsForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={420}
@@ -133,8 +133,9 @@ const RedistributeTalentsForm = ({
               const remaining = total - allocTotal
               const maxValue = value + remaining
               return (
-                <NumberInput
+                <NumberField
                   key={entry.id}
+                  variant="form"
                   id={`allocation-${entry.id}`}
                   label={entry.name}
                   value={value}
@@ -165,7 +166,7 @@ const RedistributeTalentsForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

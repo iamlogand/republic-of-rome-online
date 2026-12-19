@@ -10,7 +10,7 @@ import {
   useState,
 } from "react"
 
-interface Props {
+interface DialogProps {
   title: string
   width: number
   onClose?: () => void
@@ -25,7 +25,7 @@ export interface DraggableDialogHandle {
 
 let globalZIndex = 1000
 
-const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
+const Dialog = forwardRef<DraggableDialogHandle, DialogProps>(
   function DraggableDialog(
     { title, width, onClose, scrollable = true, children },
     ref,
@@ -141,9 +141,7 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
         </div>
         <div
           className={
-            scrollable
-              ? "overflow-y-auto"
-              : "flex min-h-0 flex-1 flex-col"
+            scrollable ? "overflow-y-auto" : "flex min-h-0 flex-1 flex-col"
           }
         >
           {children}
@@ -153,4 +151,4 @@ const DraggableDialog = forwardRef<DraggableDialogHandle, Props>(
   },
 )
 
-export default DraggableDialog
+export default Dialog

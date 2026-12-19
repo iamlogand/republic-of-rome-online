@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react"
 
 import { makeFaction, makeSenator } from "@/storyHelpers/storyFactories"
 
-import SelectSenator from "./SelectSenator"
+import SelectSenatorField from "./SelectSenatorField"
 
 const allFactions = [
   makeFaction(1, "Faction 1"),
@@ -43,7 +43,7 @@ interface StoryArgs {
 }
 
 const meta: Meta = {
-  component: SelectSenator,
+  component: SelectSenatorField,
   parameters: {
     layout: "padded",
   },
@@ -66,7 +66,7 @@ export const FormVariant: Story = {
     const senators = allSenators.slice(0, count)
     return (
       <div className="w-64">
-        <SelectSenator
+        <SelectSenatorField
           variant="form"
           label="Assassin"
           value={value}
@@ -86,7 +86,7 @@ export const InlineVariant: Story = {
     return (
       <p>
         Send{" "}
-        <SelectSenator
+        <SelectSenatorField
           variant="inline"
           value={value}
           senators={senators}

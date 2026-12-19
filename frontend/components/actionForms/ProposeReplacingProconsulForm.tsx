@@ -4,8 +4,8 @@ import Campaign from "@/classes/Campaign"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import SelectSenator from "@/components/SelectSenator"
+import Dialog from "@/components/elements/Dialog"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import { toSentenceCase } from "@/helpers/text"
 
 import { ActionProps } from "./meta/types"
@@ -81,7 +81,7 @@ const ProposeReplacingProconsulForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={420}
@@ -131,7 +131,7 @@ const ProposeReplacingProconsulForm = ({
             </div>
 
             {/* Replacement commander select */}
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Replacement commander"
               value={selectedReplacementId}
@@ -171,7 +171,7 @@ const ProposeReplacingProconsulForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

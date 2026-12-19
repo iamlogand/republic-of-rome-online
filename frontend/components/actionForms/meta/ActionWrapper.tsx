@@ -6,8 +6,9 @@ import toast from "react-hot-toast"
 import AvailableAction from "@/classes/AvailableAction"
 import PrivateGameState from "@/classes/PrivateGameState"
 import PublicGameState from "@/classes/PublicGameState"
-import { DraggableDialogHandle } from "@/components/DraggableDialog"
+import { DraggableDialogHandle } from "@/components/elements/Dialog"
 import getCSRFToken from "@/helpers/csrf"
+
 import AdvancedVoteForm from "../AdvancedVoteForm"
 import AttemptAssassinationForm from "../AttemptAssassinationForm"
 import AttemptPersuasionForm from "../AttemptPersuasionForm"
@@ -37,7 +38,7 @@ const customActionFormRegistry: Record<
   "Pressure knight": { Component: PressureKnightsForm },
 }
 
-interface Props {
+interface ActionWrapperProps {
   availableAction: AvailableAction
   publicGameState: PublicGameState
   privateGameState: PrivateGameState
@@ -59,7 +60,7 @@ const ActionWrapper = ({
   setIsExpanded,
   resetKey,
   onSubmitSuccess,
-}: Props) => {
+}: ActionWrapperProps) => {
   const entry = customActionFormRegistry[availableAction.base_name]
   const FormContent = entry?.Component ?? GenericFormContent
   const hasDialog = !!entry || availableAction.field_descriptors.length > 0

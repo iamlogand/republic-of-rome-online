@@ -10,8 +10,9 @@ import {
   SelectOption,
 } from "@/classes/AvailableAction"
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
+import Dialog from "@/components/elements/Dialog"
+import CheckboxField from "@/components/fields/CheckboxField"
+import NumberField from "@/components/fields/NumberField"
 import getDiceProbability from "@/helpers/dice"
 import { toSentenceCase } from "@/helpers/text"
 
@@ -627,8 +628,9 @@ const GenericFormContent = ({
       const selectedMax = resolveLimit(field.max, "max")
 
       return (
-        <NumberInput
+        <NumberField
           key={index}
+          variant="form"
           id={id}
           label={field.name}
           value={(selection[field.name] ?? selectedMin) as number}
@@ -732,21 +734,15 @@ const GenericFormContent = ({
         }
       }
       return (
-        <div key={index} className="flex">
-          <input
-            type="checkbox"
-            id={id}
+        <div key={index}>
+          <CheckboxField
             checked={!!selection[field.name]}
-            onChange={() =>
-              setSelection((prev) => ({
-                ...(prev ?? {}),
-                [field.name]: !(prev?.[field.name] ?? false),
-              }))
+            onChange={(checked) =>
+              setSelection((prev) => ({ ...(prev ?? {}), [field.name]: checked }))
             }
-          />
-          <label htmlFor={id} className="pl-2 font-semibold">
+          >
             {field.name}
-          </label>
+          </CheckboxField>
         </div>
       )
     }
@@ -836,7 +832,7 @@ const GenericFormContent = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={480}
@@ -892,7 +888,7 @@ const GenericFormContent = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

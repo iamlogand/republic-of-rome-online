@@ -1,8 +1,8 @@
 "use client"
 
 import ActionDescription from "@/components/ActionDescription"
-import DraggableDialog from "@/components/DraggableDialog"
-import NumberInput from "@/components/NumberInput"
+import Dialog from "@/components/elements/Dialog"
+import NumberField from "@/components/fields/NumberField"
 import { pluralize } from "@/helpers/text"
 
 import { ActionProps } from "./meta/types"
@@ -54,7 +54,7 @@ const PlaySecretBodyguardForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={420}
@@ -75,7 +75,8 @@ const PlaySecretBodyguardForm = ({
 
           <div className="flex w-0 min-w-full flex-col gap-6">
             {/* Cards to play */}
-            <NumberInput
+            <NumberField
+              variant="form"
               label="Secret bodyguard cards to play"
               value={count}
               onChange={setCount}
@@ -123,7 +124,7 @@ const PlaySecretBodyguardForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

@@ -1,7 +1,7 @@
-import Popover from "@/components/Popover"
+import Popover from "@/components/elements/Popover"
 import { WarStrengthBreakdown } from "@/helpers/wars"
 
-interface Props {
+interface WarStrengthProps {
   label: string
   breakdown: WarStrengthBreakdown
 }
@@ -15,19 +15,19 @@ const Row = ({ text, value }: { text: string; value: string }) => (
 
 // Shows the strength a war fights at, with a breakdown of the modifiers behind
 // it when matching wars (§1.07.332) or enemy leaders (§1.07.342) have changed it
-const WarStrength = ({ label, breakdown }: Props) => {
+const WarStrength = ({ label, breakdown }: WarStrengthProps) => {
   if (!breakdown.isModified)
     return <span className="tabular-nums">{breakdown.total}</span>
 
   return (
     <Popover
       trigger={
-        <span className="tabular-nums underline decoration-dotted decoration-neutral-400 underline-offset-4">
+        <span className="tabular-nums underline decoration-neutral-400 decoration-dotted underline-offset-4">
           {breakdown.total}
         </span>
       }
     >
-      <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-1">
+      <div className="flex w-max flex-col gap-1 rounded border border-neutral-300 bg-white p-4 shadow-lg">
         <div className="font-semibold">{label}</div>
         <Row text="Base" value={`${breakdown.base}`} />
         {breakdown.multiplier > 1 && (

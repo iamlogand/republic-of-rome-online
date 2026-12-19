@@ -8,16 +8,16 @@ import Province from "@/classes/Province"
 import PublicGameState from "@/classes/PublicGameState"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
-import Popover from "@/components/Popover"
 import SenatorDisplay from "@/components/SenatorDisplay"
 import WarStrength from "@/components/WarStrength"
+import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
 import getDiceProbability from "@/helpers/dice"
 import { forceListToString } from "@/helpers/forceLists"
 import { pluralize, toFamilyAdjective, toSentenceCase } from "@/helpers/text"
 import { compareWars, getWarStrengthBreakdown } from "@/helpers/wars"
 
-interface Props {
+interface GameMainProps {
   publicGameState: PublicGameState
   privateGameState: PrivateGameState | undefined
 }
@@ -40,7 +40,7 @@ const ConcessionList = ({ concessions }: { concessions: string[] }) => (
   </ul>
 )
 
-const GameMain = ({ publicGameState, privateGameState }: Props) => {
+const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
   const game = publicGameState.game!
 
   const deceasedSenators = publicGameState.senators
@@ -86,7 +86,7 @@ const GameMain = ({ publicGameState, privateGameState }: Props) => {
           <div className="flex items-baseline">
             {concessionSections.length > 0 ? (
               <Popover trigger={concessionCount}>
-                <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-2">
+                <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
                   {concessionSections.map((section, index) => (
                     <Fragment key={section.heading}>
                       {index > 0 && <hr className="-mx-4 border-neutral-300" />}
@@ -179,7 +179,7 @@ const GameMain = ({ publicGameState, privateGameState }: Props) => {
                 </span>
               }
             >
-              <div className="w-max rounded border border-neutral-300 bg-white p-4 shadow-lg flex flex-col gap-1">
+              <div className="flex w-max flex-col gap-1 rounded border border-neutral-300 bg-white p-4 shadow-lg">
                 <span>Families that may return to politics:</span>
                 <ul className="flex flex-col gap-1">
                   {deceasedSenators.map((senator, index) => (
@@ -427,33 +427,33 @@ const GameMain = ({ publicGameState, privateGameState }: Props) => {
                   (s) => s.id === province.governor,
                 )
                 return (
-                <div
-                  key={province.id}
-                  className="flex flex-col gap-2 rounded border border-neutral-400 px-6 py-4"
-                >
-                  <h4 className="text-lg font-semibold">{province.name}</h4>
-                  <div className="flex flex-wrap gap-x-2 gap-y-2">
-                    <div
-                      className={`flex items-center rounded-full px-2 py-0.5 text-center text-sm ${
-                        province.developed
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-900"
-                      }`}
-                    >
-                      {province.developed ? "Developed" : "Undeveloped"}
-                    </div>
-                    {province.frontier && (
-                      <div className="flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-center text-sm text-orange-800">
-                        Frontier
+                  <div
+                    key={province.id}
+                    className="flex flex-col gap-2 rounded border border-neutral-400 px-6 py-4"
+                  >
+                    <h4 className="text-lg font-semibold">{province.name}</h4>
+                    <div className="flex flex-wrap gap-x-2 gap-y-2">
+                      <div
+                        className={`flex items-center rounded-full px-2 py-0.5 text-center text-sm ${
+                          province.developed
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-900"
+                        }`}
+                      >
+                        {province.developed ? "Developed" : "Undeveloped"}
                       </div>
-                    )}
-                    <div className="flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-center text-sm text-neutral-700">
-                      {governor
-                        ? `Governed by ${toSentenceCase(governor.displayName)}, ${province.term} ${province.term === 1 ? "turn" : "turns"} remaining`
-                        : "Vacant"}
+                      {province.frontier && (
+                        <div className="flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-center text-sm text-orange-800">
+                          Frontier
+                        </div>
+                      )}
+                      <div className="flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-center text-sm text-neutral-700">
+                        {governor
+                          ? `Governed by ${toSentenceCase(governor.displayName)}, ${province.term} ${province.term === 1 ? "turn" : "turns"} remaining`
+                          : "Vacant"}
+                      </div>
                     </div>
                   </div>
-                </div>
                 )
               })}
           </div>

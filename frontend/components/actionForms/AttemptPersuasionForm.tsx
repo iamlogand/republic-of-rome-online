@@ -3,9 +3,9 @@
 import { useEffect } from "react"
 
 import Senator from "@/classes/Senator"
-import Checkbox from "@/components/Checkbox"
-import DraggableDialog from "@/components/DraggableDialog"
-import SelectSenator from "@/components/SelectSenator"
+import Dialog from "@/components/elements/Dialog"
+import CheckboxField from "@/components/fields/CheckboxField"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
 import { ActionProps } from "./meta/types"
@@ -132,7 +132,7 @@ const AttemptPersuasionForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={480}
@@ -150,7 +150,7 @@ const AttemptPersuasionForm = ({
             </div>
           )}
           <div className="flex flex-col gap-6">
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Persuader"
               value={persuaderId ? Number(persuaderId) : null}
@@ -158,7 +158,7 @@ const AttemptPersuasionForm = ({
               factions={publicGameState.factions}
               onChange={(id) => setPersuaderId(id !== null ? String(id) : "")}
             />
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Target"
               value={targetId ? Number(targetId) : null}
@@ -179,7 +179,7 @@ const AttemptPersuasionForm = ({
           {(hasSeduction || hasBlackmail) && (
             <div className="flex w-0 min-w-full flex-col gap-2">
               {hasSeduction && (
-                <Checkbox
+                <CheckboxField
                   checked={useSeduction}
                   disabled={useBlackmail}
                   onChange={(checked) =>
@@ -191,10 +191,10 @@ const AttemptPersuasionForm = ({
                   }
                 >
                   Use <strong>seduction</strong> to prevent counter-bribes
-                </Checkbox>
+                </CheckboxField>
               )}
               {hasBlackmail && (
-                <Checkbox
+                <CheckboxField
                   checked={useBlackmail}
                   disabled={useSeduction}
                   onChange={(checked) =>
@@ -208,7 +208,7 @@ const AttemptPersuasionForm = ({
                   Use <strong>blackmail</strong> to prevent counter-bribes and
                   tarnish the target&apos;s reputation if the persuasion is
                   unsuccessful
-                </Checkbox>
+                </CheckboxField>
               )}
             </div>
           )}
@@ -230,7 +230,7 @@ const AttemptPersuasionForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

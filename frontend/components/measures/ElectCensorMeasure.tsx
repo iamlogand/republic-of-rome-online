@@ -1,6 +1,6 @@
 "use client"
 
-import SelectSenator from "@/components/SelectSenator"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
 import { type MeasureItemProps } from "../MeasureItem"
 
@@ -34,7 +34,7 @@ const ElectCensorMeasure = ({
   const renderSenator = () => {
     if (onUpdateParameters || disabled) {
       return (
-        <SelectSenator
+        <SelectSenatorField
           variant="inline"
           value={params.senator}
           senators={availableSenators}

@@ -1,5 +1,5 @@
 import { ContextField } from "@/classes/AvailableAction"
-import Accordion from "@/components/Accordion"
+import Accordion from "@/components/elements/Accordion"
 import { pluralize } from "@/helpers/text"
 
 const factionLeaderDescription = (

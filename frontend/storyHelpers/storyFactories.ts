@@ -1,9 +1,11 @@
 import AvailableAction from "@/classes/AvailableAction"
+import Campaign from "@/classes/Campaign"
 import Faction from "@/classes/Faction"
 import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 import PrivateFaction from "@/classes/PrivateFaction"
 import PrivateGameState from "@/classes/PrivateGameState"
+import Province from "@/classes/Province"
 import PublicGameState from "@/classes/PublicGameState"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
@@ -109,6 +111,34 @@ export const makeFleet = (id: number, number: number, name: string): Fleet =>
     number,
     name,
     campaign: null,
+  })
+
+export const makeCampaign = (
+  id: number,
+  displayName: string,
+  commander: number,
+  war: number,
+): Campaign =>
+  new Campaign({
+    id,
+    game: 1,
+    commander,
+    master_of_horse: null,
+    war,
+    land_victory: false,
+    display_name: displayName,
+  })
+
+export const makeProvince = (id: number, name: string): Province =>
+  new Province({
+    id,
+    game: 1,
+    name,
+    developed: false,
+    frontier: false,
+    governor: null,
+    term: null,
+    recently_elected: false,
   })
 
 export const makeAvailableAction = (

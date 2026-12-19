@@ -1,13 +1,18 @@
 const CHECKMARK_SVG = "url('/checkmark.svg')"
 
-interface CheckboxProps {
+interface CheckboxFieldProps {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
   children: React.ReactNode
 }
 
-const Checkbox = ({ checked, onChange, disabled, children }: CheckboxProps) => (
+const CheckboxField = ({
+  checked,
+  onChange,
+  disabled,
+  children,
+}: CheckboxFieldProps) => (
   <label className="flex items-start gap-2">
     <input
       type="checkbox"
@@ -17,8 +22,10 @@ const Checkbox = ({ checked, onChange, disabled, children }: CheckboxProps) => (
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
     />
-    <span className={`select-none ${disabled ? "text-neutral-400" : ""}`}>{children}</span>
+    <span className={`select-none ${disabled ? "text-neutral-400" : ""}`}>
+      {children}
+    </span>
   </label>
 )
 
-export default Checkbox
+export default CheckboxField

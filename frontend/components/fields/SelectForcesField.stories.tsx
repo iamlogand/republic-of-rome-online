@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react"
 
 import { makeFleet, makeLegion } from "@/storyHelpers/storyFactories"
 
-import SelectForces from "./SelectForces"
+import SelectForcesField from "./SelectForcesField"
 
 const allLegions = [
   makeLegion(1, 1, "I"),
@@ -58,7 +58,7 @@ interface StoryArgs {
 }
 
 const meta: Meta = {
-  component: SelectForces,
+  component: SelectForcesField,
   parameters: {
     layout: "padded",
   },
@@ -90,7 +90,7 @@ export const FormVariant: Story = {
     const fleets = allFleets.slice(0, fleetCount)
     return (
       <div className="w-64">
-        <SelectForces
+        <SelectForcesField
           variant="form"
           label="Forces"
           legionIds={legionIds}
@@ -119,7 +119,7 @@ export const InlineVariant: Story = {
     return (
       <p>
         Deploy Fabius with{" "}
-        <SelectForces
+        <SelectForcesField
           variant="inline"
           legionIds={legionIds}
           fleetIds={fleetIds}

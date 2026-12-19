@@ -1,6 +1,6 @@
 "use client"
 
-import DraggableDialog from "@/components/DraggableDialog"
+import Dialog from "@/components/elements/Dialog"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
 import { ActionProps } from "./meta/types"
@@ -59,7 +59,7 @@ const ContinuePersuasionForm = ({
   }
 
   return (
-    <DraggableDialog
+    <Dialog
       ref={dialogRef}
       title={availableAction.name}
       width={420}
@@ -112,7 +112,7 @@ const ContinuePersuasionForm = ({
           </div>
         </div>
       </form>
-    </DraggableDialog>
+    </Dialog>
   )
 }
 

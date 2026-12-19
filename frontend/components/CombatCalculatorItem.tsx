@@ -1,12 +1,13 @@
 import { useCallback } from "react"
 
 import CombatCalculation from "@/classes/CombatCalculation"
-import NumberInput from "@/components/NumberInput"
+import CheckboxField from "@/components/fields/CheckboxField"
+import NumberField from "@/components/fields/NumberField"
 import PublicGameState from "@/classes/PublicGameState"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
-import SelectSenator from "@/components/SelectSenator"
-import SelectWar from "@/components/SelectWar"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
+import SelectWarField from "@/components/fields/SelectWarField"
 import WarStrength from "@/components/WarStrength"
 import { SERIES_NULLIFIERS } from "@/data/statesmen"
 import getDiceProbability from "@/helpers/dice"
@@ -194,7 +195,8 @@ const CombatCalculatorItem = ({
     onChange: (newValue: number) => void,
     max = 25,
   ) => (
-    <NumberInput
+    <NumberField
+      variant="form"
       label={label}
       value={value}
       onChange={onChange}
@@ -209,7 +211,7 @@ const CombatCalculatorItem = ({
     <div className="flex flex-col gap-12 py-6 md:flex-row">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <SelectSenator
+          <SelectSenatorField
             variant="form"
             label="Commander (military skill)"
             value={combatCalculation.commander}
@@ -218,21 +220,15 @@ const CombatCalculatorItem = ({
             onChange={(id) => setCommander(id)}
             disabled={isReadOnly}
           />
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is-dictator"
-              checked={combatCalculation.isDictator}
-              onChange={(e) => setIsDictator(e.target.checked)}
-              disabled={isReadOnly}
-              className="rounded border-blue-600 disabled:cursor-not-allowed"
-            />
-            <label htmlFor="is-dictator" className="font-semibold">
-              Dictator
-            </label>
-          </div>
+          <CheckboxField
+            checked={combatCalculation.isDictator}
+            onChange={(checked) => setIsDictator(checked)}
+            disabled={isReadOnly}
+          >
+            Dictator
+          </CheckboxField>
           {combatCalculation.isDictator && (
-            <SelectSenator
+            <SelectSenatorField
               variant="form"
               label="Master of Horse (military skill)"
               value={combatCalculation.masterOfHorse}
@@ -245,7 +241,7 @@ const CombatCalculatorItem = ({
             />
           )}
         </div>
-        <SelectWar
+        <SelectWarField
           variant="form"
           label="Target war"
           value={combatCalculation.war}

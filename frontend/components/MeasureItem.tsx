@@ -2,16 +2,29 @@ import { FaTrash } from "react-icons/fa"
 
 import Measure from "@/classes/Measure"
 import PublicGameState from "@/classes/PublicGameState"
-import Tooltip from "@/components/Tooltip"
+import Tooltip from "@/components/elements/Tooltip"
 
+import AwardConcessionMeasure from "./measures/AwardConcessionMeasure"
 import DefaultMeasure from "./measures/DefaultMeasure"
 import DeployForcesMeasure from "./measures/DeployForcesMeasure"
+import DisbandForcesMeasure from "./measures/DisbandForcesMeasure"
 import ElectCensorMeasure from "./measures/ElectCensorMeasure"
 import ElectConsulsMeasure from "./measures/ElectConsulsMeasure"
+import ElectDictatorMeasure from "./measures/ElectDictatorMeasure"
+import ElectGovernorMeasure from "./measures/ElectGovernorMeasure"
 import MajorProsecutionMeasure from "./measures/MajorProsecutionMeasure"
 import MinorProsecutionMeasure from "./measures/MinorProsecutionMeasure"
+import NominateConsulForLifeMeasure from "./measures/NominateConsulForLifeMeasure"
+import PassLandBillMeasure from "./measures/PassLandBillMeasure"
+import RaiseForcesMeasure from "./measures/RaiseForcesMeasure"
+import RecallForcesMeasure from "./measures/RecallForcesMeasure"
+import ReinforceProconsulMeasure from "./measures/ReinforceProconsulMeasure"
+import RejectRhodianAllianceMeasure from "./measures/RejectRhodianAllianceMeasure"
+import RepealLandBillMeasure from "./measures/RepealLandBillMeasure"
+import ReplaceProconsulMeasure from "./measures/ReplaceProconsulMeasure"
+import SpecialMajorProsecutionMeasure from "./measures/SpecialMajorProsecutionMeasure"
 
-interface Props {
+interface MeasureItemProps {
   measure: Measure
   publicGameState: PublicGameState
   onRemove?: () => void
@@ -20,15 +33,28 @@ interface Props {
   disabledReason?: string | string[]
 }
 
-const MEASURE_COMPONENTS: Record<string, React.ComponentType<Props>> = {
+const MEASURE_COMPONENTS: Record<string, React.ComponentType<MeasureItemProps>> = {
+  "award concession": AwardConcessionMeasure,
   "deploy forces": DeployForcesMeasure,
+  "disband forces": DisbandForcesMeasure,
   "elect censor": ElectCensorMeasure,
   "elect consuls": ElectConsulsMeasure,
+  "elect dictator": ElectDictatorMeasure,
+  "elect governor": ElectGovernorMeasure,
   "major prosecution": MajorProsecutionMeasure,
   "minor prosecution": MinorProsecutionMeasure,
+  "nominate consul for life": NominateConsulForLifeMeasure,
+  "pass land bill": PassLandBillMeasure,
+  "raise forces": RaiseForcesMeasure,
+  "recall forces": RecallForcesMeasure,
+  "reinforce proconsul": ReinforceProconsulMeasure,
+  "reject Rhodian alliance": RejectRhodianAllianceMeasure,
+  "repeal land bill": RepealLandBillMeasure,
+  "replace proconsul": ReplaceProconsulMeasure,
+  "special major prosecution": SpecialMajorProsecutionMeasure,
 }
 
-const MeasureItem = (props: Props) => {
+const MeasureItem = (props: MeasureItemProps) => {
   const Component = MEASURE_COMPONENTS[props.measure.type] ?? DefaultMeasure
   const isValid = props.measure.validationErrors.length === 0
   const typeLabel =
@@ -71,5 +97,5 @@ const MeasureItem = (props: Props) => {
   )
 }
 
-export type { Props as MeasureItemProps }
+export type { MeasureItemProps }
 export default MeasureItem

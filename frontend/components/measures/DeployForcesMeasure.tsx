@@ -4,9 +4,9 @@ import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 import { forceListToString } from "@/helpers/forceLists"
 
-import SelectForces from "@/components/SelectForces"
-import SelectSenator from "@/components/SelectSenator"
-import SelectWar from "@/components/SelectWar"
+import SelectForcesField from "@/components/fields/SelectForcesField"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
+import SelectWarField from "@/components/fields/SelectWarField"
 
 import { type MeasureItemProps } from "../MeasureItem"
 
@@ -97,7 +97,7 @@ const DeployForcesMeasure = ({
     if (onUpdateParameters || disabled) {
       return (
         <>
-          <SelectSenator
+          <SelectSenatorField
             variant="inline"
             value={params.commander}
             senators={availableCommanders}
@@ -124,7 +124,7 @@ const DeployForcesMeasure = ({
   const renderUnits = () => {
     if (onUpdateParameters || disabled) {
       return (
-        <SelectForces
+        <SelectForcesField
           variant="inline"
           legionIds={legionIds}
           fleetIds={fleetIds}
@@ -150,7 +150,7 @@ const DeployForcesMeasure = ({
   const renderWar = () => {
     if (onUpdateParameters || disabled) {
       return (
-        <SelectWar
+        <SelectWarField
           variant="inline"
           value={params.war}
           wars={availableWars}

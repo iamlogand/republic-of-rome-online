@@ -12,20 +12,20 @@ import { SelectField } from "@/classes/AvailableAction"
 import CombatCalculation from "@/classes/CombatCalculation"
 import PrivateGameState from "@/classes/PrivateGameState"
 import PublicGameState from "@/classes/PublicGameState"
-import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
+import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import { useAppContext } from "@/contexts/AppContext"
-import useDraggableDialog from "@/hooks/useDraggableDialog"
 import {
   createProposalCalculation,
   getDeployedForces,
 } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import { pluralize } from "@/helpers/text"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 
-import Button from "./Button"
 import CombatCalculatorItem from "./CombatCalculatorItem"
+import Button from "./elements/Button"
 
-interface GenericActionFormProps {
+interface CombatCalculatorProps {
   publicGameState: PublicGameState
   privateGameState: PrivateGameState | undefined
   combatCalculations: CombatCalculation[]
@@ -37,7 +37,7 @@ export type CombatCalculatorHandle = DraggableDialogHandle
 
 const CombatCalculator = forwardRef<
   CombatCalculatorHandle,
-  GenericActionFormProps
+  CombatCalculatorProps
 >(function CombatCalculator(
   {
     publicGameState,
@@ -45,7 +45,7 @@ const CombatCalculator = forwardRef<
     combatCalculations,
     updateCombatCalculations,
     onTransferToProposal,
-  }: GenericActionFormProps,
+  }: CombatCalculatorProps,
   ref,
 ) {
   const { user } = useAppContext()
@@ -482,13 +482,9 @@ const CombatCalculator = forwardRef<
   )
 
   return (
-    <DraggableDialog
-      ref={dialogRef}
-      title="Combat Calculator"
-      width={800}
-    >
+    <Dialog ref={dialogRef} title="Combat Calculator" width={800}>
       {CalculatorContent}
-    </DraggableDialog>
+    </Dialog>
   )
 })
 

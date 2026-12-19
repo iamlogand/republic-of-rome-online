@@ -9,7 +9,7 @@ import Faction from "@/classes/Faction"
 import PlayerPicker from "@/components/PlayerPicker"
 import { useAppContext } from "@/contexts/AppContext"
 
-interface AppWrapperProps {
+interface NavBarProps {
   visible: boolean
   setVisible?: Dispatch<SetStateAction<boolean>>
   children?: ReactNode
@@ -22,7 +22,7 @@ const NavBar = ({
   setVisible,
   children,
   factions,
-}: AppWrapperProps) => {
+}: NavBarProps) => {
   const { user } = useAppContext()
   const pathname = usePathname()
 

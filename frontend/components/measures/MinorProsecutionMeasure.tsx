@@ -1,8 +1,8 @@
 "use client"
 
-import Popover from "@/components/Popover"
-import SelectSenator from "@/components/SelectSenator"
-import Tooltip from "@/components/Tooltip"
+import Popover from "@/components/elements/Popover"
+import Tooltip from "@/components/elements/Tooltip"
+import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
 import { type MeasureItemProps } from "../MeasureItem"
 
@@ -144,9 +144,7 @@ const MinorProsecutionMeasure = ({
     (o) => o.id === params.accused,
   )
   const availableReasons: ReasonOptionRef[] = accusedOption
-    ? (options.reason ?? []).filter((r) =>
-        accusedOption.reasons.includes(r.id),
-      )
+    ? (options.reason ?? []).filter((r) => accusedOption.reasons.includes(r.id))
     : (options.reason ?? [])
 
   const updateParam = (key: string, value: unknown) => {
@@ -161,7 +159,7 @@ const MinorProsecutionMeasure = ({
   ) => {
     if (onUpdateParameters || disabled) {
       return (
-        <SelectSenator
+        <SelectSenatorField
           variant="inline"
           value={params[slot]}
           senators={available}

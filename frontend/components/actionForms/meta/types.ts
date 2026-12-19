@@ -3,7 +3,7 @@ import React from "react"
 import AvailableAction from "@/classes/AvailableAction"
 import PrivateGameState from "@/classes/PrivateGameState"
 import PublicGameState from "@/classes/PublicGameState"
-import { DraggableDialogHandle } from "@/components/DraggableDialog"
+import { DraggableDialogHandle } from "@/components/elements/Dialog"
 
 export type ActionSelection = {
   [key: string]:

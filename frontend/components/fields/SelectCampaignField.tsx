@@ -1,14 +1,13 @@
 "use client"
 
-import War from "@/classes/War"
-import { compareWars } from "@/helpers/wars"
+import Campaign from "@/classes/Campaign"
 
-import Popover from "./Popover"
-import Tooltip from "./Tooltip"
+import Popover from "../elements/Popover"
+import Tooltip from "../elements/Tooltip"
 
 interface BaseProps {
   value: number | null | undefined
-  wars: War[]
+  campaigns: Campaign[]
   onChange: (id: number | null) => void
   disabled?: boolean
   disabledReason?: string | string[]
@@ -23,22 +22,14 @@ interface FormProps extends BaseProps {
   label: string
 }
 
-type SelectWarProps = InlineProps | FormProps
+type SelectCampaignFieldProps = InlineProps | FormProps
 
 interface SelectOption {
   id: number
   label: string
 }
 
-const SelectWarField = ({
-  value,
-  options,
-  placeholder,
-  onChange,
-  block = false,
-  disabled,
-  disabledReason,
-}: {
+interface FieldProps {
   value: number | null | undefined
   options: SelectOption[]
   placeholder: string
@@ -46,7 +37,17 @@ const SelectWarField = ({
   block?: boolean
   disabled?: boolean
   disabledReason?: string | string[]
-}) => {
+}
+
+const Field = ({
+  value,
+  options,
+  placeholder,
+  onChange,
+  block = false,
+  disabled,
+  disabledReason,
+}: FieldProps) => {
   const selected = options.find((o) => o.id === value)
 
   const popover = (
@@ -70,35 +71,35 @@ const SelectWarField = ({
         >
           {options.length === 0 ? (
             <span className="block px-3 py-1.5 text-neutral-400">
-              No wars available
+              No campaigns available
             </span>
           ) : (
             <>
-          <button
-            type="button"
-            onClick={() => {
-              onChange(null)
-              close()
-            }}
-            className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
-          >
-            {placeholder}
-          </button>
-          {options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => {
-                onChange(option.id)
-                close()
-              }}
-              className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                option.id === value ? "bg-blue-50" : ""
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(null)
+                  close()
+                }}
+                className="block w-full px-3 py-1.5 text-left text-neutral-400 hover:bg-blue-50"
+              >
+                {placeholder}
+              </button>
+              {options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.id)
+                    close()
+                  }}
+                  className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
+                    option.id === value ? "bg-blue-50" : ""
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
             </>
           )}
         </div>
@@ -113,20 +114,20 @@ const SelectWarField = ({
   return popover
 }
 
-const SelectWar = (props: SelectWarProps) => {
-  const { value, wars, onChange, disabled, disabledReason } = props
+const SelectCampaignField = (props: SelectCampaignFieldProps) => {
+  const { value, campaigns, onChange, disabled, disabledReason } = props
 
-  const options: SelectOption[] = [...wars].sort(compareWars).map((w) => ({
-    id: w.id,
-    label: w.name,
+  const options: SelectOption[] = campaigns.map((c) => ({
+    id: c.id,
+    label: c.displayName,
   }))
 
   if (props.variant === "inline") {
     return (
-      <SelectWarField
+      <Field
         value={value}
         options={options}
-        placeholder="Select a war"
+        placeholder="Select a campaign"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}
@@ -137,10 +138,10 @@ const SelectWar = (props: SelectWarProps) => {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-semibold">{props.label}</label>
-      <SelectWarField
+      <Field
         value={value}
         options={options}
-        placeholder="Select a war"
+        placeholder="Select a campaign"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}
@@ -150,4 +151,4 @@ const SelectWar = (props: SelectWarProps) => {
   )
 }
 
-export default SelectWar
+export default SelectCampaignField

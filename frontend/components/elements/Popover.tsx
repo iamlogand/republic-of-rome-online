@@ -35,9 +35,9 @@ interface ClickProps extends BaseProps {
   children: ReactNode | ((props: { close: () => void }) => ReactNode)
 }
 
-type Props = HoverProps | ClickProps
+type PopoverProps = HoverProps | ClickProps
 
-const Popover = (props: Props) => {
+const Popover = (props: PopoverProps) => {
   const { disabled, dimWhenDisabled = true, mode = "hover" } = props
   const [isOpen, setIsOpen] = useState(false)
 

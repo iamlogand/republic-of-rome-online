@@ -3,15 +3,17 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
+interface TooltipProps {
+  content: React.ReactNode | React.ReactNode[]
+  children: React.ReactNode
+  delay?: number
+}
+
 const Tooltip = ({
   content,
   children,
   delay = 500,
-}: {
-  content: React.ReactNode | React.ReactNode[]
-  children: React.ReactNode
-  delay?: number
-}) => {
+}: TooltipProps) => {
   const [visible, setVisible] = useState(false)
   const [style, setStyle] = useState<React.CSSProperties>({})
   const anchorRef = useRef<HTMLSpanElement>(null)

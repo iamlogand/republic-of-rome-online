@@ -1,4 +1,4 @@
-import NumberInput from "@/components/NumberInput"
+import NumberField from "@/components/fields/NumberField"
 
 function successChance(modifier: number, threshold: number): number {
   let successes = 0
@@ -39,7 +39,8 @@ const PersuasionPanel = ({
   return (
     <div className="flex flex-col gap-4">
       {(alwaysShowBribeInput || maxBribe > 0) && (
-        <NumberInput
+        <NumberField
+          variant="form"
           label={label}
           value={bribe}
           onChange={clamp}

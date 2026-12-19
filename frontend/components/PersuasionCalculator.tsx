@@ -4,7 +4,7 @@ import { forwardRef, useRef, useState } from "react"
 import React from "react"
 
 import PublicGameState from "@/classes/PublicGameState"
-import DraggableDialog, { DraggableDialogHandle } from "@/components/DraggableDialog"
+import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
@@ -12,7 +12,7 @@ import PersuasionCalculationPanel, {
   PersuasionCalculationState,
 } from "./PersuasionCalculationPanel"
 
-interface Props {
+interface PersuasionCalculatorProps {
   publicGameState: PublicGameState
 }
 
@@ -32,11 +32,8 @@ const newCalculation = (
   eraEnds,
 })
 
-const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
-  function PersuasionCalculator(
-    { publicGameState },
-    ref,
-  ) {
+const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, PersuasionCalculatorProps>(
+  function PersuasionCalculator({ publicGameState }, ref) {
     const dialogRef = useDraggableDialog(ref)
     const nextIdRef = useRef(2)
 
@@ -108,11 +105,7 @@ const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
     const selectedPanelId = `persuasion-panel-${selectedCalculation.id}`
 
     return (
-      <DraggableDialog
-        ref={dialogRef}
-        title="Persuasion Calculator"
-        width={760}
-      >
+      <Dialog ref={dialogRef} title="Persuasion Calculator" width={760}>
         <div className="px-6 pb-6">
           <div
             role="tablist"
@@ -146,7 +139,8 @@ const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                     className="px-2 py-1"
                   >
-                    {calculationTarget?.displayName ?? `Calculation ${index + 1}`}
+                    {calculationTarget?.displayName ??
+                      `Calculation ${index + 1}`}
                   </button>
                   {calculations.length > 1 && (
                     <button
@@ -194,7 +188,7 @@ const PersuasionCalculator = forwardRef<PersuasionCalculatorHandle, Props>(
             </button>
           </div>
         </div>
-      </DraggableDialog>
+      </Dialog>
     )
   },
 )

@@ -13,7 +13,7 @@ type UpdateSelection = (
     | ((prev: ActionSelection | undefined) => ActionSelection),
 ) => void
 
-interface Props {
+interface ActionBarProps {
   privateGameState: PrivateGameState
   publicGameState: PublicGameState
   selectionMap: Record<string, ActionSelection>
@@ -33,7 +33,7 @@ const ActionBar = ({
   setExpandedActionId,
   actionResetKey,
   onSubmitSuccess,
-}: Props) => {
+}: ActionBarProps) => {
   if (privateGameState.availableActions.length === 0) return null
 
   return (
