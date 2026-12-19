@@ -16,6 +16,7 @@ class CombatResolutionEffect(EffectBase):
                 s.has_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
                 for s in game_state.senators
             )
+            and not game_state.game.rebel_defeated_senate
         )
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
@@ -53,6 +54,11 @@ class CombatResolutionEffect(EffectBase):
                     return False
 
                 resolve_combat(game.id, current_campaign.id, random_resolver)
+
+                # A rebel's win is decided immediately after the battle (1.12.3)
+                game.refresh_from_db()
+                if game.rebel_defeated_senate:
+                    return True
 
                 if any(
                     s.has_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
