@@ -38,6 +38,5 @@ def end_prosecutions(game_id: int) -> None:
 
     # Reset prosecution tracking
     game.prosecutions_remaining = 0
-    game.clear_senate_sub_phase_proposals()
     game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()

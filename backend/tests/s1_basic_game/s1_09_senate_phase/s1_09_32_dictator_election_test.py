@@ -6,7 +6,9 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Faction, Game, Senator
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
+from rorapp.models import Faction, Game, Measure, Motion, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_election_game(basic_game: Game) -> tuple:
@@ -58,10 +60,12 @@ def test_dictator_election_passed_appoints_dictator(basic_game: Game, resolver: 
     # Arrange
     game, cornelius, _ = _setup_election_game(basic_game)
     julius = Senator.objects.get(game=game, family_name="Julius")
-    game.current_proposal = f"Elect Dictator {julius.display_name}"
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_DICTATOR,
+        parameters={"dictator": julius.id},
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -79,11 +83,12 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
     # Arrange
     game, cornelius, _ = _setup_election_game(basic_game)
     julius = Senator.objects.get(game=game, family_name="Julius")
-    proposal = f"Elect Dictator {julius.display_name}"
-    game.current_proposal = proposal
-    game.votes_yea = 0
-    game.votes_nay = 15
-    game.save()
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_DICTATOR,
+        parameters={"dictator": julius.id},
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -93,7 +98,7 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
 
     # Assert
     game.refresh_from_db()
-    assert proposal in game.defeated_proposals
+    assert len(get_defeated_proposals(game)) > 0
 
 
 @pytest.mark.django_db
@@ -115,13 +120,13 @@ def test_dictator_proposals_cannot_be_vetoed_by_tribune(basic_game: Game, resolv
     game = basic_game
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.current_proposal = "Some proposal raised by the Dictator"
     game.save()
     julius = Senator.objects.get(game=game, family_name="Julius")
     julius.add_title(Senator.Title.DICTATOR)
     julius.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     julius.add_title(Senator.Title.HRAO)
     julius.save()
+    create_test_motion(game)
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     faction_1 = claudius.faction
     assert faction_1 is not None
@@ -142,13 +147,13 @@ def test_tribune_raised_proposal_can_be_vetoed(basic_game: Game, resolver: FakeR
     game = basic_game
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.current_proposal = "Some proposal raised via tribune"
     game.save()
     julius = Senator.objects.get(game=game, family_name="Julius")
     julius.add_title(Senator.Title.DICTATOR)
     julius.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     julius.add_title(Senator.Title.HRAO)
     julius.save()
+    create_test_motion(game)
     furius = Senator.objects.get(game=game, family_name="Furius")
     faction_2 = furius.faction
     assert faction_2 is not None

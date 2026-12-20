@@ -6,6 +6,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.submit_motion_helper import (
     auto_submit_pm_motion,
     has_pm_submittable_motion,
@@ -55,10 +56,7 @@ class CallFactionToVoteAction(ActionBase):
         ):
             return None
 
-        has_proposal = not (
-            game_state.game.current_proposal is None
-            or game_state.game.current_proposal == ""
-        )
+        has_proposal = has_active_proposal(game_state.game)
         if has_proposal:
             return faction
         if has_pm_submittable_motion(game_state, faction_id):
@@ -113,7 +111,7 @@ class CallFactionToVoteAction(ActionBase):
     ) -> ExecutionResult:
 
         game = Game.objects.get(id=game_id)
-        if not game.current_proposal:
+        if not has_active_proposal(game):
             if not auto_submit_pm_motion(game_id, faction_id):
                 return ExecutionResult(False, "No proposal on the floor")
 

@@ -6,13 +6,13 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.proposal_parsing import is_land_bill_proposal
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.senate_voting import faction_senators_attending_senate
 from rorapp.helpers.submit_motion_helper import (
     auto_submit_pm_motion,
     has_pm_submittable_motion,
 )
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator, Log
 
 
 class AbstainAction(ActionBase):
@@ -37,10 +37,7 @@ class AbstainAction(ActionBase):
         ):
             return None
 
-        has_proposal = not (
-            game_state.game.current_proposal is None
-            or game_state.game.current_proposal == ""
-        )
+        has_proposal = has_active_proposal(game_state.game)
         is_pm = any(
             s
             for s in game_state.senators
@@ -56,8 +53,12 @@ class AbstainAction(ActionBase):
 
         # §1.09.14: abstaining is not allowed during the passage or repeal
         # of a land bill
-        if has_proposal and is_land_bill_proposal(game_state.game.current_proposal):
-            return None
+        if has_proposal:
+            motion = get_voting_motion(game_state.game)
+            if motion and motion.measures.filter(
+                type__in=[Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL]
+            ).exists():
+                return None
 
         if has_proposal and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
             return faction
@@ -112,7 +113,7 @@ class AbstainAction(ActionBase):
     ) -> ExecutionResult:
 
         game = Game.objects.get(id=game_id)
-        if not game.current_proposal:
+        if not has_active_proposal(game):
             if not auto_submit_pm_motion(game_id, faction_id):
                 return ExecutionResult(False, "No proposal on the floor")
 

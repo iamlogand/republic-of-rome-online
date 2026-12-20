@@ -9,6 +9,7 @@ from rorapp.actions.propose_minor_prosecution import ProposeMinorProsecutionActi
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
@@ -77,7 +78,7 @@ def test_senator_away_from_rome_may_not_be_elected_consul(
     # Assert
     assert not result.success
     game.refresh_from_db()
-    assert not game.current_proposal
+    assert not has_active_proposal(game)
 
 
 @pytest.mark.django_db

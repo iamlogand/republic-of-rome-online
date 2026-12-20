@@ -2,6 +2,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.models import Faction, Game, Log, Senator
 
@@ -12,10 +13,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
         ):
             return False
 
@@ -88,7 +86,6 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
             game = Game.objects.get(id=game_id)
             game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
             game.save()
         else:
             # No skips — single-consul-faction case: appoint the SUGGESTED_DICTATOR senator

@@ -102,7 +102,6 @@ class SelectMasterOfHorseAction(ActionBase):
             )
 
         game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-        game.clear_senate_sub_phase_proposals()
         game.save()
 
         return ExecutionResult(True)

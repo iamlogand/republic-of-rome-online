@@ -10,6 +10,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.provinces import province_static_fields
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 
 
@@ -137,8 +138,8 @@ def test_refusing_withdraws_the_motion(
     # Assert
     assert result.success
     game.refresh_from_db()
-    assert not game.current_proposal
-    assert game.defeated_proposals == []
+    assert not has_active_proposal(game)
+    assert get_defeated_proposals(game) == []
     assert _province(game).governor_id is None
     assert Log.objects.filter(
         game=game,

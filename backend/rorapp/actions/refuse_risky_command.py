@@ -5,9 +5,9 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
-from rorapp.helpers.governor_election import is_governor_proposal
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator, Log
 
 
 class RefuseRiskyCommandAction(ActionBase):
@@ -21,8 +21,10 @@ class RefuseRiskyCommandAction(ActionBase):
         if game_state.game.sub_phase == Game.SubPhase.PROSECUTION:
             return None
 
-        proposal = game_state.game.current_proposal or ""
-        if proposal.startswith("Pass type ") or is_governor_proposal(proposal):
+        motion = get_voting_motion(game_state.game)
+        if motion and motion.measures.filter(
+            type__in=[Measure.Type.PASS_LAND_BILL, Measure.Type.ELECT_GOVERNOR]
+        ).exists():
             return None
 
         faction = game_state.get_faction(faction_id)

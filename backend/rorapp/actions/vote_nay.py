@@ -6,6 +6,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.consul_for_life import (
     consul_for_life_vote_bonus,
     consul_for_life_vote_bonus_message,
@@ -17,7 +18,7 @@ from rorapp.helpers.submit_motion_helper import (
     has_pm_submittable_motion,
 )
 from rorapp.helpers.text import format_list, pluralize
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator, Log
 
 _LAND_BILLS = load_land_bills()
 
@@ -44,10 +45,7 @@ class VoteNayAction(ActionBase):
         ):
             return None
 
-        has_proposal = not (
-            game_state.game.current_proposal is None
-            or game_state.game.current_proposal == ""
-        )
+        has_proposal = has_active_proposal(game_state.game)
         is_pm = any(
             s
             for s in game_state.senators
@@ -114,7 +112,7 @@ class VoteNayAction(ActionBase):
     ) -> ExecutionResult:
 
         game = Game.objects.get(id=game_id)
-        if not game.current_proposal:
+        if not has_active_proposal(game):
             if not auto_submit_pm_motion(game_id, faction_id):
                 return ExecutionResult(False, "No proposal on the floor")
 
@@ -124,18 +122,24 @@ class VoteNayAction(ActionBase):
         faction.save()
 
         game = Game.objects.get(id=game_id)
+        motion = get_voting_motion(game)
 
         land_bill_against_pop = None
-        if game.current_proposal and game.current_proposal.startswith("Pass type "):
-            bill_type = game.current_proposal[len("Pass type "):].split(" ")[0]
-            land_bill_against_pop = _LAND_BILLS[bill_type]["pass_against_popularity"]
+        if motion:
+            pass_measure = motion.measures.filter(type=Measure.Type.PASS_LAND_BILL).first()
+            if pass_measure:
+                bill_type = str(pass_measure.parameters.get("bill_type", ""))
+                if bill_type:
+                    land_bill_against_pop = _LAND_BILLS[bill_type]["pass_against_popularity"]
+
+        is_consul_for_life_vote = motion is not None and motion.measures.filter(type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE).exists()
 
         senators = faction_senators_attending_senate(game_id, faction)
         vote_count = 0
         for senator in senators:
             senator.add_status_item(Senator.StatusItem.VOTED_NAY)
             vote_count += senator.votes + consul_for_life_vote_bonus(
-                senator, game.current_proposal
+                senator, is_consul_for_life_vote
             )
             if land_bill_against_pop is not None:
                 senator.change_popularity(land_bill_against_pop)
@@ -145,15 +149,20 @@ class VoteNayAction(ActionBase):
             update_fields.append("popularity")
         Senator.objects.bulk_update(senators, update_fields)
 
-        game.votes_nay += vote_count
-        game.save()
+        if motion:
+            senator_vote_counts = {
+                s.id: s.votes + consul_for_life_vote_bonus(s, is_consul_for_life_vote)
+                for s in senators
+            }
+            motion.faction_vote_nay(faction.id, senator_vote_counts)
+            motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
         log_message = (
             f"Senators in {faction.display_name} voted nay with "
             f"{pluralize(vote_count, 'vote')}."
         )
         bonus_message = consul_for_life_vote_bonus_message(
-            senators, game.current_proposal
+            senators, is_consul_for_life_vote
         )
         if bonus_message:
             log_message += f" {bonus_message}"

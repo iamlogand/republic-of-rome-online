@@ -5,6 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
@@ -23,10 +24,7 @@ class ChangeAppointedDictatorAction(ActionBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
         ):
             return None
         if not faction.has_status_item(FactionStatusItem.DONE):
@@ -53,7 +51,7 @@ class ChangeAppointedDictatorAction(ActionBase):
             return []
 
         defeated_names = set()
-        for proposal in snapshot.game.defeated_proposals:
+        for proposal in get_defeated_proposals(snapshot.game):
             if proposal.startswith("Appoint Dictator "):
                 defeated_names.add(proposal[len("Appoint Dictator ") :])
 
@@ -154,7 +152,6 @@ class ChangeAppointedDictatorAction(ActionBase):
                 f.remove_status_item(FactionStatusItem.SKIPPED)
             Faction.objects.bulk_update(factions, ["status_items"])
             game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
             game.save()
             return ExecutionResult(True)
 

@@ -4,6 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -32,8 +33,7 @@ def test_faction_cannot_cancel_tribune_when_proposal_is_on_floor(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     faction = Faction.objects.filter(game=game).first()
     assert faction is not None
     faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)

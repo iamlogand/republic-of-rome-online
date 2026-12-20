@@ -2,12 +2,13 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.motion_result import log_motion_result
 from rorapp.helpers.special_major_prosecution import (
     conclude_special_major_prosecution,
     convict,
 )
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Motion, Senator
 
 
 class ResolveSpecialMajorProsecutionEffect(EffectBase):
@@ -17,7 +18,7 @@ class ResolveSpecialMajorProsecutionEffect(EffectBase):
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase
             == Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
-            and bool(game_state.game.current_proposal)
+            and has_active_proposal(game_state.game)
             and all(
                 f.has_status_item(FactionStatusItem.DONE) for f in game_state.factions
             )
@@ -37,8 +38,13 @@ class ResolveSpecialMajorProsecutionEffect(EffectBase):
         if accused is None:
             return False
 
-        guilty = game.votes_yea > game.votes_nay
+        motion = get_voting_motion(game)
+        guilty = motion.votes_yea > motion.votes_nay if motion else False
         log_motion_result(game, passed=guilty)
+
+        if motion:
+            motion.status = Motion.Status.PASSED if guilty else Motion.Status.REJECTED
+            motion.save(update_fields=["status"])
 
         deaths = convict(game_id, accused, random_resolver) if guilty else []
         conclude_special_major_prosecution(game_id, deaths)

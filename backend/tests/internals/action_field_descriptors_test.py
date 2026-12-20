@@ -2,9 +2,10 @@ import pytest
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Senator
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -13,7 +14,6 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
     game = basic_game
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.current_proposal = "Deploy forces"
     game.save()
 
     factions = list(Faction.objects.filter(game=game))
@@ -31,6 +31,7 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
     presiding_magistrate.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     presiding_magistrate.save()
 
+    create_test_motion(game)
     snapshot = GameStateSnapshot(game.id)
     action = CallFactionToVoteAction()
 
@@ -56,6 +57,7 @@ def test_vote_call_faction_executes_and_marks_faction_called(basic_game: Game):
     game = basic_game
     factions = list(Faction.objects.filter(game=game))
     target_faction = factions[1]
+    create_test_motion(game)
 
     action = CallFactionToVoteAction()
     selection = {"target_faction_id": str(target_faction.id)}
@@ -80,7 +82,6 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
     game = basic_game
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.current_proposal = "Deploy forces"
     game.save()
 
     factions = list(Faction.objects.filter(game=game))
@@ -97,6 +98,7 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
     presiding_magistrate.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     presiding_magistrate.save()
 
+    create_test_motion(game)
     snapshot = GameStateSnapshot(game.id)
     action = CallFactionToVoteAction()
 
@@ -112,8 +114,8 @@ def test_vote_actions_available_when_faction_called_to_vote(basic_game: Game):
     # Arrange
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.current_proposal = "Test proposal"
     game.save()
+    create_test_motion(game)
     faction: Faction = game.factions.get(position=1)
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
     faction.save()

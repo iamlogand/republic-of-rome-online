@@ -26,7 +26,7 @@ class ElectConsulsMeasure(MeasureBase):
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
         pairs = get_eligible_consul_pairs(
-            projection.senators, projection.game.defeated_proposals
+            projection.senators, projection.defeated_proposals
         )
         candidates = sorted(
             {s for pair in pairs for s in pair},
@@ -78,7 +78,7 @@ class ElectConsulsMeasure(MeasureBase):
             if s1 and s2:
                 names = sorted([s1.display_name, s2.display_name])
                 description = f"Elect consuls {names[0]} and {names[1]}"
-                if projection.game.has_defeated_proposal(description):
+                if projection.has_defeated_proposal(description):
                     errors.append("This proposal was previously rejected.")
 
         return errors

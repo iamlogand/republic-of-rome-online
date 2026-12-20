@@ -643,9 +643,11 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     assert proposal_result.success
 
     game.refresh_from_db()
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    from rorapp.helpers.active_motion import get_voting_motion
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers = {"popular_appeal_yea": 15}
+    motion.save()
     factions = list(game.factions.all())
     for voting_faction in factions:
         voting_faction.add_status_item(FactionStatusItem.DONE)

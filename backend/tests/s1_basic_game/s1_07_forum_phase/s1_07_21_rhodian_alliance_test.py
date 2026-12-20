@@ -11,9 +11,11 @@ from rorapp.effects.initiative_first import InitiativeFirstEffect
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
+from rorapp.helpers.active_motion import get_disbanded_numbers
 from rorapp.helpers.proposal_available import REJECT_RHODIAN_ALLIANCE_PROPOSAL
 from rorapp.helpers.rhodian_alliance import RHODIAN_FLEETS
-from rorapp.models import Campaign, Faction, Fleet, Game, Senator, War
+from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
+from tests.helpers import create_test_motion
 
 
 def _setup_initiative_roll(game: Game) -> None:
@@ -42,10 +44,12 @@ def _setup_senate(game: Game) -> Faction:
 
 def _vote_on_rejection(game: Game, resolver: FakeRandomResolver, yea: int, nay: int) -> None:
     game.refresh_from_db()
-    game.current_proposal = REJECT_RHODIAN_ALLIANCE_PROPOSAL
-    game.votes_yea = yea
-    game.votes_nay = nay
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=yea,
+        votes_nay=nay,
+        measure_type=Measure.Type.REJECT_RHODIAN_ALLIANCE,
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -522,4 +526,5 @@ def test_fleets_returned_by_a_rejection_cannot_be_raised_again_that_senate_phase
 
     # Assert
     game.refresh_from_db()
-    assert sorted(game.disbanded_fleet_numbers) == list(range(1, 9))
+    _, fleet_nums = get_disbanded_numbers(game)
+    assert sorted(fleet_nums) == list(range(1, 9))

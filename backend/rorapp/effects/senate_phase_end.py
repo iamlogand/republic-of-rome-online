@@ -120,8 +120,6 @@ class SenatePhaseEndEffect(EffectBase):
         Fleet.objects.filter(game=game_id, recently_raised=True).update(
             recently_raised=False
         )
-        game.clear_disbanded_unit_numbers()
-
         # A governor may not be recalled on the turn he was elected (1.09.52)
         Province.objects.filter(game=game_id, recently_elected=True).update(
             recently_elected=False
@@ -136,13 +134,10 @@ class SenatePhaseEndEffect(EffectBase):
 
         # Release the nomination lock, since Consul for Life may only be
         # proposed once per turn (1.09.821)
-        game.consul_for_life_proposed = False
-
         game.rhodian_alliance_rejectable = False
 
         game.phase = Game.Phase.COMBAT
         game.sub_phase = Game.SubPhase.START
-        game.clear_senate_sub_phase_proposals()
         game.save()
 
         return True

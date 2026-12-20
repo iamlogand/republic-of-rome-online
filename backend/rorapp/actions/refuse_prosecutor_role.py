@@ -5,6 +5,7 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
 from rorapp.models import AvailableAction, Faction, Game, Motion, Senator, Log
 
@@ -22,10 +23,7 @@ class RefuseProsecutorRoleAction(ActionBase):
             faction
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and has_active_proposal(game_state.game)
             and any(
                 s
                 for s in game_state.senators

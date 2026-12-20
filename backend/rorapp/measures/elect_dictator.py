@@ -35,7 +35,7 @@ class ElectDictatorMeasure(MeasureBase):
         all_candidates = get_eligible_dictator_candidates(projection.senators)
         defeated_names = {
             p[len("Elect Dictator ") :]
-            for p in projection.game.defeated_proposals
+            for p in projection.defeated_proposals
             if p.startswith("Elect Dictator ")
         }
         candidates = sorted(
@@ -126,4 +126,3 @@ class ElectDictatorMeasure(MeasureBase):
                 )
 
         projection.game.sub_phase = projection.game.SubPhase.MASTER_OF_HORSE_APPOINTMENT
-        projection.game.clear_senate_sub_phase_proposals()

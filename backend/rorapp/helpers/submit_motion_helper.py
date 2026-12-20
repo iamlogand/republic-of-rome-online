@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple, TYPE_CHECKING
 
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.senate_proposal import log_proposal
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Faction, Game, Measure, Motion, Senator
@@ -36,13 +37,9 @@ def submit_motion_for_voting(
         if not measure_cls:
             return False, f"Unknown measure type: {measure.type}"
         description = measure_cls.get_description(game_id, measure.parameters)
-        if game.has_defeated_proposal(description):
+        if has_defeated_proposal(game, description):
             return False, "This proposal was previously rejected"
         descriptions.append(description)
-
-    # Set current proposal
-    game.current_proposal = "; ".join(descriptions)
-    game.save()
 
     # Transition motion to voting
     motion.status = Motion.Status.VOTING

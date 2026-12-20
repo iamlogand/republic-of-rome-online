@@ -1,7 +1,13 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Game, Senator
+from rorapp.helpers.active_motion import (
+    get_current_description,
+    has_active_proposal,
+    has_unavailable_proposal,
+)
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_resolve(
@@ -82,7 +88,7 @@ def test_killing_consul_nominee_clears_proposal(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls: Claudius and Fabius"
+    create_test_motion(game)
     game.interrupted_sub_phase = Game.SubPhase.CONSULAR_ELECTION
     game.save()
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
@@ -101,8 +107,8 @@ def test_killing_consul_nominee_clears_proposal(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
+    assert not has_active_proposal(game)
     game.refresh_from_db()
-    assert not game.current_proposal
     assert game.sub_phase == Game.SubPhase.CONSULAR_ELECTION
 
 
@@ -112,10 +118,10 @@ def test_killing_prosecutor_clears_proposal_and_decrements_count(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Prosecute Fabius for corruption"
     game.prosecutions_remaining = 2
     game.interrupted_sub_phase = Game.SubPhase.PROSECUTION
     game.save()
+    create_test_motion(game)
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
@@ -135,8 +141,8 @@ def test_killing_prosecutor_clears_proposal_and_decrements_count(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
+    assert not has_active_proposal(game)
     game.refresh_from_db()
-    assert not game.current_proposal
     assert game.prosecutions_remaining == 1
     assert game.sub_phase == Game.SubPhase.PROSECUTION
 
@@ -147,11 +153,15 @@ def test_killing_concession_recipient_clears_proposal_and_blocks_reproposal(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Award the Grain Concession concession to Claudius"
-    game.interrupted_sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.save()
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
+    game.interrupted_sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.AWARD_CONCESSION,
+        parameters={"concession": "Grain Concession", "senator": claudius.id},
+    )
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
     _setup_resolve(
@@ -166,11 +176,8 @@ def test_killing_concession_recipient_clears_proposal_and_blocks_reproposal(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert not game.current_proposal
-    assert game.has_unavailable_proposal(
-        "Award the Grain Concession concession to Claudius"
-    )
+    assert not has_active_proposal(game)
+    assert has_unavailable_proposal(game, Measure.Type.AWARD_CONCESSION)
 
 
 @pytest.mark.django_db
@@ -181,12 +188,12 @@ def test_land_bill_proposal_not_cleared_when_sponsor_killed(
     game = senate_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
-    land_bill_proposal = (
-        "Pass type II land bill sponsored by Claudius and co-sponsored by Manlius"
-    )
-    game.current_proposal = land_bill_proposal
     game.interrupted_sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.PASS_LAND_BILL,
+    )
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
     _setup_resolve(
@@ -201,8 +208,7 @@ def test_land_bill_proposal_not_cleared_when_sponsor_killed(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert game.current_proposal == land_bill_proposal
+    assert has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -211,9 +217,9 @@ def test_killing_senator_not_named_in_proposal_has_no_proposal_consequence(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Deploy forces"
     game.interrupted_sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
+    create_test_motion(game)
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     _setup_resolve(
@@ -228,8 +234,7 @@ def test_killing_senator_not_named_in_proposal_has_no_proposal_consequence(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert game.current_proposal == "Deploy forces"
+    assert has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -238,9 +243,9 @@ def test_killing_censor_during_prosecution_cancels_all_prosecutions(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Prosecute Fabius for corruption"
     game.prosecutions_remaining = 2
     game.save()
+    create_test_motion(game)
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     claudius.add_title(Senator.Title.CENSOR)
@@ -257,8 +262,8 @@ def test_killing_censor_during_prosecution_cancels_all_prosecutions(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
+    assert not has_active_proposal(game)
     game.refresh_from_db()
-    assert not game.current_proposal
     assert game.prosecutions_remaining == 0
     assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 

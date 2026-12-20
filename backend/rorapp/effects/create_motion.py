@@ -22,8 +22,6 @@ class CreateMotionEffect(EffectBase):
             return False
         if game_state.game.sub_phase not in _MOTION_SUB_PHASES:
             return False
-        if game_state.game.current_proposal:
-            return False
         has_active_motion = any(
             m
             for m in Motion.objects.filter(game=game_state.game)
@@ -86,6 +84,7 @@ class CreateMotionEffect(EffectBase):
             status=Motion.Status.BUILDING,
             owner_id=owner_id,
             proposed_via_tribune=proposed_via_tribune,
+            turn=game.turn,
         )
 
         run_pipeline(motion)

@@ -50,7 +50,7 @@ def execute_motion(motion: Motion) -> None:
         measure_cls = measure_registry.get(measure.type)
         if not measure_cls:
             continue
-        measure_cls.execute(motion.game_id, measure.parameters)
+        measure_cls.execute(motion.game_id, measure.parameters, measure)
 
 
 def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:

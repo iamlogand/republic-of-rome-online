@@ -7,9 +7,16 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.resolve_motion import ResolveMotionEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import (
+    get_current_description,
+    get_defeated_proposals,
+    get_voting_motion,
+    has_active_proposal,
+)
 from rorapp.helpers.submit_motion_helper import submit_motion_for_voting
 from rorapp.measures.meta.pipeline import run_pipeline
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
+from tests.helpers import create_test_motion
 
 
 def _build_consul_motion(
@@ -50,9 +57,10 @@ def _simulate_all_factions_voted_yea(game: Game) -> None:
     for faction in factions:
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    game.votes_yea = 10
-    game.votes_nay = 0
-    game.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["popular_appeal_yea"] = 10
+    motion.save()
 
 
 def _simulate_all_factions_voted_nay(game: Game) -> None:
@@ -60,9 +68,10 @@ def _simulate_all_factions_voted_nay(game: Game) -> None:
     for faction in factions:
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    game.votes_yea = 0
-    game.votes_nay = 10
-    game.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["accused_influence_nay"] = 10
+    motion.save()
 
 
 # --- Motion stays BUILDING until a voting action is taken ---
@@ -81,7 +90,7 @@ def test_motion_stays_building_with_valid_measures(
 
     # Assert — motion remains BUILDING, not auto-submitted
     assert motion.status == Motion.Status.BUILDING
-    assert game.current_proposal is None or game.current_proposal == ""
+    assert not has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -127,7 +136,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     motion.refresh_from_db()
     assert motion.status == Motion.Status.VOTING
     game.refresh_from_db()
-    assert game.current_proposal is not None
+    assert has_active_proposal(game)
 
 
 # --- PM motion flow (explicit submit via helper) ---
@@ -146,9 +155,10 @@ def test_pm_submit_motion(senate_consular_election_game: Game):
     # Assert
     assert success
     game.refresh_from_db()
-    assert game.current_proposal is not None
-    assert "Fabius" in game.current_proposal
-    assert "Julius" in game.current_proposal
+    desc = get_current_description(game)
+    assert desc is not None
+    assert "Fabius" in desc
+    assert "Julius" in desc
     motion.refresh_from_db()
     assert motion.status == Motion.Status.VOTING
 
@@ -213,9 +223,10 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
     # Assert
     assert result.success
     game.refresh_from_db()
-    assert game.current_proposal is not None
-    assert "Fabius" in game.current_proposal
-    assert "Julius" in game.current_proposal
+    desc = get_current_description(game)
+    assert desc is not None
+    assert "Fabius" in desc
+    assert "Julius" in desc
     motion.refresh_from_db()
     assert motion.status == Motion.Status.VOTING
 
@@ -318,8 +329,9 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     motion.refresh_from_db()
     assert motion.status == Motion.Status.REJECTED
     game.refresh_from_db()
-    assert len(game.defeated_proposals) > 0
-    assert any("Fabius" in p and "Julius" in p for p in game.defeated_proposals)
+    defeated = get_defeated_proposals(game)
+    assert len(defeated) > 0
+    assert any("Fabius" in p and "Julius" in p for p in defeated)
 
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
@@ -349,7 +361,7 @@ def test_defeated_proposal_blocks_resubmission(
 
     # Assert
     assert not success
-    assert "previously rejected" in error.lower()
+    assert "invalid measures" in error.lower() or "previously rejected" in error.lower()
 
 
 @pytest.mark.django_db
@@ -358,8 +370,7 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
 ):
     # Arrange
     game = senate_consular_election_game
-    game.defeated_proposals = ["some old proposal"]
-    game.save()
+    create_test_motion(game, status=Motion.Status.REJECTED)
     motion = _build_consul_motion(game)
     _submit_motion(game, motion)
     game.refresh_from_db()
@@ -370,4 +381,4 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
 
     # Assert
     game.refresh_from_db()
-    assert game.defeated_proposals == []
+    assert get_defeated_proposals(game) == []

@@ -3,6 +3,7 @@ from rorapp.actions.accept_land_bill_sponsorship import AcceptLandBillSponsorshi
 from rorapp.actions.propose_passing_land_bill import ProposePassingLandBillAction
 from rorapp.actions.refuse_land_bill_sponsorship import RefuseLandBillSponsorshipAction
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.helpers.active_motion import has_active_proposal, get_current_description
 from rorapp.models import Game, Senator
 
 
@@ -68,8 +69,9 @@ def test_propose_land_bill_sets_proposal_string(
 
     # Assert
     senate_game.refresh_from_db()
-    assert senate_game.current_proposal is not None
-    assert senate_game.current_proposal.startswith("Pass type II land bill")
+    desc = get_current_description(senate_game)
+    assert desc is not None
+    assert desc.startswith("Pass type II land bill")
 
 
 @pytest.mark.django_db
@@ -91,7 +93,7 @@ def test_partial_consent_preserves_proposal(
 
     # Assert
     senate_game.refresh_from_db()
-    assert senate_game.current_proposal is not None
+    assert has_active_proposal(senate_game)
     cosponsor.refresh_from_db()
     assert cosponsor.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
 
@@ -123,7 +125,7 @@ def test_both_accept_clears_consent_required(
 
     # Assert
     senate_game.refresh_from_db()
-    assert senate_game.current_proposal is not None
+    assert has_active_proposal(senate_game)
     assert not Senator.objects.filter(
         game=senate_game, status_items__contains="consent required"
     ).exists()
@@ -148,7 +150,7 @@ def test_sponsor_refuse_clears_proposal(
 
     # Assert
     senate_game.refresh_from_db()
-    assert senate_game.current_proposal is None or senate_game.current_proposal == ""
+    assert not has_active_proposal(senate_game)
     assert not Senator.objects.filter(
         game=senate_game, status_items__contains="consent required"
     ).exists()
@@ -180,7 +182,7 @@ def test_cosponsor_refuse_clears_proposal(
 
     # Assert
     senate_game.refresh_from_db()
-    assert senate_game.current_proposal is None or senate_game.current_proposal == ""
+    assert not has_active_proposal(senate_game)
     assert not Senator.objects.filter(
         game=senate_game, status_items__contains="consent required"
     ).exists()

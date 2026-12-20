@@ -18,7 +18,7 @@ from rorapp.helpers.text import pluralize, possessive
 from rorapp.helpers.transfer_presiding_magistrate import (
     transfer_presiding_magistrate_to_hrao,
 )
-from rorapp.models import Game, Log, Senator
+from rorapp.models import Game, Log, Measure, Motion, Senator
 
 PROSECUTION_REASON = "the attempted assassination of"
 
@@ -253,11 +253,35 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
 
     game = Game.objects.get(id=game_id)
     game.sub_phase = Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
-    game.current_proposal = special_major_prosecution_proposal(
-        accused.display_name, trial["target_name"]
-    )
-    game.votes_nay = accused.influence
     game.save()
+
+    # Create a Motion + Measure for the prosecution
+    censor = censor_in_rome(game_id)
+    censor_faction_id = censor.faction_id if censor and censor.faction_id else None
+    if censor_faction_id is None:
+        # Fallback: use the accused's faction (should not happen in practice)
+        censor_faction_id = accused.faction_id
+
+    motion = Motion.objects.create(
+        game_id=game_id,
+        status=Motion.Status.VOTING,
+        owner_id=censor_faction_id,
+        turn=game.turn,
+        vote_modifiers={"accused_influence_nay": accused.influence},
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.SPECIAL_MAJOR_PROSECUTION,
+        position=0,
+        parameters={
+            "accused": accused.id,
+            "reason": f"{PROSECUTION_REASON} {trial['target_name']}",
+            "target_name": trial["target_name"],
+            "target_popularity": trial["target_popularity"],
+        },
+    )
+    motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
+    motion.save(update_fields=["senator_roles"])
 
     accused.refresh_from_db()
     accused.add_status_item(Senator.StatusItem.ACCUSED)

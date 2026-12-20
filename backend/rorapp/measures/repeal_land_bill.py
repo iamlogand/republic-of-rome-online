@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.game_data import load_land_bills
 from rorapp.helpers.proposal_available import (
     LAND_BILL_EFFECT,
@@ -9,7 +10,7 @@ from rorapp.helpers.proposal_available import (
     land_bill_repeal_proposal_available,
 )
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Motion, Senator
+from rorapp.models import Game, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
 
@@ -28,7 +29,9 @@ class RepealLandBillMeasure(MeasureBase):
             for bill_type, effect, _ in LAND_BILL_TYPES
             if bill_type != "I"
             and game.count_effect(effect) > 0
-            and not game.has_unavailable_proposal(f"repeal type {bill_type} land bill")
+            and not has_unavailable_proposal(
+                game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
+            )
         ]
 
     @classmethod
@@ -128,7 +131,7 @@ class RepealLandBillMeasure(MeasureBase):
                     f"Repeal type {bill_type} land bill sponsored by "
                     f"{sponsor.display_name}"
                 )
-                if projection.game.has_defeated_proposal(description):
+                if projection.has_defeated_proposal(description):
                     errors.append("This proposal was previously rejected.")
 
         return errors
@@ -150,12 +153,7 @@ class RepealLandBillMeasure(MeasureBase):
     def prepare_for_voting(
         cls, game: Game, motion: Motion, parameters: dict
     ) -> None:
-        bill_type = parameters.get("bill_type")
-        if not bill_type:
-            return
-        # Mark this repeal type as unavailable regardless of vote outcome
-        game.add_unavailable_proposal(f"repeal type {bill_type} land bill")
-        game.save()
+        pass
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

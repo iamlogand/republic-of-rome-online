@@ -6,6 +6,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.end_prosecutions import end_prosecutions
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
@@ -32,10 +33,7 @@ class CloseProsecutionsAction(ActionBase):
         if (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
             and censor.has_title(Senator.Title.PRESIDING_MAGISTRATE)
             and censor.faction
             and censor.faction.id == faction.id

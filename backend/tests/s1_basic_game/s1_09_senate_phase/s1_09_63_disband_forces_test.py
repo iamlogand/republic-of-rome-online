@@ -5,19 +5,61 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Campaign, Fleet, Game, Legion, Senator
+from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal
+from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 def _pass_proposal(game: Game, proposal: str, resolver: FakeRandomResolver, yea: int = 15, nay: int = 0):
     game.refresh_from_db()
-    game.current_proposal = proposal
-    game.votes_yea = yea
-    game.votes_nay = nay
-    game.save()
+    measure_type, parameters = _parse_proposal(game, proposal)
+    create_test_motion(
+        game,
+        votes_yea=yea,
+        votes_nay=nay,
+        measure_type=measure_type,
+        parameters=parameters,
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
     execute_effects_and_manage_actions(game.id, resolver)
+
+
+def _parse_proposal(game: Game, proposal: str):
+    """Parse a proposal string into a measure type and parameters."""
+    if proposal.startswith("Disband"):
+        legion_ids = []
+        fleet_ids = []
+        import re
+        legion_match = re.search(r"(\d+) legions? \(([^)]+)\)", proposal)
+        fleet_match = re.search(r"(\d+) fleets? \(([^)]+)\)", proposal)
+        if legion_match:
+            roman_nums = legion_match.group(2).split(", ")
+            for rn in roman_nums:
+                num = _roman_to_int(rn)
+                legion = Legion.objects.get(game=game, number=num)
+                legion_ids.append(legion.id)
+        if fleet_match:
+            roman_nums = fleet_match.group(2).split(", ")
+            for rn in roman_nums:
+                num = _roman_to_int(rn)
+                fleet = Fleet.objects.get(game=game, number=num)
+                fleet_ids.append(fleet.id)
+        return Measure.Type.DISBAND_FORCES, {"legion_ids": legion_ids, "fleet_ids": fleet_ids}
+    elif proposal.startswith("Raise"):
+        import re
+        legion_match = re.search(r"(\d+) legions?", proposal)
+        fleet_match = re.search(r"(\d+) fleets?", proposal)
+        legion_count = int(legion_match.group(1)) if legion_match else 0
+        fleet_count = int(fleet_match.group(1)) if fleet_match else 0
+        return Measure.Type.RAISE_FORCES, {"legion_count": legion_count, "fleet_count": fleet_count}
+    raise ValueError(f"Cannot parse proposal: {proposal}")
+
+
+def _roman_to_int(roman: str) -> int:
+    mapping = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5}
+    return mapping[roman.strip()]
 
 
 def _create_reserve_legions(game: Game, numbers: List[int]) -> List[Legion]:
@@ -64,7 +106,7 @@ def test_forces_survive_when_proposal_is_defeated(senate_game: Game, resolver: F
     # Assert
     game.refresh_from_db()
     assert Legion.objects.filter(game=game).count() == 2
-    assert game.has_defeated_proposal("Disband 2 legions (I, II)")
+    assert has_defeated_proposal(game, "Disband 2 legions (I, II)")
 
 
 @pytest.mark.django_db
@@ -142,7 +184,7 @@ def test_proposal_names_the_selected_forces(senate_game: Game, resolver: FakeRan
 
     # Assert
     game.refresh_from_db()
-    assert game.current_proposal == "Disband 3 legions (I–III) and 1 fleet (IV)"
+    assert get_current_description(game) == "Disband 3 legions (I–III) and 1 fleet (IV)"
 
 
 @pytest.mark.django_db
@@ -201,5 +243,6 @@ def test_recruitment_restrictions_are_lifted_when_the_senate_phase_ends(senate_g
 
     # Assert
     game.refresh_from_db()
-    assert game.disbanded_legion_numbers == []
+    legion_nums, _ = get_disbanded_numbers(game)
+    assert legion_nums == []
     assert not Legion.objects.filter(game=game, recently_raised=True).exists()

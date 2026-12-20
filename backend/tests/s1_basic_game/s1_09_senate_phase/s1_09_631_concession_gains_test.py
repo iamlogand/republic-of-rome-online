@@ -3,7 +3,8 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Game, Senator, War
+from rorapp.models import Game, Measure, Senator, War
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -18,10 +19,12 @@ def test_armaments_earns_revenue_when_legions_raised(senate_game: Game, resolver
     senator.talents = 0
     senator.save()
 
-    game.current_proposal = "Raise 5 legions"
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RAISE_FORCES,
+        parameters={"legion_count": 5, "fleet_count": 0},
+    )
 
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
@@ -47,10 +50,12 @@ def test_ship_building_earns_revenue_when_fleets_raised(senate_game: Game, resol
     senator.talents = 0
     senator.save()
 
-    game.current_proposal = "Raise 4 fleets"
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RAISE_FORCES,
+        parameters={"legion_count": 0, "fleet_count": 4},
+    )
 
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
@@ -75,10 +80,12 @@ def test_armaments_reveals_corrupt_bar_when_forces_raised(senate_game: Game, res
     senator.add_concession(Concession.ARMAMENTS)
     senator.save()
 
-    game.current_proposal = "Raise 2 legions"
-    game.votes_yea = 20
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=20,
+        measure_type=Measure.Type.RAISE_FORCES,
+        parameters={"legion_count": 2, "fleet_count": 0},
+    )
 
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
@@ -120,10 +127,12 @@ def test_captive_armaments_holder_does_not_earn_revenue_when_legions_raised(
     senator.talents = 0
     senator.save()
 
-    game.current_proposal = "Raise 5 legions"
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RAISE_FORCES,
+        parameters={"legion_count": 5, "fleet_count": 0},
+    )
 
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)

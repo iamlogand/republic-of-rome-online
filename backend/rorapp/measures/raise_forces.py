@@ -22,8 +22,8 @@ class RaiseForcesMeasure(MeasureBase):
         game = projection.game
         manpower_shortage_count = game.count_effect(GameEffect.MANPOWER_SHORTAGE)
         cost_per_unit = 10 * (manpower_shortage_count + 1)
-        max_new_legions = 25 - len(projection.legions) - len(game.disbanded_legion_numbers)
-        max_new_fleets = 25 - len(projection.fleets) - len(game.disbanded_fleet_numbers)
+        max_new_legions = 25 - len(projection.legions) - len(projection.disbanded_legion_numbers)
+        max_new_fleets = 25 - len(projection.fleets) - len(projection.disbanded_fleet_numbers)
         max_recruitment = game.state_treasury // cost_per_unit if cost_per_unit > 0 else 0
         return {
             "cost_per_unit": cost_per_unit,
@@ -102,7 +102,7 @@ class RaiseForcesMeasure(MeasureBase):
 
         if not errors:
             description = cls._build_description(legion_count, fleet_count)
-            if projection.game.has_defeated_proposal(description):
+            if projection.has_defeated_proposal(description):
                 errors.append("This proposal was previously rejected.")
 
         return errors
@@ -142,10 +142,10 @@ class RaiseForcesMeasure(MeasureBase):
         # Determine unavailable numbers
         unavailable_legion_nums = set(
             l.number for l in projection.legions
-        ) | set(projection.game.disbanded_legion_numbers)
+        ) | set(projection.disbanded_legion_numbers)
         unavailable_fleet_nums = set(
             f.number for f in projection.fleets
-        ) | set(projection.game.disbanded_fleet_numbers)
+        ) | set(projection.disbanded_fleet_numbers)
 
         new_legions: list[Legion] = []
         new_fleets: list[Fleet] = []

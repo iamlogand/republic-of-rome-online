@@ -8,6 +8,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.finish_prosecution import finish_prosecution
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator, kill_senators
 from rorapp.helpers.popular_appeal import (
@@ -17,7 +18,7 @@ from rorapp.helpers.popular_appeal import (
 )
 from rorapp.helpers.special_major_prosecution import censor_in_rome
 from rorapp.helpers.text import pluralize
-from rorapp.models import AvailableAction, Faction, Game, Motion, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator, Log
 
 
 class CallPopularAppealAction(ActionBase):
@@ -32,14 +33,15 @@ class CallPopularAppealAction(ActionBase):
         if not faction:
             return None
 
+        motion = get_voting_motion(game_state.game)
+        has_prosecution = motion is not None and motion.measures.filter(
+            type__in=[Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION]
+        ).exists()
         if (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and game_state.game.current_proposal.startswith("Prosecute ")
+            and has_active_proposal(game_state.game)
+            and has_prosecution
             and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
             and any(
                 s
@@ -90,10 +92,8 @@ class CallPopularAppealAction(ActionBase):
         if not accused or not prosecutor:
             return ExecutionResult(False, "No prosecution in progress.")
 
-        is_major = bool(
-            game.current_proposal
-            and game.current_proposal.endswith("major corruption in office")
-        )
+        motion = get_voting_motion(game)
+        is_major = motion is not None and motion.measures.filter(type=Measure.Type.MAJOR_PROSECUTION).exists()
 
         # Roll 2d6 + popularity
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
@@ -152,10 +152,6 @@ class CallPopularAppealAction(ActionBase):
                 ]
                 kill_senators(victims, CauseOfDeath.MOB)
 
-            assert game.current_proposal is not None
-            game.add_defeated_proposal(game.current_proposal)
-            game.save()
-
             # Update motion status
             motion = Motion.objects.filter(
                 game_id=game_id, status=Motion.Status.VOTING
@@ -176,15 +172,28 @@ class CallPopularAppealAction(ActionBase):
             # Numeric vote modifier - leave resolution to ResolveProsecutionEffect
             vote_modifier = int(table_value)
             if vote_modifier < 0:
-                game.votes_yea += abs(vote_modifier)
                 direction = f"adding {pluralize(abs(vote_modifier), 'vote')} for conviction"
             elif vote_modifier > 0:
-                game.votes_nay += vote_modifier
                 direction = f"adding {pluralize(vote_modifier, 'vote')} against conviction"
             else:
                 direction = "which had no effect on the vote"
 
-            game.save()
+            # Store on the motion
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                if vote_modifier < 0:
+                    motion.vote_modifiers["popular_appeal_yea"] = (
+                        motion.vote_modifiers.get("popular_appeal_yea", 0)
+                        + abs(vote_modifier)
+                    )
+                elif vote_modifier > 0:
+                    motion.vote_modifiers["popular_appeal_nay"] = (
+                        motion.vote_modifiers.get("popular_appeal_nay", 0)
+                        + vote_modifier
+                    )
+                motion.save(update_fields=["vote_modifiers"])
 
             accused.add_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
             accused.save()

@@ -1,4 +1,5 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.helpers.active_motion import get_current_description, has_active_proposal
 from rorapp.helpers.proposal_available import (
     awarding_concession_proposal_available,
     censor_election_proposal_available,
@@ -23,10 +24,7 @@ def senate_open_for_proposals(game_state, *sub_phases) -> bool:
     return (
         game_state.game.phase == Game.Phase.SENATE
         and game_state.game.sub_phase in sub_phases
-        and (
-            game_state.game.current_proposal is None
-            or game_state.game.current_proposal == ""
-        )
+        and not has_active_proposal(game_state.game)
     )
 
 
@@ -95,13 +93,14 @@ def faction_can_propose(game_state, faction, allow_tribune: bool = True) -> bool
 
 
 def log_proposal(game_id: int, faction: Faction, game: Game, note: str = "") -> None:
+    description = get_current_description(game) or ""
     is_tribune_proposal = faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
     if is_tribune_proposal:
         faction.remove_status_item(FactionStatusItem.PLAYED_TRIBUNE)
         faction.add_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
         Log.create_object(
             game_id,
-            f"{faction.display_name} used their tribune to propose the motion: {game.current_proposal}.{note}",
+            f"{faction.display_name} used their tribune to propose the motion: {description}.{note}",
         )
     else:
         presiding_magistrate = [
@@ -111,6 +110,6 @@ def log_proposal(game_id: int, faction: Faction, game: Game, note: str = "") -> 
         ][0]
         Log.create_object(
             game_id,
-            f"{presiding_magistrate.display_name} proposed the motion: {game.current_proposal}.{note}",
+            f"{presiding_magistrate.display_name} proposed the motion: {description}.{note}",
         )
     faction.save()

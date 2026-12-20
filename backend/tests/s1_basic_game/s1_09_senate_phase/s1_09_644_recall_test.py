@@ -4,19 +4,25 @@ from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.actions.propose_replacing_proconsul import ProposeReplacingProconsulAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Senator, War
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.helpers.active_motion import get_current_description, has_active_proposal
+from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+from tests.helpers import create_test_motion
 
 
 def _setup_pass_recall_proposal(game: Game, proconsul: Senator, campaign: Campaign, war: War, legions: List[Legion]):
-    legion_numerals = ["I", "II", "III", "IV", "V"]
     game.refresh_from_db()
-    game.current_proposal = (
-        f"Recall {proconsul.display_name} and {len(legions)} legions "
-        f"({', '.join(legion_numerals[:len(legions)])}) from {campaign.display_name} in the {war.name}"
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [],
+            "recall_commander": True,
+        },
     )
-    game.votes_yea = 15
-    game.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -60,9 +66,15 @@ def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: S
         recently_reinforced=recently_reinforced,
     )
     game.refresh_from_db()
-    game.current_proposal = f"Replace {proconsul.display_name} with {field_consul.display_name} in the {war.name}"
-    game.votes_yea = 15
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": field_consul.id,
+        },
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -139,7 +151,9 @@ def test_empty_recall_selection_only_accepts_commander_without_units(
     assert result.success == success
     if success:
         game.refresh_from_db()
-        assert game.current_proposal == (
+        desc = get_current_description(game)
+        assert desc is not None
+        assert desc == (
             f"Recall {proconsul.display_name} from {campaign.display_name} in the {campaign.war.name}"
         )
     else:
@@ -154,11 +168,17 @@ def test_voted_recall_returns_proconsul_without_units_to_rome(
     game = proconsul_campaign
     campaign = Campaign.objects.get(game=game)
     proconsul = Senator.objects.get(game=game, family_name="Julius")
-    game.current_proposal = (
-        f"Recall {proconsul.display_name} from {campaign.display_name} in the {campaign.war.name}"
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [],
+            "fleet_ids": [],
+            "recall_commander": True,
+        },
     )
-    game.votes_yea = 15
-    game.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -290,12 +310,15 @@ def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_camp
     proconsul.add_title(Senator.Title.PRIOR_CONSUL)
     proconsul.save()
     presiding_magistrate = Senator.objects.get(game=game, family_name="Cornelius")
-    game.current_proposal = (
-        f"Replace {proconsul.display_name} with {presiding_magistrate.display_name} "
-        f"in the {campaign.war.name}"
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": presiding_magistrate.id,
+        },
     )
-    game.votes_yea = 15
-    game.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -526,10 +549,15 @@ def test_defeated_risky_replacement_does_not_require_consent(
     Legion.objects.create(game=game, number=1, campaign=campaign, recently_raised=False)
     for i in range(1, 6):
         Fleet.objects.create(game=game, number=i, campaign=campaign, recently_raised=False)
-    game.add_defeated_proposal(
-        f"Replace {proconsul.display_name} with {field_consul.display_name} in the {war.name}"
+    create_test_motion(
+        game,
+        status=Motion.Status.REJECTED,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": field_consul.id,
+        },
     )
-    game.save()
     faction = field_consul.faction
     assert faction is not None
 

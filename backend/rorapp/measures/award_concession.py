@@ -84,7 +84,7 @@ class AwardConcessionMeasure(MeasureBase):
             )
             if senator_obj:
                 description = f"Award the {concession} concession to {senator_obj.display_name}"
-                if projection.game.has_defeated_proposal(description):
+                if projection.has_defeated_proposal(description):
                     errors.append("This proposal was previously rejected.")
 
         return errors

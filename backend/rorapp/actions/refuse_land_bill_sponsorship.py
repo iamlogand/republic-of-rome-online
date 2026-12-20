@@ -6,8 +6,9 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
 class RefuseLandBillSponsorshipAction(ActionBase):
@@ -17,10 +18,11 @@ class RefuseLandBillSponsorshipAction(ActionBase):
     def is_allowed(
         self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        proposal = game_state.game.current_proposal or ""
+        motion = get_voting_motion(game_state.game)
+        has_land_bill = motion is not None and motion.measures.filter(type=Measure.Type.PASS_LAND_BILL).exists()
         if (
             game_state.game.sub_phase != Game.SubPhase.OTHER_BUSINESS
-            or not proposal.startswith("Pass type ")
+            or not has_land_bill
         ):
             return None
         faction = game_state.get_faction(faction_id)

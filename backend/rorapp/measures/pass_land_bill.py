@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.game_data import load_land_bills
 from rorapp.helpers.proposal_available import (
     LAND_BILL_EFFECT,
@@ -8,7 +9,7 @@ from rorapp.helpers.proposal_available import (
     land_bill_proposal_available,
 )
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Log, Motion, Senator
+from rorapp.models import Game, Log, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
 
@@ -25,8 +26,8 @@ class PassLandBillMeasure(MeasureBase):
         game = projection.game
         available = []
         for bill_type, effect, max_count in LAND_BILL_TYPES:
-            already_proposed = game.has_unavailable_proposal(
-                f"pass type {bill_type} land bill"
+            already_proposed = has_unavailable_proposal(
+                game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
             )
             at_cap = game.count_effect(effect) >= max_count
             if not already_proposed and not at_cap:
@@ -123,7 +124,7 @@ class PassLandBillMeasure(MeasureBase):
                     f"{sponsor_obj.display_name} and co-sponsored by "
                     f"{cosponsor_obj.display_name}"
                 )
-                if projection.game.has_defeated_proposal(description):
+                if projection.has_defeated_proposal(description):
                     errors.append("This proposal was previously rejected.")
 
         return errors
@@ -156,10 +157,6 @@ class PassLandBillMeasure(MeasureBase):
         cosponsor_id = parameters.get("cosponsor")
         if not bill_type or not sponsor_id or not cosponsor_id:
             return
-
-        # Mark this bill type as unavailable regardless of vote outcome
-        game.add_unavailable_proposal(f"pass type {bill_type} land bill")
-        game.save()
 
         senators = list(Senator.objects.filter(game=game, alive=True))
         sponsor = next((s for s in senators if s.id == sponsor_id), None)

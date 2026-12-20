@@ -5,6 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.models import AvailableAction, Faction, Log
 
 
@@ -23,11 +24,7 @@ class CancelTribuneAction(ActionBase):
         if not faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE):
             return None
 
-        proposal_on_floor = bool(
-            game_state.game.current_proposal
-            and game_state.game.current_proposal.strip()
-        )
-        if proposal_on_floor:
+        if has_active_proposal(game_state.game):
             return None
 
         return faction

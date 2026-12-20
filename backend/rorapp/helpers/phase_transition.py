@@ -52,9 +52,6 @@ def advance_to_next_phase(game_id: int) -> tuple[Game, Game.Phase]:
         senator.clear_status_items()
         senator.save()
 
-    game.current_proposal = None
-    game.votes_yea = 0
-    game.votes_nay = 0
     game.phase = next_phase
     game.sub_phase = Game.SubPhase.START
     game.save()

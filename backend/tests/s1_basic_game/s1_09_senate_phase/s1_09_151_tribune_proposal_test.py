@@ -5,6 +5,7 @@ from rorapp.actions.play_tribune import PlayTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.models import Faction, Game, Senator
 
 
@@ -140,7 +141,7 @@ def test_tribune_active_cleared_after_making_proposal(
     other_faction.refresh_from_db()
     assert not other_faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
     game.refresh_from_db()
-    assert game.current_proposal is not None
+    assert has_active_proposal(game)
 
 
 @pytest.mark.django_db

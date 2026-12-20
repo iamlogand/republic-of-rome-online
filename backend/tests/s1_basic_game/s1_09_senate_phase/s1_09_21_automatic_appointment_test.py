@@ -2,7 +2,8 @@ from typing import List, Tuple
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Motion, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_three_candidates(game: Game) -> List[Senator]:
@@ -17,10 +18,12 @@ def _setup_three_candidates(game: Game) -> List[Senator]:
 
 
 def _defeat(game: Game, pair: Tuple[Senator, Senator]) -> None:
-    game.add_defeated_proposal(
-        f"Elect consuls {pair[0].display_name} and {pair[1].display_name}"
+    create_test_motion(
+        game,
+        status=Motion.Status.REJECTED,
+        measure_type=Measure.Type.ELECT_CONSULS,
+        parameters={"consul_1": pair[0].id, "consul_2": pair[1].id},
     )
-    game.save()
 
 
 @pytest.mark.django_db

@@ -40,6 +40,8 @@ class Motion(models.Model):
     senator_votes = models.JSONField(default=dict, blank=True)
     faction_voting_states = models.JSONField(default=dict, blank=True)
     senator_roles = models.JSONField(default=dict, blank=True)
+    turn = models.IntegerField(default=1)
+    vote_modifiers = models.JSONField(default=dict, blank=True)
     available_measure_types = models.JSONField(default=dict, blank=True)
     created_on = models.DateTimeField(default=now)
 
@@ -99,14 +101,20 @@ class Motion(models.Model):
 
     @property
     def votes_yea(self) -> int:
-        return sum(
+        senator_total = sum(
             v["count"] for v in self.senator_votes.values() if v["choice"] == "yea"
         )
+        return senator_total + self.vote_modifiers.get("popular_appeal_yea", 0)
 
     @property
     def votes_nay(self) -> int:
-        return sum(
+        senator_total = sum(
             v["count"] for v in self.senator_votes.values() if v["choice"] == "nay"
+        )
+        return (
+            senator_total
+            + self.vote_modifiers.get("accused_influence_nay", 0)
+            + self.vote_modifiers.get("popular_appeal_nay", 0)
         )
 
     # Senator role methods

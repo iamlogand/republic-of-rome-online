@@ -28,7 +28,7 @@ class MajorProsecutionMeasure(MeasureBase):
         if not censor:
             reasons.append("No censor in office")
         elif not has_major_prosecution_target(
-            projection.senators, projection.game.defeated_proposals, censor.id
+            projection.senators, projection.defeated_proposals, censor.id
         ):
             reasons.append("No senators eligible for major prosecution")
 
@@ -51,7 +51,7 @@ class MajorProsecutionMeasure(MeasureBase):
                 and s.location == "Rome"
                 and s.id != censor.id
                 and s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT)
-                and not projection.game.has_defeated_proposal(
+                and not projection.has_defeated_proposal(
                     f"Prosecute {s.display_name} for major corruption in office"
                 )
             ],
@@ -153,8 +153,8 @@ class MajorProsecutionMeasure(MeasureBase):
         motion.add_senator_role(prosecutor.id, Motion.SenatorRole.CONSENT_REQUIRED)
         motion.save(update_fields=["senator_roles"])
 
-        game.votes_nay += accused.influence
-        game.save()
+        motion.vote_modifiers["accused_influence_nay"] = accused.influence
+        motion.save(update_fields=["vote_modifiers"])
 
         last_log = Log.objects.filter(game=game).order_by("-id").first()
         if last_log:

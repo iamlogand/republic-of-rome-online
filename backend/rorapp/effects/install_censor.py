@@ -56,7 +56,6 @@ class InstallCensorEffect(EffectBase):
         # Transition to prosecution sub-phase
         game.sub_phase = Game.SubPhase.PROSECUTION
         game.prosecutions_remaining = 2
-        game.clear_senate_sub_phase_proposals()
         game.save()
 
         return True

@@ -1,6 +1,7 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
 from rorapp.helpers.proposal_available import consular_election_proposal_available
 from rorapp.models import Game, Senator
@@ -13,7 +14,7 @@ class AutoAppointConsulsEffect(EffectBase):
         return (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CONSULAR_ELECTION
-            and not game_state.game.current_proposal
+            and not has_active_proposal(game_state.game)
             and consular_election_proposal_available(game_state)
             and not any(
                 s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
@@ -21,7 +22,7 @@ class AutoAppointConsulsEffect(EffectBase):
             )
             and len(
                 get_eligible_consul_pairs(
-                    game_state.senators, game_state.game.defeated_proposals
+                    game_state.senators, get_defeated_proposals(game_state.game)
                 )
             )
             == 1
@@ -31,7 +32,7 @@ class AutoAppointConsulsEffect(EffectBase):
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
-        pairs = get_eligible_consul_pairs(senators, game.defeated_proposals)
+        pairs = get_eligible_consul_pairs(senators, get_defeated_proposals(game))
         if len(pairs) != 1:
             return False
 
@@ -45,6 +46,5 @@ class AutoAppointConsulsEffect(EffectBase):
             f"{consuls[0].display_name} and {consuls[1].display_name} were the only pair of candidates left, so they were automatically appointed Consuls.",
         )
 
-        game.clear_senate_sub_phase_proposals()
         game.save()
         return True

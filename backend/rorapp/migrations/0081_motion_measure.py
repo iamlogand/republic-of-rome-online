@@ -24,6 +24,8 @@ class Migration(migrations.Migration):
                 ('senator_roles', models.JSONField(blank=True, default=dict)),
                 ('available_measure_types', models.JSONField(blank=True, default=dict)),
                 ('created_on', models.DateTimeField(default=django.utils.timezone.now)),
+                ('turn', models.IntegerField(default=1)),
+                ('vote_modifiers', models.JSONField(blank=True, default=dict)),
                 ('game', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='motions', to='rorapp.game')),
                 ('owner', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='motions', to='rorapp.faction')),
             ],
@@ -44,5 +46,37 @@ class Migration(migrations.Migration):
             model_name='game',
             name='sub_phase',
             field=models.CharField(blank=True, choices=[('attract knight', 'attract knight'), ('censor election', 'censor election'), ('consular election', 'consular election'), ('dictator appointment', 'dictator appointment'), ('dictator election', 'dictator election'), ('end', 'end'), ('faction leader', 'faction leader'), ('governor elections', 'governor elections'), ('master of horse appointment', 'master of horse appointment'), ('new alliance', 'new alliance'), ('initiative auction', 'initiative auction'), ('initiative roll', 'initiative roll'), ('other business', 'other business'), ('prosecution', 'prosecution'), ('redistribution', 'redistribution'), ('repopulation', 'repopulation'), ('resolution', 'resolution'), ('revolt declaration', 'revolt declaration'), ('sponsor games', 'sponsor games'), ('start', 'start'), ('card trading', 'card trading'), ('play statesmen/concessions', 'play statesmen/concessions'), ('persuasion attempt', 'persuasion attempt'), ('persuasion counter-bribe', 'persuasion counter-bribe'), ('persuasion decision', 'persuasion decision'), ('putting Rome in order', 'putting Rome in order'), ('released legions disbandment', 'released legions disbandment'), ('rebel legions release', 'rebel legions release'), ('era ends', 'era ends'), ('state of the Republic speech', 'state of the Republic speech'), ('assassination resolution', 'assassination resolution'), ('special major prosecution', 'special major prosecution'), ('storm at sea', 'storm at sea'), ('enemy leader dies', 'enemy leader dies')], max_length=30, null=True),
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='consul_for_life_proposed',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='current_proposal',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='defeated_proposals',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='disbanded_fleet_numbers',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='disbanded_legion_numbers',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='unavailable_proposals',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='votes_nay',
+        ),
+        migrations.RemoveField(
+            model_name='game',
+            name='votes_yea',
         ),
     ]

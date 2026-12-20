@@ -36,7 +36,6 @@ def resume_interrupted_sub_phase(game_id: int) -> None:
         )
         if not consuls:
             game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
         elif not Senator.objects.filter(
             game=game_id, alive=True,
             status_items__contains=Senator.StatusItem.SUGGESTED_DICTATOR.value,
@@ -57,7 +56,6 @@ def resume_interrupted_sub_phase(game_id: int) -> None:
         ).exists()
         if not has_dictator:
             game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
 
     # If returning to consular election with only one incoming consul,
     # the survivor automatically becomes Rome Consul.

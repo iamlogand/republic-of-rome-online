@@ -32,7 +32,7 @@ class MinorProsecutionMeasure(MeasureBase):
         if not censor:
             reasons.append("No censor in office")
         elif not has_minor_prosecution_target(
-            projection.senators, projection.game.defeated_proposals, censor.id
+            projection.senators, projection.defeated_proposals, censor.id
         ):
             reasons.append("No senators eligible for minor prosecution")
 
@@ -47,7 +47,7 @@ class MinorProsecutionMeasure(MeasureBase):
         if not censor:
             return {"accused": [], "prosecutor": [], "reason": []}
 
-        defeated = projection.game.defeated_proposals
+        defeated = projection.defeated_proposals
 
         eligible_accused = []
         for senator in projection.senators:
@@ -186,7 +186,7 @@ class MinorProsecutionMeasure(MeasureBase):
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
         accused = Senator.objects.get(game_id=game_id, id=parameters["accused"])
-        reason = parameters["reason"]
+        reason = parameters.get("reason", "corruption in office")
         return f"Prosecute {accused.display_name} for {reason}"
 
     @classmethod
@@ -221,8 +221,8 @@ class MinorProsecutionMeasure(MeasureBase):
         motion.add_senator_role(prosecutor.id, Motion.SenatorRole.CONSENT_REQUIRED)
         motion.save(update_fields=["senator_roles"])
 
-        game.votes_nay += accused.influence
-        game.save()
+        motion.vote_modifiers["accused_influence_nay"] = accused.influence
+        motion.save(update_fields=["vote_modifiers"])
 
         last_log = Log.objects.filter(game=game).order_by("-id").first()
         if last_log:

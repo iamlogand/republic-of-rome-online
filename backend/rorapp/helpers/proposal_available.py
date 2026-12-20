@@ -1,5 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
+from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.consul_for_life import (
     get_consul_for_life,
     get_eligible_consul_for_life_candidates,
@@ -9,7 +10,7 @@ from rorapp.helpers.governor_election import (
     governor_candidates,
     nominatable_provinces,
 )
-from rorapp.models import Senator
+from rorapp.models import Measure, Senator
 from rorapp.models.game import Game
 
 _LAND_BILLS = load_land_bills()
@@ -33,8 +34,7 @@ def dictator_election_proposal_available(game_state) -> bool:
 
 
 def consul_for_life_proposal_available(game_state) -> bool:
-    game = game_state.game
-    if game.consul_for_life_proposed:
+    if game_state.consul_for_life_proposed:
         return False
     if get_consul_for_life(game_state.senators) is not None:
         return False
@@ -55,7 +55,7 @@ def governor_election_proposal_available(game_state) -> bool:
         nominatable_provinces(
             game_state.provinces,
             governor_candidates(game_state.senators),
-            game_state.game.defeated_proposals,
+            game_state.defeated_proposals,
         )
     )
 
@@ -66,8 +66,8 @@ def awarding_concession_proposal_available(game_state) -> bool:
 
 def raising_forces_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    legions_in_pool = 25 - len(game_state.legions) - len(game.disbanded_legion_numbers)
-    fleets_in_pool = 25 - len(game_state.fleets) - len(game.disbanded_fleet_numbers)
+    legions_in_pool = 25 - len(game_state.legions) - len(game_state.disbanded_legion_numbers)
+    fleets_in_pool = 25 - len(game_state.fleets) - len(game_state.disbanded_fleet_numbers)
     return game.state_treasury >= 10 and legions_in_pool + fleets_in_pool > 0
 
 
@@ -208,8 +208,8 @@ def land_bill_proposal_available(game_state) -> bool:
         return False
     game: Game = game_state.game
     for bill_type, effect, max_count in LAND_BILL_TYPES:
-        already_proposed = game.has_unavailable_proposal(
-            f"pass type {bill_type} land bill"
+        already_proposed = has_unavailable_proposal(
+            game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
         )
         at_cap = game.count_effect(effect) >= max_count
         if not already_proposed and not at_cap:
@@ -219,9 +219,11 @@ def land_bill_proposal_available(game_state) -> bool:
 
 def land_bill_repeal_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    if game.has_unavailable_proposal(
-        "repeal type II land bill"
-    ) or game.has_unavailable_proposal("repeal type III land bill"):
+    if has_unavailable_proposal(
+        game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": "II"}
+    ) or has_unavailable_proposal(
+        game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": "III"}
+    ):
         return False
     repealable_types = [
         bill_type
@@ -245,6 +247,6 @@ REJECT_RHODIAN_ALLIANCE_PROPOSAL = "Reject the Rhodian alliance"
 
 def rhodian_alliance_rejection_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    return game.rhodian_alliance_rejectable and not game.has_defeated_proposal(
+    return game.rhodian_alliance_rejectable and not game_state.has_defeated_proposal(
         REJECT_RHODIAN_ALLIANCE_PROPOSAL
     )

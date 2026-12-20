@@ -36,7 +36,7 @@ class NominateConsulForLifeMeasure(MeasureBase):
         candidates = get_eligible_consul_for_life_candidates(projection.senators)
         defeated_names = {
             p[len(CONSUL_FOR_LIFE_PREFIX) :]
-            for p in projection.game.defeated_proposals
+            for p in projection.defeated_proposals
             if p.startswith(CONSUL_FOR_LIFE_PREFIX)
         }
         candidates = sorted(
@@ -97,7 +97,7 @@ class NominateConsulForLifeMeasure(MeasureBase):
             return
 
         senator.add_title(Senator.Title.CONSUL_FOR_LIFE)
-        projection.game.consul_for_life_proposed = True
+        projection.consul_for_life_proposed = True
 
         faction = next(
             (f for f in projection.factions if f.id == senator.faction_id), None

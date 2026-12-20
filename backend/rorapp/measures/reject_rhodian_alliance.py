@@ -56,7 +56,7 @@ class RejectRhodianAllianceMeasure(MeasureBase):
         fleets_to_remove = available_fleets[:count]
 
         for fleet in fleets_to_remove:
-            projection.game.add_disbanded_fleet_number(fleet.number)
+            projection.disbanded_fleet_numbers.append(fleet.number)
         projection.fleets = [
             f for f in projection.fleets if f not in fleets_to_remove
         ]

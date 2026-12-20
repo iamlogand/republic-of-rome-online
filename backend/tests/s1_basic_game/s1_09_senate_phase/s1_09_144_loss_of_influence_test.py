@@ -6,6 +6,7 @@ from rorapp.actions.step_down_as_presiding_magistrate import (
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
 from rorapp.models import Faction, Game, Senator
 
@@ -103,9 +104,10 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
         game.id, former_pm.faction_id, {"Censor": nominee.id}, resolver
     )
     game.refresh_from_db()
-    game.votes_yea = 0
-    game.votes_nay = sum(s.votes for s in senators)
-    game.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["accused_influence_nay"] = sum(s.votes for s in senators)
+    motion.save()
     for faction in Faction.objects.filter(game=game):
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()

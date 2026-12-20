@@ -31,6 +31,24 @@ class GameStateProjection:
         self.log_messages: List[str] = []
         self._next_id = -1
 
+        # Pre-computed from Motion/Measure queries (not derivable in-memory)
+        from rorapp.helpers.active_motion import (
+            get_defeated_proposals,
+            get_disbanded_numbers,
+            is_consul_for_life_proposed,
+        )
+
+        self.defeated_proposals: List[str] = get_defeated_proposals(snapshot.game)
+        disbanded_legions, disbanded_fleets = get_disbanded_numbers(snapshot.game)
+        self.disbanded_legion_numbers: List[int] = disbanded_legions
+        self.disbanded_fleet_numbers: List[int] = disbanded_fleets
+        self.consul_for_life_proposed: bool = is_consul_for_life_proposed(
+            snapshot.game
+        )
+
+    def has_defeated_proposal(self, description: str) -> bool:
+        return description in self.defeated_proposals
+
     def next_id(self) -> int:
         """Get a placeholder ID for objects not yet in the database."""
         placeholder = self._next_id

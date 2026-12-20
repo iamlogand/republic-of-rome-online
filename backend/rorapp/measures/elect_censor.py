@@ -28,7 +28,7 @@ class ElectCensorMeasure(MeasureBase):
         )
         defeated_names = {
             p[len("Elect Censor "):]
-            for p in projection.game.defeated_proposals
+            for p in projection.defeated_proposals
             if p.startswith("Elect Censor ")
         }
         candidates_sorted = sorted(

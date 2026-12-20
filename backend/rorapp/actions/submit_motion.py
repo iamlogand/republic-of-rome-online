@@ -6,6 +6,7 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.submit_motion_helper import submit_motion_for_voting
 from rorapp.models import AvailableAction, Faction, Game, Motion
 
@@ -52,7 +53,7 @@ class SubmitMotionAction(ActionBase):
         ):
             return None
 
-        if game_state.game.current_proposal:
+        if has_active_proposal(game_state.game):
             return None
 
         if not self._get_building_tribune_motion(game_state, faction_id):

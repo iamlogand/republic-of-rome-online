@@ -1,8 +1,9 @@
 from typing import Any, Dict, List
 
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
 from rorapp.helpers.suspended_proposal import record_suspended_deaths
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Motion, Senator
 
 
 def death_record(senator: Senator) -> Dict[str, Any]:
@@ -14,11 +15,32 @@ def death_record(senator: Senator) -> Dict[str, Any]:
     """
 
     game = Game.objects.get(id=senator.game_id)
-    stashed = (game.suspended_proposal or {}).get("senators", {})
-    status_items = stashed.get(str(senator.id), senator.status_items)
+    stash = game.suspended_proposal or {}
+    stashed_items = stash.get("senators", {}).get(str(senator.id), [])
+
+    if stash:
+        # During a suspension, the senator's current status items belong to
+        # the prosecution context. Only the stashed items reflect the original
+        # proposal (1.09.74).
+        named = Senator.StatusItem.NAMED_IN_PROPOSAL.value in stashed_items
+    else:
+        named = senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+
+    # Check both VOTING and SUSPENDED motions for senator roles
+    if not named:
+        for motion in Motion.objects.filter(
+            game_id=senator.game_id,
+            status__in=[Motion.Status.VOTING, Motion.Status.SUSPENDED],
+        ):
+            if motion.has_senator_role(
+                senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL
+            ):
+                named = True
+                break
+
     return {
         "senator_id": senator.id,
-        "named_in_proposal": Senator.StatusItem.NAMED_IN_PROPOSAL.value in status_items,
+        "named_in_proposal": named,
         "was_censor": senator.has_title(Senator.Title.CENSOR),
     }
 
@@ -55,7 +77,7 @@ def _settle(game: Game, death: Dict[str, Any]) -> None:
         return
 
     if (
-        not game.current_proposal
+        not has_active_proposal(game)
         and game.sub_phase != Game.SubPhase.DICTATOR_APPOINTMENT
     ):
         return
@@ -79,14 +101,19 @@ def _settle(game: Game, death: Dict[str, Any]) -> None:
         clear_proposal_state(game.id)
 
     elif sub_phase == Game.SubPhase.OTHER_BUSINESS:
-        proposal = game.current_proposal or ""
-        if "land bill" in proposal.lower():
+        motion = get_voting_motion(game)
+        measure_types = set(
+            motion.measures.values_list("type", flat=True)
+        ) if motion else set()
+
+        if Measure.Type.PASS_LAND_BILL in measure_types or Measure.Type.REPEAL_LAND_BILL in measure_types:
             # Land Bill vote is never cancelled by the death of a named senator
             pass
-        elif proposal.startswith("Award the ") and " concession to " in proposal:
+        elif Measure.Type.AWARD_CONCESSION in measure_types:
             # Concession award: once per turn, cannot be re-proposed
-            game.add_unavailable_proposal(proposal)
-            game.save()
+            if motion:
+                motion.status = Motion.Status.INVALIDATED
+                motion.save(update_fields=["status"])
             clear_proposal_state(game.id)
         else:
             # Deploy forces / replace proconsul: PM can re-propose

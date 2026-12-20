@@ -1,6 +1,11 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
+from rorapp.helpers.active_motion import (
+    get_current_description,
+    get_defeated_proposals,
+    get_voting_motion,
+)
 from rorapp.models import Faction, Game
 
 
@@ -58,6 +63,10 @@ class GameSerializer(serializers.ModelSerializer):
     """Only used for WebSocket messages"""
 
     host = UserSerializer(read_only=True)
+    current_proposal = serializers.SerializerMethodField()
+    defeated_proposals = serializers.SerializerMethodField()
+    votes_yea = serializers.SerializerMethodField()
+    votes_nay = serializers.SerializerMethodField()
 
     class Meta:
         model = Game
@@ -120,3 +129,17 @@ class GameSerializer(serializers.ModelSerializer):
             "military_crisis",
             "assassination_roll_result",
         ]
+
+    def get_current_proposal(self, obj: Game):
+        return get_current_description(obj)
+
+    def get_defeated_proposals(self, obj: Game):
+        return get_defeated_proposals(obj)
+
+    def get_votes_yea(self, obj: Game) -> int:
+        motion = get_voting_motion(obj)
+        return motion.votes_yea if motion else 0
+
+    def get_votes_nay(self, obj: Game) -> int:
+        motion = get_voting_motion(obj)
+        return motion.votes_nay if motion else 0

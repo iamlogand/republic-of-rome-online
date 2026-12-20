@@ -2,8 +2,9 @@ from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
+from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Motion, Senator
+from rorapp.models import Game, Log, Motion, Senator
 
 
 class SpecialMajorProsecutionMeasure(MeasureBase):
@@ -26,7 +27,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
         if not censor:
             reasons.append("No censor in office")
         elif not has_major_prosecution_target(
-            projection.senators, projection.game.defeated_proposals, censor.id
+            projection.senators, projection.defeated_proposals, censor.id
         ):
             reasons.append("No senators eligible for special major prosecution")
 
@@ -49,7 +50,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
                 and s.location == "Rome"
                 and s.id != censor.id
                 and s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT)
-                and not projection.game.has_defeated_proposal(
+                and not projection.has_defeated_proposal(
                     f"Prosecute {s.display_name} for major corruption in office"
                 )
             ],
@@ -87,7 +88,8 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
         accused = Senator.objects.get(game_id=game_id, id=parameters["accused"])
-        return f"Prosecute {accused.display_name} for major corruption in office"
+        reason = parameters.get("reason", "major corruption in office")
+        return f"Prosecute {accused.display_name} for {reason}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
@@ -104,10 +106,22 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
         if not accused_id:
             return
 
-        # _open_prosecution already sets ACCUSED status and votes_nay,
-        # so only add the motion senator role here.
+        accused = Senator.objects.get(game=game, id=accused_id)
+        accused.add_status_item(Senator.StatusItem.ACCUSED)
+        accused.save()
+
         motion.add_senator_role(accused_id, Motion.SenatorRole.ACCUSED)
         motion.save(update_fields=["senator_roles"])
+
+        motion.vote_modifiers["accused_influence_nay"] = accused.influence
+        motion.save(update_fields=["vote_modifiers"])
+
+        if accused.influence > 0:
+            Log.create_object(
+                game.id,
+                f"{possessive(accused.display_name)} influence adds "
+                f"{pluralize(accused.influence, 'vote')} against the conviction.",
+            )
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

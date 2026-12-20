@@ -6,9 +6,9 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.governor_election import governor_consent_pending
+from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.text import format_list
-from rorapp.models import AvailableAction, Faction, Log, Senator
+from rorapp.models import AvailableAction, Faction, Log, Measure, Senator
 
 
 class AcceptGovernorshipAction(ActionBase):
@@ -19,8 +19,15 @@ class AcceptGovernorshipAction(ActionBase):
         self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
-        if faction and governor_consent_pending(
-            game_state.game.current_proposal or "", game_state.senators, faction_id
+        if not faction:
+            return None
+        motion = get_voting_motion(game_state.game)
+        has_governor_election = motion is not None and motion.measures.filter(type=Measure.Type.ELECT_GOVERNOR).exists()
+        if has_governor_election and any(
+            s
+            for s in game_state.senators
+            if s.faction_id == faction_id
+            and s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         ):
             return faction
         return None

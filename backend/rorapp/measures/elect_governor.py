@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.active_motion import get_defeated_proposals
 from rorapp.helpers.governor_election import (
     format_governor_proposal,
     governor_candidates,
@@ -53,7 +54,7 @@ class ElectGovernorMeasure(MeasureBase):
         provinces = nominatable_provinces(
             projection.provinces,
             candidates,
-            projection.game.defeated_proposals,
+            projection.defeated_proposals,
         )
 
         province_options = [
@@ -67,7 +68,7 @@ class ElectGovernorMeasure(MeasureBase):
             for s in candidates
             if not any(
                 cls._unaligned_without_consent(
-                    s, p, candidates, projection.game.defeated_proposals
+                    s, p, candidates, projection.defeated_proposals
                 )
                 for p in provinces
             )
@@ -153,14 +154,14 @@ class ElectGovernorMeasure(MeasureBase):
             )
             if province and senator:
                 if is_defeated_governor_pairing(
-                    province.name, senator, projection.game.defeated_proposals
+                    province.name, senator, projection.defeated_proposals
                 ):
                     errors.append(
                         "This governor-province pairing was previously rejected."
                     )
 
                 remaining = remaining_candidates(
-                    province, candidates, projection.game.defeated_proposals
+                    province, candidates, projection.defeated_proposals
                 )
                 if senator not in remaining:
                     errors.append(
@@ -212,7 +213,7 @@ class ElectGovernorMeasure(MeasureBase):
                 continue
 
             if requires_consent(
-                senator, province, candidates, game.defeated_proposals
+                senator, province, candidates, get_defeated_proposals(game)
             ):
                 senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
                 senator.save()

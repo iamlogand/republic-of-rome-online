@@ -2,6 +2,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.elect_governor import assign_governor
 from rorapp.helpers.governor_election import (
     governor_candidates,
@@ -18,7 +19,7 @@ class AutoAppointGovernorEffect(EffectBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
-            and not game_state.game.current_proposal
+            and not has_active_proposal(game_state.game)
             and not any(
                 f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
                 for f in game_state.factions
@@ -29,7 +30,7 @@ class AutoAppointGovernorEffect(EffectBase):
         candidates = governor_candidates(game_state.senators)
         return any(
             is_sole_candidate(
-                province, vacant, candidates, game_state.game.defeated_proposals
+                province, vacant, candidates, get_defeated_proposals(game_state.game)
             )
             for province in vacant
         )
@@ -44,9 +45,9 @@ class AutoAppointGovernorEffect(EffectBase):
         province = next(
             province
             for province in vacant
-            if is_sole_candidate(province, vacant, candidates, game.defeated_proposals)
+            if is_sole_candidate(province, vacant, candidates, get_defeated_proposals(game))
         )
-        senator = remaining_candidates(province, candidates, game.defeated_proposals)[0]
+        senator = remaining_candidates(province, candidates, get_defeated_proposals(game))[0]
         assign_governor(province, senator)
         Log.create_object(
             game_id,
