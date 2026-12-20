@@ -261,6 +261,7 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
     if censor_faction_id is None:
         # Fallback: use the accused's faction (should not happen in practice)
         censor_faction_id = accused.faction_id
+    assert censor_faction_id is not None
 
     motion = Motion.objects.create(
         game_id=game_id,

@@ -22,6 +22,7 @@ def create_test_motion(
     """
     if owner is None:
         owner = Faction.objects.filter(game=game).first()
+    assert owner is not None
     vote_modifiers = {}
     if votes_yea:
         vote_modifiers["popular_appeal_yea"] = votes_yea
