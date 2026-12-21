@@ -8,7 +8,7 @@ from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
 class ChangeAppointedDictatorAction(ActionBase):
@@ -50,14 +50,17 @@ class ChangeAppointedDictatorAction(ActionBase):
         if not faction:
             return []
 
-        defeated_names = set()
-        for proposal in get_defeated_proposals(snapshot.game):
-            if proposal.startswith("Appoint Dictator "):
-                defeated_names.add(proposal[len("Appoint Dictator ") :])
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(snapshot.game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_DICTATOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
 
         all_candidates = get_eligible_dictator_candidates(snapshot.senators)
         candidate_senators = sorted(
-            [s for s in all_candidates if s.display_name not in defeated_names],
+            [s for s in all_candidates if s.id not in defeated_senator_ids],
             key=lambda s: s.family_name,
         )
 

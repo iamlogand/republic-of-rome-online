@@ -151,8 +151,11 @@ class NominateConsulsAction(ActionBase):
                 )
 
         # Check if these candidates were previously defeated
-        current_proposal = f"Elect consuls {candidates[0].display_name} and {candidates[1].display_name}"
-        if has_defeated_proposal(game, current_proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.ELECT_CONSULS,
+            {"consul_1": candidates[0].id, "consul_2": candidates[1].id},
+        ):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
         # Create motion and measure

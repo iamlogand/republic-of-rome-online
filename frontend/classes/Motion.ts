@@ -1,8 +1,8 @@
 export interface MotionData {
   id: number
   game: number
+  turn: number
   status: string
-  group_type: string | null
   owner: number
   proposed_via_tribune: boolean
   senator_votes: Record<string, { choice: string; count: number }>
@@ -20,8 +20,8 @@ export interface MotionData {
 class Motion {
   id: number
   game: number
+  turn: number
   status: string
-  groupType: string | null
   owner: number
   proposedViaTribune: boolean
   senatorVotes: Record<string, { choice: string; count: number }>
@@ -35,8 +35,8 @@ class Motion {
   constructor(data: MotionData) {
     this.id = data.id
     this.game = data.game
+    this.turn = data.turn
     this.status = data.status
-    this.groupType = data.group_type
     this.owner = data.owner
     this.proposedViaTribune = data.proposed_via_tribune
     this.senatorVotes = data.senator_votes

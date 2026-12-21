@@ -22,7 +22,7 @@ from rorapp.models import Measure, Senator
 from rorapp.models.game import Game
 
 
-def _defeated_proposals(game_state) -> List[str]:
+def _defeated_proposals(game_state):
     """Get defeated proposals from Projection attribute or query."""
     if hasattr(game_state, "defeated_proposals"):
         return game_state.defeated_proposals
@@ -272,11 +272,8 @@ def land_bill_repeal_proposal_available(game_state) -> bool:
     return False
 
 
-REJECT_RHODIAN_ALLIANCE_PROPOSAL = "Reject the Rhodian alliance"
-
-
 def rhodian_alliance_rejection_proposal_available(game_state) -> bool:
     game: Game = game_state.game
     return game.rhodian_alliance_rejectable and not has_defeated_proposal(
-        game, REJECT_RHODIAN_ALLIANCE_PROPOSAL
+        game, Measure.Type.REJECT_RHODIAN_ALLIANCE, {}
     )

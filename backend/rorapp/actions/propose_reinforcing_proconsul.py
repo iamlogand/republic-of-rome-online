@@ -20,7 +20,6 @@ from rorapp.models import (
     Motion,
     Senator,
 )
-from rorapp.helpers.unit_lists import unit_list_to_string
 
 
 class ProposeReinforcingProconsulAction(ActionBase):
@@ -209,13 +208,16 @@ class ProposeReinforcingProconsulAction(ActionBase):
                     False, "A minimum of 1 fleet is required for the naval battle."
                 )
 
-        # Determine proposal
-        proposal = f"Reinforce {campaign.display_name} with"
-        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += f" in the {war.name}"
-
         # Validate proposal
-        if has_defeated_proposal(game, proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.REINFORCE_PROCONSUL,
+            {
+                "campaign": campaign.id,
+                "legion_ids": [l.id for l in legions],
+                "fleet_ids": [f.id for f in fleets],
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force

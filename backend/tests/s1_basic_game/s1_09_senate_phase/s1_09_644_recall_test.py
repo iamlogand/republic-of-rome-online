@@ -556,6 +556,7 @@ def test_defeated_risky_replacement_does_not_require_consent(
         parameters={
             "campaign": campaign.id,
             "new_commander": field_consul.id,
+            "master_of_horse": None,
         },
     )
     faction = field_consul.faction

@@ -123,16 +123,12 @@ class RepealLandBillMeasure(MeasureBase):
                 )
 
         if bill_type and sponsor_id and not errors:
-            sponsor = next(
-                (s for s in projection.senators if s.id == sponsor_id), None
-            )
-            if sponsor:
-                description = (
-                    f"Repeal type {bill_type} land bill sponsored by "
-                    f"{sponsor.display_name}"
-                )
-                if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected")
+            from rorapp.models import Measure
+            if projection.has_defeated_proposal(
+                Measure.Type.REPEAL_LAND_BILL,
+                {"bill_type": bill_type, "sponsor": sponsor_id},
+            ):
+                errors.append("This proposal was previously rejected")
 
         return errors
 

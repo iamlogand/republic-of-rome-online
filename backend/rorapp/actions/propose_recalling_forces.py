@@ -21,7 +21,6 @@ from rorapp.models import (
     Senator,
 )
 from rorapp.helpers.text import pluralize
-from rorapp.helpers.unit_lists import unit_list_to_string
 
 
 class ProposeRecallingForcesAction(ActionBase):
@@ -252,23 +251,17 @@ class ProposeRecallingForcesAction(ActionBase):
                     "A minimum of 1 fleet must remain for the naval battle. Leave at least 1 fleet or recall all forces.",
                 )
 
-        # Determine proposal
-        proposal = "Recall"
-        if commander and recall_commander:
-            proposal += f" {commander.display_name}"
-            if legions and fleets:
-                proposal += ","
-            elif legions or fleets:
-                proposal += " and"
-        if legions or fleets:
-            proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += " from"
-        if not campaign.commander:
-            proposal += " the"
-        proposal += f" {campaign.display_name} in the {war.name}"
-
         # Validate proposal
-        if has_defeated_proposal(game, proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.RECALL_FORCES,
+            {
+                "campaign": campaign.id,
+                "recall_commander": recall_commander,
+                "legion_ids": [l.id for l in legions],
+                "fleet_ids": [f.id for f in fleets],
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force

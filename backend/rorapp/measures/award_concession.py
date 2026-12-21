@@ -73,13 +73,11 @@ class AwardConcessionMeasure(MeasureBase):
             errors.append("Invalid senator selected")
 
         if concession and senator:
-            senator_obj = next(
-                (s for s in projection.senators if s.id == senator), None
-            )
-            if senator_obj:
-                description = f"Award the {concession} concession to {senator_obj.display_name}"
-                if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected")
+            from rorapp.models import Measure
+            if projection.has_defeated_proposal(
+                Measure.Type.AWARD_CONCESSION, {"concession": concession, "senator": senator}
+            ):
+                errors.append("This proposal was previously rejected")
 
         return errors
 

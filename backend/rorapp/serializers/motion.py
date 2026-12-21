@@ -9,6 +9,7 @@ class MotionSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "game",
+            "turn",
             "status",
             "owner",
             "proposed_via_tribune",

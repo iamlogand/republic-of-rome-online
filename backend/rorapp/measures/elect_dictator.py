@@ -36,14 +36,17 @@ class ElectDictatorMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        defeated_names = {
-            p[len("Elect Dictator "):]
-            for p in projection.defeated_proposals
-            if p.startswith("Elect Dictator ")
-        }
+        from rorapp.models import Measure
+        defeated_senator_ids = set()
+        for sig in projection.defeated_proposals:
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_DICTATOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
         return {
             "senator": get_dictator_candidates_with_availability(
-                projection.senators, defeated_names
+                projection.senators, defeated_senator_ids
             )
         }
 

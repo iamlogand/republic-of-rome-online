@@ -70,7 +70,7 @@ class GameStateProjection:
             is_consul_for_life_proposed,
         )
 
-        self.defeated_proposals: List[str] = get_defeated_proposals(snapshot.game)
+        self.defeated_proposals = get_defeated_proposals(snapshot.game)
         disbanded_legions, disbanded_fleets = get_disbanded_numbers(snapshot.game)
         self.disbanded_legion_numbers: List[int] = disbanded_legions
         self.disbanded_fleet_numbers: List[int] = disbanded_fleets
@@ -78,8 +78,21 @@ class GameStateProjection:
             snapshot.game
         )
 
-    def has_defeated_proposal(self, description: str) -> bool:
-        return description in self.defeated_proposals
+    def has_defeated_proposal(self, measure_type: str, params: dict) -> bool:
+        from rorapp.helpers.active_motion import has_single_measure_proposal
+        return has_single_measure_proposal(self.defeated_proposals, measure_type, params)
+
+    def has_defeated_measure_match(self, measure_type: str, params_match: dict) -> bool:
+        """Check if any defeated proposal contains a measure of this type with
+        all given params matching (partial match — unlisted keys are ignored)."""
+        for sig in self.defeated_proposals:
+            for (mtype, frozen_params) in sig:
+                if mtype != measure_type:
+                    continue
+                params = dict(frozen_params)
+                if all(params.get(k) == v for k, v in params_match.items()):
+                    return True
+        return False
 
     def next_id(self) -> int:
         """Get a placeholder ID for objects not yet in the database."""

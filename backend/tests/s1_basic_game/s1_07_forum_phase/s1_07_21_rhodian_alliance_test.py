@@ -12,7 +12,6 @@ from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actio
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.active_motion import get_disbanded_numbers
-from rorapp.helpers.proposal_available import REJECT_RHODIAN_ALLIANCE_PROPOSAL
 from rorapp.helpers.rhodian_alliance import RHODIAN_FLEETS
 from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
 from tests.helpers import create_test_motion

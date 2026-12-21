@@ -32,7 +32,7 @@ _TITLE_REASONS = {
 }
 
 
-def get_dictator_candidates_with_availability(senators, defeated_names: set) -> list:
+def get_dictator_candidates_with_availability(senators, defeated_senator_ids: set) -> list:
     """Return all living faction senators with availability metadata for dictator election."""
 
     def ineligibility_reasons(s):
@@ -42,7 +42,7 @@ def get_dictator_candidates_with_availability(senators, defeated_names: set) -> 
         for title, reason in _TITLE_REASONS.items():
             if s.has_title(title):
                 reasons.append(reason)
-        if s.display_name in defeated_names:
+        if s.id in defeated_senator_ids:
             reasons.append("Previously defeated as a candidate")
         return reasons
 

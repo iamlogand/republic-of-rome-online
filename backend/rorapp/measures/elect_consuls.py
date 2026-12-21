@@ -29,9 +29,7 @@ class ElectConsulsMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        options_list = get_consul_candidates_with_availability(
-            projection.senators, projection.defeated_proposals
-        )
+        options_list = get_consul_candidates_with_availability(projection.senators)
         return {
             "consul_1": options_list,
             "consul_2": options_list,
@@ -70,15 +68,27 @@ class ElectConsulsMeasure(MeasureBase):
             errors.append("Both consuls must be different senators")
 
         if consul_1 and consul_2 and consul_1 != consul_2:
-            s1 = next((s for s in projection.senators if s.id == consul_1), None)
-            s2 = next((s for s in projection.senators if s.id == consul_2), None)
-            if s1 and s2:
-                names = sorted([s1.display_name, s2.display_name])
-                description = f"Elect consuls {names[0]} and {names[1]}"
-                if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected")
+            from rorapp.models import Measure
+
+            if projection.has_defeated_proposal(
+                Measure.Type.ELECT_CONSULS, {"consul_1": consul_1, "consul_2": consul_2}
+            ):
+                errors.append("This proposal was previously rejected")
 
         return errors
+
+    @classmethod
+    def canonical_params(cls, params: dict) -> dict:
+        """Normalise consul_1/consul_2 so the lower ID is always consul_1.
+
+        This ensures that the same pair of senators produces the same key
+        regardless of which one was labelled consul_1 by the submitter.
+        """
+        c1 = params.get("consul_1")
+        c2 = params.get("consul_2")
+        if c1 is not None and c2 is not None and c1 > c2:
+            return {"consul_1": c2, "consul_2": c1}
+        return params
 
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:

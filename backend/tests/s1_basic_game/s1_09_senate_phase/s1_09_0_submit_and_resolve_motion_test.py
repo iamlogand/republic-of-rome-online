@@ -331,10 +331,15 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     game.refresh_from_db()
     defeated = get_defeated_proposals(game)
     assert len(defeated) > 0
-    assert any("Fabius" in p and "Julius" in p for p in defeated)
 
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
+    from rorapp.helpers.active_motion import has_single_measure_proposal
+    assert has_single_measure_proposal(
+        defeated,
+        Measure.Type.ELECT_CONSULS,
+        {"consul_1": min(fabius.id, julius.id), "consul_2": max(fabius.id, julius.id)},
+    )
     assert not fabius.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
     assert not julius.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
 

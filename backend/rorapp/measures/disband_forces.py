@@ -83,16 +83,11 @@ class DisbandForcesMeasure(MeasureBase):
                 errors.append(f"Fleet {fid} is not available for disbanding")
 
         if not errors:
-            legions = sorted(
-                [l for l in projection.legions if l.id in legion_ids],
-                key=lambda l: l.number,
-            )
-            fleets = sorted(
-                [f for f in projection.fleets if f.id in fleet_ids],
-                key=lambda f: f.number,
-            )
-            description = f"Disband {unit_list_to_string(list(legions), list(fleets))}"
-            if projection.has_defeated_proposal(description):
+            from rorapp.models import Measure
+            if projection.has_defeated_proposal(
+                Measure.Type.DISBAND_FORCES,
+                {"legion_ids": legion_ids, "fleet_ids": fleet_ids},
+            ):
                 errors.append("This proposal was previously rejected")
 
         return errors

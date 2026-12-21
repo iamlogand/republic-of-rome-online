@@ -44,7 +44,7 @@ _TITLE_REASONS = {
 }
 
 
-def get_censor_candidates_with_availability(senators, defeated_names: set) -> list:
+def get_censor_candidates_with_availability(senators, defeated_senator_ids: set) -> list:
     """Return all living faction senators with availability metadata for censor election."""
     in_rome = [s for s in senators if s.alive and s.faction_id and s.location == "Rome"]
     primary = [
@@ -64,7 +64,7 @@ def get_censor_candidates_with_availability(senators, defeated_names: set) -> li
             for title, reason in _TITLE_REASONS.items():
                 if s.has_title(title):
                     reasons.append(reason)
-        if s.display_name in defeated_names:
+        if s.id in defeated_senator_ids:
             reasons.append("Previously defeated as a candidate")
         return reasons
 

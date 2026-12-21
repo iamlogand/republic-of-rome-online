@@ -5,7 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal
+from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal, get_defeated_proposals
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -106,7 +106,12 @@ def test_forces_survive_when_proposal_is_defeated(senate_game: Game, resolver: F
     # Assert
     game.refresh_from_db()
     assert Legion.objects.filter(game=game).count() == 2
-    assert has_defeated_proposal(game, "Disband 2 legions (I and II)")
+    legions = list(Legion.objects.filter(game=game).order_by("number"))
+    assert has_defeated_proposal(
+        game,
+        Measure.Type.DISBAND_FORCES,
+        {"legion_ids": [l.id for l in legions], "fleet_ids": []},
+    )
 
 
 @pytest.mark.django_db

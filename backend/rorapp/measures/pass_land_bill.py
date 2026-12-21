@@ -105,20 +105,12 @@ class PassLandBillMeasure(MeasureBase):
             errors.append("Sponsor and co-sponsor must be different senators")
 
         if bill_type and sponsor and cosponsor and not errors:
-            sponsor_obj = next(
-                (s for s in projection.senators if s.id == sponsor), None
-            )
-            cosponsor_obj = next(
-                (s for s in projection.senators if s.id == cosponsor), None
-            )
-            if sponsor_obj and cosponsor_obj:
-                description = (
-                    f"Pass type {bill_type} land bill sponsored by "
-                    f"{sponsor_obj.display_name} and co-sponsored by "
-                    f"{cosponsor_obj.display_name}"
-                )
-                if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected")
+            from rorapp.models import Measure
+            if projection.has_defeated_proposal(
+                Measure.Type.PASS_LAND_BILL,
+                {"bill_type": bill_type, "sponsor": sponsor, "cosponsor": cosponsor},
+            ):
+                errors.append("This proposal was previously rejected")
 
         return errors
 

@@ -234,14 +234,16 @@ class ProposeReplacingProconsulAction(ActionBase):
         if error:
             return ExecutionResult(False, error)
 
-        # Determine proposal
-        if is_dictator and master_of_horse:
-            proposal = f"Replace {current_commander.display_name} with {replacement_commander.display_name} and {master_of_horse.display_name} in the {war.name}"
-        else:
-            proposal = f"Replace {current_commander.display_name} with {replacement_commander.display_name} in the {war.name}"
-
         # Validate proposal
-        if has_defeated_proposal(game, proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.REPLACE_PROCONSUL,
+            {
+                "campaign": campaign.id,
+                "new_commander": replacement_commander.id,
+                "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force

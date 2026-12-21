@@ -192,14 +192,18 @@ class Game(models.Model):
     @property
     def available_concessions(self) -> List[str]:
         from rorapp.helpers.active_motion import get_defeated_proposals
+        from rorapp.models.measure import Measure
 
         defeated = get_defeated_proposals(self)
+        awarded_concessions = {
+            dict(frozen_params).get("concession")
+            for sig in defeated
+            for (mtype, frozen_params) in sig
+            if mtype == Measure.Type.AWARD_CONCESSION
+        }
         result = []
         for concession in self.concessions:
-            if any(
-                f"Award the {concession} concession" in proposal
-                for proposal in defeated
-            ):
+            if concession in awarded_concessions:
                 continue
             if concession == Concession.LAND_COMMISSIONER.value:
                 no_active_bills = (

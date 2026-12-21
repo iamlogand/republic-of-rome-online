@@ -6,10 +6,7 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.proposal_available import (
-    REJECT_RHODIAN_ALLIANCE_PROPOSAL,
-    rhodian_alliance_rejection_proposal_available,
-)
+from rorapp.helpers.proposal_available import rhodian_alliance_rejection_proposal_available
 from rorapp.helpers.senate_proposal import (
     faction_can_propose,
     log_proposal,

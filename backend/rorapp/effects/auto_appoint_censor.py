@@ -3,7 +3,7 @@ from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Senator
 from rorapp.models.log import Log
 
 
@@ -18,12 +18,14 @@ class AutoAppointCensorEffect(EffectBase):
             return False
 
         candidates, is_fallback = get_eligible_censor_candidates(game_state.senators)
-        defeated_names = {
-            p[len("Elect Censor ") :]
-            for p in get_defeated_proposals(game_state.game)
-            if p.startswith("Elect Censor ")
-        }
-        candidates = [c for c in candidates if c.display_name not in defeated_names]
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(game_state.game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_CENSOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
+        candidates = [c for c in candidates if c.id not in defeated_senator_ids]
         # Auto-appoint only when exactly one prior consul candidate (not fallback)
         return not is_fallback and len(candidates) == 1
 
@@ -32,12 +34,14 @@ class AutoAppointCensorEffect(EffectBase):
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         candidates, is_fallback = get_eligible_censor_candidates(senators)
-        defeated_names = {
-            p[len("Elect Censor ") :]
-            for p in get_defeated_proposals(game)
-            if p.startswith("Elect Censor ")
-        }
-        candidates = [c for c in candidates if c.display_name not in defeated_names]
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_CENSOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
+        candidates = [c for c in candidates if c.id not in defeated_senator_ids]
 
         if is_fallback or len(candidates) != 1:
             return False

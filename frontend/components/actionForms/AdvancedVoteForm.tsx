@@ -48,17 +48,23 @@ const AdvancedVoteForm = ({
     [publicGameState.senators, factionId],
   )
 
+  const votingMotion = publicGameState.motions.find(
+    (m) => m.status === "voting",
+  )
+  const votingMeasures = publicGameState.measures.filter(
+    (m) => m.motion === votingMotion?.id,
+  )
+
   // §1.09.14: abstaining is not allowed during the passage or repeal of a land
   // bill, so senators start undecided and must each be given a yea or a nay
-  const currentProposal = publicGameState.game?.currentProposal ?? ""
-  const isLandBillVote =
-    currentProposal.startsWith("Pass type ") ||
-    currentProposal.startsWith("Repeal type ")
+  const isLandBillVote = votingMeasures.some(
+    (m) => m.type === "pass land bill" || m.type === "repeal land bill",
+  )
   const defaultDecision: Decision | null = isLandBillVote ? null : "abstain"
 
   // §1.09.821: the Consul for Life nominee adds his influence to his vote total
-  const isConsulForLifeVote = currentProposal.startsWith(
-    "Elect Consul for Life ",
+  const isConsulForLifeVote = votingMeasures.some(
+    (m) => m.type === "nominate consul for life",
   )
   const votesFor = (senator: Senator) =>
     senator.votes +

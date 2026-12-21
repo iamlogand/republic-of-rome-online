@@ -21,7 +21,6 @@ from rorapp.models import (
     Senator,
     War,
 )
-from rorapp.helpers.unit_lists import unit_list_to_string
 
 
 class ProposeDeployingForcesAction(ActionBase):
@@ -249,17 +248,18 @@ class ProposeDeployingForcesAction(ActionBase):
         if error:
             return ExecutionResult(False, error)
 
-        # Determine proposal
-        proposal = f"Deploy {commander.display_name}"
-        if is_dictator and master_of_horse:
-            proposal += f" and {master_of_horse.display_name}"
-        if legions or fleets:
-            proposal += " with command of"
-        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += f" to the {war.name}"
-
         # Validate proposal
-        if has_defeated_proposal(game, proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.DEPLOY_FORCES,
+            {
+                "commander": commander.id,
+                "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
+                "legion_ids": [l.id for l in legions],
+                "fleet_ids": [f.id for f in fleets],
+                "war": war.id,
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force

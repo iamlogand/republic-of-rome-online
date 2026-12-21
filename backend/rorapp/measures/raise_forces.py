@@ -101,8 +101,11 @@ class RaiseForcesMeasure(MeasureBase):
             errors.append("The State cannot afford to recruit this many forces")
 
         if not errors:
-            description = cls._build_description(legion_count, fleet_count)
-            if projection.has_defeated_proposal(description):
+            from rorapp.models import Measure
+            if projection.has_defeated_proposal(
+                Measure.Type.RAISE_FORCES,
+                {"legion_count": legion_count, "fleet_count": fleet_count},
+            ):
                 errors.append("This proposal was previously rejected")
 
         return errors

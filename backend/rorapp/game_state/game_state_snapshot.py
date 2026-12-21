@@ -43,7 +43,7 @@ class GameStateSnapshot:
             is_consul_for_life_proposed,
         )
 
-        self.defeated_proposals: List[str] = get_defeated_proposals(self.game)
+        self.defeated_proposals = get_defeated_proposals(self.game)
         disbanded_legions, disbanded_fleets = get_disbanded_numbers(self.game)
         self.disbanded_legion_numbers: List[int] = disbanded_legions
         self.disbanded_fleet_numbers: List[int] = disbanded_fleets

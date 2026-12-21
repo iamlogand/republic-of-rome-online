@@ -126,6 +126,7 @@ def test_defeated_risky_deployment_does_not_require_consent(
         measure_type=Measure.Type.DEPLOY_FORCES,
         parameters={
             "commander": field_consul.id,
+            "master_of_horse": None,
             "war": war.id,
             "legion_ids": [legion.id],
             "fleet_ids": [f.id for f in fleets],

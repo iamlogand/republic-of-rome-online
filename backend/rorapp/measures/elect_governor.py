@@ -150,7 +150,7 @@ class ElectGovernorMeasure(MeasureBase):
             )
             if province and senator:
                 if is_defeated_governor_pairing(
-                    province.name, senator, projection.defeated_proposals
+                    province.id, senator.id, projection.defeated_proposals
                 ):
                     errors.append(
                         "This governor-province pairing was previously rejected"

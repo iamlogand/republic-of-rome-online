@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple, TYPE_CHECKING
 
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.helpers.active_motion import has_defeated_proposal
+from rorapp.helpers.active_motion import _measure_key, get_defeated_proposals
 from rorapp.helpers.senate_proposal import log_proposal
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Faction, Game, Measure, Motion, Senator
@@ -30,16 +30,15 @@ def submit_motion_for_voting(
     if any(m.validation_errors for m in measures):
         return False, "Motion has invalid measures"
 
-    # Generate descriptions and check defeated proposals
-    descriptions: List[str] = []
+    # Validate measure types and check if this exact motion was previously defeated
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
         if not measure_cls:
             return False, f"Unknown measure type: {measure.type}"
-        description = measure_cls.get_description(game_id, measure.parameters)
-        if has_defeated_proposal(game, description):
-            return False, "This proposal was previously rejected"
-        descriptions.append(description)
+
+    current_key = frozenset(_measure_key(m.type, m.parameters) for m in measures)
+    if current_key in get_defeated_proposals(game):
+        return False, "This proposal was previously rejected"
 
     # Transition motion to voting
     motion.status = Motion.Status.VOTING

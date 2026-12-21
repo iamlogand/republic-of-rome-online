@@ -1,10 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.proposal_available import (
-    REJECT_RHODIAN_ALLIANCE_PROPOSAL,
-    rhodian_alliance_rejection_proposal_available,
-)
+from rorapp.helpers.proposal_available import rhodian_alliance_rejection_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game
@@ -38,7 +35,7 @@ class RejectRhodianAllianceMeasure(MeasureBase):
 
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
-        return REJECT_RHODIAN_ALLIANCE_PROPOSAL
+        return "Reject the Rhodian alliance"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:

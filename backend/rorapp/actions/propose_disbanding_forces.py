@@ -141,11 +141,12 @@ class ProposeDisbandingForcesAction(ActionBase):
                 "Forces that were raised this senate phase can't be disbanded.",
             )
 
-        # Determine proposal
-        proposal = f"Disband {unit_list_to_string(list(legions), list(fleets))}"
-
         # Validate proposal
-        if has_defeated_proposal(game, proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.DISBAND_FORCES,
+            {"legion_ids": [l.id for l in legions], "fleet_ids": [f.id for f in fleets]},
+        ):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
         # Create motion and measure

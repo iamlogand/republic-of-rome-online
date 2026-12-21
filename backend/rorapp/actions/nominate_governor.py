@@ -9,7 +9,6 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_defeated_proposal
 from rorapp.helpers.governor_election import (
-    format_governor_proposal,
     governor_candidates,
     governor_field_name,
     is_defeated_governor_pairing,
@@ -72,7 +71,7 @@ class NominateGovernorAction(ActionBase):
             {"value": senator.id, "object_class": "senator", "id": senator.id}
             for senator in candidates
             if not is_defeated_governor_pairing(
-                province.name, senator, defeated_proposals
+                province.id, senator.id, defeated_proposals
             )
             and not self._unaligned_without_consent(
                 senator, province, candidates, defeated_proposals
@@ -182,7 +181,7 @@ class NominateGovernorAction(ActionBase):
         senator: Senator,
         nominatable: List[Province],
         candidates: List[Senator],
-        defeated_proposals: List[str],
+        defeated_proposals,
     ) -> Optional[str]:
         if province.id not in {p.id for p in nominatable}:
             return f"{province.name} is not open to a vote."
@@ -255,8 +254,12 @@ class NominateGovernorAction(ActionBase):
         if not pairings:
             return ExecutionResult(False, "Select at least one province.")
 
-        proposal = format_governor_proposal(pairings)
-        if has_defeated_proposal(game, proposal):
+        sorted_pairings = sorted(pairings, key=lambda p: p[0].name)
+        pairings_params = [
+            {"province": province.id, "senator": senator.id}
+            for province, senator in sorted_pairings
+        ]
+        if has_defeated_proposal(game, Measure.Type.ELECT_GOVERNOR, {"pairings": pairings_params}):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
         motion = Motion.objects.create(
@@ -270,12 +273,7 @@ class NominateGovernorAction(ActionBase):
             motion=motion,
             type=Measure.Type.ELECT_GOVERNOR,
             position=0,
-            parameters={
-                "pairings": [
-                    {"province": province.id, "senator": senator.id}
-                    for province, senator in sorted(pairings, key=lambda p: p[0].name)
-                ]
-            },
+            parameters={"pairings": pairings_params},
         )
 
         consenting = []

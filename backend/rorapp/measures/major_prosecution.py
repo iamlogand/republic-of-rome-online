@@ -5,7 +5,7 @@ from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Log, Motion, Senator
+from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
 class MajorProsecutionMeasure(MeasureBase):
@@ -52,8 +52,11 @@ class MajorProsecutionMeasure(MeasureBase):
                 and s.location == "Rome"
                 and s.id != censor.id
                 and s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT)
-                and not projection.has_defeated_proposal(
-                    f"Prosecute {s.display_name} for major corruption in office"
+                and not projection.has_defeated_measure_match(
+                    Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
+                )
+                and not projection.has_defeated_measure_match(
+                    Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
                 )
             ],
             key=lambda s: s.family_name,
