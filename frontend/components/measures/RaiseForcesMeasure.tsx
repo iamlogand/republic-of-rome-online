@@ -66,15 +66,14 @@ const RaiseForcesMeasure = ({
       if (disabled && disabledReason) {
         return (
           <>
-            <Tooltip content={disabledReason}>{input}</Tooltip> {label} (max{" "}
-            {max})
+            <Tooltip content={disabledReason}>{input}</Tooltip> {label}
           </>
         )
       }
 
       return (
         <>
-          {input} {label} (max {max})
+          {input} {label}
         </>
       )
     }
@@ -82,38 +81,33 @@ const RaiseForcesMeasure = ({
     return null
   }
 
-  if (!(onUpdateParameters || disabled)) {
-    const parts: string[] = []
-    if (legionCount > 0) parts.push(pluralize(legionCount, "legion"))
-    if (fleetCount > 0) parts.push(pluralize(fleetCount, "fleet"))
-    const description = parts.length > 0 ? parts.join(" and ") : "forces"
-    return (
+  const isEditing = onUpdateParameters || disabled
+
+  const parts: string[] = []
+  if (legionCount > 0) parts.push(pluralize(legionCount, "legion"))
+  if (fleetCount > 0) parts.push(pluralize(fleetCount, "fleet"))
+  const description = parts.length > 0 ? parts.join(" and ") : "forces"
+
+  return (
+    <span>
       <span>
         Raise{" "}
-        {parts.length > 0 ? (
+        {isEditing ? (
+          <>
+            {renderNumberInput("legion_count", legionCount, legionMax, "legions")} and{" "}
+            {renderNumberInput("fleet_count", fleetCount, fleetMax, "fleets")}
+          </>
+        ) : parts.length > 0 ? (
           description
         ) : (
           <span className="text-neutral-400">{description}</span>
         )}
       </span>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      <span>Raise:</span>
-      <div className="flex flex-col gap-1 pl-2">
-        <div>
-          {renderNumberInput("legion_count", legionCount, legionMax, "legions")}
-        </div>
-        <div>
-          {renderNumberInput("fleet_count", fleetCount, fleetMax, "fleets")}
-        </div>
-        <div className="text-sm text-neutral-500">
-          Cost: {totalCost}T ({costPerUnit}T per unit)
-        </div>
-      </div>
-    </div>
+      <br />
+      <span className="text-sm text-neutral-500">
+        Deduct {totalCost}T from State Treasury
+      </span>
+    </span>
   )
 }
 

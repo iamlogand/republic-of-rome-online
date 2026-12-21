@@ -269,6 +269,7 @@ const MotionContent = ({
                   <MeasureItem
                     measure={measure}
                     publicGameState={publicGameState}
+                    showValidation={isBuilding}
                     onRemove={
                       isBuilding && isOwner
                         ? () => handleRemoveMeasure(index)

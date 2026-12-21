@@ -31,6 +31,7 @@ interface MeasureItemProps {
   onUpdateParameters?: (parameters: Record<string, unknown>) => void
   disabled?: boolean
   disabledReason?: string | string[]
+  showValidation?: boolean
 }
 
 const MEASURE_COMPONENTS: Record<string, React.ComponentType<MeasureItemProps>> = {
@@ -57,12 +58,13 @@ const MEASURE_COMPONENTS: Record<string, React.ComponentType<MeasureItemProps>> 
 const MeasureItem = (props: MeasureItemProps) => {
   const Component = MEASURE_COMPONENTS[props.measure.type] ?? DefaultMeasure
   const isValid = props.measure.validationErrors.length === 0
+  const showValidation = props.showValidation ?? false
   const typeLabel =
     props.measure.type.charAt(0).toUpperCase() + props.measure.type.slice(1)
   return (
     <div
       className={`flex flex-col items-start gap-2 rounded-md border px-4 py-3 ${
-        isValid
+        showValidation && isValid
           ? "border-green-300 bg-green-50"
           : "border-neutral-200 bg-neutral-50"
       }`}
@@ -70,7 +72,7 @@ const MeasureItem = (props: MeasureItemProps) => {
       <div className="flex w-full justify-between">
         <div className="flex items-center gap-2">
           <span className="font-semibold">{typeLabel}</span>
-          {isValid ? (
+          {showValidation && (isValid ? (
             <span className="rounded-full bg-green-100 px-2 text-sm text-green-600">
               Valid
             </span>
@@ -80,7 +82,7 @@ const MeasureItem = (props: MeasureItemProps) => {
                 Invalid
               </span>
             </Tooltip>
-          )}
+          ))}
         </div>
         {props.onRemove && (
           <button
