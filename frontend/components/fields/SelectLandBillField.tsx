@@ -70,7 +70,7 @@ const Field = ({
     >
       {({ close }) => (
         <div
-          className={`max-h-48 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
+          className={`max-h-96 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
         >
           {options.length === 0 ? (
             <span className="block px-3 py-1.5 text-neutral-400">
