@@ -36,7 +36,7 @@ test.describe("revenue phase tests", () => {
     await expect(contributeButton).toBeVisible({ timeout: TIMEOUT })
     await contributeButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     const contributorSelect = dialog.getByLabel("Contributor")
     await expect(contributorSelect).toBeVisible()
     await expect(
@@ -57,7 +57,7 @@ test.describe("revenue phase tests", () => {
     await talentsInput.fill(String(maxTalents))
 
     await page.getByRole("button", { name: "Confirm" }).click()
-    await expect(page.locator("dialog[open]")).not.toBeVisible({
+    await expect(page.getByRole("dialog")).not.toBeVisible({
       timeout: TIMEOUT,
     })
 
@@ -68,7 +68,7 @@ test.describe("revenue phase tests", () => {
     await redistributeButton.click()
 
     const allocationInput = page
-      .locator("dialog[open]")
+      .getByRole("dialog")
       .getByLabel(senatorName ?? "")
 
     await expect(allocationInput).toHaveValue("0", { timeout: TIMEOUT })
@@ -94,7 +94,7 @@ test.describe("revenue phase tests", () => {
     await expect(contributeButton).toBeVisible({ timeout: TIMEOUT })
     await contributeButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     const contributorSelect = dialog.getByLabel("Contributor")
     await expect(
       contributorSelect.locator("option[value]").first(),
@@ -108,7 +108,7 @@ test.describe("revenue phase tests", () => {
     await expect(player2ContributeButton).toBeVisible({ timeout: TIMEOUT })
     await player2ContributeButton.click()
 
-    const player2Dialog = player2.locator("dialog[open]")
+    const player2Dialog = player2.getByRole("dialog")
     const player2ContributorSelect = player2Dialog.getByLabel("Contributor")
     await expect(
       player2ContributorSelect.locator("option[value]").first(),
@@ -132,7 +132,7 @@ test.describe("revenue phase tests", () => {
       String(Number(await talentsInput.getAttribute("max"))),
     )
     await page.getByRole("button", { name: "Confirm" }).click()
-    await expect(dialog).not.toBeVisible({ timeout: TIMEOUT })
+    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: TIMEOUT })
   })
 
   test("in-progress redistribute allocations are preserved when another player transfers", async ({
@@ -156,7 +156,7 @@ test.describe("revenue phase tests", () => {
     await expect(p2RedistributeButton).toBeVisible({ timeout: TIMEOUT })
     await p2RedistributeButton.click()
 
-    const p2Dialog = player2.locator("dialog[open]")
+    const p2Dialog = player2.getByRole("dialog")
     const firstSenatorLabel = p2Dialog
       .locator('label[for^="allocation-"]')
       .first()
@@ -184,7 +184,7 @@ test.describe("revenue phase tests", () => {
     await expect(transferButton).toBeVisible({ timeout: TIMEOUT })
     await transferButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     const senderSelect = dialog.getByLabel("Sender")
     await expect(senderSelect.locator("option[value]").first()).toBeAttached()
     await senderSelect.selectOption({ index: 1 })
@@ -227,7 +227,7 @@ test.describe("revenue phase tests", () => {
     await expect(redistributeButton).toBeVisible({ timeout: TIMEOUT })
     await redistributeButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     await expect(dialog.getByRole("button", { name: "Clear" })).toBeVisible()
     await dialog.getByRole("button", { name: "Clear" }).click()
 
@@ -240,7 +240,7 @@ test.describe("revenue phase tests", () => {
     await expect(dialog).not.toBeVisible()
 
     await redistributeButton.click()
-    await expect(page.locator("dialog[open]").getByLabel(firstSenatorName)).toHaveValue(
+    await expect(page.getByRole("dialog").getByLabel(firstSenatorName)).toHaveValue(
       "0",
       { timeout: TIMEOUT },
     )

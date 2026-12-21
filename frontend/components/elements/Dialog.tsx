@@ -113,6 +113,8 @@ const Dialog = forwardRef<DraggableDialogHandle, DialogProps>(
     return (
       <div
         ref={divRef}
+        role="dialog"
+        aria-modal="true"
         className="flex flex-col rounded-lg border border-neutral-400 bg-white shadow-lg"
         style={{
           position: "fixed",
