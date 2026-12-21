@@ -14,4 +14,5 @@ class CampaignSerializer(serializers.ModelSerializer):
             "war",
             "land_victory",
             "display_name",
+            "dissolved",
         ]

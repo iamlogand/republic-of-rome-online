@@ -12,4 +12,5 @@ class FleetSerializer(serializers.ModelSerializer):
             "number",
             "name",
             "campaign",
+            "destroyed",
         ]

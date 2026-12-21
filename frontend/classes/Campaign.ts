@@ -6,6 +6,7 @@ export interface CampaignData {
   war: number
   land_victory: boolean
   display_name: string
+  dissolved: boolean
 }
 
 class Campaign {
@@ -16,6 +17,7 @@ class Campaign {
   war: number
   landVictory: boolean
   displayName: string
+  dissolved: boolean
 
   constructor(data: CampaignData) {
     this.id = data.id
@@ -25,6 +27,7 @@ class Campaign {
     this.war = data.war
     this.landVictory = data.land_victory
     this.displayName = data.display_name
+    this.dissolved = data.dissolved
   }
 }
 

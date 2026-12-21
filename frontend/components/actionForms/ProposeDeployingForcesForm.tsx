@@ -29,11 +29,11 @@ const ProposeDeployingForcesForm = ({
   const availableCommanders = getEligibleCommanders(publicGameState.senators)
 
   const availableLegions: Legion[] = publicGameState.legions
-    .filter((l: Legion) => l.campaign === null)
+    .filter((l: Legion) => !l.destroyed && l.campaign === null)
     .sort((a: Legion, b: Legion) => a.number - b.number)
 
   const availableFleets: Fleet[] = publicGameState.fleets
-    .filter((f: Fleet) => f.campaign === null)
+    .filter((f: Fleet) => !f.destroyed && f.campaign === null)
     .sort((a: Fleet, b: Fleet) => a.number - b.number)
 
   const wars: War[] = [...publicGameState.wars].sort(compareWars)

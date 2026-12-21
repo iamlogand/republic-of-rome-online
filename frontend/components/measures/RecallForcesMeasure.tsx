@@ -37,7 +37,7 @@ const RecallForcesMeasure = ({
   const fleetIds = params.fleet_ids ?? []
 
   const campaign = campaignId
-    ? publicGameState.campaigns.find((c) => c.id === campaignId)
+    ? publicGameState.campaigns.find((c) => c.id === campaignId && !c.dissolved)
     : null
   const war = campaign
     ? publicGameState.wars.find((w) => w.id === campaign.war)

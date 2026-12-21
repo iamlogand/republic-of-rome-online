@@ -30,7 +30,8 @@ const ProposeReplacingProconsulForm = ({
   )
   const replaceableCampaigns: Campaign[] = publicGameState.campaigns
     .filter(
-      (c: Campaign) => c.commander !== null && proconsulIds.has(c.commander),
+      (c: Campaign) =>
+        !c.dissolved && c.commander !== null && proconsulIds.has(c.commander),
     )
     .sort((a: Campaign, b: Campaign) => a.id - b.id)
 

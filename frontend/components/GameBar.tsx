@@ -44,20 +44,22 @@ const GameBar = ({
   const hrao = publicGameState.senators.find((s) => s.titles.includes("HRAO"))
 
   const reserveLegions = publicGameState.legions.filter(
-    (l) => !l.veteran && l.campaign == null,
+    (l) => !l.destroyed && !l.veteran && l.campaign == null,
   )
   const campaignLegions = publicGameState.legions.filter(
-    (l) => !l.veteran && l.campaign != null,
+    (l) => !l.destroyed && !l.veteran && l.campaign != null,
   )
   const reserveVeterans = publicGameState.legions.filter(
-    (l) => l.veteran && l.campaign == null,
+    (l) => !l.destroyed && l.veteran && l.campaign == null,
   )
   const campaignVeterans = publicGameState.legions.filter(
-    (l) => l.veteran && l.campaign != null,
+    (l) => !l.destroyed && l.veteran && l.campaign != null,
   )
-  const reserveFleets = publicGameState.fleets.filter((f) => f.campaign == null)
+  const reserveFleets = publicGameState.fleets.filter(
+    (f) => !f.destroyed && f.campaign == null,
+  )
   const campaignFleets = publicGameState.fleets.filter(
-    (f) => f.campaign != null,
+    (f) => !f.destroyed && f.campaign != null,
   )
 
   const isHost = user?.id === game.host.id

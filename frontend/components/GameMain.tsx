@@ -52,7 +52,8 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
     .sort((a, b) => a.familyName.localeCompare(b.familyName))
 
   const showConflictsSection =
-    publicGameState.wars.length > 0 || publicGameState.enemyLeaders.length > 0
+    publicGameState.wars.length > 0 ||
+    publicGameState.enemyLeaders.some((l) => !l.dead)
 
   // Destroyed concessions are left out of the count, being irrelevant until restored
   const concessionCount = (
@@ -227,13 +228,13 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                   war,
                   "land",
                   publicGameState.wars,
-                  publicGameState.enemyLeaders,
+                  publicGameState.enemyLeaders.filter((l) => !l.dead),
                 )
                 const navalStrength = getWarStrengthBreakdown(
                   war,
                   "naval",
                   publicGameState.wars,
-                  publicGameState.enemyLeaders,
+                  publicGameState.enemyLeaders.filter((l) => !l.dead),
                 )
                 return (
                   <div
@@ -354,6 +355,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
 
             {/* Enemy leaders */}
             {publicGameState.enemyLeaders
+              .filter((l) => !l.dead)
               .sort((a, b) => a.id - b.id)
               .map((leader: EnemyLeader, index: number) => (
                 <div
@@ -461,11 +463,12 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
       )}
 
       {/* Campaigns */}
-      {publicGameState.campaigns.length > 0 && (
+      {publicGameState.campaigns.some((c) => !c.dissolved) && (
         <div className="flex flex-col gap-2 px-10 py-6">
           <h3 className="text-sm text-neutral-600">Campaigns</h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(400px,1fr))] gap-4">
             {publicGameState.campaigns
+              .filter((c) => !c.dissolved)
               .sort((a, b) => a.id - b.id)
               .map((campaign: Campaign, index: number) => {
                 const war = publicGameState.wars.find(
@@ -481,10 +484,10 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                       )
                     : null
                 const legions = publicGameState.legions
-                  .filter((l) => l.campaign === campaign.id)
+                  .filter((l) => l.campaign === campaign.id && !l.destroyed)
                   .sort((a, b) => a.number - b.number)
                 const fleets = publicGameState.fleets
-                  .filter((f) => f.campaign === campaign.id)
+                  .filter((f) => f.campaign === campaign.id && !f.destroyed)
                   .sort((a, b) => a.number - b.number)
 
                 let recallReason = ""

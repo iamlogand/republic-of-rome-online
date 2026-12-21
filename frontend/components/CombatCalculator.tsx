@@ -171,6 +171,7 @@ const CombatCalculator = forwardRef<
         calculation.commander !== null && calculation.war !== null
           ? publicGameState.campaigns.find(
               (c) =>
+                !c.dissolved &&
                 c.commander === calculation.commander &&
                 c.war === calculation.war,
             )
@@ -275,7 +276,7 @@ const CombatCalculator = forwardRef<
           calculation.war,
         )
         const availableRegularLegions = publicGameState.legions.filter(
-          (legion) => !legion.veteran && legion.campaign === null,
+          (legion) => !legion.destroyed && !legion.veteran && legion.campaign === null,
         )
         const additionalLegionsNeeded =
           calculation.regularLegions -
@@ -296,7 +297,7 @@ const CombatCalculator = forwardRef<
           calculation.war,
         )
         const availableVeteranLegions = publicGameState.legions.filter(
-          (legion) => legion.veteran && legion.campaign === null,
+          (legion) => !legion.destroyed && legion.veteran && legion.campaign === null,
         )
         const additionalVeteransNeeded =
           calculation.veteranLegions -
@@ -316,7 +317,7 @@ const CombatCalculator = forwardRef<
           calculation.war,
         )
         const availableFleets = publicGameState.fleets.filter(
-          (fleet) => fleet.campaign === null,
+          (fleet) => !fleet.destroyed && fleet.campaign === null,
         )
         const additionalFleetsNeeded =
           calculation.fleets - deployed.fleets - (availableFleets?.length ?? 0)
