@@ -57,9 +57,7 @@ class ElectGovernorMeasure(MeasureBase):
             projection.defeated_proposals,
         )
 
-        province_options = [
-            {"id": p.id, "object_class": "province"} for p in provinces
-        ]
+        province_options = [{"id": p.id} for p in provinces]
 
         # Filter out unaligned senators who would require consent
         # since no player can consent on their behalf
@@ -74,9 +72,7 @@ class ElectGovernorMeasure(MeasureBase):
             )
         ]
 
-        senator_options = [
-            {"id": s.id, "object_class": "senator"} for s in filtered_candidates
-        ]
+        senator_options = [{"id": s.id} for s in filtered_candidates]
 
         return {
             "province": province_options,
@@ -142,7 +138,7 @@ class ElectGovernorMeasure(MeasureBase):
                     (s for s in projection.senators if s.id == senator_id), None
                 )
                 name = senator.display_name if senator else "Senator"
-                errors.append(f"{name} cannot govern two provinces.")
+                errors.append(f"{name} cannot govern two provinces")
                 continue
             seen_senator_ids.add(senator_id)
 
@@ -157,7 +153,7 @@ class ElectGovernorMeasure(MeasureBase):
                     province.name, senator, projection.defeated_proposals
                 ):
                     errors.append(
-                        "This governor-province pairing was previously rejected."
+                        "This governor-province pairing was previously rejected"
                     )
 
                 remaining = remaining_candidates(

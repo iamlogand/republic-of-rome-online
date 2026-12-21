@@ -10,7 +10,6 @@ import { type MeasureItemProps } from "../MeasureItem"
 
 interface AccusedOptionRef {
   id: number
-  object_class: string
   reasons: string[]
 }
 
@@ -132,7 +131,7 @@ const MinorProsecutionMeasure = ({
   const availableAccused = publicGameState.senators.filter((s) =>
     (options.accused ?? []).some((o) => o.id === s.id),
   )
-  const availableProsecutors = publicGameState.senators.filter((s) =>
+  const prosecutors = publicGameState.senators.filter((s) =>
     (options.prosecutor ?? []).some((o) => o.id === s.id),
   )
 
@@ -151,7 +150,8 @@ const MinorProsecutionMeasure = ({
   const renderSenator = (
     slot: "accused" | "prosecutor",
     senator: typeof accused,
-    available: typeof availableAccused,
+    senatorList: typeof availableAccused,
+    optionRefs: OptionRef[],
     placeholder: string,
   ) => {
     if (onUpdateParameters || disabled) {
@@ -159,8 +159,9 @@ const MinorProsecutionMeasure = ({
         <SelectSenatorField
           variant="inline"
           value={params[slot]}
-          senators={available}
+          senators={senatorList}
           factions={publicGameState.factions}
+          optionRefs={optionRefs.length > 0 ? optionRefs : undefined}
           onChange={(id) => {
             if (slot === "accused") {
               // Clear reason when accused changes
@@ -197,12 +198,13 @@ const MinorProsecutionMeasure = ({
   return (
     <span>
       Prosecute{" "}
-      {renderSenator("accused", accused, availableAccused, "a senator")} for{" "}
+      {renderSenator("accused", accused, availableAccused, [], "a senator")} for{" "}
       {renderReason()}, with{" "}
       {renderSenator(
         "prosecutor",
         prosecutor,
-        availableProsecutors,
+        prosecutors,
+        options.prosecutor ?? [],
         "a prosecutor",
       )}{" "}
       as prosecutor

@@ -78,11 +78,7 @@ const SenateBar = ({
 
         {/* Defeated / vetoed proposals */}
         {game.defeatedProposals.length > 0 && (
-          <Cell
-            className={
-              !game.currentProposal ? "border-r border-neutral-300" : ""
-            }
-          >
+          <Cell>
             <Popover
               trigger={
                 <div className="flex h-full flex-col items-center justify-center px-4">
@@ -106,7 +102,7 @@ const SenateBar = ({
           </Cell>
         )}
 
-        {/* Votes + current proposal — only when there is an active proposal */}
+        {/* Votes — only when there is an active proposal */}
         {game.currentProposal && (
           <>
             <Cell>
@@ -127,38 +123,24 @@ const SenateBar = ({
                 <span className="tabular-nums">{game.votesPending}</span>
               </span>
             </Cell>
-            <div className="flex h-full min-w-0 flex-1 items-stretch">
-              <Popover
-                trigger={
-                  <div className="flex h-full w-full min-w-0 flex-col justify-center px-4 text-left">
-                    <span className="text-sm text-neutral-600">
-                      Current proposal
-                    </span>
-                    <span className="truncate font-bold">
-                      {game.currentProposal}
-                    </span>
-                  </div>
-                }
-              >
-                <div className="w-max max-w-lg rounded border border-neutral-300 bg-white p-4 shadow-lg">
-                  {game.currentProposal}
-                </div>
-              </Popover>
-            </div>
           </>
         )}
 
-        {/* View senate */}
-        <Cell>
+        {/* Current proposal — always visible */}
+        <div className="flex h-full min-w-0 flex-1 items-stretch">
           <button
             type="button"
             onClick={() => senateDialogRef.current?.open()}
-            className="flex h-full flex-col justify-center px-4 text-sm hover:bg-neutral-100"
+            className="flex h-full w-full min-w-0 flex-col justify-center px-4 text-left hover:bg-neutral-100"
           >
-            <span>View</span>
-            <span>Senate</span>
+            <span className="text-sm text-neutral-600">Current proposal</span>
+            {game.currentProposal ? (
+              <span className="truncate font-bold">{game.currentProposal}</span>
+            ) : (
+              <span className="text-neutral-600">-</span>
+            )}
           </button>
-        </Cell>
+        </div>
       </div>
     </>
   )

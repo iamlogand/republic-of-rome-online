@@ -46,9 +46,7 @@ class RecallForcesMeasure(MeasureBase):
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
         campaigns = cls._recallable_campaigns(projection)
-        campaign_options = [
-            {"id": c.id, "object_class": "campaign"} for c in campaigns
-        ]
+        campaign_options = [{"id": c.id} for c in campaigns]
 
         # All legions and fleets in recallable campaigns
         campaign_ids = {c.id for c in campaigns}
@@ -64,11 +62,11 @@ class RecallForcesMeasure(MeasureBase):
         return {
             "campaign": campaign_options,
             "legion_ids": [
-                {"id": l.id, "object_class": "legion", "campaign_id": l.campaign_id}
+                {"id": l.id, "campaign_id": l.campaign_id}
                 for l in recallable_legions
             ],
             "fleet_ids": [
-                {"id": f.id, "object_class": "fleet", "campaign_id": f.campaign_id}
+                {"id": f.id, "campaign_id": f.campaign_id}
                 for f in recallable_fleets
             ],
         }

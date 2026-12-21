@@ -32,7 +32,7 @@ const AwardConcessionMeasure = ({
     ? publicGameState.senators.find((s) => s.id === params.senator)
     : null
 
-  const availableSenators = publicGameState.senators.filter((s) =>
+  const senators = publicGameState.senators.filter((s) =>
     (options.senator ?? []).some((o) => o.id === s.id),
   )
 
@@ -65,8 +65,9 @@ const AwardConcessionMeasure = ({
         <SelectSenatorField
           variant="inline"
           value={params.senator}
-          senators={availableSenators}
+          senators={senators}
           factions={publicGameState.factions}
+          optionRefs={options.senator ?? []}
           onChange={(id) => updateParam("senator", id)}
           disabled={disabled}
           disabledReason={disabledReason}

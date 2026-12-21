@@ -293,29 +293,31 @@ const MotionContent = ({
           )}
         </div>
 
-        <div className="flex w-[28rem] shrink-0 gap-4">
-          <div className="flex flex-1 flex-col gap-4">
-            {PROCEDURAL_GROUPS.map((group) => (
+        {isBuilding && (
+          <div className="flex w-[28rem] shrink-0 gap-4">
+            <div className="flex flex-1 flex-col gap-4">
+              {PROCEDURAL_GROUPS.map((group) => (
+                <MeasureTypeGroupList
+                  key={group.label}
+                  group={group}
+                  measureTypeInfo={localAvailableMeasureTypes}
+                  editable={isOwner}
+                  ownerName={proposingFaction?.displayName ?? "the motion owner"}
+                  onAdd={handleAddMeasure}
+                />
+              ))}
+            </div>
+            <div className="flex flex-1 flex-col">
               <MeasureTypeGroupList
-                key={group.label}
-                group={group}
+                group={OTHER_BUSINESS_GROUP}
                 measureTypeInfo={localAvailableMeasureTypes}
-                editable={isBuilding && isOwner}
+                editable={isOwner}
                 ownerName={proposingFaction?.displayName ?? "the motion owner"}
                 onAdd={handleAddMeasure}
               />
-            ))}
+            </div>
           </div>
-          <div className="flex flex-1 flex-col">
-            <MeasureTypeGroupList
-              group={OTHER_BUSINESS_GROUP}
-              measureTypeInfo={localAvailableMeasureTypes}
-              editable={isBuilding && isOwner}
-              ownerName={proposingFaction?.displayName ?? "the motion owner"}
-              onAdd={handleAddMeasure}
-            />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   )

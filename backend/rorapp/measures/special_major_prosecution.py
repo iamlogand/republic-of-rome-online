@@ -58,9 +58,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
         )
 
         return {
-            "accused": [
-                {"id": s.id, "object_class": "senator"} for s in eligible_accused
-            ],
+            "accused": [{"id": s.id} for s in eligible_accused],
         }
 
     @classmethod

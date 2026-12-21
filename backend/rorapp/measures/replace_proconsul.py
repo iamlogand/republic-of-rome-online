@@ -85,12 +85,8 @@ class ReplaceProconsulMeasure(MeasureBase):
         campaigns = cls._replaceable_campaigns(projection)
         commanders = cls._eligible_commanders(projection)
         return {
-            "campaign": [
-                {"id": c.id, "object_class": "campaign"} for c in campaigns
-            ],
-            "new_commander": [
-                {"id": s.id, "object_class": "senator"} for s in commanders
-            ],
+            "campaign": [{"id": c.id} for c in campaigns],
+            "new_commander": [{"id": s.id} for s in commanders],
         }
 
     @classmethod

@@ -1,7 +1,10 @@
 from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
+from rorapp.helpers.censor_candidates import (
+    get_censor_candidates_with_availability,
+    get_eligible_censor_candidates,
+)
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game, Senator
 
@@ -17,33 +20,28 @@ class ElectCensorMeasure(MeasureBase):
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CENSOR_ELECTION:
             reasons.append("Only available during censor election")
-        if len(options["senator"]) < 1:
+        available_options = [o for o in options["senator"] if o.get("available", True)]
+        if len(available_options) < 1:
             reasons.append("No eligible censor candidates")
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        candidates, _is_fallback = get_eligible_censor_candidates(
-            projection.senators
-        )
         defeated_names = {
             p[len("Elect Censor "):]
             for p in projection.defeated_proposals
             if p.startswith("Elect Censor ")
         }
-        candidates_sorted = sorted(
-            [s for s in candidates if s.display_name not in defeated_names],
-            key=lambda s: s.family_name,
-        )
-        options_list = [
-            {"id": s.id, "object_class": "senator"} for s in candidates_sorted
-        ]
-        return {"senator": options_list}
+        return {
+            "senator": get_censor_candidates_with_availability(
+                projection.senators, defeated_names
+            )
+        }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_ids = {o["id"] for o in options["senator"]}
+        valid_ids = {o["id"] for o in options["senator"] if o.get("available", True)}
         if sanitized.get("senator") not in valid_ids:
             sanitized["senator"] = None
         return sanitized
@@ -52,7 +50,7 @@ class ElectCensorMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_ids = {o["id"] for o in options["senator"]}
+        valid_ids = {o["id"] for o in options["senator"] if o.get("available", True)}
 
         senator = parameters.get("senator")
         if senator is None:

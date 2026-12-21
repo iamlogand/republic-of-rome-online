@@ -41,7 +41,7 @@ def test_basic_consul_election(senate_consular_election_game: Game, resolver: Fa
 
 
 @pytest.mark.django_db
-def test_current_consul_not_in_options(senate_consular_election_game: Game):
+def test_current_consul_in_options_but_unavailable(senate_consular_election_game: Game):
     # Arrange
     game = senate_consular_election_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
@@ -56,12 +56,14 @@ def test_current_consul_not_in_options(senate_consular_election_game: Game):
     options = ElectConsulsMeasure.get_options(projection)
 
     # Assert
-    option_ids = {o["id"] for o in options["consul_1"]}
-    assert cornelius.id not in option_ids
+    cornelius_option = next((o for o in options["consul_1"] if o["id"] == cornelius.id), None)
+    assert cornelius_option is not None
+    assert cornelius_option["available"] is False
+    assert any("Rome Consul" in r for r in cornelius_option["reasons"])
 
 
 @pytest.mark.django_db
-def test_proconsul_not_in_options(senate_consular_election_game: Game):
+def test_proconsul_in_options_but_unavailable(senate_consular_election_game: Game):
     # Arrange
     game = senate_consular_election_game
     fabius = Senator.objects.get(game=game, family_name="Fabius")
@@ -77,8 +79,10 @@ def test_proconsul_not_in_options(senate_consular_election_game: Game):
     options = ElectConsulsMeasure.get_options(projection)
 
     # Assert
-    option_ids = {o["id"] for o in options["consul_1"]}
-    assert fabius.id not in option_ids
+    fabius_option = next((o for o in options["consul_1"] if o["id"] == fabius.id), None)
+    assert fabius_option is not None
+    assert fabius_option["available"] is False
+    assert any("Proconsul" in r for r in fabius_option["reasons"])
 
 
 @pytest.mark.django_db

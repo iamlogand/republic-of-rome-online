@@ -3,10 +3,12 @@ from typing import List, Tuple
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.consul_for_life import (
     CONSUL_FOR_LIFE_PREFIX,
+    ELECTION_INFLUENCE_REQUIRED,
     get_consul_for_life,
     get_eligible_consul_for_life_candidates,
 )
 from rorapp.helpers.proposal_available import consul_for_life_proposal_available
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game, Senator
 
@@ -33,26 +35,34 @@ class NominateConsulForLifeMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        candidates = get_eligible_consul_for_life_candidates(projection.senators)
         defeated_names = {
-            p[len(CONSUL_FOR_LIFE_PREFIX) :]
+            p[len(CONSUL_FOR_LIFE_PREFIX):]
             for p in projection.defeated_proposals
             if p.startswith(CONSUL_FOR_LIFE_PREFIX)
         }
-        candidates = sorted(
-            [s for s in candidates if s.display_name not in defeated_names],
-            key=lambda s: s.family_name,
-        )
+
+        def ineligibility_reasons(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append("Not in Rome")
+            if s.influence < ELECTION_INFLUENCE_REQUIRED:
+                reasons.append(
+                    f"Needs {ELECTION_INFLUENCE_REQUIRED} influence (has {s.influence})"
+                )
+            if s.display_name in defeated_names:
+                reasons.append("Previously defeated as a candidate")
+            return reasons
+
         return {
-            "senator": [
-                {"id": s.id, "object_class": "senator"} for s in candidates
-            ]
+            "senator": get_senator_options_with_availability(
+                projection.senators, ineligibility_reasons
+            )
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_ids = {o["id"] for o in options.get("senator", [])}
+        valid_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
         if sanitized.get("senator") not in valid_ids:
             sanitized["senator"] = None
         return sanitized
@@ -61,7 +71,7 @@ class NominateConsulForLifeMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_ids = {o["id"] for o in options.get("senator", [])}
+        valid_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
         senator = parameters.get("senator")
         if senator is None:

@@ -2,6 +2,7 @@ from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game, Log, Motion, Senator
@@ -58,33 +59,26 @@ class MajorProsecutionMeasure(MeasureBase):
             key=lambda s: s.family_name,
         )
 
-        eligible_prosecutors = sorted(
-            [
-                s
-                for s in projection.senators
-                if s.alive
-                and s.faction_id
-                and s.location == "Rome"
-                and s.id != censor.id
-            ],
-            key=lambda s: s.family_name,
-        )
+        def prosecutor_ineligibility_reasons(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append("Not in Rome")
+            elif s.id == censor.id:
+                reasons.append("Currently the Censor")
+            return reasons
 
         return {
-            "accused": [
-                {"id": s.id, "object_class": "senator"} for s in eligible_accused
-            ],
-            "prosecutor": [
-                {"id": s.id, "object_class": "senator"}
-                for s in eligible_prosecutors
-            ],
+            "accused": [{"id": s.id} for s in eligible_accused],
+            "prosecutor": get_senator_options_with_availability(
+                projection.senators, prosecutor_ineligibility_reasons
+            ),
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
         valid_accused_ids = {o["id"] for o in options.get("accused", [])}
-        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", [])}
+        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", []) if o.get("available", True)}
         if sanitized.get("accused") not in valid_accused_ids:
             sanitized["accused"] = None
         if sanitized.get("prosecutor") not in valid_prosecutor_ids:
@@ -96,7 +90,7 @@ class MajorProsecutionMeasure(MeasureBase):
         errors = []
         options = cls.get_options(projection)
         valid_accused_ids = {o["id"] for o in options.get("accused", [])}
-        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", [])}
+        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", []) if o.get("available", True)}
 
         accused = parameters.get("accused")
         prosecutor = parameters.get("prosecutor")
@@ -112,7 +106,7 @@ class MajorProsecutionMeasure(MeasureBase):
             errors.append("Invalid prosecutor selected")
 
         if accused and prosecutor and accused == prosecutor:
-            errors.append("The accused cannot serve as their own prosecutor.")
+            errors.append("The accused cannot serve as their own prosecutor")
 
         return errors
 

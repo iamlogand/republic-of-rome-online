@@ -37,10 +37,10 @@ const PassLandBillMeasure = ({
     ? publicGameState.senators.find((s) => s.id === params.cosponsor)
     : null
 
-  const availableSponsors = publicGameState.senators.filter((s) =>
+  const sponsors = publicGameState.senators.filter((s) =>
     (options.sponsor ?? []).some((o) => o.id === s.id),
   )
-  const availableCosponsors = publicGameState.senators.filter((s) =>
+  const cosponsors = publicGameState.senators.filter((s) =>
     (options.cosponsor ?? []).some((o) => o.id === s.id),
   )
 
@@ -70,7 +70,8 @@ const PassLandBillMeasure = ({
   const renderSenator = (
     slot: "sponsor" | "cosponsor",
     senator: typeof sponsor,
-    available: typeof availableSponsors,
+    senatorList: typeof sponsors,
+    optionRefs: OptionRef[],
     placeholder: string,
   ) => {
     if (onUpdateParameters || disabled) {
@@ -78,8 +79,9 @@ const PassLandBillMeasure = ({
         <SelectSenatorField
           variant="inline"
           value={params[slot]}
-          senators={available}
+          senators={senatorList}
           factions={publicGameState.factions}
+          optionRefs={optionRefs}
           onChange={(id) => updateParam(slot, id)}
           disabled={disabled}
           disabledReason={disabledReason}
@@ -93,9 +95,9 @@ const PassLandBillMeasure = ({
   return (
     <span>
       Pass {renderBillType()} land bill sponsored by{" "}
-      {renderSenator("sponsor", sponsor, availableSponsors, "a sponsor")} and
+      {renderSenator("sponsor", sponsor, sponsors, options.sponsor ?? [], "a sponsor")} and
       co-sponsored by{" "}
-      {renderSenator("cosponsor", cosponsor, availableCosponsors, "a co-sponsor")}
+      {renderSenator("cosponsor", cosponsor, cosponsors, options.cosponsor ?? [], "a co-sponsor")}
     </span>
   )
 }

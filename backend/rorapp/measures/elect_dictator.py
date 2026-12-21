@@ -1,7 +1,10 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
+from rorapp.helpers.dictator_candidates import (
+    get_dictator_candidates_with_availability,
+    get_eligible_dictator_candidates,
+)
 from rorapp.helpers.proposal_available import dictator_election_proposal_available
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.measures.meta.projection_helpers import recompute_hrao
@@ -26,32 +29,28 @@ class ElectDictatorMeasure(MeasureBase):
         ):
             reasons.append("A senator was unanimously defeated")
         options = cls.get_options(projection)
-        if not options["senator"]:
+        available_options = [o for o in options["senator"] if o.get("available", True)]
+        if not available_options:
             reasons.append("No eligible dictator candidates")
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        all_candidates = get_eligible_dictator_candidates(projection.senators)
         defeated_names = {
-            p[len("Elect Dictator ") :]
+            p[len("Elect Dictator "):]
             for p in projection.defeated_proposals
             if p.startswith("Elect Dictator ")
         }
-        candidates = sorted(
-            [s for s in all_candidates if s.display_name not in defeated_names],
-            key=lambda s: s.family_name,
-        )
         return {
-            "senator": [
-                {"id": s.id, "object_class": "senator"} for s in candidates
-            ]
+            "senator": get_dictator_candidates_with_availability(
+                projection.senators, defeated_names
+            )
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_ids = {o["id"] for o in options.get("senator", [])}
+        valid_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
         if sanitized.get("senator") not in valid_ids:
             sanitized["senator"] = None
         return sanitized
@@ -60,7 +59,7 @@ class ElectDictatorMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_ids = {o["id"] for o in options.get("senator", [])}
+        valid_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
         senator = parameters.get("senator")
         if senator is None:

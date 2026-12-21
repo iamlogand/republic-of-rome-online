@@ -42,12 +42,8 @@ class DisbandForcesMeasure(MeasureBase):
             key=lambda f: f.number,
         )
         return {
-            "legion_ids": [
-                {"id": l.id, "object_class": "legion"} for l in disbandable_legions
-            ],
-            "fleet_ids": [
-                {"id": f.id, "object_class": "fleet"} for f in disbandable_fleets
-            ],
+            "legion_ids": [{"id": l.id} for l in disbandable_legions],
+            "fleet_ids": [{"id": f.id} for f in disbandable_fleets],
         }
 
     @classmethod
@@ -97,7 +93,7 @@ class DisbandForcesMeasure(MeasureBase):
             )
             description = f"Disband {unit_list_to_string(list(legions), list(fleets))}"
             if projection.has_defeated_proposal(description):
-                errors.append("This proposal was previously rejected.")
+                errors.append("This proposal was previously rejected")
 
         return errors
 

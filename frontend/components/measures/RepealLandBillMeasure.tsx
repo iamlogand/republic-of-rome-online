@@ -33,7 +33,7 @@ const RepealLandBillMeasure = ({
     ? publicGameState.senators.find((s) => s.id === params.sponsor)
     : null
 
-  const availableSponsors = publicGameState.senators.filter((s) =>
+  const sponsors = publicGameState.senators.filter((s) =>
     (options.sponsor ?? []).some((o) => o.id === s.id),
   )
 
@@ -66,8 +66,9 @@ const RepealLandBillMeasure = ({
         <SelectSenatorField
           variant="inline"
           value={params.sponsor}
-          senators={availableSponsors}
+          senators={sponsors}
           factions={publicGameState.factions}
+          optionRefs={options.sponsor ?? []}
           onChange={(id) => updateParam("sponsor", id)}
           disabled={disabled}
           disabledReason={disabledReason}

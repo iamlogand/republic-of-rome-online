@@ -29,10 +29,10 @@ const ElectConsulsMeasure = ({
     ? publicGameState.senators.find((s) => s.id === params.consul_2)
     : null
 
-  const availableSenators1 = publicGameState.senators.filter((s) =>
+  const senators1 = publicGameState.senators.filter((s) =>
     (options.consul_1 ?? []).some((o) => o.id === s.id),
   )
-  const availableSenators2 = publicGameState.senators.filter((s) =>
+  const senators2 = publicGameState.senators.filter((s) =>
     (options.consul_2 ?? []).some((o) => o.id === s.id),
   )
 
@@ -43,15 +43,17 @@ const ElectConsulsMeasure = ({
   const renderConsul = (
     slot: "consul_1" | "consul_2",
     senator: typeof consul1,
-    available: typeof availableSenators1,
+    senators: typeof senators1,
+    optionRefs: OptionRef[],
   ) => {
     if (onUpdateParameters || disabled) {
       return (
         <SelectSenatorField
           variant="inline"
           value={params[slot]}
-          senators={available}
+          senators={senators}
           factions={publicGameState.factions}
+          optionRefs={optionRefs}
           onChange={(id) => updateParam(slot, id)}
           disabled={disabled}
           disabledReason={disabledReason}
@@ -64,8 +66,8 @@ const ElectConsulsMeasure = ({
 
   return (
     <span>
-      Elect {renderConsul("consul_1", consul1, availableSenators1)} and{" "}
-      {renderConsul("consul_2", consul2, availableSenators2)} as the new Consuls
+      Elect {renderConsul("consul_1", consul1, senators1, options.consul_1 ?? [])} and{" "}
+      {renderConsul("consul_2", consul2, senators2, options.consul_2 ?? [])} as the new Consuls
     </span>
   )
 }

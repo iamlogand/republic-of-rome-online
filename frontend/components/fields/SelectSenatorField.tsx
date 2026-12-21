@@ -2,6 +2,7 @@
 
 import Faction from "@/classes/Faction"
 import Senator from "@/classes/Senator"
+import { type OptionRef } from "@/helpers/measureTypes"
 
 import Popover from "../elements/Popover"
 import Tooltip from "../elements/Tooltip"
@@ -11,6 +12,7 @@ interface BaseProps {
   senators: Senator[]
   onChange: (id: number | null) => void
   factions: Faction[]
+  optionRefs?: OptionRef[]
   disabled?: boolean
   disabledReason?: string | string[]
 }
@@ -29,6 +31,8 @@ type SelectSenatorFieldProps = InlineProps | FormProps
 interface SelectOption {
   id: number
   label: string
+  available: boolean
+  reasons: string[]
 }
 
 interface SelectGroup {
@@ -45,6 +49,38 @@ interface FieldProps {
   block?: boolean
   disabled?: boolean
   disabledReason?: string | string[]
+}
+
+const renderOption = (
+  option: SelectOption,
+  value: number | null | undefined,
+  onChange: (id: number | null) => void,
+  close: () => void,
+) => {
+  if (!option.available) {
+    return (
+      <Tooltip key={option.id} content={option.reasons} delay={200}>
+        <span className="block w-full cursor-not-allowed select-none px-3 py-1.5 text-left text-neutral-400">
+          {option.label}
+        </span>
+      </Tooltip>
+    )
+  }
+  return (
+    <button
+      key={option.id}
+      type="button"
+      onClick={() => {
+        onChange(option.id)
+        close()
+      }}
+      className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
+        option.id === value ? "bg-blue-50" : ""
+      }`}
+    >
+      {option.label}
+    </button>
+  )
 }
 
 const Field = ({
@@ -101,38 +137,14 @@ const Field = ({
                       <div className="px-3 py-1 text-sm tracking-wide text-neutral-400">
                         {group.label}
                       </div>
-                      {group.options.map((option) => (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => {
-                            onChange(option.id)
-                            close()
-                          }}
-                          className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                            option.id === value ? "bg-blue-50" : ""
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
+                      {group.options.map((option) =>
+                        renderOption(option, value, onChange, close),
+                      )}
                     </div>
                   ))
-                : options.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => {
-                        onChange(option.id)
-                        close()
-                      }}
-                      className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                        option.id === value ? "bg-blue-50" : ""
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+                : options.map((option) =>
+                    renderOption(option, value, onChange, close),
+                  )}
             </>
           )}
         </div>
@@ -147,19 +159,33 @@ const Field = ({
   return popover
 }
 
-const sortByLabel = (a: SelectOption, b: SelectOption) =>
-  a.label.localeCompare(b.label)
-
 const SelectSenatorField = (props: SelectSenatorFieldProps) => {
-  const { value, senators, onChange, factions, disabled, disabledReason } =
-    props
+  const {
+    value,
+    senators,
+    onChange,
+    factions,
+    optionRefs,
+    disabled,
+    disabledReason,
+  } = props
+
+  const senatorMap = new Map(senators.map((s) => [s.id, s]))
 
   const options: SelectOption[] = senators
-    .map((s) => ({
-      id: s.id,
-      label: s.displayName,
-    }))
-    .sort(sortByLabel)
+    .map((s) => {
+      const ref = optionRefs?.find((r) => r.id === s.id)
+      return {
+        id: s.id,
+        label: s.displayName,
+        available: ref?.available ?? true,
+        reasons: ref?.reasons ?? [],
+      }
+    })
+    .sort((a, b) => {
+      if (a.available !== b.available) return a.available ? -1 : 1
+      return a.label.localeCompare(b.label)
+    })
 
   const uniqueFactionIds = new Set(
     senators.map((s) => s.faction).filter((f) => f !== null),
@@ -170,10 +196,9 @@ const SelectSenatorField = (props: SelectSenatorFieldProps) => {
     ? factions
         .map((f) => ({
           label: f.displayName,
-          options: senators
-            .filter((s) => s.faction === f.id)
-            .map((s) => ({ id: s.id, label: s.displayName }))
-            .sort(sortByLabel),
+          options: options.filter(
+            (o) => senatorMap.get(o.id)?.faction === f.id,
+          ),
         }))
         .filter((g) => g.options.length > 0)
     : undefined

@@ -5,6 +5,7 @@ from rorapp.helpers.prosecution_eligible import (
     get_minor_prosecution_reasons,
     has_minor_prosecution_target,
 )
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game, Log, Motion, Senator
@@ -76,7 +77,6 @@ class MinorProsecutionMeasure(MeasureBase):
         accused_options = [
             {
                 "id": s.id,
-                "object_class": "senator",
                 "reasons": get_minor_prosecution_reasons(s, defeated),
             }
             for s in eligible_accused
@@ -101,12 +101,19 @@ class MinorProsecutionMeasure(MeasureBase):
             for r in sorted(all_reasons)
         ]
 
+        def prosecutor_ineligibility_reasons(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append("Not in Rome")
+            elif s.id == censor.id:
+                reasons.append("Currently the Censor")
+            return reasons
+
         return {
             "accused": accused_options,
-            "prosecutor": [
-                {"id": s.id, "object_class": "senator"}
-                for s in eligible_prosecutors
-            ],
+            "prosecutor": get_senator_options_with_availability(
+                projection.senators, prosecutor_ineligibility_reasons
+            ),
             "reason": reason_options,
         }
 
@@ -114,7 +121,7 @@ class MinorProsecutionMeasure(MeasureBase):
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
         valid_accused_ids = {o["id"] for o in options.get("accused", [])}
-        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", [])}
+        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", []) if o.get("available", True)}
         valid_reasons = {o["id"] for o in options.get("reason", [])}
 
         if sanitized.get("accused") not in valid_accused_ids:
@@ -142,7 +149,7 @@ class MinorProsecutionMeasure(MeasureBase):
         errors = []
         options = cls.get_options(projection)
         valid_accused_ids = {o["id"] for o in options.get("accused", [])}
-        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", [])}
+        valid_prosecutor_ids = {o["id"] for o in options.get("prosecutor", []) if o.get("available", True)}
 
         accused = parameters.get("accused")
         prosecutor = parameters.get("prosecutor")

@@ -1,7 +1,10 @@
 from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
+from rorapp.helpers.consul_candidates import (
+    get_consul_candidates_with_availability,
+    get_eligible_consul_pairs,
+)
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
 from rorapp.models import Game, Senator
 
@@ -19,22 +22,16 @@ class ElectConsulsMeasure(MeasureBase):
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CONSULAR_ELECTION:
             reasons.append("Only available during consular election")
-        if len(options["consul_1"]) < 2:
+        available_options = [o for o in options["consul_1"] if o.get("available", True)]
+        if len(available_options) < 2:
             reasons.append("Not enough eligible senators")
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        pairs = get_eligible_consul_pairs(
+        options_list = get_consul_candidates_with_availability(
             projection.senators, projection.defeated_proposals
         )
-        candidates = sorted(
-            {s for pair in pairs for s in pair},
-            key=lambda s: s.family_name,
-        )
-        options_list = [
-            {"id": s.id, "object_class": "senator"} for s in candidates
-        ]
         return {
             "consul_1": options_list,
             "consul_2": options_list,
@@ -43,7 +40,7 @@ class ElectConsulsMeasure(MeasureBase):
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_ids = {o["id"] for o in options["consul_1"]}
+        valid_ids = {o["id"] for o in options["consul_1"] if o.get("available", True)}
         if sanitized.get("consul_1") not in valid_ids:
             sanitized["consul_1"] = None
         if sanitized.get("consul_2") not in valid_ids:
@@ -54,7 +51,7 @@ class ElectConsulsMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_ids = {o["id"] for o in options["consul_1"]}
+        valid_ids = {o["id"] for o in options["consul_1"] if o.get("available", True)}
 
         consul_1 = parameters.get("consul_1")
         consul_2 = parameters.get("consul_2")
@@ -79,7 +76,7 @@ class ElectConsulsMeasure(MeasureBase):
                 names = sorted([s1.display_name, s2.display_name])
                 description = f"Elect consuls {names[0]} and {names[1]}"
                 if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected.")
+                    errors.append("This proposal was previously rejected")
 
         return errors
 

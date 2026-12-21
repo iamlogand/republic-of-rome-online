@@ -103,7 +103,7 @@ class RaiseForcesMeasure(MeasureBase):
         if not errors:
             description = cls._build_description(legion_count, fleet_count)
             if projection.has_defeated_proposal(description):
-                errors.append("This proposal was previously rejected.")
+                errors.append("This proposal was previously rejected")
 
         return errors
 

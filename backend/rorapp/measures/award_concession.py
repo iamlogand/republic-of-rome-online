@@ -3,6 +3,7 @@ from typing import List, Tuple
 from rorapp.classes.concession import Concession
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.proposal_available import awarding_concession_proposal_available
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
 from rorapp.models import Game, Senator
 
@@ -30,17 +31,10 @@ class AwardConcessionMeasure(MeasureBase):
             for c in projection.game.available_concessions
         ]
 
-        senator_options = [
-            {"id": s.id, "object_class": "senator"}
-            for s in sorted(
-                [
-                    s
-                    for s in projection.senators
-                    if s.faction_id and s.alive and s.location == "Rome"
-                ],
-                key=lambda s: s.family_name,
-            )
-        ]
+        senator_options = get_senator_options_with_availability(
+            projection.senators,
+            lambda s: [] if s.location == "Rome" else ["Not in Rome"],
+        )
 
         return {
             "concession": concession_options,
@@ -51,7 +45,7 @@ class AwardConcessionMeasure(MeasureBase):
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
         valid_concession_ids = {o["id"] for o in options.get("concession", [])}
-        valid_senator_ids = {o["id"] for o in options.get("senator", [])}
+        valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
         if sanitized.get("concession") not in valid_concession_ids:
             sanitized["concession"] = None
         if sanitized.get("senator") not in valid_senator_ids:
@@ -63,7 +57,7 @@ class AwardConcessionMeasure(MeasureBase):
         errors = []
         options = cls.get_options(projection)
         valid_concession_ids = {o["id"] for o in options.get("concession", [])}
-        valid_senator_ids = {o["id"] for o in options.get("senator", [])}
+        valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
         concession = parameters.get("concession")
         senator = parameters.get("senator")
@@ -85,7 +79,7 @@ class AwardConcessionMeasure(MeasureBase):
             if senator_obj:
                 description = f"Award the {concession} concession to {senator_obj.display_name}"
                 if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected.")
+                    errors.append("This proposal was previously rejected")
 
         return errors
 

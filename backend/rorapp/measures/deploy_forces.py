@@ -79,16 +79,10 @@ class DeployForcesMeasure(MeasureBase):
         target_wars = sorted(projection.wars, key=lambda w: w.id)
 
         return {
-            "commander": [
-                {"id": s.id, "object_class": "senator"} for s in available_commanders
-            ],
-            "legion_ids": [
-                {"id": l.id, "object_class": "legion"} for l in available_legions
-            ],
-            "fleet_ids": [
-                {"id": f.id, "object_class": "fleet"} for f in available_fleets
-            ],
-            "war": [{"id": w.id, "object_class": "war"} for w in target_wars],
+            "commander": [{"id": s.id} for s in available_commanders],
+            "legion_ids": [{"id": l.id} for l in available_legions],
+            "fleet_ids": [{"id": f.id} for f in available_fleets],
+            "war": [{"id": w.id} for w in target_wars],
         }
 
     @classmethod

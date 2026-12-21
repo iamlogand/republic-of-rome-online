@@ -8,6 +8,7 @@ from rorapp.helpers.proposal_available import (
     LAND_BILL_TYPES,
     land_bill_proposal_available,
 )
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
@@ -35,14 +36,10 @@ class PassLandBillMeasure(MeasureBase):
         return available
 
     @classmethod
-    def _eligible_senators(cls, projection: GameStateProjection) -> list:
-        return sorted(
-            [
-                s
-                for s in projection.senators
-                if s.faction_id and s.alive and s.location == "Rome"
-            ],
-            key=lambda s: s.family_name,
+    def _senator_options(cls, projection: GameStateProjection) -> list:
+        return get_senator_options_with_availability(
+            projection.senators,
+            lambda s: [] if s.location == "Rome" else ["Not in Rome"],
         )
 
     @classmethod
@@ -57,22 +54,18 @@ class PassLandBillMeasure(MeasureBase):
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
         bill_types = cls._available_bill_types(projection)
-        senators = cls._eligible_senators(projection)
+        senator_options = cls._senator_options(projection)
         return {
             "bill_type": [{"id": bt, "name": f"Type {bt}"} for bt in bill_types],
-            "sponsor": [
-                {"id": s.id, "object_class": "senator"} for s in senators
-            ],
-            "cosponsor": [
-                {"id": s.id, "object_class": "senator"} for s in senators
-            ],
+            "sponsor": senator_options,
+            "cosponsor": senator_options,
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
         valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
-        valid_senator_ids = {o["id"] for o in options.get("sponsor", [])}
+        valid_senator_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         if sanitized.get("bill_type") not in valid_bill_types:
             sanitized["bill_type"] = None
@@ -87,7 +80,7 @@ class PassLandBillMeasure(MeasureBase):
         errors = []
         options = cls.get_options(projection)
         valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
-        valid_senator_ids = {o["id"] for o in options.get("sponsor", [])}
+        valid_senator_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         bill_type = parameters.get("bill_type")
         sponsor = parameters.get("sponsor")
@@ -125,7 +118,7 @@ class PassLandBillMeasure(MeasureBase):
                     f"{cosponsor_obj.display_name}"
                 )
                 if projection.has_defeated_proposal(description):
-                    errors.append("This proposal was previously rejected.")
+                    errors.append("This proposal was previously rejected")
 
         return errors
 

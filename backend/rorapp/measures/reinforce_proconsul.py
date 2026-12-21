@@ -48,15 +48,9 @@ class ReinforceProconsulMeasure(MeasureBase):
             key=lambda f: f.number,
         )
         return {
-            "campaign": [
-                {"id": c.id, "object_class": "campaign"} for c in campaigns
-            ],
-            "legion_ids": [
-                {"id": l.id, "object_class": "legion"} for l in available_legions
-            ],
-            "fleet_ids": [
-                {"id": f.id, "object_class": "fleet"} for f in available_fleets
-            ],
+            "campaign": [{"id": c.id} for c in campaigns],
+            "legion_ids": [{"id": l.id} for l in available_legions],
+            "fleet_ids": [{"id": f.id} for f in available_fleets],
         }
 
     @classmethod
