@@ -102,6 +102,7 @@ export const makeLegion = (
     name,
     strength: 1,
     campaign: null,
+    destroyed: false,
   })
 
 export const makeFleet = (id: number, number: number, name: string): Fleet =>
@@ -111,6 +112,7 @@ export const makeFleet = (id: number, number: number, name: string): Fleet =>
     number,
     name,
     campaign: null,
+    destroyed: false,
   })
 
 export const makeCampaign = (
@@ -127,6 +129,7 @@ export const makeCampaign = (
     war,
     land_victory: false,
     display_name: displayName,
+    dissolved: false,
   })
 
 export const makeProvince = (id: number, name: string): Province =>

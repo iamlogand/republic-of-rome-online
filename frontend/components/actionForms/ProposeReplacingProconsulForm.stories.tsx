@@ -57,6 +57,7 @@ export const Default: Story = {
                   war: war.id,
                   land_victory: false,
                   display_name: "Fabius",
+                  dissolved: false,
                 }),
               ],
               wars: [war],
