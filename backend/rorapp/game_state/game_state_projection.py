@@ -1,5 +1,5 @@
 import copy
-from typing import List
+from typing import Any, List
 
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import (
@@ -13,6 +13,14 @@ from rorapp.models import (
     Senator,
     War,
 )
+
+
+def _field_snapshot(obj: object) -> dict:
+    """Capture a model instance's concrete field values for dirty-checking."""
+    return {
+        f.attname: copy.deepcopy(getattr(obj, f.attname))
+        for f in type(obj)._meta.concrete_fields  # type: ignore[attr-defined]
+    }
 
 
 class GameStateProjection:
@@ -30,6 +38,18 @@ class GameStateProjection:
         self.wars: List[War] = [copy.deepcopy(w) for w in snapshot.wars]
         self.log_messages: List[str] = []
         self._next_id = -1
+
+        # Snapshot initial field values for dirty-checking in persist_projection
+        self._initial_state: dict[int, dict] = {}
+        all_lists: list[list[Any]] = [
+            self.campaigns, self.enemy_leaders, self.factions, self.fleets,
+            self.legions, self.provinces, self.senators, self.wars,
+        ]
+        for obj_list in all_lists:
+            for obj in obj_list:
+                if obj.id is not None and obj.id > 0:
+                    self._initial_state[obj.id] = _field_snapshot(obj)
+        self._initial_game_state: dict = _field_snapshot(self.game)
 
         # Pre-computed from Motion/Measure queries (not derivable in-memory)
         from rorapp.helpers.active_motion import (

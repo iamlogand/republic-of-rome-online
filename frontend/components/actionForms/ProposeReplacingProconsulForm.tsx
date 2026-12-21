@@ -2,11 +2,11 @@
 
 import Campaign from "@/classes/Campaign"
 import Senator from "@/classes/Senator"
-import War from "@/classes/War"
 import ActionDescription from "@/components/ActionDescription"
 import Dialog from "@/components/elements/Dialog"
+import SelectCampaignField from "@/components/fields/SelectCampaignField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-import { toSentenceCase } from "@/helpers/text"
+import { getEligibleCommanders } from "@/helpers/commanderEligibility"
 
 import { ActionProps } from "./meta/types"
 
@@ -34,31 +34,7 @@ const ProposeReplacingProconsulForm = ({
     )
     .sort((a: Campaign, b: Campaign) => a.id - b.id)
 
-  // Build eligible replacement commanders from publicGameState
-  const mohExists = publicGameState.senators.some((s: Senator) =>
-    s.titles.includes("Master of Horse"),
-  )
-  let availableCommanders: Senator[] = publicGameState.senators
-    .filter(
-      (s: Senator) =>
-        s.alive &&
-        s.faction !== null &&
-        s.location === "Rome" &&
-        (s.titles.includes("Rome Consul") ||
-          s.titles.includes("Field Consul") ||
-          (s.titles.includes("Dictator") && mohExists)),
-    )
-    .sort((a: Senator, b: Senator) => a.familyName.localeCompare(b.familyName))
-
-  // Field Consul ordering restriction (consuls only, Dictator is exempt)
-  const fieldConsuls = availableCommanders.filter((s: Senator) =>
-    s.titles.includes("Field Consul"),
-  )
-  if (fieldConsuls.length === 1 && fieldConsuls[0].location === "Rome") {
-    availableCommanders = availableCommanders.filter(
-      (s: Senator) => !s.titles.includes("Rome Consul"),
-    )
-  }
+  const availableCommanders = getEligibleCommanders(publicGameState.senators)
 
   const selectedReplacementId = selection["Replacement commander"]
     ? Number(selection["Replacement commander"])
@@ -102,33 +78,20 @@ const ProposeReplacingProconsulForm = ({
 
           <div className="flex flex-col gap-6">
             {/* Campaign select */}
-            <div className="flex flex-col gap-1">
-              <label className="font-semibold">Campaign</label>
-              <select
-                value={(selection["Campaign"] as string) ?? ""}
-                onChange={(e) =>
-                  setSelection((prev) => ({
-                    ...(prev ?? {}),
-                    Campaign: e.target.value,
-                  }))
-                }
-                required
-                className="rounded-md border border-blue-600 p-1"
-              >
-                <option value="">-- select an option --</option>
-                {replaceableCampaigns.map((campaign) => {
-                  const war = publicGameState.wars.find(
-                    (w: War) => w.id === campaign.war,
-                  )
-                  return (
-                    <option key={campaign.id} value={campaign.id}>
-                      {toSentenceCase(campaign.displayName)} (
-                      {toSentenceCase(war?.name ?? "")})
-                    </option>
-                  )
-                })}
-              </select>
-            </div>
+            <SelectCampaignField
+              variant="form"
+              label="Campaign"
+              value={
+                selection["Campaign"] ? Number(selection["Campaign"]) : null
+              }
+              campaigns={replaceableCampaigns}
+              onChange={(id) =>
+                setSelection((prev) => ({
+                  ...(prev ?? {}),
+                  Campaign: id !== null ? String(id) : "",
+                }))
+              }
+            />
 
             {/* Replacement commander select */}
             <SelectSenatorField

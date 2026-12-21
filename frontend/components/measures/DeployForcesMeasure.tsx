@@ -1,36 +1,13 @@
 "use client"
 
-import Fleet from "@/classes/Fleet"
-import Legion from "@/classes/Legion"
-import { forceListToString } from "@/helpers/forceLists"
+import { unitListToString } from "@/helpers/forceLists"
+import { type OptionRef } from "@/helpers/measureTypes"
 
 import SelectForcesField from "@/components/fields/SelectForcesField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import SelectWarField from "@/components/fields/SelectWarField"
 
 import { type MeasureItemProps } from "../MeasureItem"
-
-function unitListToString(legions: Legion[], fleets: Fleet[]): string {
-  const parts: string[] = []
-  if (legions.length > 0) {
-    const names = forceListToString(legions)
-    parts.push(
-      `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${names})`,
-    )
-  }
-  if (fleets.length > 0) {
-    const names = forceListToString(fleets)
-    parts.push(
-      `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${names})`,
-    )
-  }
-  return parts.join(" and ")
-}
-
-interface OptionRef {
-  id: number
-  object_class: string
-}
 
 const DeployForcesMeasure = ({
   measure,

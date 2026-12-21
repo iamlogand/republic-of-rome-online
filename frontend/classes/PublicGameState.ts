@@ -16,9 +16,9 @@ export interface PublicGameStateData {
   campaigns: CampaignData[]
   enemy_leaders: EnemyLeaderData[]
   factions: FactionData[]
-  fleets: Fleet[]
+  fleets: FleetData[]
   game: GameData | undefined
-  legions: Legion[]
+  legions: LegionData[]
   logs: LogData[]
   measures: MeasureData[]
   motions: MotionData[]

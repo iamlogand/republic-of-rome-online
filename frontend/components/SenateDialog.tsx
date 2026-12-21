@@ -229,24 +229,24 @@ const MotionContent = ({
     updateMotionMeasures([...compatible, { type, parameters: {} }])
   }
 
-  const handleRemoveMeasure = (position: number) => {
+  const handleRemoveMeasure = (index: number) => {
     const updated = localMeasures.map((m) => ({
       type: m.type,
       parameters: m.parameters,
     }))
-    updated.splice(position, 1)
+    updated.splice(index, 1)
     updateMotionMeasures(updated)
   }
 
   const handleUpdateMeasureParameters = (
-    position: number,
+    index: number,
     parameters: Record<string, unknown>,
   ) => {
     const updated = localMeasures.map((m) => ({
       type: m.type,
       parameters: m.parameters,
     }))
-    updated[position].parameters = parameters
+    updated[index].parameters = parameters
     updateMotionMeasures(updated)
   }
 

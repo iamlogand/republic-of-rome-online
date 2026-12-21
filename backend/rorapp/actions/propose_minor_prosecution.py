@@ -277,7 +277,4 @@ class ProposeMinorProsecutionAction(ActionBase):
                 f"{possessive(accused.display_name)} influence adds {pluralize(accused.influence, 'vote')} against the conviction.",
             )
 
-        faction = Faction.objects.get(game=game_id, id=faction_id)
-        faction.save()
-
         return ExecutionResult(True)

@@ -4,17 +4,14 @@ import Popover from "@/components/elements/Popover"
 import Tooltip from "@/components/elements/Tooltip"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
+import { type OptionRef } from "@/helpers/measureTypes"
+
 import { type MeasureItemProps } from "../MeasureItem"
 
 interface AccusedOptionRef {
   id: number
   object_class: string
   reasons: string[]
-}
-
-interface OptionRef {
-  id: number
-  object_class: string
 }
 
 interface ReasonOptionRef {

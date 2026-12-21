@@ -723,12 +723,6 @@ const GenericFormContent = ({
     if (field.type === "boolean") {
       if (field.conditions) {
         const conditionsMet = checkConditions(field.conditions)
-        console.log("Boolean field conditions check:", {
-          fieldName: field.name,
-          conditions: field.conditions,
-          signals,
-          conditionsMet,
-        })
         if (!conditionsMet) {
           return null
         }

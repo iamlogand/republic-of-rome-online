@@ -5,12 +5,9 @@ import { FaPlus, FaTrash } from "react-icons/fa"
 import SelectProvinceField from "@/components/fields/SelectProvinceField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
-import { type MeasureItemProps } from "../MeasureItem"
+import { type OptionRef } from "@/helpers/measureTypes"
 
-interface OptionRef {
-  id: number
-  object_class: string
-}
+import { type MeasureItemProps } from "../MeasureItem"
 
 interface Pairing {
   province?: number | null

@@ -2,6 +2,7 @@ import json
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
+from django.db import transaction
 from django.utils.timezone import now
 from rest_framework import serializers
 
@@ -33,7 +34,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 )
                 calculations = await self.get_current_calculations()
                 motion_measures = await self.get_active_motion_measures()
-            except:
+            except Exception:
                 await self.close()
                 return
 
@@ -264,31 +265,34 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         except Faction.DoesNotExist:
             return None
 
-        try:
-            motion = Motion.objects.get(id=motion_id, game=self.game_id)
-        except Motion.DoesNotExist:
-            return None
-
-        if motion.status != Motion.Status.BUILDING:
-            return None
-        if motion.owner_id != faction.id:
-            return None
-
         valid_types = {choice[0] for choice in Measure.Type.choices}
         for entry in incoming_measures:
             if not isinstance(entry, dict) or entry.get("type") not in valid_types:
                 return None
 
-        motion.measures.all().delete()
-        for position, entry in enumerate(incoming_measures):
-            Measure.objects.create(
-                motion=motion,
-                type=entry["type"],
-                position=position,
-                parameters=entry.get("parameters", {}),
-            )
+        with transaction.atomic():
+            try:
+                motion = Motion.objects.select_for_update().get(
+                    id=motion_id, game=self.game_id
+                )
+            except Motion.DoesNotExist:
+                return None
 
-        run_pipeline(motion)
+            if motion.status != Motion.Status.BUILDING:
+                return None
+            if motion.owner_id != faction.id:
+                return None
+
+            motion.measures.all().delete()
+            for position, entry in enumerate(incoming_measures):
+                Measure.objects.create(
+                    motion=motion,
+                    type=entry["type"],
+                    position=position,
+                    parameters=entry.get("parameters", {}),
+                )
+
+            run_pipeline(motion)
 
         manage_actions(int(self.game_id))
         send_game_state(int(self.game_id))
@@ -307,7 +311,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         active = (
             motions.filter(status=Motion.Status.VOTING).first()
             or motions.filter(status=Motion.Status.BUILDING).first()
-            or motions.first()
         )
         if not active:
             return None

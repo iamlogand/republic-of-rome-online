@@ -1,35 +1,11 @@
 "use client"
 
-import Fleet from "@/classes/Fleet"
-import Legion from "@/classes/Legion"
-import { forceListToString } from "@/helpers/forceLists"
-
 import SelectCampaignField from "@/components/fields/SelectCampaignField"
 import SelectForcesField from "@/components/fields/SelectForcesField"
+import { unitListToString } from "@/helpers/forceLists"
+import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
-
-interface OptionRef {
-  id: number
-  object_class: string
-}
-
-function unitListToString(legions: Legion[], fleets: Fleet[]): string {
-  const parts: string[] = []
-  if (legions.length > 0) {
-    const names = forceListToString(legions)
-    parts.push(
-      `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${names})`,
-    )
-  }
-  if (fleets.length > 0) {
-    const names = forceListToString(fleets)
-    parts.push(
-      `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${names})`,
-    )
-  }
-  return parts.join(" and ")
-}
 
 const ReinforceProconsulMeasure = ({
   measure,

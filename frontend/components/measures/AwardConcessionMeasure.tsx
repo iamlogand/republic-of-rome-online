@@ -3,12 +3,9 @@
 import SelectConcessionField from "@/components/fields/SelectConcessionField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
-import { type MeasureItemProps } from "../MeasureItem"
+import { type OptionRef } from "@/helpers/measureTypes"
 
-interface OptionRef {
-  id: number
-  object_class: string
-}
+import { type MeasureItemProps } from "../MeasureItem"
 
 interface ConcessionOptionRef {
   id: string

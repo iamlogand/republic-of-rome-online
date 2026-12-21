@@ -9,6 +9,7 @@ import Dialog from "@/components/elements/Dialog"
 import SelectForcesField from "@/components/fields/SelectForcesField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import SelectWarField from "@/components/fields/SelectWarField"
+import { getEligibleCommanders } from "@/helpers/commanderEligibility"
 import { compareWars } from "@/helpers/wars"
 
 import { ActionProps } from "./meta/types"
@@ -25,31 +26,7 @@ const ProposeDeployingForcesForm = ({
   dialogRef,
   onDialogClose,
 }: ActionProps) => {
-  // Build eligible commanders from publicGameState
-  const mohExists = publicGameState.senators.some((s: Senator) =>
-    s.titles.includes("Master of Horse"),
-  )
-  let availableCommanders: Senator[] = publicGameState.senators
-    .filter(
-      (s: Senator) =>
-        s.alive &&
-        s.faction !== null &&
-        s.location === "Rome" &&
-        (s.titles.includes("Rome Consul") ||
-          s.titles.includes("Field Consul") ||
-          (s.titles.includes("Dictator") && mohExists)),
-    )
-    .sort((a: Senator, b: Senator) => a.familyName.localeCompare(b.familyName))
-
-  // Field Consul ordering restriction (consuls only, Dictator is exempt)
-  const fieldConsuls = availableCommanders.filter((s: Senator) =>
-    s.titles.includes("Field Consul"),
-  )
-  if (fieldConsuls.length === 1 && fieldConsuls[0].location === "Rome") {
-    availableCommanders = availableCommanders.filter(
-      (s: Senator) => !s.titles.includes("Rome Consul"),
-    )
-  }
+  const availableCommanders = getEligibleCommanders(publicGameState.senators)
 
   const availableLegions: Legion[] = publicGameState.legions
     .filter((l: Legion) => l.campaign === null)

@@ -2,7 +2,7 @@ from typing import Any
 
 from django.db.models import ForeignKey, Model
 
-from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_projection import GameStateProjection, _field_snapshot
 from rorapp.models import Log
 
 
@@ -33,13 +33,16 @@ def persist_projection(projection: GameStateProjection) -> None:
                 obj.save()
                 id_map[placeholder_id] = obj.id
 
-    # Second pass: remap any references to placeholder IDs, then save
+    # Second pass: remap any references to placeholder IDs, then save only changed objects
     for obj_list in ordered_lists:
         for obj in obj_list:
             _remap_foreign_keys(obj, id_map)
-            obj.save()
+            initial = projection._initial_state.get(obj.id)
+            if initial is None or _field_snapshot(obj) != initial:
+                obj.save()
 
-    projection.game.save()
+    if _field_snapshot(projection.game) != projection._initial_game_state:
+        projection.game.save()
 
     for message in projection.log_messages:
         Log.create_object(projection.game.id, message)

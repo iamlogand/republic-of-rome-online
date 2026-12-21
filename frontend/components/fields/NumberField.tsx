@@ -70,7 +70,12 @@ const Field = ({
           min={min}
           max={max}
           value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => {
+            const raw = Number(e.target.value)
+            if (Number.isNaN(raw)) return
+            const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, raw))
+            onChange(clamped)
+          }}
           required={required}
           disabled={disabled}
           className="w-[80px] rounded-md border border-blue-600 p-1 px-1.5 disabled:cursor-not-allowed disabled:bg-neutral-100"
@@ -128,7 +133,12 @@ const NumberField = (props: NumberFieldProps) => {
         min={min}
         max={max}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => {
+          const raw = Number(e.target.value)
+          if (Number.isNaN(raw)) return
+          const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, raw))
+          onChange(clamped)
+        }}
         required={required}
         disabled={disabled}
         className="w-[80px] rounded-md border border-blue-600 p-1 px-1.5 disabled:cursor-not-allowed disabled:bg-neutral-100"

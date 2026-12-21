@@ -13,6 +13,8 @@ type UpdateSelection = (
     | ((prev: ActionSelection | undefined) => ActionSelection),
 ) => void
 
+const EMPTY_SELECTION: ActionSelection = {}
+
 interface ActionBarProps {
   privateGameState: PrivateGameState
   publicGameState: PublicGameState
@@ -49,7 +51,7 @@ const ActionBar = ({
                 availableAction={availableAction}
                 publicGameState={publicGameState}
                 privateGameState={privateGameState}
-                selection={selectionMap[id] ?? {}}
+                selection={selectionMap[id] ?? EMPTY_SELECTION}
                 setSelection={(newSelection: SetSelection) =>
                   updateSelection(id, newSelection)
                 }

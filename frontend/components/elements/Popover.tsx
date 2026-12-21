@@ -84,6 +84,8 @@ const Popover = (props: PopoverProps) => {
         ref={refs.setReference}
         type="button"
         disabled={disabled}
+        aria-haspopup={mode === "click" ? "listbox" : undefined}
+        aria-expanded={mode === "click" ? isOpen : undefined}
         className={`${mode === "click" ? "cursor-pointer" : "cursor-default"} ${isOpen ? "bg-neutral-100" : ""} disabled:cursor-not-allowed ${dimWhenDisabled ? "disabled:opacity-50" : ""}`}
         {...getReferenceProps()}
       >

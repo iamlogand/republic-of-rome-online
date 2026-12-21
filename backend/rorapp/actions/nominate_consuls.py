@@ -128,8 +128,6 @@ class NominateConsulsAction(ActionBase):
 
         game = Game.objects.get(id=game_id)
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        if not faction:
-            return ExecutionResult(False)
 
         # Identify candidates
         senators = Senator.objects.filter(game=game_id)

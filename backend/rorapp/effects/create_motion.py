@@ -22,11 +22,10 @@ class CreateMotionEffect(EffectBase):
             return False
         if game_state.game.sub_phase not in _MOTION_SUB_PHASES:
             return False
-        has_active_motion = any(
-            m
-            for m in Motion.objects.filter(game=game_state.game)
-            if m.status in (Motion.Status.BUILDING, Motion.Status.VOTING)
-        )
+        has_active_motion = Motion.objects.filter(
+            game=game_state.game,
+            status__in=[Motion.Status.BUILDING, Motion.Status.VOTING],
+        ).exists()
         if has_active_motion:
             return False
 

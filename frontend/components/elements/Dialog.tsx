@@ -114,7 +114,7 @@ const Dialog = forwardRef<DraggableDialogHandle, DialogProps>(
       <div
         ref={divRef}
         role="dialog"
-        aria-modal="true"
+        aria-labelledby={`dialog-title-${ownZIndex}`}
         className="flex flex-col rounded-lg border border-neutral-400 bg-white shadow-lg"
         style={{
           position: "fixed",
@@ -133,7 +133,7 @@ const Dialog = forwardRef<DraggableDialogHandle, DialogProps>(
           className="flex shrink-0 cursor-grab select-none items-center justify-between px-6 py-4"
           onMouseDown={handleMouseDown}
         >
-          <h2 className="text-xl">{title}</h2>
+          <h2 id={`dialog-title-${ownZIndex}`} className="text-xl">{title}</h2>
           <button
             onClick={handleClose}
             className="text-neutral-600 hover:text-black"

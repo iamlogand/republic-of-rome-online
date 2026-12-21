@@ -122,10 +122,17 @@ class AbstainAction(ActionBase):
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
 
+        game = Game.objects.get(id=game_id)
+        motion = get_voting_motion(game)
+
         senators = faction_senators_attending_senate(game_id, faction)
         for senator in senators:
             senator.add_status_item(Senator.StatusItem.ABSTAINED)
         Senator.objects.bulk_update(senators, ["status_items"])
+
+        if motion:
+            motion.faction_abstain(faction.id, [s.id for s in senators])
+            motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
         Log.create_object(
             game_id,
