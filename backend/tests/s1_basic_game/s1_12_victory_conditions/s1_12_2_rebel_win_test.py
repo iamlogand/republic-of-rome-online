@@ -134,7 +134,7 @@ def test_rebel_does_not_win_when_a_stalemate_destroys_the_senate_army(
     # Assert
     game.refresh_from_db()
     assert game.finished_on is None
-    assert not Legion.objects.filter(game=game, number=5).exists()
+    assert not Legion.objects.filter(game=game, number=5, destroyed=False).exists()
 
 
 @pytest.mark.django_db

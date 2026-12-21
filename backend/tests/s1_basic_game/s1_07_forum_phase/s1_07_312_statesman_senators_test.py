@@ -84,7 +84,7 @@ def test_scipio_does_not_nullify_gallic_war_disaster(basic_game: Game):
     execute_effects_and_manage_actions(basic_game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=basic_game).count() == 5
+    assert Legion.objects.filter(game=basic_game, destroyed=False).count() == 5
 
 
 @pytest.mark.django_db
@@ -146,4 +146,4 @@ def test_fabius_halves_combat_losses(basic_game: Game):
     execute_effects_and_manage_actions(basic_game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=basic_game).count() == 8
+    assert Legion.objects.filter(game=basic_game, destroyed=False).count() == 8

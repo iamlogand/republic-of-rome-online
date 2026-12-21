@@ -183,7 +183,7 @@ def test_inactive_leader_deleted_on_high_roll(basic_game: Game):
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert not EnemyLeader.objects.filter(id=leader.id).exists()
+    assert not EnemyLeader.objects.filter(id=leader.id, dead=False).exists()
 
 
 @pytest.mark.django_db
@@ -238,8 +238,8 @@ def test_multiple_inactive_leaders_use_separate_rolls(basic_game: Game):
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert not EnemyLeader.objects.filter(id=leader1.id).exists()
-    assert EnemyLeader.objects.filter(id=leader2.id).exists()
+    assert not EnemyLeader.objects.filter(id=leader1.id, dead=False).exists()
+    assert EnemyLeader.objects.filter(id=leader2.id, dead=False).exists()
 
 
 @pytest.mark.django_db

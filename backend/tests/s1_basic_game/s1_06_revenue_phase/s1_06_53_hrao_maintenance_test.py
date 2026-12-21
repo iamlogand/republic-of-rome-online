@@ -79,7 +79,7 @@ def test_hrao_disbands_all_legions(revenue_game: Game):
     # Assert
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 100
-    assert not Legion.objects.filter(id__in=legion_ids).exists()
+    assert not Legion.objects.filter(id__in=legion_ids, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -100,7 +100,7 @@ def test_hrao_maintains_some_and_eliminates_others(revenue_game: Game):
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 98
     assert Legion.objects.filter(id=keep_id).exists()
-    assert not Legion.objects.filter(id__in=drop_ids).exists()
+    assert not Legion.objects.filter(id__in=drop_ids, destroyed=False).exists()
 
 
 @pytest.mark.django_db
