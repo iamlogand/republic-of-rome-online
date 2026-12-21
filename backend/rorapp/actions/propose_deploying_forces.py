@@ -219,7 +219,7 @@ class ProposeDeployingForcesAction(ActionBase):
         # Identify existing campaign that will merge with this one
         try:
             existing_campaign = Campaign.objects.get(
-                game=game_id, war=war, commander=None
+                game=game_id, war=war, dissolved=False, commander=None
             )
         except Campaign.DoesNotExist:
             existing_campaign = None
@@ -239,10 +239,10 @@ class ProposeDeployingForcesAction(ActionBase):
 
         land_force = sum(l.strength for l in legions)
         if existing_campaign:
-            land_force += sum(l.strength for l in existing_campaign.legions.all())
+            land_force += sum(l.strength for l in existing_campaign.legions.filter(destroyed=False))
         naval_force = len(fleets)
         if existing_campaign:
-            naval_force += existing_campaign.fleets.count()
+            naval_force += existing_campaign.fleets.filter(destroyed=False).count()
 
         # Check deployed force won't be automatically recalled when senate closes
         error = get_minimum_force_error(war, land_force, naval_force)

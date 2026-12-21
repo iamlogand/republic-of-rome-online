@@ -34,8 +34,8 @@ def test_revolt_fails_when_the_primary_rebel_dies(
     # Assert
     revolt.refresh_from_db()
     assert revolt.status == War.Status.DEFEATED
-    assert not Campaign.objects.filter(war=revolt).exists()
-    assert Legion.objects.filter(game=revolt.game, campaign__isnull=True).count() == 5
+    assert not Campaign.objects.filter(war=revolt, dissolved=False).exists()
+    assert Legion.objects.filter(game=revolt.game, campaign__isnull=True, destroyed=False).count() == 5
     assert Log.objects.filter(game=revolt.game, text="The revolt ended with the death of Cornelius.").exists()
 
 

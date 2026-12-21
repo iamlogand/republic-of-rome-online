@@ -208,15 +208,15 @@ class ProposeRecallingForcesAction(ActionBase):
         if not legions and not fleets and (
             not recall_commander
             or not campaign.commander
-            or campaign.legions.all()
-            or campaign.fleets.all()
+            or campaign.legions.filter(destroyed=False)
+            or campaign.fleets.filter(destroyed=False)
         ):
             return ExecutionResult(False, "No legions or fleets selected.")
 
         # Check that all forces are recalled if the commander is being recalled
         if recall_commander and (
-            len(legions) < len(campaign.legions.all())
-            or len(fleets) < len(campaign.fleets.all())
+            len(legions) < len(campaign.legions.filter(destroyed=False))
+            or len(fleets) < len(campaign.fleets.filter(destroyed=False))
         ):
             return ExecutionResult(
                 False,
@@ -227,10 +227,10 @@ class ProposeRecallingForcesAction(ActionBase):
         war = campaign.war
         if campaign.land_victory or campaign.rebel_army:
             return ExecutionResult(False, "Invalid campaign selected.")
-        land_force = sum(l.strength for l in campaign.legions.all()) - sum(
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False)) - sum(
             l.strength for l in legions
         )
-        naval_force = len(campaign.fleets.all()) - len(fleets)
+        naval_force = len(campaign.fleets.filter(destroyed=False)) - len(fleets)
 
         # Check remaining force won't be automatically recalled when senate closes
         if commander and not recall_commander:

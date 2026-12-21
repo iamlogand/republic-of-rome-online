@@ -1,17 +1,10 @@
-from __future__ import annotations
-
-from typing import List, Tuple, TYPE_CHECKING
+from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.game_state.persist_projection import persist_projection
 from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
 from rorapp.models import Fleet, Game, Legion
-
-if TYPE_CHECKING:
-    from rorapp.models import Measure
 
 
 class DisbandForcesMeasure(MeasureBase):
@@ -146,34 +139,3 @@ class DisbandForcesMeasure(MeasureBase):
         )
         projection.log_messages.append(f"The State disbanded {units_text}.")
 
-    @classmethod
-    def execute(
-        cls, game_id: int, parameters: dict, measure: "Measure | None" = None
-    ) -> None:
-        # Store disbanded unit numbers in measure parameters before deletion,
-        # so they can be queried later without the Game field.
-        legion_ids = set(parameters.get("legion_ids") or [])
-        fleet_ids = set(parameters.get("fleet_ids") or [])
-        legion_numbers = sorted(
-            Legion.objects.filter(id__in=legion_ids).values_list("number", flat=True)
-        )
-        fleet_numbers = sorted(
-            Fleet.objects.filter(id__in=fleet_ids).values_list("number", flat=True)
-        )
-        if measure is not None:
-            measure.parameters = {
-                **parameters,
-                "disbanded_legion_numbers": legion_numbers,
-                "disbanded_fleet_numbers": fleet_numbers,
-            }
-            measure.save(update_fields=["parameters"])
-
-        # project + persist first (for log messages), then delete the units
-        # since persist_projection can't delete objects from the DB.
-        snapshot = GameStateSnapshot(game_id)
-        projection = GameStateProjection(snapshot)
-        cls.project(projection, parameters)
-        persist_projection(projection)
-
-        Legion.objects.filter(id__in=legion_ids).delete()
-        Fleet.objects.filter(id__in=fleet_ids).delete()

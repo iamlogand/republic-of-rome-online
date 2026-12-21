@@ -21,7 +21,7 @@ class CombatResolutionEffect(EffectBase):
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
-        campaigns = Campaign.objects.filter(game=game.id).order_by("id")
+        campaigns = Campaign.objects.filter(game=game.id, dissolved=False).order_by("id")
         wars = (
             War.objects.filter(game=game.id)
             .exclude(status=War.Status.DEFEATED)
@@ -43,7 +43,7 @@ class CombatResolutionEffect(EffectBase):
         # Resolve battles
         for war in ordered_wars:
             pending_campaigns = Campaign.objects.filter(
-                game=game_id, war=war, pending=True
+                game=game_id, war=war, dissolved=False, pending=True
             )
             if not pending_campaigns:
                 continue

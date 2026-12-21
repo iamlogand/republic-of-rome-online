@@ -20,7 +20,7 @@ class LayDownCommandEffect(EffectBase):
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
         campaigns = (
-            Campaign.objects.filter(game=game_id, war__status=War.Status.DEFEATED)
+            Campaign.objects.filter(game=game_id, dissolved=False, war__status=War.Status.DEFEATED)
             .select_related("commander", "master_of_horse")
             .order_by("id")
         )

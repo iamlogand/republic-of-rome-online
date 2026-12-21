@@ -227,8 +227,8 @@ class ProposeReplacingProconsulAction(ActionBase):
         if campaign.land_victory or campaign.rebel_army:
             return ExecutionResult(False, "Invalid campaign selected.")
 
-        land_force = sum(l.strength for l in campaign.legions.all())
-        naval_force = campaign.fleets.count()
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False))
+        naval_force = campaign.fleets.filter(destroyed=False).count()
 
         error = get_minimum_force_error(war, land_force, naval_force)
         if error:

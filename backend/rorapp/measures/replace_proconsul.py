@@ -206,9 +206,9 @@ class ReplaceProconsulMeasure(MeasureBase):
         war = War.objects.get(game=game, id=campaign.war_id)
 
         # Calculate forces
-        campaign_legions = list(Legion.objects.filter(campaign=campaign))
+        campaign_legions = list(Legion.objects.filter(campaign=campaign, destroyed=False))
         land_force = sum(l.strength for l in campaign_legions)
-        naval_force = campaign.fleets.count()
+        naval_force = campaign.fleets.filter(destroyed=False).count()
 
         master_of_horse = None
         if new_commander.has_title(Senator.Title.DICTATOR):

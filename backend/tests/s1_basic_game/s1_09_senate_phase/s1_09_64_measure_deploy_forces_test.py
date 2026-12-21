@@ -1,6 +1,25 @@
 import pytest
 from rorapp.measures.deploy_forces import DeployForcesMeasure
-from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Senator, War
+from rorapp.measures.meta.pipeline import execute_motion
+from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+
+
+def _execute_deploy(game: Game, parameters: dict) -> None:
+    """Create a passed motion with DEPLOY_FORCES and execute it."""
+    faction = game.factions.first()
+    assert faction is not None
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.PASSED,
+        turn=game.turn,
+        owner=faction,
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.DEPLOY_FORCES,
+        parameters=parameters,
+    )
+    execute_motion(motion)
 
 
 def _setup_deploy(game: Game):
@@ -46,7 +65,7 @@ def test_basic_deployment(senate_game: Game):
     }
 
     # Act
-    DeployForcesMeasure.execute(senate_game.id, parameters)
+    _execute_deploy(senate_game, parameters)
 
     # Assert
     field_consul.refresh_from_db()
@@ -82,7 +101,7 @@ def test_join_existing_campaign(senate_game: Game):
     }
 
     # Act
-    DeployForcesMeasure.execute(senate_game.id, parameters)
+    _execute_deploy(senate_game, parameters)
 
     # Assert
     existing_campaign.refresh_from_db()
@@ -109,7 +128,7 @@ def test_dictator_with_master_of_horse(senate_game: Game):
     }
 
     # Act
-    DeployForcesMeasure.execute(senate_game.id, parameters)
+    _execute_deploy(senate_game, parameters)
 
     # Assert
     dictator.refresh_from_db()
@@ -163,7 +182,7 @@ def test_imminent_war_activation(senate_game: Game):
     }
 
     # Act
-    DeployForcesMeasure.execute(senate_game.id, parameters)
+    _execute_deploy(senate_game, parameters)
 
     # Assert
     war.refresh_from_db()
@@ -192,7 +211,7 @@ def test_presiding_magistrate_departure_closes_senate(senate_game: Game):
     }
 
     # Act
-    DeployForcesMeasure.execute(senate_game.id, parameters)
+    _execute_deploy(senate_game, parameters)
 
     # Assert
     senate_game.refresh_from_db()

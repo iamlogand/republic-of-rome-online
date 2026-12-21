@@ -21,7 +21,7 @@ def apply_new_alliance(game: Game, war: War, random_resolver: RandomResolver) ->
         log_text += " The war may return during any of the next six initiatives."
     Log.create_object(game.id, log_text)
 
-    for campaign in Campaign.objects.filter(game=game, war=war).select_related(
+    for campaign in Campaign.objects.filter(game=game, war=war, dissolved=False).select_related(
         "commander", "master_of_horse"
     ):
         lay_down_command(campaign)
@@ -38,14 +38,16 @@ def apply_new_alliance(game: Game, war: War, random_resolver: RandomResolver) ->
         game.deck = shuffle_card_into_top(
             game.deck, f"war:{war.name}", 6, random_resolver
         )
-        war.delete()
+        war.status = War.Status.DEFEATED
+        war.unprosecuted = False
+        war.save(update_fields=["status", "unprosecuted"])
     game.save()
 
     if not War.objects.filter(
         game=game, series_name=war.series_name, status=War.Status.ACTIVE
     ).exists():
         leaders = EnemyLeader.objects.filter(
-            game=game, series_name=war.series_name, active=True
+            game=game, series_name=war.series_name, dead=False, active=True
         )
         leader_names = [leader.name for leader in leaders]
         if leader_names:

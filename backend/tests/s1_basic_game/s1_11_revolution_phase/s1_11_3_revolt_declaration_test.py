@@ -122,8 +122,8 @@ def test_fleets_return_to_the_reserve(
     execute_effects_and_manage_actions(campaign.game.id, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False).count() == 0
-    assert Fleet.objects.filter(game=campaign.game).count() == 2
+    assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False, destroyed=False).count() == 0
+    assert Fleet.objects.filter(game=campaign.game, destroyed=False).count() == 2
 
 
 @pytest.mark.django_db
@@ -206,7 +206,7 @@ def test_stronger_army_displaces_the_standing_rebel(
     displaced = Senator.objects.get(game=weaker.game, family_name="Cornelius")
     assert displaced.rebel == False
     assert displaced.location == "Rome"
-    assert not Campaign.objects.filter(id=weaker.id).exists()
+    assert not Campaign.objects.filter(id=weaker.id, dissolved=False).exists()
 
 
 @pytest.mark.django_db
@@ -227,7 +227,7 @@ def test_displaced_rebel_takes_his_whole_force_home(
     _declare(stronger, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=weaker.game, campaign__isnull=False).count() == 0
+    assert Fleet.objects.filter(game=weaker.game, campaign__isnull=False, destroyed=False).count() == 0
     master_of_horse = Senator.objects.get(game=weaker.game, family_name="Fabius")
     assert master_of_horse.location == "Rome"
     assert Log.objects.filter(

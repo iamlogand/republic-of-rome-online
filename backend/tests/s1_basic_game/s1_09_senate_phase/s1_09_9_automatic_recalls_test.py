@@ -34,5 +34,5 @@ def test_commanderless_campaign_recalled_at_senate_close(basic_game: Game, resol
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Campaign.objects.filter(game=game).count() == 0
-    assert Legion.objects.filter(game=game, campaign__isnull=False).count() == 0
+    assert Campaign.objects.filter(game=game, dissolved=False).count() == 0
+    assert Legion.objects.filter(game=game, destroyed=False, campaign__isnull=False).count() == 0

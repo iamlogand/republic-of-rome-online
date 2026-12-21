@@ -13,12 +13,12 @@ RHODIAN_FLEETS = {1: 8, 2: 12}
 def end_rhodian_alliance(game: Game) -> List[Fleet]:
     count = game.rhodian_fleets_owed
     fleets = sorted(
-        Fleet.objects.filter(game=game).order_by(
+        Fleet.objects.filter(game=game, destroyed=False).order_by(
             F("campaign").asc(nulls_first=True), "number"
         )[:count],
         key=lambda fleet: fleet.number,
     )
-    Fleet.objects.filter(id__in=[fleet.id for fleet in fleets]).delete()
+    Fleet.objects.filter(id__in=[fleet.id for fleet in fleets]).update(destroyed=True)
     War.objects.filter(game=game, rhodian_alliance=True).update(rhodian_alliance=False)
 
     game.remove_effect(GameEffect.RHODIAN_ALLIANCE)

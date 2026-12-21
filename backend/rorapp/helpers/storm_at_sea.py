@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import Sequence
 
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.helpers.text import to_sentence_case
@@ -31,8 +31,12 @@ def destroy_storm_fleets(game: Game, fleets: Sequence[Fleet]) -> None:
     campaigns = list(
         Campaign.objects.filter(game=game, id__in=selected_by_campaign)
         .annotate(
-            fleet_count=Count("fleets", distinct=True),
-            legion_count=Count("legions", distinct=True),
+            fleet_count=Count(
+                "fleets", filter=Q(fleets__destroyed=False), distinct=True
+            ),
+            legion_count=Count(
+                "legions", filter=Q(legions__destroyed=False), distinct=True
+            ),
         )
         .select_related("commander", "war")
     )
@@ -51,7 +55,7 @@ def destroy_storm_fleets(game: Game, fleets: Sequence[Fleet]) -> None:
 
     Fleet.objects.filter(
         game=game, id__in=[fleet.id for fleet in selected_fleets]
-    ).delete()
+    ).update(destroyed=True)
     Log.create_object(
         game.id,
         f"Storm at sea destroyed {unit_list_to_string([], selected_fleets)}.",

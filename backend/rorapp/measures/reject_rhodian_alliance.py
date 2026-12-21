@@ -5,10 +5,9 @@ from rorapp.helpers.proposal_available import (
     REJECT_RHODIAN_ALLIANCE_PROPOSAL,
     rhodian_alliance_rejection_proposal_available,
 )
-from rorapp.helpers.rhodian_alliance import end_rhodian_alliance
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game, Measure
+from rorapp.models import Game
 
 
 class RejectRhodianAllianceMeasure(MeasureBase):
@@ -46,21 +45,6 @@ class RejectRhodianAllianceMeasure(MeasureBase):
         return []
 
     @classmethod
-    def execute(
-        cls, game_id: int, parameters: dict, measure: "Measure | None" = None
-    ) -> None:
-        """End the alliance via the helper, then record fleet numbers on the measure."""
-        game = Game.objects.get(id=game_id)
-        fleets = end_rhodian_alliance(game)
-        fleet_numbers = sorted(f.number for f in fleets)
-        if measure is not None:
-            measure.parameters = {
-                **parameters,
-                "disbanded_fleet_numbers": fleet_numbers,
-            }
-            measure.save(update_fields=["parameters"])
-
-    @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:
         count = projection.game.rhodian_fleets_owed
 
@@ -70,6 +54,9 @@ class RejectRhodianAllianceMeasure(MeasureBase):
             key=lambda f: (f.campaign_id is not None, f.number),
         )
         fleets_to_remove = available_fleets[:count]
+
+        # Stash fleet IDs in parameters so get_disbanded_numbers can find them
+        parameters["fleet_ids"] = [f.id for f in fleets_to_remove]
 
         for fleet in fleets_to_remove:
             projection.disbanded_fleet_numbers.append(fleet.number)

@@ -150,7 +150,7 @@ class PlayStatesmanAction(ActionBase):
             # The rebel's Military rating is part of his revolt's strength (1.11.37)
             revolt = senator.revolts.exclude(status=War.Status.DEFEATED).first()
             if revolt:
-                legions = Legion.objects.filter(campaign__commander=senator)
+                legions = Legion.objects.filter(campaign__commander=senator, destroyed=False)
                 revolt.land_strength = force_strength(
                     sum(l.strength for l in legions), senator.military
                 )

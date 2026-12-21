@@ -13,7 +13,7 @@ class GameStateLive:
 
     @property
     def campaigns(self) -> List[Campaign]:
-        return list(Campaign.objects.filter(game=self.game_id).select_related("war", "commander"))
+        return list(Campaign.objects.filter(game=self.game_id, dissolved=False).select_related("war", "commander"))
     
     @property
     def factions(self) -> List[Faction]:
@@ -21,7 +21,7 @@ class GameStateLive:
 
     @property
     def fleets(self) -> List[Fleet]:
-        return list(Fleet.objects.filter(game=self.game_id))
+        return list(Fleet.objects.filter(game=self.game_id, destroyed=False))
 
     @property
     def game(self) -> Game:
@@ -33,7 +33,7 @@ class GameStateLive:
 
     @property
     def legions(self) -> List[Legion]:
-        return list(Legion.objects.filter(game=self.game_id))
+        return list(Legion.objects.filter(game=self.game_id, destroyed=False))
 
     @property
     def senators(self) -> List[Senator]:

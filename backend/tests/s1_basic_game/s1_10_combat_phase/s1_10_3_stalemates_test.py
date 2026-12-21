@@ -17,7 +17,7 @@ def test_land_stalemate_reduces_forces_and_keeps_campaign(land_campaign: Campaig
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 6
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 6
     assert Campaign.objects.filter(game=game).exists() == True
 
 
@@ -34,5 +34,5 @@ def test_naval_stalemate_reduces_fleets_and_keeps_campaign(naval_campaign: Campa
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=game).count() == 8
+    assert Fleet.objects.filter(game=game, destroyed=False).count() == 8
     assert Campaign.objects.filter(game=game).exists() == True

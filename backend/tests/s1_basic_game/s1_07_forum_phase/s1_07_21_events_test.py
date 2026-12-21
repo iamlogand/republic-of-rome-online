@@ -188,7 +188,7 @@ def test_storm_at_sea_pauses_for_the_hrao_and_preserves_the_initiative(
     field = action.field_descriptors[0]
     assert field["required_count"] == 3
     fleet_numbers = dict(
-        Fleet.objects.filter(game=game).values_list("id", "number")
+        Fleet.objects.filter(game=game, destroyed=False).values_list("id", "number")
     )
     assert [fleet_numbers[option["id"]] for option in field["options"]] == [
         1,
@@ -259,7 +259,7 @@ def test_storm_at_sea_automatically_destroys_all_existing_fleets(
     assert advances
     game.refresh_from_db()
     assert game.storm_at_sea_fleet_losses == 0
-    assert not Fleet.objects.filter(game=game).exists()
+    assert not Fleet.objects.filter(game=game, destroyed=False).exists()
     assert game.logs.filter(
         text=f"{faction.display_name} drew storm at sea."
     ).exists()
@@ -310,7 +310,7 @@ def test_storm_at_sea_has_no_effect_when_no_fleets_are_lost(
     assert advances
     game.refresh_from_db()
     assert game.storm_at_sea_fleet_losses == 0
-    assert Fleet.objects.filter(game=game, number=1).exists()
+    assert Fleet.objects.filter(game=game, number=1, destroyed=False).exists()
     assert game.logs.filter(
         text=f"{faction.display_name} drew storm at sea. No fleets were lost."
     ).exists()
@@ -361,8 +361,8 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
     assert game.storm_at_sea_fleet_losses == 0
     assert not hrao_faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
-    assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id]).exists()
-    assert Fleet.objects.filter(game=game, number=3, campaign__isnull=True).exists()
+    assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id], destroyed=False).exists()
+    assert Fleet.objects.filter(game=game, number=3, campaign__isnull=True, destroyed=False).exists()
     assert game.logs.filter(
         text__contains="no longer has sufficient fleet support for its land battle"
     ).exists()
@@ -389,7 +389,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
     resolver.dice_rolls = [2]
     advances = handle_storm_at_sea(game, faction, resolver)
     assert not advances
-    fleets = list(Fleet.objects.filter(game=game).order_by("number"))
+    fleets = list(Fleet.objects.filter(game=game, destroyed=False).order_by("number"))
 
     # Act and assert
     action = ResolveStormAtSeaAction()
@@ -524,7 +524,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     # Assert
     assert first_result.success
     assert second_result.success
-    assert list(Fleet.objects.filter(game=game).values_list("number", flat=True)) == [
+    assert list(Fleet.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [
         5
     ]
     assert game.logs.filter(text__startswith="Storm at sea destroyed").count() == 2
@@ -575,10 +575,10 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
     # Assert
     commander.refresh_from_db()
     legion.refresh_from_db()
-    assert not Campaign.objects.filter(id=campaign.id).exists()
+    assert not Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
     assert commander.location == "Rome"
     assert legion.campaign_id is None
-    assert Fleet.objects.filter(game=game, number=2, campaign__isnull=True).exists()
+    assert Fleet.objects.filter(game=game, number=2, campaign__isnull=True, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -667,7 +667,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     # Assert
     commander.refresh_from_db()
     reserve_fleet.refresh_from_db()
-    assert Campaign.objects.filter(id=campaign.id).exists()
+    assert Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
     assert commander.location == "Sicilia"
     assert reserve_fleet.campaign_id == campaign.id
     assert not game.logs.filter(
@@ -1587,7 +1587,7 @@ def test_allied_desertion_leaves_war_strength_alone_on_an_odd_roll(
 
     # Assert
     assert not Log.objects.filter(game=game, text__contains="deserted").exists()
-    assert Legion.objects.filter(game=game).count() == 10
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 10
 
 
 @pytest.mark.django_db
@@ -1923,7 +1923,7 @@ def test_enemy_leader_dies_takes_the_only_leader_left_after_aging_rolls(
     game.refresh_from_db()
     assert game.phase == Game.Phase.POPULATION
     assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
-    assert not EnemyLeader.objects.filter(game=game).exists()
+    assert not EnemyLeader.objects.filter(game=game, dead=False).exists()
     assert game.logs.filter(text="Enemy leader Philip V died.").exists()
 
 
@@ -1970,7 +1970,7 @@ def test_hrao_selecting_an_enemy_leader_discards_him(
     hamilcar.refresh_from_db()
     assert game.phase == Game.Phase.POPULATION
     assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
-    assert not EnemyLeader.objects.filter(id=hannibal.id).exists()
+    assert not EnemyLeader.objects.filter(id=hannibal.id, dead=False).exists()
     assert hamilcar.active
     assert War.objects.filter(id=war.id).exists()
 
@@ -2039,7 +2039,7 @@ def test_enemy_sues_for_peace_in_its_largest_matching_war(
     assert game.state_treasury == 117
     assert "war:1st Punic War" in game.deck[:7]
     assert game.deck[7:] == ["senator:7", "senator:8"]
-    assert not War.objects.filter(id=first_war.id).exists()
+    assert War.objects.get(id=first_war.id).status == War.Status.DEFEATED
     assert War.objects.filter(id=second_war.id).exists()
     assert commander.location == "Rome"
     assert not commander.has_title(Senator.Title.PROCONSUL)
@@ -2072,7 +2072,7 @@ def test_enemy_sues_for_peace_in_the_2nd_punic_war_once_the_1st_has_lost_its_fle
 
     # Assert
     assert War.objects.filter(id=first_war.id).exists()
-    assert not War.objects.filter(id=second_war.id).exists()
+    assert War.objects.get(id=second_war.id).status == War.Status.DEFEATED
 
 
 @pytest.mark.django_db
@@ -2184,7 +2184,7 @@ def test_new_alliance_collects_half_the_spoils_and_shuffles_the_war_into_the_dec
 
     # Assert
     game.refresh_from_db()
-    assert not War.objects.filter(id=war.id).exists()
+    assert War.objects.get(id=war.id).status == War.Status.DEFEATED
     assert game.state_treasury == 117
     assert "war:1st Punic War" in game.deck[:7]
     assert len(game.deck) == 9
@@ -2349,7 +2349,7 @@ def test_new_alliance_ignores_a_war_without_a_card(
 
     # Assert
     civil_war.refresh_from_db()
-    assert not War.objects.filter(id=punic_war.id).exists()
+    assert War.objects.get(id=punic_war.id).status == War.Status.DEFEATED
     assert civil_war.status == War.Status.ACTIVE
 
 

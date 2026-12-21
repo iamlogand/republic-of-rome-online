@@ -1,6 +1,6 @@
 from typing import List, Optional, Tuple
 
-from rorapp.models import Measure, Motion
+from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
 
 
@@ -86,24 +86,36 @@ def has_unavailable_proposal(
 
 
 def get_disbanded_numbers(game: Game) -> Tuple[List[int], List[int]]:
-    """Return (legion_numbers, fleet_numbers) disbanded this turn."""
+    """Return (legion_numbers, fleet_numbers) disbanded this turn.
+
+    Only relevant during the senate phase (1.09.63); after the senate
+    adjourns the numbers are released for reuse.
+    """
+    if game.phase != Game.Phase.SENATE:
+        return [], []
     motions = Motion.objects.filter(
         game=game, turn=game.turn, status=Motion.Status.PASSED
     ).prefetch_related("measures")
-    legion_numbers: List[int] = []
-    fleet_numbers: List[int] = []
+    legion_ids: List[int] = []
+    fleet_ids: List[int] = []
     for motion in motions:
         for measure in motion.measures.all():
             if measure.type in (
                 Measure.Type.DISBAND_FORCES,
                 Measure.Type.REJECT_RHODIAN_ALLIANCE,
             ):
-                legion_numbers.extend(
-                    measure.parameters.get("disbanded_legion_numbers", [])
-                )
-                fleet_numbers.extend(
-                    measure.parameters.get("disbanded_fleet_numbers", [])
-                )
+                legion_ids.extend(measure.parameters.get("legion_ids") or [])
+                fleet_ids.extend(measure.parameters.get("fleet_ids") or [])
+    legion_numbers = sorted(
+        Legion.objects.filter(id__in=legion_ids).values_list(
+            "number", flat=True
+        )
+    )
+    fleet_numbers = sorted(
+        Fleet.objects.filter(id__in=fleet_ids).values_list(
+            "number", flat=True
+        )
+    )
     return legion_numbers, fleet_numbers
 
 

@@ -182,10 +182,10 @@ class ProposeReinforcingProconsulAction(ActionBase):
         commander = campaign.commander
 
         # Calculate total force after reinforcement
-        land_force = sum(l.strength for l in campaign.legions.all()) + sum(
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False)) + sum(
             l.strength for l in legions
         )
-        naval_force = len(campaign.fleets.all()) + len(fleets)
+        naval_force = len(campaign.fleets.filter(destroyed=False)) + len(fleets)
 
         # Check force requirements for the war
         if war.naval_strength == 0:

@@ -29,6 +29,8 @@ class Campaign(models.Model):
     recently_deployed = models.BooleanField(default=True)
     recently_reinforced = models.BooleanField(default=False)
 
+    dissolved = models.BooleanField(default=False)
+
     @property
     def land_victory(self) -> bool:
         return self.war.status == War.Status.DEFEATED

@@ -2,6 +2,7 @@ from typing import Dict, List, Optional
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.game_state.persist_projection import persist_projection
 from rorapp.measures.meta.measure_base import GroupType
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Measure, Motion
@@ -50,7 +51,12 @@ def execute_motion(motion: Motion) -> None:
         measure_cls = measure_registry.get(measure.type)
         if not measure_cls:
             continue
-        measure_cls.execute(motion.game_id, measure.parameters, measure)
+
+        snapshot = GameStateSnapshot(motion.game_id)
+        projection = GameStateProjection(snapshot)
+        measure_cls.project(projection, measure.parameters)
+        measure.save(update_fields=["parameters"])
+        persist_projection(projection)
 
 
 def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:

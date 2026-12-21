@@ -177,8 +177,8 @@ class ReinforceProconsulMeasure(MeasureBase):
         war = War.objects.get(game=game, id=campaign.war_id)
 
         # Calculate total forces after reinforcement
-        existing_legions = list(Legion.objects.filter(campaign=campaign))
-        existing_fleets = list(Fleet.objects.filter(campaign=campaign))
+        existing_legions = list(Legion.objects.filter(campaign=campaign, destroyed=False))
+        existing_fleets = list(Fleet.objects.filter(campaign=campaign, destroyed=False))
         new_legions = list(Legion.objects.filter(game=game, id__in=legion_ids))
         land_force = sum(l.strength for l in existing_legions) + sum(
             l.strength for l in new_legions

@@ -69,7 +69,7 @@ class FightLandBattleAction(ActionBase):
                 senator.save()
 
                 campaign = Campaign.objects.filter(
-                    game=game_id, commander=senator
+                    game=game_id, dissolved=False, commander=senator
                 ).first()
                 if campaign:
                     campaign.pending = True

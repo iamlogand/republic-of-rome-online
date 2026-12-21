@@ -49,6 +49,18 @@ class GameStateProjection:
             for obj in obj_list:
                 if obj.id is not None and obj.id > 0:
                     self._initial_state[obj.id] = _field_snapshot(obj)
+
+        # Track initial IDs per list for deletion detection in persist_projection
+        self._initial_ids: dict[str, set[int]] = {
+            "campaigns": {c.id for c in self.campaigns},
+            "enemy_leaders": {e.id for e in self.enemy_leaders},
+            "factions": {f.id for f in self.factions},
+            "fleets": {f.id for f in self.fleets},
+            "legions": {l.id for l in self.legions},
+            "provinces": {p.id for p in self.provinces},
+            "senators": {s.id for s in self.senators},
+            "wars": {w.id for w in self.wars},
+        }
         self._initial_game_state: dict = _field_snapshot(self.game)
 
         # Pre-computed from Motion/Measure queries (not derivable in-memory)

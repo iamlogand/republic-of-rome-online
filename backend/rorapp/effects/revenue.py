@@ -32,7 +32,7 @@ class RevenueEffect(EffectBase):
                 f"{active_war_cost}T on {pluralize(active_war_count, 'active war')}"
             )
 
-        legions_count = game.legions.exclude(campaign__commander__rebel=True).count()
+        legions_count = game.legions.filter(destroyed=False).exclude(campaign__commander__rebel=True).count()
         legions_cost = 2 * legions_count
         game.state_treasury -= legions_cost
         if legions_cost > 0:
@@ -40,7 +40,7 @@ class RevenueEffect(EffectBase):
                 f"{legions_cost}T on maintaining {pluralize(legions_count, 'legion')}"
             )
 
-        fleets_count = game.fleets.count()
+        fleets_count = game.fleets.filter(destroyed=False).count()
         fleets_cost = 2 * fleets_count
         game.state_treasury -= fleets_cost
         if fleets_cost > 0:

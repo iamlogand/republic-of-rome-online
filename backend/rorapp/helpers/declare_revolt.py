@@ -20,7 +20,7 @@ def declare_revolt(campaign: Campaign) -> None:
     commander.add_status_item(Senator.StatusItem.DECLARED_REVOLT)
     commander.save()
 
-    legions = list(campaign.legions.all().order_by("number"))
+    legions = list(campaign.legions.filter(destroyed=False).order_by("number"))
     army = unit_list_to_string(legions, []) if legions else "no legions"
     Log.create_object(
         game_id, f"{commander.display_name} declared himself in revolt with {army}."
@@ -78,7 +78,7 @@ def march_on_rome(campaign: Campaign) -> None:
     commander.save()
 
     # Fleets play no role in a revolt (1.11.3)
-    fleets = list(Fleet.objects.filter(campaign=campaign).order_by("number"))
+    fleets = list(Fleet.objects.filter(campaign=campaign, destroyed=False).order_by("number"))
     for fleet in fleets:
         fleet.campaign = None
     Fleet.objects.bulk_update(fleets, ["campaign"])

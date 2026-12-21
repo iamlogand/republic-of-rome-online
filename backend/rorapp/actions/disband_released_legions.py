@@ -103,7 +103,7 @@ class DisbandReleasedLegionsAction(ActionBase):
         legion_ids = [int(i) for i in selected]
 
         all_released_legions = list(
-            Legion.objects.filter(game=game_id, released_by_rebel=True).order_by(
+            Legion.objects.filter(game=game_id, destroyed=False, released_by_rebel=True).order_by(
                 "number"
             )
         )
@@ -122,8 +122,9 @@ class DisbandReleasedLegionsAction(ActionBase):
             legion.released_by_rebel = False
         Legion.objects.bulk_update(maintained_legions, ["released_by_rebel"])
 
-        for legion in disbanded_legions:
-            legion.delete()
+        Legion.objects.filter(
+            id__in=[l.id for l in disbanded_legions]
+        ).update(destroyed=True)
 
         parts = []
         if maintained_legions:

@@ -41,7 +41,7 @@ class SelectEnemyLeaderToDieAction(ActionBase):
         if not faction:
             return []
 
-        leaders = EnemyLeader.objects.filter(game=snapshot.game.id).order_by("id")
+        leaders = EnemyLeader.objects.filter(game=snapshot.game.id, dead=False).order_by("id")
         return [
             AvailableAction.objects.create(
                 game=snapshot.game,
@@ -78,7 +78,7 @@ class SelectEnemyLeaderToDieAction(ActionBase):
     ) -> ExecutionResult:
         leader_id = str(selection.get(self.LEADER_FIELD))
         leader = (
-            EnemyLeader.objects.filter(game=game_id, id=leader_id).first()
+            EnemyLeader.objects.filter(game=game_id, dead=False, id=leader_id).first()
             if leader_id.isdecimal()
             else None
         )

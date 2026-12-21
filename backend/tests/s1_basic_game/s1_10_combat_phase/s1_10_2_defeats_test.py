@@ -38,8 +38,8 @@ def test_land_total_defeat_eliminates_campaign(land_campaign: Campaign):
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 0
-    assert Campaign.objects.filter(game=game).exists() == False
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 0
+    assert Campaign.objects.filter(game=game, dissolved=False).exists() == False
 
 
 @pytest.mark.django_db
@@ -76,5 +76,5 @@ def test_naval_total_defeat_eliminates_campaign(naval_campaign: Campaign):
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=game).count() == 0
-    assert Campaign.objects.filter(game=game).exists() == False
+    assert Fleet.objects.filter(game=game, destroyed=False).count() == 0
+    assert Campaign.objects.filter(game=game, dissolved=False).exists() == False

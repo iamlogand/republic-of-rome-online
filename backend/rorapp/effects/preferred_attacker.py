@@ -29,7 +29,7 @@ class PreferredAttackerEffect(EffectBase):
         )
 
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
-        imminent_campaigns = Campaign.objects.filter(game=game_id, imminent=True)
+        imminent_campaigns = Campaign.objects.filter(game=game_id, dissolved=False, imminent=True)
         potential_attackers = [c.commander for c in imminent_campaigns]
         preferred_attackers = [
             c
@@ -72,7 +72,7 @@ class PreferredAttackerEffect(EffectBase):
 
         # If only one campaign remains imminent, allow it to be resolved normally
         remaining_imminent_campaigns = Campaign.objects.filter(
-            game=game_id, imminent=True
+            game=game_id, dissolved=False, imminent=True
         )
         if remaining_imminent_campaigns.count() == 1:
             for campaign in remaining_imminent_campaigns:

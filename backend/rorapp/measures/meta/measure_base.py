@@ -6,11 +6,9 @@ from typing import List, Tuple, TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.game_state.persist_projection import persist_projection
 
 if TYPE_CHECKING:
-    from rorapp.models import Game, Measure, Motion
+    from rorapp.models import Game, Motion
 
 
 class GroupType(Enum):
@@ -103,13 +101,4 @@ class MeasureBase:
         """
         pass
 
-    @classmethod
-    def execute(
-        cls, game_id: int, parameters: dict, measure: "Measure | None" = None
-    ) -> None:
-        """Execute this measure's effects and persist to the database."""
-        snapshot = GameStateSnapshot(game_id)
-        projection = GameStateProjection(snapshot)
-        cls.project(projection, parameters)
-        persist_projection(projection)
 

@@ -128,9 +128,9 @@ def test_naval_victory_by_fleet_only_force_returns_fleets_to_the_reserve(
     # Assert
     commander.refresh_from_db()
     assert commander.location == "Rome"
-    assert Fleet.objects.filter(game=game).count() == 10
-    assert not Fleet.objects.filter(game=game, campaign__isnull=False).exists()
-    assert not Campaign.objects.filter(game=game).exists()
+    assert Fleet.objects.filter(game=game, destroyed=False).count() == 10
+    assert not Fleet.objects.filter(game=game, campaign__isnull=False, destroyed=False).exists()
+    assert not Campaign.objects.filter(game=game, dissolved=False).exists()
     war = War.objects.get(game=game)
     assert war.naval_strength == 0
 
@@ -178,8 +178,8 @@ def test_naval_victory_that_destroys_every_fleet_still_logs_the_return(
     # Assert
     commander.refresh_from_db()
     assert commander.location == "Rome"
-    assert not Fleet.objects.filter(game=game).exists()
-    assert not Campaign.objects.filter(game=game).exists()
+    assert not Fleet.objects.filter(game=game, destroyed=False).exists()
+    assert not Campaign.objects.filter(game=game, dissolved=False).exists()
     log_texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
         f"{commander.display_name} returned to Rome because no legions were "

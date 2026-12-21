@@ -1,20 +1,31 @@
 import pytest
+from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.measures.elect_consuls import ElectConsulsMeasure
-from rorapp.models import Game, Log, Senator
+from rorapp.models import Game, Log, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
-def test_basic_consul_election(senate_consular_election_game: Game):
+def test_basic_consul_election(senate_consular_election_game: Game, resolver: FakeRandomResolver):
     # Arrange
     game = senate_consular_election_game
-    senators = list(Senator.objects.filter(game=game, alive=True))
-    # senators[0] is Cornelius with ROME_CONSUL — not eligible
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
     parameters = {"consul_1": fabius.id, "consul_2": julius.id}
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_CONSULS,
+        parameters=parameters,
+    )
+    for faction in game.factions.all():
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
 
     # Act
-    ElectConsulsMeasure.execute(game.id, parameters)
+    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     fabius.refresh_from_db()

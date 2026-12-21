@@ -98,7 +98,7 @@ def test_land_victor_keeps_his_army_in_the_field(land_campaign: Campaign):
     # Assert
     land_campaign.refresh_from_db()
     assert land_campaign.land_victory == True
-    assert Legion.objects.filter(game=game, campaign=land_campaign).count() == 10
+    assert Legion.objects.filter(game=game, campaign=land_campaign, destroyed=False).count() == 10
 
 
 @pytest.mark.django_db
@@ -122,8 +122,8 @@ def test_land_victor_who_dies_returns_his_force_to_the_reserve(
     # Assert
     commander.refresh_from_db()
     assert commander.alive == False
-    assert Campaign.objects.filter(game=game).exists() == False
-    assert Legion.objects.filter(game=game, campaign__isnull=False).count() == 0
+    assert Campaign.objects.filter(game=game, dissolved=False).exists() == False
+    assert Legion.objects.filter(game=game, campaign__isnull=False, destroyed=False).count() == 0
 
 
 @pytest.mark.django_db
@@ -151,7 +151,7 @@ def test_other_commander_on_the_war_returns_to_rome(two_campaigns):
     # Assert
     commander2.refresh_from_db()
     assert commander2.location == "Rome"
-    assert Campaign.objects.filter(game=game).count() == 1
+    assert Campaign.objects.filter(game=game, dissolved=False).count() == 1
     commander1.refresh_from_db()
     assert commander1.location == "Cisalpine Gaul"
 

@@ -56,7 +56,7 @@ def test_land_victor_campaign_is_deleted(
     lay_down(land_victor, resolver)
 
     # Assert
-    assert not Campaign.objects.filter(game=game).exists()
+    assert not Campaign.objects.filter(game=game, dissolved=False).exists()
 
 
 @pytest.mark.django_db
@@ -70,8 +70,8 @@ def test_land_victor_legions_return_to_the_reserve(
     lay_down(land_victor, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game, campaign__isnull=False).count() == 0
-    assert Legion.objects.filter(game=game).count() == 5
+    assert Legion.objects.filter(game=game, campaign__isnull=False, destroyed=False).count() == 0
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 5
 
 
 @pytest.mark.django_db

@@ -133,7 +133,7 @@ class ReleaseRebelLegionsAction(ActionBase):
 
         primary_rebel = revolt.primary_rebel
         rebel_campaign = Campaign.objects.filter(
-            game_id=game_id, commander=primary_rebel
+            game_id=game_id, dissolved=False, commander=primary_rebel
         ).first()
         if not rebel_campaign:
             return ExecutionResult(False, "No rebel campaign found.")
@@ -144,7 +144,7 @@ class ReleaseRebelLegionsAction(ActionBase):
             )
         )
         chargeable_legions = filter_chargeable_rebel_legions(
-            Legion.objects.filter(campaign=rebel_campaign), rebel_senator_ids
+            Legion.objects.filter(campaign=rebel_campaign, destroyed=False), rebel_senator_ids
         )
         chargeable_ids = {l.id for l in chargeable_legions}
 
@@ -170,7 +170,7 @@ class ReleaseRebelLegionsAction(ActionBase):
             legion.released_by_rebel = True
         Legion.objects.bulk_update(released_legions, ["campaign", "released_by_rebel"])
         revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.all()),
+            sum(l.strength for l in rebel_campaign.legions.filter(destroyed=False)),
             primary_rebel.military,
         )
         revolt.save()

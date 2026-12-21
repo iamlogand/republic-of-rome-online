@@ -27,11 +27,11 @@ class CombatPhaseEndEffect(EffectBase):
             .exclude(status=War.Status.DEFEATED)
             .order_by("id")
         )
-        campaigns = Campaign.objects.filter(game=game_id).select_related(
+        campaigns = Campaign.objects.filter(game=game_id, dissolved=False).select_related(
             "commander", "master_of_horse", "war"
         )
-        fleets = Fleet.objects.filter(game=game_id)
-        legions = Legion.objects.filter(game=game_id)
+        fleets = Fleet.objects.filter(game=game_id, destroyed=False)
+        legions = Legion.objects.filter(game=game_id, destroyed=False)
 
         unprosecuted_war_names: List[str] = []
 

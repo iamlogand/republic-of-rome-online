@@ -38,13 +38,13 @@ def _parse_proposal(game: Game, proposal: str):
             roman_nums = legion_match.group(2).split(", ")
             for rn in roman_nums:
                 num = _roman_to_int(rn)
-                legion = Legion.objects.get(game=game, number=num)
+                legion = Legion.objects.get(game=game, destroyed=False, number=num)
                 legion_ids.append(legion.id)
         if fleet_match:
             roman_nums = fleet_match.group(2).split(", ")
             for rn in roman_nums:
                 num = _roman_to_int(rn)
-                fleet = Fleet.objects.get(game=game, number=num)
+                fleet = Fleet.objects.get(game=game, destroyed=False, number=num)
                 fleet_ids.append(fleet.id)
         return Measure.Type.DISBAND_FORCES, {"legion_ids": legion_ids, "fleet_ids": fleet_ids}
     elif proposal.startswith("Raise"):
@@ -90,8 +90,8 @@ def test_legions_and_fleets_are_removed_when_proposal_passes(senate_game: Game, 
     _pass_proposal(game, "Disband 2 legions (I, II) and 1 fleet (I)", resolver)
 
     # Assert
-    assert list(Legion.objects.filter(game=game).values_list("number", flat=True)) == [3]
-    assert Fleet.objects.filter(game=game).count() == 0
+    assert list(Legion.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [3]
+    assert Fleet.objects.filter(game=game, destroyed=False).count() == 0
 
 
 @pytest.mark.django_db
@@ -122,7 +122,7 @@ def test_disbanded_legions_cannot_be_rebuilt_in_the_same_senate_phase(senate_gam
     _pass_proposal(game, "Raise 2 legions", resolver)
 
     # Assert
-    assert list(Legion.objects.filter(game=game).values_list("number", flat=True)) == [3, 4]
+    assert list(Legion.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [3, 4]
 
 
 @pytest.mark.django_db

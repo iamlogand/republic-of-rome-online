@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
@@ -34,12 +34,20 @@ class SenatePhaseEndEffect(EffectBase):
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
 
         campaigns = (
-            Campaign.objects.filter(game=game_id)
+            Campaign.objects.filter(game=game_id, dissolved=False)
             .exclude(war__status=War.Status.DEFEATED)
             .exclude(commander__rebel=True)
             .annotate(
-                legion_count=Count("legions", distinct=True),
-                fleet_count=Count("fleets", distinct=True),
+                legion_count=Count(
+                    "legions",
+                    filter=Q(legions__destroyed=False),
+                    distinct=True,
+                ),
+                fleet_count=Count(
+                    "fleets",
+                    filter=Q(fleets__destroyed=False),
+                    distinct=True,
+                ),
             )
             .select_related("war", "commander", "master_of_horse")
         )
@@ -82,7 +90,10 @@ class SenatePhaseEndEffect(EffectBase):
 
             if recall:
                 master_of_horse = campaign.master_of_horse
-                campaign.delete()
+                Legion.objects.filter(campaign=campaign).update(campaign=None)
+                Fleet.objects.filter(campaign=campaign).update(campaign=None)
+                campaign.dissolved = True
+                campaign.save(update_fields=["dissolved"])
                 if campaign.commander:
                     commander = campaign.commander
                     commander.location = "Rome"
@@ -116,10 +127,10 @@ class SenatePhaseEndEffect(EffectBase):
                     )
 
         # Reset the recruitment restrictions that only last a senate phase (1.09.63)
-        Legion.objects.filter(game=game_id, recently_raised=True).update(
+        Legion.objects.filter(game=game_id, destroyed=False, recently_raised=True).update(
             recently_raised=False
         )
-        Fleet.objects.filter(game=game_id, recently_raised=True).update(
+        Fleet.objects.filter(game=game_id, destroyed=False, recently_raised=True).update(
             recently_raised=False
         )
         # A governor may not be recalled on the turn he was elected (1.09.52)
@@ -133,29 +144,6 @@ class SenatePhaseEndEffect(EffectBase):
             faction.remove_status_item(FactionStatusItem.ATTEMPTED_ASSASSINATION)
             faction.remove_status_item(FactionStatusItem.ASSASSINATION_TARGETED)
         Faction.objects.bulk_update(factions, ["status_items"])
-
-        # Clear disbanded unit numbers from measures so the recruitment
-        # restrictions don't carry over beyond the senate phase (1.09.63)
-        for measure in Measure.objects.filter(
-            motion__game=game,
-            motion__turn=game.turn,
-            motion__status=Motion.Status.PASSED,
-            type__in=[
-                Measure.Type.DISBAND_FORCES,
-                Measure.Type.REJECT_RHODIAN_ALLIANCE,
-            ],
-        ):
-            params = measure.parameters
-            changed = False
-            if "disbanded_legion_numbers" in params:
-                params.pop("disbanded_legion_numbers")
-                changed = True
-            if "disbanded_fleet_numbers" in params:
-                params.pop("disbanded_fleet_numbers")
-                changed = True
-            if changed:
-                measure.parameters = params
-                measure.save(update_fields=["parameters"])
 
         # Release the nomination lock, since Consul for Life may only be
         # proposed once per turn (1.09.821).  Shift consul-for-life motions

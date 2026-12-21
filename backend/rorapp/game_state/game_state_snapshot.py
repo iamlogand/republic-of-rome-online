@@ -20,15 +20,15 @@ class GameStateSnapshot:
             AvailableAction.objects.filter(game=game_id)
         )
         self.campaigns: List[Campaign] = list(
-            Campaign.objects.filter(game=game_id).select_related("commander", "war")
+            Campaign.objects.filter(game=game_id, dissolved=False).select_related("commander", "war")
         )
         self.enemy_leaders: List[EnemyLeader] = list(
-            EnemyLeader.objects.filter(game=game_id)
+            EnemyLeader.objects.filter(game=game_id, dead=False)
         )
         self.factions: List[Faction] = list(Faction.objects.filter(game=game_id).order_by("position"))
-        self.fleets: List[Fleet] = list(Fleet.objects.filter(game=game_id))
+        self.fleets: List[Fleet] = list(Fleet.objects.filter(game=game_id, destroyed=False))
         self.game: Game = Game.objects.get(id=game_id)
-        self.legions: List[Legion] = list(Legion.objects.filter(game=game_id))
+        self.legions: List[Legion] = list(Legion.objects.filter(game=game_id, destroyed=False))
         self.provinces: List[Province] = list(Province.objects.filter(game=game_id))
         self.senators: List[Senator] = list(Senator.objects.filter(game=game_id))
         self.wars: List[War] = list(

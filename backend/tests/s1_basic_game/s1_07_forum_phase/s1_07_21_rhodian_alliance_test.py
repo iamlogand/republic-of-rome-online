@@ -84,7 +84,7 @@ def _create_fleets(game: Game, numbers: List[int], campaign: Campaign | None = N
 
 
 def _fleet_numbers(game: Game) -> List[int]:
-    return list(Fleet.objects.filter(game=game).order_by("number").values_list("number", flat=True))
+    return list(Fleet.objects.filter(game=game, destroyed=False).order_by("number").values_list("number", flat=True))
 
 
 def _setup_alliance(game: Game, level: int, war: War, owed: int | None = None) -> None:

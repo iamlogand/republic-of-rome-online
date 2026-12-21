@@ -3,7 +3,17 @@ from typing import Any
 from django.db.models import ForeignKey, Model
 
 from rorapp.game_state.game_state_projection import GameStateProjection, _field_snapshot
-from rorapp.models import Log
+from rorapp.models import (
+    Campaign,
+    EnemyLeader,
+    Faction,
+    Fleet,
+    Legion,
+    Log,
+    Province,
+    Senator,
+    War,
+)
 
 
 def persist_projection(projection: GameStateProjection) -> None:
@@ -11,20 +21,20 @@ def persist_projection(projection: GameStateProjection) -> None:
 
     # Ordered so that FK targets are saved before FK sources.
     # E.g. campaigns must be saved before legions that reference them.
-    ordered_lists: list[list[Any]] = [
-        projection.wars,
-        projection.factions,
-        projection.provinces,
-        projection.enemy_leaders,
-        projection.senators,
-        projection.campaigns,
-        projection.legions,
-        projection.fleets,
+    ordered_lists: list[tuple[str, type[Model], list[Any]]] = [
+        ("wars", War, projection.wars),
+        ("factions", Faction, projection.factions),
+        ("provinces", Province, projection.provinces),
+        ("enemy_leaders", EnemyLeader, projection.enemy_leaders),
+        ("senators", Senator, projection.senators),
+        ("campaigns", Campaign, projection.campaigns),
+        ("legions", Legion, projection.legions),
+        ("fleets", Fleet, projection.fleets),
     ]
 
     # First pass: save new objects (placeholder negative IDs) to get real IDs
     id_map: dict[int, int] = {}
-    for obj_list in ordered_lists:
+    for _key, _model_cls, obj_list in ordered_lists:
         for obj in obj_list:
             if obj.id is not None and obj.id < 0:
                 placeholder_id = obj.id
@@ -34,12 +44,35 @@ def persist_projection(projection: GameStateProjection) -> None:
                 id_map[placeholder_id] = obj.id
 
     # Second pass: remap any references to placeholder IDs, then save only changed objects
-    for obj_list in ordered_lists:
+    for _key, _model_cls, obj_list in ordered_lists:
         for obj in obj_list:
             _remap_foreign_keys(obj, id_map)
             initial = projection._initial_state.get(obj.id)
             if initial is None or _field_snapshot(obj) != initial:
                 obj.save()
+
+    # Third pass: soft-delete objects removed from projection lists.
+    # Reverse order so FK sources are handled before FK targets.
+    soft_delete_fields = {
+        "legions": "destroyed",
+        "fleets": "destroyed",
+        "campaigns": "dissolved",
+        "enemy_leaders": "dead",
+    }
+    for key, model_cls, obj_list in reversed(ordered_lists):
+        surviving_ids = {obj.id for obj in obj_list}
+        removed_ids = projection._initial_ids[key] - surviving_ids
+        if not removed_ids:
+            continue
+        soft_delete_field = soft_delete_fields.get(key)
+        if soft_delete_field:
+            model_cls.objects.filter(id__in=removed_ids).update(  # type: ignore[attr-defined]
+                **{soft_delete_field: True}
+            )
+        elif key == "wars":
+            War.objects.filter(id__in=removed_ids).update(
+                status=War.Status.DEFEATED, unprosecuted=False
+            )
 
     if _field_snapshot(projection.game) != projection._initial_game_state:
         projection.game.save()

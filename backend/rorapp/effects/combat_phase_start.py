@@ -15,7 +15,7 @@ class CombatPhaseStartEffect(EffectBase):
     def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         campaigns = (
-            Campaign.objects.filter(game=game.id)
+            Campaign.objects.filter(game=game.id, dissolved=False)
             .exclude(war__status=War.Status.DEFEATED)
             .exclude(commander__rebel=True)
             .order_by("id")

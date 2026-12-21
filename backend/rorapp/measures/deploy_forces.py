@@ -259,13 +259,13 @@ class DeployForcesMeasure(MeasureBase):
         naval_force = len(fleets)
 
         existing_campaign = Campaign.objects.filter(
-            war=war, commander__isnull=True
+            war=war, dissolved=False, commander__isnull=True
         ).first()
         if existing_campaign:
             land_force += sum(
-                l.strength for l in existing_campaign.legions.all()
+                l.strength for l in existing_campaign.legions.filter(destroyed=False)
             )
-            naval_force += existing_campaign.fleets.count()
+            naval_force += existing_campaign.fleets.filter(destroyed=False).count()
 
         # Check if force consent is required
         combined_military = commander.military + (

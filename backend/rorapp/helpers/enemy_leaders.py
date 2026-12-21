@@ -13,7 +13,7 @@ def get_matching_enemy_leaders(
     if war.series_name:
         association |= Q(war_name__isnull=True, series_name=war.series_name)
 
-    leaders = EnemyLeader.objects.filter(game=game_id).filter(association)
+    leaders = EnemyLeader.objects.filter(game=game_id, dead=False).filter(association)
     if active is not None:
         leaders = leaders.filter(active=active)
     return leaders

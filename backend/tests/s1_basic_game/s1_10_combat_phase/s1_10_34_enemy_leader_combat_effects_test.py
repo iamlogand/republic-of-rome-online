@@ -92,7 +92,7 @@ def test_active_leader_disaster_number_triggers_automatic_disaster(basic_game: G
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 5  # (10 + 1) // 2 = 5 losses
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 5  # (10 + 1) // 2 = 5 losses
 
 
 @pytest.mark.django_db
@@ -120,7 +120,7 @@ def test_active_leader_standoff_number_triggers_automatic_standoff(basic_game: G
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 7  # (10 + 3) // 4 = 3 losses
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 7  # (10 + 3) // 4 = 3 losses
 
 
 @pytest.mark.django_db
@@ -149,7 +149,7 @@ def test_leader_disaster_is_independent_of_war_disaster(basic_game: Game):
 
     # Assert
     assert (
-        Legion.objects.filter(game=game).count() == 5
+        Legion.objects.filter(game=game, destroyed=False).count() == 5
     )  # disaster: (10 + 1) // 2 = 5 losses
 
 
@@ -277,7 +277,7 @@ def test_individual_war_leader_disaster_number_applies(basic_game: Game):
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 5
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 5
 
 
 @pytest.mark.django_db

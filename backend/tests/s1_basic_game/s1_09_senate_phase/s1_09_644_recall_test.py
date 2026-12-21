@@ -190,7 +190,7 @@ def test_voted_recall_returns_proconsul_without_units_to_rome(
     proconsul.refresh_from_db()
     assert proconsul.location == "Rome"
     assert not proconsul.has_title(Senator.Title.PROCONSUL)
-    assert not Campaign.objects.filter(id=campaign.id).exists()
+    assert not Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
     assert Log.objects.filter(
         game=game, text=f"{proconsul.display_name} returned to Rome."
     ).exists()

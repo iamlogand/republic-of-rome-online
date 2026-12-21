@@ -67,7 +67,7 @@ def test_captive_leaves_his_forces_on_the_war(
     # Assert
     campaign = Campaign.objects.get(id=land_campaign.id)
     assert campaign.commander is None
-    assert Legion.objects.filter(campaign=campaign).count() == 6
+    assert Legion.objects.filter(campaign=campaign, destroyed=False).count() == 6
 
 
 @pytest.mark.django_db
