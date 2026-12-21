@@ -106,7 +106,7 @@ def test_forces_survive_when_proposal_is_defeated(senate_game: Game, resolver: F
     # Assert
     game.refresh_from_db()
     assert Legion.objects.filter(game=game).count() == 2
-    assert has_defeated_proposal(game, "Disband 2 legions (I, II)")
+    assert has_defeated_proposal(game, "Disband 2 legions (I and II)")
 
 
 @pytest.mark.django_db

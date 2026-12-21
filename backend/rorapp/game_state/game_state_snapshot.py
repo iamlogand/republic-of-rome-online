@@ -35,6 +35,22 @@ class GameStateSnapshot:
             War.objects.filter(game=game_id).exclude(status=War.Status.DEFEATED)
         )
 
+        # Pre-computed from Motion/Measure queries so is_allowed() avoids
+        # extra DB hits (mirrors GameStateProjection's attributes)
+        from rorapp.helpers.active_motion import (
+            get_defeated_proposals,
+            get_disbanded_numbers,
+            is_consul_for_life_proposed,
+        )
+
+        self.defeated_proposals: List[str] = get_defeated_proposals(self.game)
+        disbanded_legions, disbanded_fleets = get_disbanded_numbers(self.game)
+        self.disbanded_legion_numbers: List[int] = disbanded_legions
+        self.disbanded_fleet_numbers: List[int] = disbanded_fleets
+        self.consul_for_life_proposed: bool = is_consul_for_life_proposed(
+            self.game
+        )
+
     def get_available_action(self, available_action_id) -> Optional[AvailableAction]:
         return next(
             (f for f in self.available_actions if f.id == available_action_id), None

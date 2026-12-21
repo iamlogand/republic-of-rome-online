@@ -14,6 +14,8 @@ from rorapp.models import (
     Game,
     Legion,
     Log,
+    Measure,
+    Motion,
     Province,
     Senator,
     War,
@@ -132,8 +134,38 @@ class SenatePhaseEndEffect(EffectBase):
             faction.remove_status_item(FactionStatusItem.ASSASSINATION_TARGETED)
         Faction.objects.bulk_update(factions, ["status_items"])
 
+        # Clear disbanded unit numbers from measures so the recruitment
+        # restrictions don't carry over beyond the senate phase (1.09.63)
+        for measure in Measure.objects.filter(
+            motion__game=game,
+            motion__turn=game.turn,
+            motion__status=Motion.Status.PASSED,
+            type__in=[
+                Measure.Type.DISBAND_FORCES,
+                Measure.Type.REJECT_RHODIAN_ALLIANCE,
+            ],
+        ):
+            params = measure.parameters
+            changed = False
+            if "disbanded_legion_numbers" in params:
+                params.pop("disbanded_legion_numbers")
+                changed = True
+            if "disbanded_fleet_numbers" in params:
+                params.pop("disbanded_fleet_numbers")
+                changed = True
+            if changed:
+                measure.parameters = params
+                measure.save(update_fields=["parameters"])
+
         # Release the nomination lock, since Consul for Life may only be
-        # proposed once per turn (1.09.821)
+        # proposed once per turn (1.09.821).  Shift consul-for-life motions
+        # to a past turn so is_consul_for_life_proposed() no longer matches.
+        Motion.objects.filter(
+            game=game,
+            turn=game.turn,
+            measures__type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+        ).update(turn=game.turn - 1)
+
         game.rhodian_alliance_rejectable = False
 
         game.phase = Game.Phase.COMBAT

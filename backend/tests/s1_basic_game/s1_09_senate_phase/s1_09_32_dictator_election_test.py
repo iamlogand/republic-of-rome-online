@@ -64,7 +64,7 @@ def test_dictator_election_passed_appoints_dictator(basic_game: Game, resolver: 
         game,
         votes_yea=15,
         measure_type=Measure.Type.ELECT_DICTATOR,
-        parameters={"dictator": julius.id},
+        parameters={"senator": julius.id},
     )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
@@ -87,7 +87,7 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
         game,
         votes_nay=15,
         measure_type=Measure.Type.ELECT_DICTATOR,
-        parameters={"dictator": julius.id},
+        parameters={"senator": julius.id},
     )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)

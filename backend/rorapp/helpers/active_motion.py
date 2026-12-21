@@ -94,7 +94,10 @@ def get_disbanded_numbers(game: Game) -> Tuple[List[int], List[int]]:
     fleet_numbers: List[int] = []
     for motion in motions:
         for measure in motion.measures.all():
-            if measure.type == Measure.Type.DISBAND_FORCES:
+            if measure.type in (
+                Measure.Type.DISBAND_FORCES,
+                Measure.Type.REJECT_RHODIAN_ALLIANCE,
+            ):
                 legion_numbers.extend(
                     measure.parameters.get("disbanded_legion_numbers", [])
                 )

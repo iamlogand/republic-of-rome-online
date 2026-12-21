@@ -170,7 +170,7 @@ class ReplaceProconsulMeasure(MeasureBase):
             master_of_horse = Senator.objects.filter(
                 game_id=game_id,
                 alive=True,
-                titles__contains=[Senator.Title.MASTER_OF_HORSE],
+                titles__contains=[Senator.Title.MASTER_OF_HORSE.value],
             ).first()
             if master_of_horse:
                 proposal += f" with {new_commander.display_name} and {master_of_horse.display_name}"
@@ -215,7 +215,7 @@ class ReplaceProconsulMeasure(MeasureBase):
             master_of_horse = Senator.objects.filter(
                 game=game,
                 alive=True,
-                titles__contains=[Senator.Title.MASTER_OF_HORSE],
+                titles__contains=[Senator.Title.MASTER_OF_HORSE.value],
             ).first()
         combined_military = new_commander.military + (
             master_of_horse.military if master_of_horse else 0

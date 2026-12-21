@@ -5,9 +5,10 @@ from rorapp.helpers.proposal_available import (
     REJECT_RHODIAN_ALLIANCE_PROPOSAL,
     rhodian_alliance_rejection_proposal_available,
 )
+from rorapp.helpers.rhodian_alliance import end_rhodian_alliance
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
-from rorapp.models import Game
+from rorapp.models import Game, Measure
 
 
 class RejectRhodianAllianceMeasure(MeasureBase):
@@ -43,6 +44,21 @@ class RejectRhodianAllianceMeasure(MeasureBase):
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
         return []
+
+    @classmethod
+    def execute(
+        cls, game_id: int, parameters: dict, measure: "Measure | None" = None
+    ) -> None:
+        """End the alliance via the helper, then record fleet numbers on the measure."""
+        game = Game.objects.get(id=game_id)
+        fleets = end_rhodian_alliance(game)
+        fleet_numbers = sorted(f.number for f in fleets)
+        if measure is not None:
+            measure.parameters = {
+                **parameters,
+                "disbanded_fleet_numbers": fleet_numbers,
+            }
+            measure.save(update_fields=["parameters"])
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

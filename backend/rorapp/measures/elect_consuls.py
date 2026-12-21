@@ -117,3 +117,8 @@ class ElectConsulsMeasure(MeasureBase):
 
         consul_1.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
         consul_2.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
+
+        names = sorted([consul_1.display_name, consul_2.display_name])
+        projection.log_messages.append(
+            f"{names[0]} and {names[1]} were elected as the new consuls."
+        )

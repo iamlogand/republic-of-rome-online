@@ -193,7 +193,7 @@ class DeployForcesMeasure(MeasureBase):
                 game_id=game_id,
                 alive=True,
                 faction__isnull=False,
-                titles__contains=[Senator.Title.MASTER_OF_HORSE],
+                titles__contains=[Senator.Title.MASTER_OF_HORSE.value],
             ).first()
             if master_of_horse:
                 proposal += f" and {master_of_horse.display_name}"

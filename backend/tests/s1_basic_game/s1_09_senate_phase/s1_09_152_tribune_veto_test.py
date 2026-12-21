@@ -5,7 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion, get_defeated_proposals
-from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Senator, War
+from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Measure, Senator, War
 from tests.helpers import create_test_motion
 
 
@@ -156,7 +156,12 @@ def test_veto_adds_proposal_to_defeated_proposals(
 ):
     # Arrange
     game = senate_game
-    create_test_motion(game)
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.ELECT_CONSULS,
+        parameters={"consul_1": senators[0].id, "consul_2": senators[1].id},
+    )
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)

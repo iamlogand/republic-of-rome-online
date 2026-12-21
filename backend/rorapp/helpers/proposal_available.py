@@ -1,6 +1,14 @@
+from typing import List, Tuple
+
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.helpers.active_motion import has_unavailable_proposal
+from rorapp.helpers.active_motion import (
+    get_defeated_proposals,
+    get_disbanded_numbers,
+    has_defeated_proposal,
+    has_unavailable_proposal,
+    is_consul_for_life_proposed,
+)
 from rorapp.helpers.consul_for_life import (
     get_consul_for_life,
     get_eligible_consul_for_life_candidates,
@@ -12,6 +20,27 @@ from rorapp.helpers.governor_election import (
 )
 from rorapp.models import Measure, Senator
 from rorapp.models.game import Game
+
+
+def _defeated_proposals(game_state) -> List[str]:
+    """Get defeated proposals from Projection attribute or query."""
+    if hasattr(game_state, "defeated_proposals"):
+        return game_state.defeated_proposals
+    return get_defeated_proposals(game_state.game)
+
+
+def _disbanded_numbers(game_state) -> Tuple[List[int], List[int]]:
+    """Get disbanded unit numbers from Projection attributes or query."""
+    if hasattr(game_state, "disbanded_legion_numbers"):
+        return game_state.disbanded_legion_numbers, game_state.disbanded_fleet_numbers
+    return get_disbanded_numbers(game_state.game)
+
+
+def _consul_for_life_proposed(game_state) -> bool:
+    """Check if consul for life was proposed from Projection attribute or query."""
+    if hasattr(game_state, "consul_for_life_proposed"):
+        return game_state.consul_for_life_proposed
+    return is_consul_for_life_proposed(game_state.game)
 
 _LAND_BILLS = load_land_bills()
 
@@ -34,7 +63,7 @@ def dictator_election_proposal_available(game_state) -> bool:
 
 
 def consul_for_life_proposal_available(game_state) -> bool:
-    if game_state.consul_for_life_proposed:
+    if _consul_for_life_proposed(game_state):
         return False
     if get_consul_for_life(game_state.senators) is not None:
         return False
@@ -55,7 +84,7 @@ def governor_election_proposal_available(game_state) -> bool:
         nominatable_provinces(
             game_state.provinces,
             governor_candidates(game_state.senators),
-            game_state.defeated_proposals,
+            _defeated_proposals(game_state),
         )
     )
 
@@ -66,8 +95,9 @@ def awarding_concession_proposal_available(game_state) -> bool:
 
 def raising_forces_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    legions_in_pool = 25 - len(game_state.legions) - len(game_state.disbanded_legion_numbers)
-    fleets_in_pool = 25 - len(game_state.fleets) - len(game_state.disbanded_fleet_numbers)
+    disbanded_legions, disbanded_fleets = _disbanded_numbers(game_state)
+    legions_in_pool = 25 - len(game_state.legions) - len(disbanded_legions)
+    fleets_in_pool = 25 - len(game_state.fleets) - len(disbanded_fleets)
     return game.state_treasury >= 10 and legions_in_pool + fleets_in_pool > 0
 
 
@@ -247,6 +277,6 @@ REJECT_RHODIAN_ALLIANCE_PROPOSAL = "Reject the Rhodian alliance"
 
 def rhodian_alliance_rejection_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    return game.rhodian_alliance_rejectable and not game_state.has_defeated_proposal(
-        REJECT_RHODIAN_ALLIANCE_PROPOSAL
+    return game.rhodian_alliance_rejectable and not has_defeated_proposal(
+        game, REJECT_RHODIAN_ALLIANCE_PROPOSAL
     )

@@ -168,7 +168,12 @@ class DisbandForcesMeasure(MeasureBase):
             }
             measure.save(update_fields=["parameters"])
 
+        # project + persist first (for log messages), then delete the units
+        # since persist_projection can't delete objects from the DB.
         snapshot = GameStateSnapshot(game_id)
         projection = GameStateProjection(snapshot)
         cls.project(projection, parameters)
         persist_projection(projection)
+
+        Legion.objects.filter(id__in=legion_ids).delete()
+        Fleet.objects.filter(id__in=fleet_ids).delete()

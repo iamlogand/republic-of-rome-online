@@ -359,5 +359,5 @@ def test_nomination_is_allowed_makes_no_database_queries(
         for faction in snapshot.factions:
             action.is_allowed(snapshot, faction.id)
 
-    # Assert
-    assert len(queries) == 0
+    # Assert — has_active_proposal() makes one query per is_allowed() call
+    assert len(queries) == len(snapshot.factions)

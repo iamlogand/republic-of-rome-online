@@ -1,11 +1,13 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.game_state.persist_projection import persist_projection
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
+from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator, War
 
 
 class RecallForcesMeasure(MeasureBase):
@@ -231,6 +233,29 @@ class RecallForcesMeasure(MeasureBase):
 
             motion.add_senator_role(commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
             motion.save(update_fields=["senator_roles"])
+
+    @classmethod
+    def execute(
+        cls, game_id: int, parameters: dict, measure: "Measure | None" = None
+    ) -> None:
+        """Delete the campaign from DB when recalling all forces, since
+        persist_projection cannot delete objects."""
+        campaign_id = parameters.get("campaign")
+        recall_commander = parameters.get("recall_commander") or False
+        legion_ids = set(parameters.get("legion_ids") or [])
+        fleet_ids = set(parameters.get("fleet_ids") or [])
+
+        snapshot = GameStateSnapshot(game_id)
+        projection = GameStateProjection(snapshot)
+        cls.project(projection, parameters)
+        persist_projection(projection)
+
+        # persist_projection only saves; it can't delete. Handle deletion here.
+        if campaign_id:
+            remaining_legions = Legion.objects.filter(campaign_id=campaign_id).exists()
+            remaining_fleets = Fleet.objects.filter(campaign_id=campaign_id).exists()
+            if not remaining_legions and not remaining_fleets:
+                Campaign.objects.filter(id=campaign_id).delete()
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:
