@@ -17,6 +17,7 @@ from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
 
 class ReinforceProconsulMeasure(MeasureBase):
     group_type = GroupType.DEPLOYMENT
+    allow_multiple = True
 
     class parameter_schema(ParameterSchema):
         campaign: int | None = None

@@ -40,7 +40,7 @@ def run_pipeline(motion: Motion) -> None:
             measure_cls.project(projection, sanitized)
 
     motion_group_type = _get_motion_group_type(measures)
-    available_types = _get_available_measure_types(projection, motion_group_type)
+    available_types = _get_available_measure_types(projection, motion_group_type, measures)
     motion.available_measure_types = available_types
     motion.save(update_fields=["available_measure_types"])
 
@@ -125,8 +125,10 @@ def _get_motion_group_type(measures: List[Measure]) -> Optional[GroupType]:
 def _get_available_measure_types(
     projection: GameStateProjection,
     motion_group_type: Optional[GroupType],
+    measures: List[Measure],
 ) -> Dict[str, dict]:
     """Check which measure types can still be added, with reasons for unavailability."""
+    existing_types = {m.type for m in measures}
     result = {}
     for measure_type, measure_cls in measure_registry.items():
         reasons: List[str] = []
@@ -138,6 +140,13 @@ def _get_available_measure_types(
                 reasons.append(
                     R.incompatible_motion_type(motion_group_type.value)
                 )
+
+        if (
+            not reasons
+            and not measure_cls.allow_multiple
+            and measure_type in existing_types
+        ):
+            reasons.append(R.ALREADY_IN_MOTION)
 
         if not reasons:
             available, game_reasons = measure_cls.is_available(projection)

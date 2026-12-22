@@ -3,6 +3,9 @@
 STANDALONE_MEASURE_EXISTS = "Motion already has a standalone measure"
 
 
+ALREADY_IN_MOTION = "Already included in this motion"
+
+
 def incompatible_motion_type(motion_type: str) -> str:
     return f"Incompatible with current motion type ({motion_type})"
 

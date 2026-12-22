@@ -14,6 +14,7 @@ from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
 
 class ReplaceProconsulMeasure(MeasureBase):
     group_type = GroupType.DEPLOYMENT
+    allow_multiple = True
 
     class parameter_schema(ParameterSchema):
         campaign: int | None = None

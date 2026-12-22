@@ -14,6 +14,7 @@ from rorapp.models import Game, Measure, Senator
 
 class AwardConcessionMeasure(MeasureBase):
     group_type = GroupType.CONCESSIONS
+    allow_multiple = True
 
     class parameter_schema(ParameterSchema):
         concession: str | None = None

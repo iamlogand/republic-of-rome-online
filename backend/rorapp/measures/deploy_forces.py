@@ -18,6 +18,7 @@ from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, W
 
 class DeployForcesMeasure(MeasureBase):
     group_type = GroupType.DEPLOYMENT
+    allow_multiple = True
 
     class parameter_schema(ParameterSchema):
         commander: int | None = None

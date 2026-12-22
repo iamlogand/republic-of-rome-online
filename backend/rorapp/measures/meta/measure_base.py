@@ -25,6 +25,7 @@ class ParameterSchema(BaseModel):
 class MeasureBase:
     parameter_schema: type[ParameterSchema] = ParameterSchema
     group_type: GroupType = GroupType.NONE
+    allow_multiple: bool = False
 
     _required_overrides = frozenset(
         {
