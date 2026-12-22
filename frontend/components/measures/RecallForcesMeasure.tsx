@@ -81,6 +81,7 @@ const RecallForcesMeasure = ({
           variant="inline"
           value={params.campaign}
           campaigns={availableCampaigns}
+          optionRefs={options.campaign}
           onChange={(id) => {
             onUpdateParameters?.({
               ...params,
@@ -141,6 +142,14 @@ const RecallForcesMeasure = ({
           fleetIds={fleetIds}
           availableLegions={availableLegions}
           availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: (options.legion_ids ?? []).filter(
+              (o) => !campaignId || o.campaign_id === campaignId,
+            ),
+            fleet_ids: (options.fleet_ids ?? []).filter(
+              (o) => !campaignId || o.campaign_id === campaignId,
+            ),
+          }}
           onChange={(newLegionIds, newFleetIds) => {
             onUpdateParameters?.({
               ...params,

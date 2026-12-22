@@ -4,6 +4,7 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
 from rorapp.measures.meta.measure_base import GroupType
+import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Measure, Motion
 
@@ -132,10 +133,10 @@ def _get_available_measure_types(
 
         if motion_group_type is not None:
             if motion_group_type == GroupType.NONE:
-                reasons.append("Motion already has a standalone measure")
+                reasons.append(R.STANDALONE_MEASURE_EXISTS)
             elif measure_cls.group_type != motion_group_type:
                 reasons.append(
-                    f"Incompatible with current motion type ({motion_group_type.value})"
+                    R.incompatible_motion_type(motion_group_type.value)
                 )
 
         if not reasons:

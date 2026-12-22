@@ -11,6 +11,8 @@ from rorapp.helpers.proposal_available import (
 )
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
@@ -45,12 +47,10 @@ class RepealLandBillMeasure(MeasureBase):
         def ineligibility_reasons(s):
             reasons = []
             if s.location != "Rome":
-                reasons.append("Not in Rome")
+                reasons.append(R.NOT_IN_ROME)
             elif bill_types and s.popularity < min_pop_all:
                 # Ineligible for all repealable types — give the specific reason
-                reasons.append(
-                    f"Needs at least {min_pop_all} popularity to sponsor a repeal"
-                )
+                reasons.append(R.needs_popularity(min_pop_all))
             return reasons
 
         return get_senator_options_with_availability(
@@ -61,30 +61,42 @@ class RepealLandBillMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not land_bill_repeal_proposal_available(projection):
-            reasons.append("No land bills available to repeal")
+            reasons.append(R.NO_LAND_BILLS_TO_REPEAL)
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        bill_types = cls._repealable_bill_types(projection)
+        game = projection.game
+        bill_type_options = []
+        for bill_type, effect, _ in LAND_BILL_TYPES:
+            reasons = []
+            if bill_type == "I":
+                reasons.append(R.TYPE_I_CANNOT_BE_REPEALED)
+            if game.count_effect(effect) == 0:
+                reasons.append(R.NOT_CURRENTLY_IN_EFFECT)
+            if has_unavailable_proposal(
+                game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
+            ):
+                reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
+            bill_type_options.append({
+                "id": bill_type,
+                "name": f"Type {bill_type}",
+                "sponsor_popularity_required": LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bill_type, 0),
+                "available": len(reasons) == 0,
+                "reasons": reasons,
+            })
+
         return {
-            "bill_type": [
-                {
-                    "id": bt,
-                    "name": f"Type {bt}",
-                    "sponsor_popularity_required": LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bt, 0),
-                }
-                for bt in bill_types
-            ],
+            "bill_type": bill_type_options,
             "sponsor": cls._sponsor_options(projection),
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
+        valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
         valid_sponsor_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         if sanitized.get("bill_type") not in valid_bill_types:
@@ -97,30 +109,28 @@ class RepealLandBillMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
+        valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
         valid_sponsor_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         bill_type = parameters.get("bill_type")
         sponsor_id = parameters.get("sponsor")
 
         if bill_type is None:
-            errors.append("Land bill type is required")
+            errors.append(V.LAND_BILL_TYPE_REQUIRED)
         elif bill_type not in valid_bill_types:
-            errors.append("Invalid land bill type selected")
+            errors.append(V.INVALID_LAND_BILL_TYPE)
 
         if sponsor_id is None:
-            errors.append("Sponsor is required")
+            errors.append(V.SPONSOR_REQUIRED)
         elif sponsor_id not in valid_sponsor_ids:
-            errors.append("Invalid sponsor selected")
+            errors.append(V.INVALID_SPONSOR)
         elif bill_type:
             min_pop = LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bill_type, 0)
             sponsor = next(
                 (s for s in projection.senators if s.id == sponsor_id), None
             )
             if sponsor and sponsor.popularity < min_pop:
-                errors.append(
-                    f"Sponsor requires at least {min_pop} popularity to repeal a type {bill_type} land bill"
-                )
+                errors.append(V.sponsor_needs_popularity(min_pop, bill_type))
 
         if bill_type and sponsor_id and not errors:
             from rorapp.models import Measure
@@ -128,7 +138,7 @@ class RepealLandBillMeasure(MeasureBase):
                 Measure.Type.REPEAL_LAND_BILL,
                 {"bill_type": bill_type, "sponsor": sponsor_id},
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

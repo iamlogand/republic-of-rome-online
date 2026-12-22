@@ -6,6 +6,8 @@ from rorapp.helpers.censor_candidates import (
     get_eligible_censor_candidates,
 )
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Senator
 
 
@@ -19,10 +21,10 @@ class ElectCensorMeasure(MeasureBase):
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CENSOR_ELECTION:
-            reasons.append("Only available during censor election")
+            reasons.append(R.ONLY_CENSOR_ELECTION)
         available_options = [o for o in options["senator"] if o.get("available", True)]
         if len(available_options) < 1:
-            reasons.append("No eligible censor candidates")
+            reasons.append(R.NO_ELIGIBLE_CENSOR_CANDIDATES)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -57,9 +59,9 @@ class ElectCensorMeasure(MeasureBase):
 
         senator = parameters.get("senator")
         if senator is None:
-            errors.append("Censor candidate is required")
+            errors.append(V.CENSOR_CANDIDATE_REQUIRED)
         elif senator not in valid_ids:
-            errors.append("Invalid censor candidate selected")
+            errors.append(V.INVALID_CENSOR_CANDIDATE)
 
         return errors
 

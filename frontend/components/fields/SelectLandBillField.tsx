@@ -6,6 +6,8 @@ import Tooltip from "../elements/Tooltip"
 interface LandBillOption {
   id: string
   name: string
+  available?: boolean
+  reasons?: string[]
 }
 
 interface BaseProps {
@@ -30,6 +32,8 @@ type SelectLandBillFieldProps = InlineProps | FormProps
 interface SelectOption {
   id: string
   label: string
+  available: boolean
+  reasons: string[]
 }
 
 interface FieldProps {
@@ -88,21 +92,29 @@ const Field = ({
               >
                 {placeholder}
               </button>
-              {options.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(option.id)
-                    close()
-                  }}
-                  className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                    option.id === value ? "bg-blue-50" : ""
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
+              {options.map((option) =>
+                option.available ? (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => {
+                      onChange(option.id)
+                      close()
+                    }}
+                    className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
+                      option.id === value ? "bg-blue-50" : ""
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ) : (
+                  <Tooltip key={option.id} content={option.reasons} delay={200}>
+                    <span className="block w-full cursor-not-allowed select-none px-3 py-1.5 text-left text-neutral-400">
+                      {option.label}
+                    </span>
+                  </Tooltip>
+                ),
+              )}
             </>
           )}
         </div>
@@ -127,10 +139,17 @@ const SelectLandBillField = ({
 }: SelectLandBillFieldProps) => {
   const { variant } = rest as InlineProps | FormProps
 
-  const options: SelectOption[] = billTypes.map((bt) => ({
-    id: bt.id,
-    label: bt.name,
-  }))
+  const options: SelectOption[] = billTypes
+    .map((bt) => ({
+      id: bt.id,
+      label: bt.name,
+      available: bt.available ?? true,
+      reasons: bt.reasons ?? [],
+    }))
+    .sort((a, b) => {
+      if (a.available !== b.available) return a.available ? -1 : 1
+      return 0
+    })
 
   if (variant === "inline") {
     return (

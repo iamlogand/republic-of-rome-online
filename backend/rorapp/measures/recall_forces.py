@@ -1,10 +1,14 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.campaign_options import get_campaign_options_with_availability
+from rorapp.helpers.force_options import get_force_options_with_availability
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
 
 
@@ -38,45 +42,94 @@ class RecallForcesMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not recalling_forces_proposal_available(projection):
-            reasons.append("No forces available to recall")
+            reasons.append(R.NO_FORCES_TO_RECALL)
         return len(reasons) == 0, reasons
 
     @classmethod
-    def get_options(cls, projection: GameStateProjection) -> dict:
-        campaigns = cls._recallable_campaigns(projection)
-        campaign_options = [{"id": c.id} for c in campaigns]
+    def _campaign_ineligibility_reasons(cls, campaign) -> list[str]:
+        """Return reasons a campaign's forces can't be recalled."""
+        reasons = []
+        if campaign.land_victory:
+            reasons.append(R.CAMPAIGN_LAND_VICTORY)
+        if campaign.rebel_army:
+            reasons.append(R.PART_OF_REBEL_ARMY)
+        if campaign.recently_deployed:
+            reasons.append(R.RECENTLY_DEPLOYED_THIS_TURN)
+        if campaign.recently_reinforced:
+            reasons.append(R.RECENTLY_REINFORCED_THIS_TURN)
+        return reasons
 
-        # All legions and fleets in recallable campaigns
-        campaign_ids = {c.id for c in campaigns}
-        recallable_legions = sorted(
-            [l for l in projection.legions if l.campaign_id in campaign_ids],
+    @classmethod
+    def _campaign_ineligibility(cls, projection: GameStateProjection):
+        proconsul_ids = [
+            s.id
+            for s in projection.senators
+            if s.has_title(Senator.Title.PROCONSUL)
+        ]
+
+        def ineligibility(c):
+            reasons = cls._campaign_ineligibility_reasons(c)
+            if (
+                not reasons
+                and c.commander_id is not None
+                and c.commander_id not in proconsul_ids
+            ):
+                reasons.append(R.COMMANDER_NOT_PROCONSUL)
+            return reasons
+
+        return ineligibility
+
+    @classmethod
+    def get_options(cls, projection: GameStateProjection) -> dict:
+        ineligibility = cls._campaign_ineligibility(projection)
+        campaign_options = get_campaign_options_with_availability(
+            projection.campaigns, ineligibility
+        )
+
+        # Build a map of campaign_id -> ineligibility reasons for force options
+        campaign_reasons = {}
+        for o in campaign_options:
+            if not o["available"]:
+                campaign_reasons[o["id"]] = o["reasons"]
+
+        # All deployed (non-destroyed) forces
+        all_deployed_legions = sorted(
+            [l for l in projection.legions if l.campaign_id is not None and not l.destroyed],
             key=lambda l: l.number,
         )
-        recallable_fleets = sorted(
-            [f for f in projection.fleets if f.campaign_id in campaign_ids],
+        all_deployed_fleets = sorted(
+            [f for f in projection.fleets if f.campaign_id is not None and not f.destroyed],
             key=lambda f: f.number,
+        )
+
+        def ineligibility(f):
+            return campaign_reasons.get(f.campaign_id, [])
+
+        legion_options = get_force_options_with_availability(
+            all_deployed_legions,
+            ineligibility,
+            extra_fields=lambda f: {"campaign_id": f.campaign_id},
+        )
+        fleet_options = get_force_options_with_availability(
+            all_deployed_fleets,
+            ineligibility,
+            extra_fields=lambda f: {"campaign_id": f.campaign_id},
         )
 
         return {
             "campaign": campaign_options,
-            "legion_ids": [
-                {"id": l.id, "campaign_id": l.campaign_id}
-                for l in recallable_legions
-            ],
-            "fleet_ids": [
-                {"id": f.id, "campaign_id": f.campaign_id}
-                for f in recallable_fleets
-            ],
+            "legion_ids": legion_options,
+            "fleet_ids": fleet_options,
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_campaign_ids = {o["id"] for o in options.get("campaign", [])}
-        valid_legion_ids = {o["id"] for o in options.get("legion_ids", [])}
-        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", [])}
+        valid_campaign_ids = {o["id"] for o in options.get("campaign", []) if o.get("available", True)}
+        valid_legion_ids = {o["id"] for o in options.get("legion_ids", []) if o.get("available", True)}
+        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", []) if o.get("available", True)}
 
         if sanitized.get("campaign") not in valid_campaign_ids:
             sanitized["campaign"] = None
@@ -101,14 +154,14 @@ class RecallForcesMeasure(MeasureBase):
         fleet_ids = parameters.get("fleet_ids") or []
 
         if campaign_id is None:
-            errors.append("Campaign is required")
+            errors.append(V.CAMPAIGN_REQUIRED)
             return errors
 
         campaign = next(
             (c for c in projection.campaigns if c.id == campaign_id), None
         )
         if not campaign:
-            errors.append("Invalid campaign selected")
+            errors.append(V.INVALID_CAMPAIGN)
             return errors
 
         # All units must belong to the selected campaign
@@ -119,21 +172,21 @@ class RecallForcesMeasure(MeasureBase):
 
         for lid in legion_ids:
             if lid not in campaign_legion_ids:
-                errors.append(f"Legion {lid} is not in the selected campaign")
+                errors.append(V.legion_not_in_campaign(lid))
         for fid in fleet_ids:
             if fid not in campaign_fleet_ids:
-                errors.append(f"Fleet {fid} is not in the selected campaign")
+                errors.append(V.fleet_not_in_campaign(fid))
 
         if not recall_commander and not legion_ids and not fleet_ids:
-            errors.append("At least some forces or the commander must be recalled")
+            errors.append(V.AT_LEAST_SOME_FORCES_OR_COMMANDER)
             return errors
 
         # If recalling commander, must recall ALL forces
         if recall_commander:
             if set(lid for lid in legion_ids) != campaign_legion_ids:
-                errors.append("All legions must be recalled when recalling the commander")
+                errors.append(V.ALL_LEGIONS_MUST_BE_RECALLED)
             if set(fid for fid in fleet_ids) != campaign_fleet_ids:
-                errors.append("All fleets must be recalled when recalling the commander")
+                errors.append(V.ALL_FLEETS_MUST_BE_RECALLED)
         else:
             # Check remaining forces meet war minimums
             if not errors and campaign.war_id:

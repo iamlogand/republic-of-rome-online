@@ -6,6 +6,8 @@ from rorapp.helpers.consul_candidates import (
     get_eligible_consul_pairs,
 )
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Senator
 
 
@@ -21,10 +23,10 @@ class ElectConsulsMeasure(MeasureBase):
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CONSULAR_ELECTION:
-            reasons.append("Only available during consular election")
+            reasons.append(R.ONLY_CONSULAR_ELECTION)
         available_options = [o for o in options["consul_1"] if o.get("available", True)]
         if len(available_options) < 2:
-            reasons.append("Not enough eligible senators")
+            reasons.append(R.NOT_ENOUGH_ELIGIBLE_SENATORS)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -55,17 +57,17 @@ class ElectConsulsMeasure(MeasureBase):
         consul_2 = parameters.get("consul_2")
 
         if consul_1 is None:
-            errors.append("First consul is required")
+            errors.append(V.FIRST_CONSUL_REQUIRED)
         elif consul_1 not in valid_ids:
-            errors.append("Invalid first consul selected")
+            errors.append(V.INVALID_FIRST_CONSUL)
 
         if consul_2 is None:
-            errors.append("Second consul is required")
+            errors.append(V.SECOND_CONSUL_REQUIRED)
         elif consul_2 not in valid_ids:
-            errors.append("Invalid second consul selected")
+            errors.append(V.INVALID_SECOND_CONSUL)
 
         if consul_1 and consul_2 and consul_1 == consul_2:
-            errors.append("Both consuls must be different senators")
+            errors.append(V.CONSULS_MUST_DIFFER)
 
         if consul_1 and consul_2 and consul_1 != consul_2:
             from rorapp.models import Measure
@@ -73,7 +75,7 @@ class ElectConsulsMeasure(MeasureBase):
             if projection.has_defeated_proposal(
                 Measure.Type.ELECT_CONSULS, {"consul_1": consul_1, "consul_2": consul_2}
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

@@ -5,6 +5,8 @@ from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
@@ -18,20 +20,20 @@ class MajorProsecutionMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection):
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.PROSECUTION:
-            reasons.append("Only available during prosecution sub-phase")
+            reasons.append(R.ONLY_PROSECUTION_SUB_PHASE)
         if projection.game.prosecutions_remaining != 2:
-            reasons.append("Major prosecution must be the first prosecution")
+            reasons.append(R.MAJOR_PROSECUTION_MUST_BE_FIRST)
 
         censor = next(
             (s for s in projection.senators if s.has_title(Senator.Title.CENSOR)),
             None,
         )
         if not censor:
-            reasons.append("No censor in office")
+            reasons.append(R.NO_CENSOR_IN_OFFICE)
         elif not has_major_prosecution_target(
             projection.senators, projection.defeated_proposals, censor.id
         ):
-            reasons.append("No senators eligible for major prosecution")
+            reasons.append(R.NO_ELIGIBLE_MAJOR_PROSECUTION)
 
         return len(reasons) == 0, reasons
 
@@ -65,9 +67,9 @@ class MajorProsecutionMeasure(MeasureBase):
         def prosecutor_ineligibility_reasons(s):
             reasons = []
             if s.location != "Rome":
-                reasons.append("Not in Rome")
+                reasons.append(R.NOT_IN_ROME)
             elif s.id == censor.id:
-                reasons.append("Currently the Censor")
+                reasons.append(R.CANNOT_PROSECUTE_CENSOR)
             return reasons
 
         return {
@@ -99,17 +101,17 @@ class MajorProsecutionMeasure(MeasureBase):
         prosecutor = parameters.get("prosecutor")
 
         if accused is None:
-            errors.append("Accused senator is required")
+            errors.append(V.ACCUSED_REQUIRED)
         elif accused not in valid_accused_ids:
-            errors.append("Invalid accused senator selected")
+            errors.append(V.INVALID_ACCUSED)
 
         if prosecutor is None:
-            errors.append("Prosecutor is required")
+            errors.append(V.PROSECUTOR_REQUIRED)
         elif prosecutor not in valid_prosecutor_ids:
-            errors.append("Invalid prosecutor selected")
+            errors.append(V.INVALID_PROSECUTOR)
 
         if accused and prosecutor and accused == prosecutor:
-            errors.append("The accused cannot serve as their own prosecutor")
+            errors.append(V.ACCUSED_CANNOT_SELF_PROSECUTE)
 
         return errors
 

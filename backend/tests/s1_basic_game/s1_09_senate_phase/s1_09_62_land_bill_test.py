@@ -228,7 +228,7 @@ def test_type_iii_land_bill_schema_respects_available_markers(
     options = PassLandBillMeasure.get_options(projection)
 
     # Assert
-    available_types = {o["id"] for o in options["bill_type"]}
+    available_types = {o["id"] for o in options["bill_type"] if o.get("available", True)}
     assert ("III" in available_types) is expected_available
 
 

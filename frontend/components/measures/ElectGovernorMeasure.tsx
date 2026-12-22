@@ -132,6 +132,7 @@ const ElectGovernorMeasure = ({
               variant="inline"
               value={pairing.province}
               provinces={filteredProvinces}
+              optionRefs={options.province}
               onChange={(id) => updatePairing(index, "province", id)}
               disabled={disabled}
               disabledReason={disabledReason}
@@ -142,6 +143,7 @@ const ElectGovernorMeasure = ({
               value={pairing.senator}
               senators={filteredSenators}
               factions={publicGameState.factions}
+              optionRefs={options.senator}
               onChange={(id) => updatePairing(index, "senator", id)}
               disabled={disabled}
               disabledReason={disabledReason}

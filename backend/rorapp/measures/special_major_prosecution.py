@@ -2,8 +2,11 @@ from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
@@ -16,20 +19,20 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.PROSECUTION:
-            reasons.append("Only available during prosecution sub-phase")
+            reasons.append(R.ONLY_PROSECUTION_SUB_PHASE)
         if projection.game.prosecutions_remaining != 2:
-            reasons.append("Special major prosecution must be the first prosecution")
+            reasons.append(R.SPECIAL_MAJOR_PROSECUTION_MUST_BE_FIRST)
 
         censor = next(
             (s for s in projection.senators if s.has_title(Senator.Title.CENSOR)),
             None,
         )
         if not censor:
-            reasons.append("No censor in office")
+            reasons.append(R.NO_CENSOR_IN_OFFICE)
         elif not has_major_prosecution_target(
             projection.senators, projection.defeated_proposals, censor.id
         ):
-            reasons.append("No senators eligible for special major prosecution")
+            reasons.append(R.NO_ELIGIBLE_SPECIAL_MAJOR_PROSECUTION)
 
         return len(reasons) == 0, reasons
 
@@ -42,32 +45,34 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
         if not censor:
             return {"accused": []}
 
-        eligible_accused = sorted(
-            [
-                s
-                for s in projection.senators
-                if s.alive
-                and s.location == "Rome"
-                and s.id != censor.id
-                and s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT)
-                and not projection.has_defeated_measure_match(
-                    Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
-                )
-                and not projection.has_defeated_measure_match(
-                    Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
-                )
-            ],
-            key=lambda s: s.family_name,
-        )
+        censor_id = censor.id
+
+        def ineligibility(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append(R.NOT_IN_ROME)
+            if s.id == censor_id:
+                reasons.append(R.CANNOT_PROSECUTE_CENSOR)
+            if not s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
+                reasons.append(R.NOT_CORRUPT_IN_OFFICE)
+            if projection.has_defeated_measure_match(
+                Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
+            ) or projection.has_defeated_measure_match(
+                Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
+            ):
+                reasons.append(R.ALREADY_PROSECUTED_THIS_PHASE)
+            return reasons
 
         return {
-            "accused": [{"id": s.id} for s in eligible_accused],
+            "accused": get_senator_options_with_availability(
+                projection.senators, ineligibility
+            ),
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_accused_ids = {o["id"] for o in options.get("accused", [])}
+        valid_accused_ids = {o["id"] for o in options.get("accused", []) if o.get("available", True)}
         if sanitized.get("accused") not in valid_accused_ids:
             sanitized["accused"] = None
         return sanitized
@@ -76,13 +81,13 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_accused_ids = {o["id"] for o in options.get("accused", [])}
+        valid_accused_ids = {o["id"] for o in options.get("accused", []) if o.get("available", True)}
 
         accused = parameters.get("accused")
         if accused is None:
-            errors.append("Accused senator is required")
+            errors.append(V.ACCUSED_REQUIRED)
         elif accused not in valid_accused_ids:
-            errors.append("Invalid accused senator selected")
+            errors.append(V.INVALID_ACCUSED)
 
         return errors
 

@@ -1,6 +1,7 @@
 "use client"
 
 import Campaign from "@/classes/Campaign"
+import { type OptionRef } from "@/helpers/measureTypes"
 
 import Popover from "../elements/Popover"
 import Tooltip from "../elements/Tooltip"
@@ -8,6 +9,7 @@ import Tooltip from "../elements/Tooltip"
 interface BaseProps {
   value: number | null | undefined
   campaigns: Campaign[]
+  optionRefs?: OptionRef[]
   onChange: (id: number | null) => void
   disabled?: boolean
   disabledReason?: string | string[]
@@ -27,6 +29,8 @@ type SelectCampaignFieldProps = InlineProps | FormProps
 interface SelectOption {
   id: number
   label: string
+  available: boolean
+  reasons: string[]
 }
 
 interface FieldProps {
@@ -85,21 +89,29 @@ const Field = ({
               >
                 {placeholder}
               </button>
-              {options.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(option.id)
-                    close()
-                  }}
-                  className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
-                    option.id === value ? "bg-blue-50" : ""
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
+              {options.map((option) =>
+                option.available ? (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => {
+                      onChange(option.id)
+                      close()
+                    }}
+                    className={`block w-full px-3 py-1.5 text-left hover:bg-blue-50 ${
+                      option.id === value ? "bg-blue-50" : ""
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ) : (
+                  <Tooltip key={option.id} content={option.reasons} delay={200}>
+                    <span className="block w-full cursor-not-allowed select-none px-3 py-1.5 text-left text-neutral-400">
+                      {option.label}
+                    </span>
+                  </Tooltip>
+                ),
+              )}
             </>
           )}
         </div>
@@ -117,6 +129,7 @@ const Field = ({
 const SelectCampaignField = ({
   value,
   campaigns,
+  optionRefs,
   onChange,
   disabled,
   disabledReason,
@@ -124,10 +137,20 @@ const SelectCampaignField = ({
 }: SelectCampaignFieldProps) => {
   const { variant } = rest as InlineProps | FormProps
 
-  const options: SelectOption[] = campaigns.map((c) => ({
-    id: c.id,
-    label: c.displayName,
-  }))
+  const options: SelectOption[] = campaigns
+    .map((c) => {
+      const ref = optionRefs?.find((r) => r.id === c.id)
+      return {
+        id: c.id,
+        label: c.displayName,
+        available: ref?.available ?? true,
+        reasons: ref?.reasons ?? [],
+      }
+    })
+    .sort((a, b) => {
+      if (a.available !== b.available) return a.available ? -1 : 1
+      return 0
+    })
 
   if (variant === "inline") {
     return (

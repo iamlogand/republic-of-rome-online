@@ -7,6 +7,8 @@ from rorapp.helpers.proposal_available import raising_forces_proposal_available
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Fleet, Game, Legion, Senator
 
 
@@ -36,11 +38,11 @@ class RaiseForcesMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if projection.game.has_effect(GameEffect.NO_RECRUITMENT):
-            reasons.append("Recruitment is not allowed")
+            reasons.append(R.RECRUITMENT_NOT_ALLOWED)
         if not raising_forces_proposal_available(projection):
-            reasons.append("No forces available to raise or insufficient treasury")
+            reasons.append(R.NO_FORCES_OR_INSUFFICIENT_TREASURY)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -84,21 +86,21 @@ class RaiseForcesMeasure(MeasureBase):
         fleet_count = parameters.get("fleet_count") or 0
 
         if legion_count + fleet_count == 0:
-            errors.append("At least one legion or fleet must be raised")
+            errors.append(V.AT_LEAST_ONE_FORCE_TO_RAISE)
             return errors
 
         if legion_count < 0:
-            errors.append("Legion count cannot be negative")
+            errors.append(V.LEGION_COUNT_NEGATIVE)
         if fleet_count < 0:
-            errors.append("Fleet count cannot be negative")
+            errors.append(V.FLEET_COUNT_NEGATIVE)
         if legion_count > ctx["max_new_legions"]:
-            errors.append("Not enough legion numbers available")
+            errors.append(V.NOT_ENOUGH_LEGIONS)
         if fleet_count > ctx["max_new_fleets"]:
-            errors.append("Not enough fleet numbers available")
+            errors.append(V.NOT_ENOUGH_FLEETS)
 
         total_cost = (legion_count + fleet_count) * ctx["cost_per_unit"]
         if total_cost > projection.game.state_treasury:
-            errors.append("The State cannot afford to recruit this many forces")
+            errors.append(V.STATE_CANNOT_AFFORD)
 
         if not errors:
             from rorapp.models import Measure
@@ -106,7 +108,7 @@ class RaiseForcesMeasure(MeasureBase):
                 Measure.Type.RAISE_FORCES,
                 {"legion_count": legion_count, "fleet_count": fleet_count},
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

@@ -1,11 +1,18 @@
 from typing import List
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.force_options import (
+    get_force_options_with_availability,
+    get_war_name_for_campaign,
+)
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.projection_helpers import close_senate_for_departure
 from rorapp.helpers.text import format_list
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, War
 
 
@@ -24,13 +31,17 @@ class DeployForcesMeasure(MeasureBase):
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
-        if not options["commander"]:
-            reasons.append("No available commanders")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
+        if not any(o.get("available", True) for o in options["commander"]):
+            reasons.append(R.NO_AVAILABLE_COMMANDERS)
         if not options["war"]:
-            reasons.append("No active wars")
-        if not options["legion_ids"] and not options["fleet_ids"]:
-            reasons.append("No available forces")
+            reasons.append(R.NO_ACTIVE_WARS)
+        available_forces = any(
+            o.get("available", True)
+            for o in options["legion_ids"] + options["fleet_ids"]
+        )
+        if not available_forces:
+            reasons.append(R.NO_AVAILABLE_FORCES)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -39,59 +50,82 @@ class DeployForcesMeasure(MeasureBase):
             s for s in projection.senators if s.has_title(Senator.Title.MASTER_OF_HORSE)
         )
 
-        available_commanders = sorted(
-            [
+        # Rome Consul can only be deployed if Field Consul has already been deployed
+        field_consul = next(
+            (
                 s
                 for s in projection.senators
                 if s.faction_id
                 and s.alive
                 and s.location == "Rome"
-                and (
-                    s.has_title(Senator.Title.ROME_CONSUL)
-                    or s.has_title(Senator.Title.FIELD_CONSUL)
-                    or (s.has_title(Senator.Title.DICTATOR) and master_of_horse_exists)
-                )
-            ],
-            key=lambda s: s.family_name,
+                and s.has_title(Senator.Title.FIELD_CONSUL)
+            ),
+            None,
+        )
+        field_consul_blocks_rome_consul = (
+            field_consul is not None and field_consul.location == "Rome"
         )
 
-        # Rome Consul can only be deployed if Field Consul has already been deployed
-        field_consuls = [
-            s for s in available_commanders if s.has_title(Senator.Title.FIELD_CONSUL)
-        ]
-        field_consul = field_consuls[0] if len(field_consuls) == 1 else None
-        if field_consul and field_consul.location == "Rome":
-            available_commanders = [
-                s
-                for s in available_commanders
-                if not s.has_title(Senator.Title.ROME_CONSUL)
-            ]
+        def commander_ineligibility(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append(R.NOT_IN_ROME)
+            is_consul_or_dictator = (
+                s.has_title(Senator.Title.ROME_CONSUL)
+                or s.has_title(Senator.Title.FIELD_CONSUL)
+                or s.has_title(Senator.Title.DICTATOR)
+            )
+            if not is_consul_or_dictator:
+                reasons.append(R.NOT_CONSUL_OR_DICTATOR)
+            if s.has_title(Senator.Title.DICTATOR) and not master_of_horse_exists:
+                reasons.append(R.NO_MASTER_OF_HORSE)
+            if s.has_title(Senator.Title.ROME_CONSUL) and field_consul_blocks_rome_consul:
+                reasons.append(R.FIELD_CONSUL_MUST_DEPLOY_FIRST)
+            return reasons
 
-        available_legions = sorted(
-            [l for l in projection.legions if l.campaign_id is None],
+        commander_options = get_senator_options_with_availability(
+            projection.senators, commander_ineligibility
+        )
+
+        # Force availability
+        all_legions = sorted(
+            [l for l in projection.legions if not l.destroyed],
             key=lambda l: l.number,
         )
-        available_fleets = sorted(
-            [f for f in projection.fleets if f.campaign_id is None],
+        all_fleets = sorted(
+            [f for f in projection.fleets if not f.destroyed],
             key=lambda f: f.number,
+        )
+
+        def force_ineligibility(f):
+            if f.campaign_id is not None:
+                war_name = get_war_name_for_campaign(f.campaign_id, projection)
+                return [R.deployed_to(war_name)]
+            return []
+
+        legion_options = get_force_options_with_availability(
+            all_legions, force_ineligibility
+        )
+        fleet_options = get_force_options_with_availability(
+            all_fleets, force_ineligibility
         )
 
         target_wars = sorted(projection.wars, key=lambda w: w.id)
 
         return {
-            "commander": [{"id": s.id} for s in available_commanders],
-            "legion_ids": [{"id": l.id} for l in available_legions],
-            "fleet_ids": [{"id": f.id} for f in available_fleets],
+            "commander": commander_options,
+            "legion_ids": legion_options,
+            "fleet_ids": fleet_options,
             "war": [{"id": w.id} for w in target_wars],
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_commander_ids = {o["id"] for o in options["commander"]}
+        valid_commander_ids = {o["id"] for o in options["commander"] if o.get("available", True)}
         valid_war_ids = {o["id"] for o in options["war"]}
-        valid_legion_ids = {o["id"] for o in options["legion_ids"]}
-        valid_fleet_ids = {o["id"] for o in options["fleet_ids"]}
+        valid_legion_ids = {o["id"] for o in options["legion_ids"] if o.get("available", True)}
+        valid_fleet_ids = {o["id"] for o in options["fleet_ids"] if o.get("available", True)}
 
         if sanitized.get("commander") not in valid_commander_ids:
             sanitized["commander"] = None
@@ -114,30 +148,30 @@ class DeployForcesMeasure(MeasureBase):
 
         commander_id = parameters.get("commander")
         if commander_id is None:
-            errors.append("Commander is required")
-        elif commander_id not in [o["id"] for o in options["commander"]]:
-            errors.append("Invalid commander selected")
+            errors.append(V.COMMANDER_REQUIRED)
+        elif commander_id not in [o["id"] for o in options["commander"] if o.get("available", True)]:
+            errors.append(V.INVALID_COMMANDER)
 
         war_id = parameters.get("war")
         if war_id is None:
-            errors.append("Target war is required")
+            errors.append(V.TARGET_WAR_REQUIRED)
         elif war_id not in [o["id"] for o in options["war"]]:
-            errors.append("Invalid war selected")
+            errors.append(V.INVALID_WAR)
 
         legion_ids = parameters.get("legion_ids") or []
-        valid_legion_ids = {o["id"] for o in options["legion_ids"]}
+        valid_legion_ids = {o["id"] for o in options["legion_ids"] if o.get("available", True)}
         for legion_id in legion_ids:
             if legion_id not in valid_legion_ids:
-                errors.append(f"Legion {legion_id} is not available for deployment")
+                errors.append(V.legion_not_available(legion_id, "deployment"))
 
         fleet_ids = parameters.get("fleet_ids") or []
-        valid_fleet_ids = {o["id"] for o in options["fleet_ids"]}
+        valid_fleet_ids = {o["id"] for o in options["fleet_ids"] if o.get("available", True)}
         for fleet_id in fleet_ids:
             if fleet_id not in valid_fleet_ids:
-                errors.append(f"Fleet {fleet_id} is not available for deployment")
+                errors.append(V.fleet_not_available(fleet_id, "deployment"))
 
         if not legion_ids and not fleet_ids:
-            errors.append("At least one legion or fleet must be selected")
+            errors.append(V.AT_LEAST_ONE_FORCE_REQUIRED)
 
         # Validate minimum force for the war type
         if not errors and war_id:

@@ -10,6 +10,8 @@ from rorapp.helpers.consul_for_life import (
 from rorapp.helpers.proposal_available import consul_for_life_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Senator
 
 
@@ -26,11 +28,9 @@ class NominateConsulForLifeMeasure(MeasureBase):
             Game.SubPhase.DICTATOR_ELECTION,
             Game.SubPhase.OTHER_BUSINESS,
         ):
-            reasons.append(
-                "Only available during censor election, dictator election, or other business"
-            )
+            reasons.append(R.ONLY_CENSOR_DICTATOR_OR_OTHER_BUSINESS)
         if not consul_for_life_proposal_available(projection):
-            reasons.append("Consul for Life nomination is not available")
+            reasons.append(R.CONSUL_FOR_LIFE_NOT_AVAILABLE)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -44,13 +44,11 @@ class NominateConsulForLifeMeasure(MeasureBase):
         def ineligibility_reasons(s):
             reasons = []
             if s.location != "Rome":
-                reasons.append("Not in Rome")
+                reasons.append(R.NOT_IN_ROME)
             if s.influence < ELECTION_INFLUENCE_REQUIRED:
-                reasons.append(
-                    f"Needs {ELECTION_INFLUENCE_REQUIRED} influence (has {s.influence})"
-                )
+                reasons.append(R.needs_influence(ELECTION_INFLUENCE_REQUIRED))
             if s.display_name in defeated_names:
-                reasons.append("Previously defeated as a candidate")
+                reasons.append(R.PREVIOUSLY_DEFEATED_AS_CANDIDATE)
             return reasons
 
         return {
@@ -75,9 +73,9 @@ class NominateConsulForLifeMeasure(MeasureBase):
 
         senator = parameters.get("senator")
         if senator is None:
-            errors.append("Consul for Life candidate is required")
+            errors.append(V.CONSUL_FOR_LIFE_CANDIDATE_REQUIRED)
         elif senator not in valid_ids:
-            errors.append("Invalid candidate selected")
+            errors.append(V.INVALID_CANDIDATE)
 
         return errors
 

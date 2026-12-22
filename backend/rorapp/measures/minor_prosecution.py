@@ -8,6 +8,8 @@ from rorapp.helpers.prosecution_eligible import (
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Motion, Senator
 
 
@@ -22,20 +24,20 @@ class MinorProsecutionMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection):
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.PROSECUTION:
-            reasons.append("Only available during prosecution sub-phase")
+            reasons.append(R.ONLY_PROSECUTION_SUB_PHASE)
         if projection.game.prosecutions_remaining < 1:
-            reasons.append("No prosecutions remaining")
+            reasons.append(R.NO_PROSECUTIONS_REMAINING)
 
         censor = next(
             (s for s in projection.senators if s.has_title(Senator.Title.CENSOR)),
             None,
         )
         if not censor:
-            reasons.append("No censor in office")
+            reasons.append(R.NO_CENSOR_IN_OFFICE)
         elif not has_minor_prosecution_target(
             projection.senators, projection.defeated_proposals, censor.id
         ):
-            reasons.append("No senators eligible for minor prosecution")
+            reasons.append(R.NO_ELIGIBLE_MINOR_PROSECUTION)
 
         return len(reasons) == 0, reasons
 
@@ -104,9 +106,9 @@ class MinorProsecutionMeasure(MeasureBase):
         def prosecutor_ineligibility_reasons(s):
             reasons = []
             if s.location != "Rome":
-                reasons.append("Not in Rome")
+                reasons.append(R.NOT_IN_ROME)
             elif s.id == censor.id:
-                reasons.append("Currently the Censor")
+                reasons.append(R.CANNOT_PROSECUTE_CENSOR)
             return reasons
 
         return {
@@ -156,17 +158,17 @@ class MinorProsecutionMeasure(MeasureBase):
         reason = parameters.get("reason")
 
         if accused is None:
-            errors.append("Accused senator is required")
+            errors.append(V.ACCUSED_REQUIRED)
         elif accused not in valid_accused_ids:
-            errors.append("Invalid accused senator selected")
+            errors.append(V.INVALID_ACCUSED)
 
         if prosecutor is None:
-            errors.append("Prosecutor is required")
+            errors.append(V.PROSECUTOR_REQUIRED)
         elif prosecutor not in valid_prosecutor_ids:
-            errors.append("Invalid prosecutor selected")
+            errors.append(V.INVALID_PROSECUTOR)
 
         if reason is None:
-            errors.append("Prosecution reason is required")
+            errors.append(V.PROSECUTION_REASON_REQUIRED)
         else:
             # Validate reason is valid for the selected accused
             if accused:
@@ -181,12 +183,10 @@ class MinorProsecutionMeasure(MeasureBase):
                 if accused_option and reason not in accused_option.get(
                     "reasons", []
                 ):
-                    errors.append(
-                        "Selected reason is not valid for the accused senator"
-                    )
+                    errors.append(V.INVALID_PROSECUTION_REASON)
 
         if accused and prosecutor and accused == prosecutor:
-            errors.append("Accused and prosecutor must be different senators")
+            errors.append(V.ACCUSED_PROSECUTOR_MUST_DIFFER)
 
         return errors
 

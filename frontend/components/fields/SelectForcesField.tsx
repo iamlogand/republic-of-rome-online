@@ -3,6 +3,7 @@
 import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 import { forceListToString } from "@/helpers/forceLists"
+import { type OptionRef } from "@/helpers/measureTypes"
 
 import Popover from "../elements/Popover"
 import Tooltip from "../elements/Tooltip"
@@ -13,6 +14,7 @@ interface BaseProps {
   availableLegions: Legion[]
   availableFleets: Fleet[]
   onChange: (legionIds: number[], fleetIds: number[]) => void
+  optionRefs?: { legion_ids?: OptionRef[]; fleet_ids?: OptionRef[] }
   disabled?: boolean
   disabledReason?: string | string[]
 }
@@ -31,6 +33,8 @@ type SelectForcesFieldProps = InlineProps | FormProps
 interface SelectOption {
   id: string
   label: string
+  available: boolean
+  reasons: string[]
 }
 
 function forcesSummary(legions: Legion[], fleets: Fleet[]): string {
@@ -92,6 +96,20 @@ const Field = ({
             </span>
           ) : (
             options.map((option) => {
+              if (!option.available) {
+                return (
+                  <Tooltip
+                    key={option.id}
+                    content={option.reasons}
+                    delay={200}
+                  >
+                    <label className="flex cursor-not-allowed items-center gap-2 px-3 py-1.5 text-neutral-400 select-none">
+                      <input type="checkbox" disabled checked={false} />
+                      {option.label}
+                    </label>
+                  </Tooltip>
+                )
+              }
               const checked = selectedIds.includes(option.id)
               return (
                 <label
@@ -127,6 +145,7 @@ const SelectForcesField = (props: SelectForcesFieldProps) => {
     availableLegions,
     availableFleets,
     onChange,
+    optionRefs,
     disabled,
     disabledReason,
   } = props
@@ -134,17 +153,30 @@ const SelectForcesField = (props: SelectForcesFieldProps) => {
   const options: SelectOption[] = [
     ...[...availableLegions]
       .sort((a, b) => a.number - b.number)
-      .map((l) => ({
-        id: `l${l.id}`,
-        label: `Legion ${l.name}`,
-      })),
+      .map((l) => {
+        const ref = optionRefs?.legion_ids?.find((r) => r.id === l.id)
+        return {
+          id: `l${l.id}`,
+          label: `Legion ${l.name}`,
+          available: ref?.available ?? true,
+          reasons: ref?.reasons ?? [],
+        }
+      }),
     ...[...availableFleets]
       .sort((a, b) => a.number - b.number)
-      .map((f) => ({
-        id: `f${f.id}`,
-        label: `Fleet ${f.name}`,
-      })),
-  ]
+      .map((f) => {
+        const ref = optionRefs?.fleet_ids?.find((r) => r.id === f.id)
+        return {
+          id: `f${f.id}`,
+          label: `Fleet ${f.name}`,
+          available: ref?.available ?? true,
+          reasons: ref?.reasons ?? [],
+        }
+      }),
+  ].sort((a, b) => {
+    if (a.available !== b.available) return a.available ? -1 : 1
+    return 0
+  })
 
   const selectedIds = [
     ...legionIds.map((id) => `l${id}`),

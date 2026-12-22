@@ -65,6 +65,7 @@ const ReplaceProconsulMeasure = ({
           variant="inline"
           value={params.campaign}
           campaigns={availableCampaigns}
+          optionRefs={options.campaign}
           onChange={(id) => {
             onUpdateParameters?.({
               ...params,
@@ -92,6 +93,7 @@ const ReplaceProconsulMeasure = ({
             value={params.new_commander}
             senators={availableCommanders}
             factions={publicGameState.factions}
+            optionRefs={options.new_commander}
             onChange={(id) => updateParam("new_commander", id)}
             disabled={disabled}
             disabledReason={disabledReason}

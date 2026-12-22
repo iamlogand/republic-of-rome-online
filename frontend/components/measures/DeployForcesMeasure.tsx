@@ -79,6 +79,7 @@ const DeployForcesMeasure = ({
             value={params.commander}
             senators={availableCommanders}
             factions={publicGameState.factions}
+            optionRefs={options.commander}
             onChange={(id) => updateParam("commander", id)}
             disabled={disabled}
             disabledReason={disabledReason}
@@ -107,6 +108,10 @@ const DeployForcesMeasure = ({
           fleetIds={fleetIds}
           availableLegions={availableLegions}
           availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: options.legion_ids,
+            fleet_ids: options.fleet_ids,
+          }}
           onChange={(newLegionIds, newFleetIds) => {
             onUpdateParameters?.({
               ...params,
@@ -131,6 +136,7 @@ const DeployForcesMeasure = ({
           variant="inline"
           value={params.war}
           wars={availableWars}
+          optionRefs={options.war}
           onChange={(id) => updateParam("war", id)}
           disabled={disabled}
           disabledReason={disabledReason}

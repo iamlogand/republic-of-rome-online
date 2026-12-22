@@ -10,6 +10,8 @@ from rorapp.helpers.proposal_available import (
 )
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
@@ -39,24 +41,40 @@ class PassLandBillMeasure(MeasureBase):
     def _senator_options(cls, projection: GameStateProjection) -> list:
         return get_senator_options_with_availability(
             projection.senators,
-            lambda s: [] if s.location == "Rome" else ["Not in Rome"],
+            lambda s: [] if s.location == "Rome" else [R.NOT_IN_ROME],
         )
 
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not land_bill_proposal_available(projection):
-            reasons.append("No land bill types available to propose")
+            reasons.append(R.NO_LAND_BILL_TYPES_AVAILABLE)
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        bill_types = cls._available_bill_types(projection)
+        game = projection.game
+        bill_type_options = []
+        for bill_type, effect, max_count in LAND_BILL_TYPES:
+            reasons = []
+            if game.count_effect(effect) >= max_count:
+                reasons.append(R.MAXIMUM_ALREADY_IN_EFFECT)
+            if has_unavailable_proposal(
+                game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
+            ):
+                reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
+            bill_type_options.append({
+                "id": bill_type,
+                "name": f"Type {bill_type}",
+                "available": len(reasons) == 0,
+                "reasons": reasons,
+            })
+
         senator_options = cls._senator_options(projection)
         return {
-            "bill_type": [{"id": bt, "name": f"Type {bt}"} for bt in bill_types],
+            "bill_type": bill_type_options,
             "sponsor": senator_options,
             "cosponsor": senator_options,
         }
@@ -64,7 +82,7 @@ class PassLandBillMeasure(MeasureBase):
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
+        valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         if sanitized.get("bill_type") not in valid_bill_types:
@@ -79,7 +97,7 @@ class PassLandBillMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_bill_types = {o["id"] for o in options.get("bill_type", [])}
+        valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
         bill_type = parameters.get("bill_type")
@@ -87,22 +105,22 @@ class PassLandBillMeasure(MeasureBase):
         cosponsor = parameters.get("cosponsor")
 
         if bill_type is None:
-            errors.append("Land bill type is required")
+            errors.append(V.LAND_BILL_TYPE_REQUIRED)
         elif bill_type not in valid_bill_types:
-            errors.append("Invalid land bill type selected")
+            errors.append(V.INVALID_LAND_BILL_TYPE)
 
         if sponsor is None:
-            errors.append("Sponsor is required")
+            errors.append(V.SPONSOR_REQUIRED)
         elif sponsor not in valid_senator_ids:
-            errors.append("Invalid sponsor selected")
+            errors.append(V.INVALID_SPONSOR)
 
         if cosponsor is None:
-            errors.append("Co-sponsor is required")
+            errors.append(V.COSPONSOR_REQUIRED)
         elif cosponsor not in valid_senator_ids:
-            errors.append("Invalid co-sponsor selected")
+            errors.append(V.INVALID_COSPONSOR)
 
         if sponsor and cosponsor and sponsor == cosponsor:
-            errors.append("Sponsor and co-sponsor must be different senators")
+            errors.append(V.SPONSOR_COSPONSOR_MUST_DIFFER)
 
         if bill_type and sponsor and cosponsor and not errors:
             from rorapp.models import Measure
@@ -110,7 +128,7 @@ class PassLandBillMeasure(MeasureBase):
                 Measure.Type.PASS_LAND_BILL,
                 {"bill_type": bill_type, "sponsor": sponsor, "cosponsor": cosponsor},
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

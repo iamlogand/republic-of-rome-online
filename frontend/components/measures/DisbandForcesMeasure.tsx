@@ -48,6 +48,10 @@ const DisbandForcesMeasure = ({
           fleetIds={fleetIds}
           availableLegions={availableLegions}
           availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: options.legion_ids,
+            fleet_ids: options.fleet_ids,
+          }}
           onChange={(newLegionIds, newFleetIds) => {
             onUpdateParameters?.({
               ...params,

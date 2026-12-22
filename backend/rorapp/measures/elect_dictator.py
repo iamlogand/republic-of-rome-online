@@ -7,6 +7,8 @@ from rorapp.helpers.dictator_candidates import (
 )
 from rorapp.helpers.proposal_available import dictator_election_proposal_available
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.measures.meta.projection_helpers import recompute_hrao
 from rorapp.models import Game, Senator
 
@@ -20,18 +22,18 @@ class ElectDictatorMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.DICTATOR_ELECTION:
-            reasons.append("Only available during dictator election")
+            reasons.append(R.ONLY_DICTATOR_ELECTION)
         if not dictator_election_proposal_available(projection):
-            reasons.append("Dictator election is not available")
+            reasons.append(R.DICTATOR_ELECTION_NOT_AVAILABLE)
         if any(
             s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
             for s in projection.senators
         ):
-            reasons.append("A senator was unanimously defeated")
+            reasons.append(R.SENATOR_UNANIMOUSLY_DEFEATED)
         options = cls.get_options(projection)
         available_options = [o for o in options["senator"] if o.get("available", True)]
         if not available_options:
-            reasons.append("No eligible dictator candidates")
+            reasons.append(R.NO_ELIGIBLE_DICTATOR_CANDIDATES)
         return len(reasons) == 0, reasons
 
     @classmethod
@@ -66,9 +68,9 @@ class ElectDictatorMeasure(MeasureBase):
 
         senator = parameters.get("senator")
         if senator is None:
-            errors.append("Dictator candidate is required")
+            errors.append(V.DICTATOR_CANDIDATE_REQUIRED)
         elif senator not in valid_ids:
-            errors.append("Invalid dictator candidate selected")
+            errors.append(V.INVALID_DICTATOR_CANDIDATE)
 
         return errors
 

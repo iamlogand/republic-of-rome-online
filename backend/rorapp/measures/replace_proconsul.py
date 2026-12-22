@@ -1,9 +1,13 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.campaign_options import get_campaign_options_with_availability
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.proposal_available import replacing_proconsul_proposal_available
+from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.measures.meta.projection_helpers import close_senate_for_departure
 from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
 
@@ -35,65 +39,96 @@ class ReplaceProconsulMeasure(MeasureBase):
         ]
 
     @classmethod
-    def _eligible_commanders(cls, projection: GameStateProjection) -> list:
+    def _commander_options(cls, projection: GameStateProjection) -> list:
         master_of_horse_exists = any(
             s
             for s in projection.senators
             if s.has_title(Senator.Title.MASTER_OF_HORSE)
         )
-        commanders = sorted(
-            [
+
+        field_consul = next(
+            (
                 s
                 for s in projection.senators
                 if s.faction_id
                 and s.alive
                 and s.location == "Rome"
-                and (
-                    s.has_title(Senator.Title.ROME_CONSUL)
-                    or s.has_title(Senator.Title.FIELD_CONSUL)
-                    or (s.has_title(Senator.Title.DICTATOR) and master_of_horse_exists)
-                )
-            ],
-            key=lambda s: s.family_name,
+                and s.has_title(Senator.Title.FIELD_CONSUL)
+            ),
+            None,
+        )
+        field_consul_blocks_rome_consul = (
+            field_consul is not None and field_consul.location == "Rome"
         )
 
-        # Rome Consul can only be deployed if Field Consul has already been deployed
-        field_consuls = [
-            s for s in commanders if s.has_title(Senator.Title.FIELD_CONSUL)
-        ]
-        field_consul = field_consuls[0] if len(field_consuls) == 1 else None
-        if field_consul and field_consul.location == "Rome":
-            commanders = [
-                s
-                for s in commanders
-                if not s.has_title(Senator.Title.ROME_CONSUL)
-            ]
+        def ineligibility(s):
+            reasons = []
+            if s.location != "Rome":
+                reasons.append(R.NOT_IN_ROME)
+            is_consul_or_dictator = (
+                s.has_title(Senator.Title.ROME_CONSUL)
+                or s.has_title(Senator.Title.FIELD_CONSUL)
+                or s.has_title(Senator.Title.DICTATOR)
+            )
+            if not is_consul_or_dictator:
+                reasons.append(R.NOT_CONSUL_OR_DICTATOR)
+            if s.has_title(Senator.Title.DICTATOR) and not master_of_horse_exists:
+                reasons.append(R.NO_MASTER_OF_HORSE)
+            if s.has_title(Senator.Title.ROME_CONSUL) and field_consul_blocks_rome_consul:
+                reasons.append(R.FIELD_CONSUL_MUST_DEPLOY_FIRST)
+            return reasons
 
-        return commanders
+        return get_senator_options_with_availability(
+            projection.senators, ineligibility
+        )
 
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not replacing_proconsul_proposal_available(projection):
-            reasons.append("No campaigns available for proconsul replacement")
+            reasons.append(R.NO_CAMPAIGNS_FOR_REPLACEMENT)
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        campaigns = cls._replaceable_campaigns(projection)
-        commanders = cls._eligible_commanders(projection)
+        proconsul_ids = [
+            s.id
+            for s in projection.senators
+            if s.has_title(Senator.Title.PROCONSUL)
+        ]
+
+        def campaign_ineligibility(c):
+            reasons = []
+            if c.land_victory:
+                reasons.append(R.CAMPAIGN_LAND_VICTORY)
+            if c.rebel_army:
+                reasons.append(R.PART_OF_REBEL_ARMY)
+            if c.commander_id is None:
+                reasons.append(R.CAMPAIGN_NO_COMMANDER)
+            elif c.commander_id not in proconsul_ids:
+                reasons.append(R.COMMANDER_NOT_PROCONSUL)
+            if c.recently_deployed:
+                reasons.append(R.RECENTLY_DEPLOYED_THIS_TURN)
+            if c.recently_reinforced:
+                reasons.append(R.RECENTLY_REINFORCED_THIS_TURN)
+            return reasons
+
+        campaign_options = get_campaign_options_with_availability(
+            projection.campaigns, campaign_ineligibility
+        )
+
         return {
-            "campaign": [{"id": c.id} for c in campaigns],
-            "new_commander": [{"id": s.id} for s in commanders],
+            "campaign": campaign_options,
+            "new_commander": cls._commander_options(projection),
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_campaign_ids = {o["id"] for o in options.get("campaign", [])}
-        valid_commander_ids = {o["id"] for o in options.get("new_commander", [])}
+        valid_campaign_ids = {o["id"] for o in options.get("campaign", []) if o.get("available", True)}
+        valid_commander_ids = {o["id"] for o in options.get("new_commander", []) if o.get("available", True)}
 
         if sanitized.get("campaign") not in valid_campaign_ids:
             sanitized["campaign"] = None
@@ -110,18 +145,18 @@ class ReplaceProconsulMeasure(MeasureBase):
         campaign_id = parameters.get("campaign")
         new_commander_id = parameters.get("new_commander")
 
-        valid_campaign_ids = {o["id"] for o in options.get("campaign", [])}
-        valid_commander_ids = {o["id"] for o in options.get("new_commander", [])}
+        valid_campaign_ids = {o["id"] for o in options.get("campaign", []) if o.get("available", True)}
+        valid_commander_ids = {o["id"] for o in options.get("new_commander", []) if o.get("available", True)}
 
         if campaign_id is None:
-            errors.append("Campaign is required")
+            errors.append(V.CAMPAIGN_REQUIRED)
         elif campaign_id not in valid_campaign_ids:
-            errors.append("Invalid campaign selected")
+            errors.append(V.INVALID_CAMPAIGN)
 
         if new_commander_id is None:
-            errors.append("Replacement commander is required")
+            errors.append(V.REPLACEMENT_COMMANDER_REQUIRED)
         elif new_commander_id not in valid_commander_ids:
-            errors.append("Invalid replacement commander selected")
+            errors.append(V.INVALID_REPLACEMENT_COMMANDER)
 
         if not errors and campaign_id and new_commander_id:
             campaign = next(

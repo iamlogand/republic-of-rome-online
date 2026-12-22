@@ -112,7 +112,7 @@ const statusSentence = (factionName: string, status: string): string => {
     case "accused killed":
       return `${factionName}'s accused was killed`
     default:
-      return `${factionName}'s motion — ${status}`
+      return `${factionName}'s motion`
   }
 }
 
@@ -369,7 +369,12 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
       currentMotion.owner === myFactionId
 
     return (
-      <Dialog ref={dialogRef} title="Senate" width={showMeasureTypes ? 1200 : 728} scrollable={false}>
+      <Dialog
+        ref={dialogRef}
+        title="Senate"
+        width={showMeasureTypes ? 1200 : 728}
+        scrollable={false}
+      >
         <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
           {/* Motion navigation bar */}
           <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">

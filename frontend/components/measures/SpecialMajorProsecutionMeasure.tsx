@@ -36,6 +36,7 @@ const SpecialMajorProsecutionMeasure = ({
           value={params.accused}
           senators={availableAccused}
           factions={publicGameState.factions}
+          optionRefs={options.accused}
           onChange={(id) => onUpdateParameters?.({ ...params, accused: id })}
           disabled={disabled}
           disabledReason={disabledReason}

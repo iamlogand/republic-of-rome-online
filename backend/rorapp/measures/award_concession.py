@@ -2,10 +2,14 @@ from typing import List, Tuple
 
 from rorapp.classes.concession import Concession
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.proposal_available import awarding_concession_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.models.game import GameEffect
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
-from rorapp.models import Game, Senator
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
+from rorapp.models import Game, Measure, Senator
 
 
 class AwardConcessionMeasure(MeasureBase):
@@ -19,17 +23,35 @@ class AwardConcessionMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not awarding_concession_proposal_available(projection):
-            reasons.append("No concessions available to award")
+            reasons.append(R.NO_CONCESSIONS_AVAILABLE)
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        concession_options = [
-            {"id": c, "name": c}
-            for c in projection.game.available_concessions
-        ]
+        game = projection.game
+        concession_options = []
+        for c in game.concessions:
+            reasons = []
+            if has_unavailable_proposal(
+                game, Measure.Type.AWARD_CONCESSION, {"concession": c}
+            ):
+                reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
+            if c == Concession.LAND_COMMISSIONER.value:
+                no_active_bills = (
+                    game.count_effect(GameEffect.LAND_BILL_1) == 0
+                    and game.count_effect(GameEffect.LAND_BILL_2) == 0
+                    and game.count_effect(GameEffect.LAND_BILL_3) == 0
+                )
+                if no_active_bills:
+                    reasons.append(R.NO_ACTIVE_LAND_BILLS)
+            concession_options.append({
+                "id": c,
+                "name": c,
+                "available": len(reasons) == 0,
+                "reasons": reasons,
+            })
 
         senator_options = get_senator_options_with_availability(
             projection.senators,
@@ -44,7 +66,7 @@ class AwardConcessionMeasure(MeasureBase):
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_concession_ids = {o["id"] for o in options.get("concession", [])}
+        valid_concession_ids = {o["id"] for o in options.get("concession", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
         if sanitized.get("concession") not in valid_concession_ids:
             sanitized["concession"] = None
@@ -56,28 +78,27 @@ class AwardConcessionMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_concession_ids = {o["id"] for o in options.get("concession", [])}
+        valid_concession_ids = {o["id"] for o in options.get("concession", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
         concession = parameters.get("concession")
         senator = parameters.get("senator")
 
         if concession is None:
-            errors.append("Concession is required")
+            errors.append(V.CONCESSION_REQUIRED)
         elif concession not in valid_concession_ids:
-            errors.append("Invalid concession selected")
+            errors.append(V.INVALID_CONCESSION)
 
         if senator is None:
-            errors.append("Senator is required")
+            errors.append(V.SENATOR_REQUIRED)
         elif senator not in valid_senator_ids:
-            errors.append("Invalid senator selected")
+            errors.append(V.INVALID_SENATOR)
 
         if concession and senator:
-            from rorapp.models import Measure
             if projection.has_defeated_proposal(
                 Measure.Type.AWARD_CONCESSION, {"concession": concession, "senator": senator}
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

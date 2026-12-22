@@ -1,9 +1,15 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.force_options import (
+    get_force_options_with_availability,
+    get_war_name_for_campaign,
+)
 from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Fleet, Game, Legion
 
 
@@ -18,39 +24,41 @@ class DisbandForcesMeasure(MeasureBase):
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
-            reasons.append("Only available during other business")
+            reasons.append(R.ONLY_OTHER_BUSINESS)
         if not disbanding_forces_proposal_available(projection):
-            reasons.append("No reserve forces available to disband")
+            reasons.append(R.NO_RESERVE_FORCES_TO_DISBAND)
         return len(reasons) == 0, reasons
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        disbandable_legions = sorted(
-            [
-                l
-                for l in projection.legions
-                if l.campaign_id is None and not l.recently_raised
-            ],
+        all_legions = sorted(
+            [l for l in projection.legions if not l.destroyed],
             key=lambda l: l.number,
         )
-        disbandable_fleets = sorted(
-            [
-                f
-                for f in projection.fleets
-                if f.campaign_id is None and not f.recently_raised
-            ],
+        all_fleets = sorted(
+            [f for f in projection.fleets if not f.destroyed],
             key=lambda f: f.number,
         )
+
+        def ineligibility(f):
+            reasons = []
+            if f.campaign_id is not None:
+                war_name = get_war_name_for_campaign(f.campaign_id, projection)
+                reasons.append(R.deployed_to(war_name))
+            if getattr(f, "recently_raised", False):
+                reasons.append(R.RECENTLY_RAISED_THIS_TURN)
+            return reasons
+
         return {
-            "legion_ids": [{"id": l.id} for l in disbandable_legions],
-            "fleet_ids": [{"id": f.id} for f in disbandable_fleets],
+            "legion_ids": get_force_options_with_availability(all_legions, ineligibility),
+            "fleet_ids": get_force_options_with_availability(all_fleets, ineligibility),
         }
 
     @classmethod
     def sanitize(cls, options: dict, parameters: dict) -> dict:
         sanitized = dict(parameters)
-        valid_legion_ids = {o["id"] for o in options.get("legion_ids", [])}
-        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", [])}
+        valid_legion_ids = {o["id"] for o in options.get("legion_ids", []) if o.get("available", True)}
+        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", []) if o.get("available", True)}
         if sanitized.get("legion_ids"):
             sanitized["legion_ids"] = [
                 lid for lid in sanitized["legion_ids"] if lid in valid_legion_ids
@@ -65,22 +73,22 @@ class DisbandForcesMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_legion_ids = {o["id"] for o in options.get("legion_ids", [])}
-        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", [])}
+        valid_legion_ids = {o["id"] for o in options.get("legion_ids", []) if o.get("available", True)}
+        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", []) if o.get("available", True)}
 
         legion_ids = parameters.get("legion_ids") or []
         fleet_ids = parameters.get("fleet_ids") or []
 
         if not legion_ids and not fleet_ids:
-            errors.append("At least one legion or fleet must be selected")
+            errors.append(V.AT_LEAST_ONE_FORCE_REQUIRED)
             return errors
 
         for lid in legion_ids:
             if lid not in valid_legion_ids:
-                errors.append(f"Legion {lid} is not available for disbanding")
+                errors.append(V.legion_not_available(lid, "disbanding"))
         for fid in fleet_ids:
             if fid not in valid_fleet_ids:
-                errors.append(f"Fleet {fid} is not available for disbanding")
+                errors.append(V.fleet_not_available(fid, "disbanding"))
 
         if not errors:
             from rorapp.models import Measure
@@ -88,7 +96,7 @@ class DisbandForcesMeasure(MeasureBase):
                 Measure.Type.DISBAND_FORCES,
                 {"legion_ids": legion_ids, "fleet_ids": fleet_ids},
             ):
-                errors.append("This proposal was previously rejected")
+                errors.append(V.PREVIOUSLY_REJECTED)
 
         return errors
 

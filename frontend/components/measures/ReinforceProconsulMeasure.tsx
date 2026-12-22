@@ -61,6 +61,7 @@ const ReinforceProconsulMeasure = ({
           variant="inline"
           value={params.campaign}
           campaigns={availableCampaigns}
+          optionRefs={options.campaign}
           onChange={(id) => {
             onUpdateParameters?.({
               ...params,
@@ -87,6 +88,10 @@ const ReinforceProconsulMeasure = ({
           fleetIds={fleetIds}
           availableLegions={availableLegions}
           availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: options.legion_ids,
+            fleet_ids: options.fleet_ids,
+          }}
           onChange={(newLegionIds, newFleetIds) => {
             onUpdateParameters?.({
               ...params,
