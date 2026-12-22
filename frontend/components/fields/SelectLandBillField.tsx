@@ -117,15 +117,22 @@ const Field = ({
   return popover
 }
 
-const SelectLandBillField = (props: SelectLandBillFieldProps) => {
-  const { value, billTypes, onChange, disabled, disabledReason } = props
+const SelectLandBillField = ({
+  value,
+  billTypes,
+  onChange,
+  disabled,
+  disabledReason,
+  ...rest
+}: SelectLandBillFieldProps) => {
+  const { variant } = rest as InlineProps | FormProps
 
   const options: SelectOption[] = billTypes.map((bt) => ({
     id: bt.id,
     label: bt.name,
   }))
 
-  if (props.variant === "inline") {
+  if (variant === "inline") {
     return (
       <Field
         value={value}
@@ -140,7 +147,7 @@ const SelectLandBillField = (props: SelectLandBillFieldProps) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-semibold">{props.label}</label>
+      <label className="font-semibold">{(rest as FormProps).label}</label>
       <Field
         value={value}
         options={options}

@@ -1,6 +1,7 @@
 "use client"
 
 import Tooltip from "@/components/elements/Tooltip"
+import NumberField from "@/components/fields/NumberField"
 
 import { type MeasureItemProps } from "../MeasureItem"
 
@@ -44,22 +45,13 @@ const RaiseForcesMeasure = ({
   ) => {
     if (onUpdateParameters || disabled) {
       const input = (
-        <input
-          type="number"
+        <NumberField
+          variant="inline"
           min={0}
           max={max}
           value={value}
-          onChange={(e) => {
-            const parsed = parseInt(e.target.value)
-            updateParam(
-              slot,
-              isNaN(parsed) ? 0 : Math.max(0, Math.min(max, parsed)),
-            )
-          }}
+          onChange={(v) => updateParam(slot, v)}
           disabled={disabled}
-          className={`w-16 rounded border bg-white px-1.5 text-center ${
-            disabled ? "border-neutral-300" : "border-blue-600"
-          }`}
         />
       )
 

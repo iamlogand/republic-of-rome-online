@@ -37,8 +37,13 @@ interface ClickProps extends BaseProps {
 
 type PopoverProps = HoverProps | ClickProps
 
-const Popover = (props: PopoverProps) => {
-  const { disabled, dimWhenDisabled = true, mode = "hover" } = props
+const Popover = ({
+  disabled,
+  dimWhenDisabled = true,
+  mode = "hover",
+  trigger,
+  children,
+}: PopoverProps) => {
   const [isOpen, setIsOpen] = useState(false)
 
   const { refs, floatingStyles, context } = useFloating({
@@ -69,14 +74,14 @@ const Popover = (props: PopoverProps) => {
   ])
 
   const triggerContent: ReactNode =
-    mode === "click" && typeof props.trigger === "function"
-      ? props.trigger({ open: isOpen })
-      : (props.trigger as ReactNode)
+    mode === "click" && typeof trigger === "function"
+      ? trigger({ open: isOpen })
+      : (trigger as ReactNode)
 
   const floatingContent: ReactNode =
-    mode === "click" && typeof props.children === "function"
-      ? props.children({ close: () => setIsOpen(false) })
-      : (props.children as ReactNode)
+    mode === "click" && typeof children === "function"
+      ? children({ close: () => setIsOpen(false) })
+      : (children as ReactNode)
 
   return (
     <>

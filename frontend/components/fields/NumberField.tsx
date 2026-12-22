@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 interface BaseProps {
   value: number
   onChange: (value: number) => void
@@ -25,6 +27,26 @@ interface FieldProps extends BaseProps {
   hideSlider?: boolean
 }
 
+const useNumberInput = (value: number, onChange: (value: number) => void) => {
+  const [display, setDisplay] = useState(String(value))
+  const [prevValue, setPrevValue] = useState(value)
+
+  if (prevValue !== value) {
+    setPrevValue(value)
+    setDisplay(String(value))
+  }
+
+  const handleChange = (raw: string) => {
+    setDisplay(raw)
+    if (raw === "" || raw === "-") return
+    const parsed = Number(raw)
+    if (Number.isNaN(parsed)) return
+    onChange(parsed)
+  }
+
+  return { display, handleChange }
+}
+
 const Field = ({
   value,
   onChange,
@@ -35,59 +57,24 @@ const Field = ({
   disabled,
   hideSlider,
 }: FieldProps) => {
-  const showSlider = !hideSlider && min !== undefined && max !== undefined && min < max
-
-  const handleMinus = () => {
-    if (max !== undefined && value > max) {
-      onChange(max)
-    } else {
-      onChange(value - 1)
-    }
-  }
-
-  const handlePlus = () => {
-    if (min !== undefined && value < min) {
-      onChange(min)
-    } else {
-      onChange(value + 1)
-    }
-  }
+  const showSlider =
+    !hideSlider && min !== undefined && max !== undefined && min < max
+  const { display, handleChange } = useNumberInput(value, onChange)
 
   return (
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleMinus}
-          disabled={disabled || (min !== undefined ? value <= min : false)}
-          className="flex h-6 min-w-6 items-center justify-center select-none rounded-full border border-red-600 text-red-600 hover:bg-red-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-        >
-          &minus;
-        </button>
         <input
           id={id}
           type="number"
           min={min}
           max={max}
-          value={value}
-          onChange={(e) => {
-            const raw = Number(e.target.value)
-            if (Number.isNaN(raw)) return
-            const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, raw))
-            onChange(clamped)
-          }}
+          value={display}
+          onChange={(e) => handleChange(e.target.value)}
           required={required}
           disabled={disabled}
-          className="w-[80px] rounded-md border border-blue-600 p-1 px-1.5 disabled:cursor-not-allowed disabled:bg-neutral-100"
+          className="w-[60px] rounded-md border border-blue-600 pl-1 disabled:cursor-not-allowed disabled:bg-neutral-100"
         />
-        <button
-          type="button"
-          onClick={handlePlus}
-          disabled={disabled || (max !== undefined ? value >= max : false)}
-          className="flex h-6 min-w-6 items-center justify-center select-none rounded-full border border-green-600 text-green-600 hover:bg-green-100 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent"
-        >
-          +
-        </button>
       </div>
       {showSlider && (
         <div className="flex w-full items-center justify-center">
@@ -122,8 +109,18 @@ const Field = ({
   )
 }
 
-const NumberField = (props: NumberFieldProps) => {
-  const { variant, value, onChange, min, max, id, required, disabled } = props
+const NumberField = ({
+  variant,
+  value,
+  onChange,
+  min,
+  max,
+  id,
+  required,
+  disabled,
+  ...rest
+}: NumberFieldProps) => {
+  const { display, handleChange } = useNumberInput(value, onChange)
 
   if (variant === "inline") {
     return (
@@ -132,24 +129,21 @@ const NumberField = (props: NumberFieldProps) => {
         type="number"
         min={min}
         max={max}
-        value={value}
-        onChange={(e) => {
-          const raw = Number(e.target.value)
-          if (Number.isNaN(raw)) return
-          const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, raw))
-          onChange(clamped)
-        }}
+        value={display}
+        onChange={(e) => handleChange(e.target.value)}
         required={required}
         disabled={disabled}
-        className="w-[80px] rounded-md border border-blue-600 p-1 px-1.5 disabled:cursor-not-allowed disabled:bg-neutral-100"
+        className="w-[60px] rounded-md border border-blue-600 pl-1 disabled:cursor-not-allowed disabled:bg-neutral-100"
       />
     )
   }
 
-  const { label, className, hideSlider } = props
+  const { label, className, hideSlider } = rest as FormProps
 
   return (
-    <div className={`flex w-[350px] flex-col gap-1${className ? ` ${className}` : ""}`}>
+    <div
+      className={`flex w-[350px] flex-col gap-1${className ? ` ${className}` : ""}`}
+    >
       {label && (
         <label htmlFor={id} className="font-semibold">
           {label}

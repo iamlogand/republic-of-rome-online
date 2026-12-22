@@ -1,6 +1,7 @@
 "use client"
 
 import Tooltip from "@/components/elements/Tooltip"
+import CheckboxField from "@/components/fields/CheckboxField"
 import SelectCampaignField from "@/components/fields/SelectCampaignField"
 import SelectForcesField from "@/components/fields/SelectForcesField"
 import { unitListToString } from "@/helpers/forceLists"
@@ -102,29 +103,27 @@ const RecallForcesMeasure = ({
     if (!(onUpdateParameters || disabled) || !campaign?.commander) return null
 
     const checkbox = (
-      <label className="inline-flex items-center gap-1">
-        <input
-          type="checkbox"
-          checked={recallCommander}
-          onChange={(e) => {
-            if (e.target.checked) {
-              // When recalling commander, select all forces
-              const allLegionIds = availableLegions.map((l) => l.id)
-              const allFleetIds = availableFleets.map((f) => f.id)
-              onUpdateParameters?.({
-                ...params,
-                recall_commander: true,
-                legion_ids: allLegionIds,
-                fleet_ids: allFleetIds,
-              })
-            } else {
-              updateParam("recall_commander", false)
-            }
-          }}
-          disabled={disabled}
-        />
+      <CheckboxField
+        checked={recallCommander}
+        onChange={(checked) => {
+          if (checked) {
+            // When recalling commander, select all forces
+            const allLegionIds = availableLegions.map((l) => l.id)
+            const allFleetIds = availableFleets.map((f) => f.id)
+            onUpdateParameters?.({
+              ...params,
+              recall_commander: true,
+              legion_ids: allLegionIds,
+              fleet_ids: allFleetIds,
+            })
+          } else {
+            updateParam("recall_commander", false)
+          }
+        }}
+        disabled={disabled}
+      >
         Recall commander ({commander?.displayName})
-      </label>
+      </CheckboxField>
     )
 
     if (disabled && disabledReason) {

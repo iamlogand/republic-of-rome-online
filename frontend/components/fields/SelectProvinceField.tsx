@@ -114,15 +114,22 @@ const Field = ({
   return popover
 }
 
-const SelectProvinceField = (props: SelectProvinceFieldProps) => {
-  const { value, provinces, onChange, disabled, disabledReason } = props
+const SelectProvinceField = ({
+  value,
+  provinces,
+  onChange,
+  disabled,
+  disabledReason,
+  ...rest
+}: SelectProvinceFieldProps) => {
+  const { variant } = rest as InlineProps | FormProps
 
   const options: SelectOption[] = provinces.map((p) => ({
     id: p.id,
     label: p.name,
   }))
 
-  if (props.variant === "inline") {
+  if (variant === "inline") {
     return (
       <Field
         value={value}
@@ -137,7 +144,7 @@ const SelectProvinceField = (props: SelectProvinceFieldProps) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-semibold">{props.label}</label>
+      <label className="font-semibold">{(rest as FormProps).label}</label>
       <Field
         value={value}
         options={options}

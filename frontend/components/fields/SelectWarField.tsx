@@ -115,15 +115,22 @@ const Field = ({
   return popover
 }
 
-const SelectWarField = (props: SelectWarFieldProps) => {
-  const { value, wars, onChange, disabled, disabledReason } = props
+const SelectWarField = ({
+  value,
+  wars,
+  onChange,
+  disabled,
+  disabledReason,
+  ...rest
+}: SelectWarFieldProps) => {
+  const { variant } = rest as InlineProps | FormProps
 
   const options: SelectOption[] = [...wars].sort(compareWars).map((w) => ({
     id: w.id,
     label: w.name,
   }))
 
-  if (props.variant === "inline") {
+  if (variant === "inline") {
     return (
       <Field
         value={value}
@@ -138,7 +145,7 @@ const SelectWarField = (props: SelectWarFieldProps) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-semibold">{props.label}</label>
+      <label className="font-semibold">{(rest as FormProps).label}</label>
       <Field
         value={value}
         options={options}

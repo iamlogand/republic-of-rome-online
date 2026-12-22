@@ -114,15 +114,22 @@ const Field = ({
   return popover
 }
 
-const SelectCampaignField = (props: SelectCampaignFieldProps) => {
-  const { value, campaigns, onChange, disabled, disabledReason } = props
+const SelectCampaignField = ({
+  value,
+  campaigns,
+  onChange,
+  disabled,
+  disabledReason,
+  ...rest
+}: SelectCampaignFieldProps) => {
+  const { variant } = rest as InlineProps | FormProps
 
   const options: SelectOption[] = campaigns.map((c) => ({
     id: c.id,
     label: c.displayName,
   }))
 
-  if (props.variant === "inline") {
+  if (variant === "inline") {
     return (
       <Field
         value={value}
@@ -137,7 +144,7 @@ const SelectCampaignField = (props: SelectCampaignFieldProps) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-semibold">{props.label}</label>
+      <label className="font-semibold">{(rest as FormProps).label}</label>
       <Field
         value={value}
         options={options}

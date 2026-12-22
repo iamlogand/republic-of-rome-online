@@ -117,15 +117,22 @@ const Field = ({
   return popover
 }
 
-const SelectConcessionField = (props: SelectConcessionFieldProps) => {
-  const { value, concessions, onChange, disabled, disabledReason } = props
+const SelectConcessionField = ({
+  value,
+  concessions,
+  onChange,
+  disabled,
+  disabledReason,
+  ...rest
+}: SelectConcessionFieldProps) => {
+  const { variant } = rest as InlineProps | FormProps
 
   const options: SelectOption[] = concessions.map((c) => ({
     id: c.id,
     label: c.name,
   }))
 
-  if (props.variant === "inline") {
+  if (variant === "inline") {
     return (
       <Field
         value={value}
@@ -140,7 +147,7 @@ const SelectConcessionField = (props: SelectConcessionFieldProps) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-semibold">{props.label}</label>
+      <label className="font-semibold">{(rest as FormProps).label}</label>
       <Field
         value={value}
         options={options}
