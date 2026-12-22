@@ -86,7 +86,13 @@ const RaiseForcesMeasure = ({
         Raise{" "}
         {isEditing ? (
           <>
-            {renderNumberInput("legion_count", legionCount, legionMax, "legions")} and{" "}
+            {renderNumberInput(
+              "legion_count",
+              legionCount,
+              legionMax,
+              "legions",
+            )}{" "}
+            and{" "}
             {renderNumberInput("fleet_count", fleetCount, fleetMax, "fleets")}
           </>
         ) : parts.length > 0 ? (
@@ -97,7 +103,7 @@ const RaiseForcesMeasure = ({
       </span>
       <br />
       <span className="text-sm text-neutral-500">
-        Deduct {totalCost}T from State Treasury
+        Deduct {totalCost}T from the State Treasury
       </span>
     </span>
   )

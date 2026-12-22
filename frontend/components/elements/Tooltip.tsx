@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 interface TooltipProps {
-  content: React.ReactNode | React.ReactNode[]
+  content?: React.ReactNode | React.ReactNode[]
   children: React.ReactNode
   delay?: number
 }
@@ -59,6 +59,7 @@ const Tooltip = ({
     >
       {children}
       {visible &&
+        content &&
         createPortal(
           <div
             className="pointer-events-none flex flex-col items-center"

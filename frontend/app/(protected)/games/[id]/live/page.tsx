@@ -75,6 +75,7 @@ const LiveGamePage = () => {
   const latestMeasuresRef = useRef<Measure[]>([])
   const activeMotionIdRef = useRef<number | null>(null)
   const pendingMeasureUpdateRef = useRef(false)
+  const [measuresLoading, setMeasuresLoading] = useState(false)
   const sentMeasurePayloadRef = useRef<string | null>(null)
   const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(
     null,
@@ -308,6 +309,7 @@ const LiveGamePage = () => {
         if (localSnapshot === sentMeasurePayloadRef.current) {
           // No new edits since we sent — accept server's authoritative response
           pendingMeasureUpdateRef.current = false
+          setMeasuresLoading(false)
           result = incomingMeasures
         } else {
           // User made edits after we sent — keep local, wait for next response
@@ -452,6 +454,16 @@ const LiveGamePage = () => {
       setLocalMeasures(newMeasures)
       latestMeasuresRef.current = newMeasures
       pendingMeasureUpdateRef.current = true
+
+      // Only show loading state when measures are added or removed,
+      // not when an existing measure's parameters change.
+      const typesChanged =
+        currentMeasures.length !== newMeasures.length ||
+        currentMeasures.some((m, i) => m.type !== newMeasures[i].type)
+      if (typesChanged) {
+        setMeasuresLoading(true)
+      }
+
       debouncedSendMeasuresRef.current?.()
     },
     [],
@@ -645,6 +657,7 @@ const LiveGamePage = () => {
               localAvailableMeasureTypes={localAvailableMeasureTypes}
               activeMotionId={activeMotionId}
               updateMotionMeasures={updateMotionMeasures}
+              measuresLoading={measuresLoading}
               myFactionId={privateGameState?.faction?.id}
             />
             <GameMain

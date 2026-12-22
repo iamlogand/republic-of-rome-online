@@ -19,6 +19,7 @@ interface SenateBarProps {
   updateMotionMeasures: (
     measures: { type: string; parameters: Record<string, unknown> }[],
   ) => void
+  measuresLoading?: boolean
   myFactionId?: number
 }
 
@@ -40,6 +41,7 @@ const SenateBar = ({
   localAvailableMeasureTypes,
   activeMotionId,
   updateMotionMeasures,
+  measuresLoading,
   myFactionId,
 }: SenateBarProps) => {
   const game = publicGameState.game!
@@ -96,6 +98,7 @@ const SenateBar = ({
         localAvailableMeasureTypes={localAvailableMeasureTypes}
         activeMotionId={activeMotionId}
         updateMotionMeasures={updateMotionMeasures}
+        measuresLoading={measuresLoading}
         myFactionId={myFactionId}
       />
       <div className="flex h-16 shrink-0 items-stretch divide-x divide-neutral-300 border-b border-neutral-300">

@@ -18,6 +18,12 @@ import useDraggableDialog from "@/hooks/useDraggableDialog"
  */
 const MEASURE_GROUP: Record<string, string> = {
   "deploy forces": "deployment",
+  "recall forces": "deployment",
+  "reinforce proconsul": "deployment",
+  "replace proconsul": "deployment",
+  "raise forces": "recruitment",
+  "disband forces": "recruitment",
+  "award concession": "concessions",
 }
 
 function getMeasureGroup(type: string): string {
@@ -79,6 +85,7 @@ interface SenateDialogProps {
   updateMotionMeasures: (
     measures: { type: string; parameters: Record<string, unknown> }[],
   ) => void
+  measuresLoading?: boolean
   myFactionId?: number
 }
 
@@ -112,29 +119,25 @@ const statusSentence = (factionName: string, status: string): string => {
 const MeasureTypeButton = ({
   type,
   label,
-  available,
-  editable,
+  disabled,
   disabledReason,
   onAdd,
 }: {
   type: string
   label: string
-  available: boolean
-  editable: boolean
+  disabled?: boolean
   disabledReason?: string | string[]
   onAdd: (type: string) => void
 }) => (
   <li>
     <Button
       onClick={() => onAdd(type)}
-      disabled={!available || !editable}
+      disabled={!!disabled}
       disabledReason={disabledReason}
       className={`w-full select-none rounded-md border px-2 py-1 text-left text-sm ${
-        !available
+        disabled
           ? "border-neutral-300 text-neutral-400 disabled:cursor-not-allowed"
-          : !editable
-            ? "border-neutral-300 disabled:cursor-not-allowed"
-            : "border-blue-600 text-blue-600 hover:bg-blue-100"
+          : "border-blue-600 text-blue-600 hover:bg-blue-100"
       }`}
     >
       <span className="flex items-center gap-1.5">
@@ -148,13 +151,13 @@ const MeasureTypeGroupList = ({
   group,
   measureTypeInfo,
   editable,
-  ownerName,
+  loading,
   onAdd,
 }: {
   group: MeasureTypeGroup
   measureTypeInfo: Record<string, { available: boolean; reasons: string[] }>
   editable: boolean
-  ownerName: string
+  loading?: boolean
   onAdd: (type: string) => void
 }) => (
   <div className="flex flex-col gap-2">
@@ -164,18 +167,16 @@ const MeasureTypeGroupList = ({
         const info = measureTypeInfo[type]
         const available = info?.available ?? false
         const reasons = info?.reasons ?? []
-        const allReasons = [
-          ...(!editable ? [`Only ${ownerName} can add measures`] : []),
-          ...reasons,
-        ]
-        const disabledReason = allReasons.length > 0 ? allReasons : undefined
+        const disabled = !available || !editable || !!loading
+        const allReasons = [...reasons]
+        const disabledReason =
+          !loading && allReasons.length > 0 ? allReasons : undefined
         return (
           <MeasureTypeButton
             key={type}
             type={type}
             label={label}
-            available={available}
-            editable={editable}
+            disabled={disabled}
             disabledReason={disabledReason}
             onAdd={onAdd}
           />
@@ -191,6 +192,7 @@ const MotionContent = ({
   localMeasures,
   localAvailableMeasureTypes,
   updateMotionMeasures,
+  measuresLoading,
   myFactionId,
 }: {
   motion: Motion
@@ -203,6 +205,7 @@ const MotionContent = ({
   updateMotionMeasures: (
     measures: { type: string; parameters: Record<string, unknown> }[],
   ) => void
+  measuresLoading?: boolean
   myFactionId?: number
 }) => {
   const proposingFaction = publicGameState.factions.find(
@@ -271,18 +274,22 @@ const MotionContent = ({
                     publicGameState={publicGameState}
                     showValidation={isBuilding}
                     onRemove={
-                      isBuilding && isOwner
+                      isBuilding && isOwner && !measuresLoading
                         ? () => handleRemoveMeasure(index)
                         : undefined
                     }
                     onUpdateParameters={
-                      isBuilding && isOwner
+                      isBuilding && isOwner && !measuresLoading
                         ? (params) =>
                             handleUpdateMeasureParameters(index, params)
                         : undefined
                     }
-                    disabled={isBuilding && !isOwner}
-                    disabledReason={`Only ${proposingFaction?.displayName ?? "the motion owner"} can edit measures`}
+                    disabled={(isBuilding && !isOwner) || !!measuresLoading}
+                    disabledReason={
+                      isBuilding && !isOwner
+                        ? `Only ${proposingFaction?.displayName ?? "the motion owner"} can edit measures`
+                        : undefined
+                    }
                   />
                 </li>
               ))}
@@ -294,7 +301,7 @@ const MotionContent = ({
           )}
         </div>
 
-        {isBuilding && (
+        {isBuilding && isOwner && (
           <div className="flex w-[28rem] shrink-0 gap-4">
             <div className="flex flex-1 flex-col gap-4">
               {PROCEDURAL_GROUPS.map((group) => (
@@ -303,7 +310,7 @@ const MotionContent = ({
                   group={group}
                   measureTypeInfo={localAvailableMeasureTypes}
                   editable={isOwner}
-                  ownerName={proposingFaction?.displayName ?? "the motion owner"}
+                  loading={measuresLoading}
                   onAdd={handleAddMeasure}
                 />
               ))}
@@ -313,7 +320,7 @@ const MotionContent = ({
                 group={OTHER_BUSINESS_GROUP}
                 measureTypeInfo={localAvailableMeasureTypes}
                 editable={isOwner}
-                ownerName={proposingFaction?.displayName ?? "the motion owner"}
+                loading={measuresLoading}
                 onAdd={handleAddMeasure}
               />
             </div>
@@ -332,6 +339,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
       localAvailableMeasureTypes,
       activeMotionId,
       updateMotionMeasures,
+      measuresLoading,
       myFactionId,
     },
     ref,
@@ -355,8 +363,13 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
 
     const currentMotion = currentIndex !== null ? motions[currentIndex] : null
 
+    const showMeasureTypes =
+      currentMotion?.status === "building" &&
+      myFactionId !== undefined &&
+      currentMotion.owner === myFactionId
+
     return (
-      <Dialog ref={dialogRef} title="Senate" width={1200} scrollable={false}>
+      <Dialog ref={dialogRef} title="Senate" width={showMeasureTypes ? 1200 : 728} scrollable={false}>
         <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
           {/* Motion navigation bar */}
           <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
@@ -408,6 +421,9 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
                     : currentMotion.availableMeasureTypes
                 }
                 updateMotionMeasures={updateMotionMeasures}
+                measuresLoading={
+                  currentMotion.id === activeMotionId ? measuresLoading : false
+                }
                 myFactionId={myFactionId}
               />
             ) : (

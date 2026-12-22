@@ -33,12 +33,18 @@ const useNumberInput = (value: number, onChange: (value: number) => void) => {
 
   if (prevValue !== value) {
     setPrevValue(value)
-    setDisplay(String(value))
+    if (display !== "" || value !== 0) {
+      setDisplay(String(value))
+    }
   }
 
   const handleChange = (raw: string) => {
     setDisplay(raw)
-    if (raw === "" || raw === "-") return
+    if (raw === "-") return
+    if (raw === "") {
+      onChange(0)
+      return
+    }
     const parsed = Number(raw)
     if (Number.isNaN(parsed)) return
     onChange(parsed)

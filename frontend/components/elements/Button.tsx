@@ -15,22 +15,18 @@ const Button = ({
   className,
   children,
 }: ButtonProps) => {
-  const button = (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={className}
-    >
-      {children}
-    </button>
+  return (
+    <Tooltip content={disabled && disabledReason ? disabledReason : undefined}>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className={className}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
-
-  if (disabled && disabledReason) {
-    return <Tooltip content={disabledReason}>{button}</Tooltip>
-  }
-
-  return button
 }
 
 export default Button

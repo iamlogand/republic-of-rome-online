@@ -84,15 +84,14 @@ const MeasureItem = (props: MeasureItemProps) => {
             </Tooltip>
           ))}
         </div>
-        {props.onRemove && (
-          <button
-            type="button"
-            onClick={props.onRemove}
-            className="flex items-center gap-1 rounded-md border border-neutral-300 px-2 py-1 text-xs text-neutral-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-          >
-            <FaTrash /> Remove
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={props.onRemove}
+          disabled={!props.onRemove}
+          className="flex h-6 w-6 items-center justify-center rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-50"
+        >
+          <FaTrash className="h-3 w-3" />
+        </button>
       </div>
       <Component {...props} />
     </div>
