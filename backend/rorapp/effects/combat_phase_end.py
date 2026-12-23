@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import List
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hrao import set_hrao
 from rorapp.helpers.revolt import rebel_unopposed
@@ -13,14 +13,16 @@ from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 
 class CombatPhaseEndEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.END
             and not rebel_unopposed(game_state)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         wars = (
             War.objects.filter(game=game_id)

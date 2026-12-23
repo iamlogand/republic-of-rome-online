@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -22,7 +22,7 @@ def lay_down(request, settings) -> LayDown:
         if flagged:
             commander = campaign.commander
             assert commander is not None and commander.faction_id is not None
-            LayDownCommandAction().execute(game_id, commander.faction_id, {}, resolver)
+            LayDownCommandAction.execute(game_id, commander.faction_id, {}, resolver)
             execute_effects_and_manage_actions(game_id, resolver)
 
     return run
@@ -184,7 +184,7 @@ def test_lay_down_command_is_not_offered_with_the_flag_off(
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
 
     # Act
-    faction = LayDownCommandAction().is_allowed(
+    faction = LayDownCommandAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction.id
     )
 

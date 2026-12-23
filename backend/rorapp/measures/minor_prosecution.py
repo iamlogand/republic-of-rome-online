@@ -7,7 +7,7 @@ from rorapp.helpers.prosecution_eligible import (
 )
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.helpers.text import pluralize, possessive
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Motion, Senator
@@ -15,7 +15,7 @@ from rorapp.models import Game, Log, Motion, Senator
 
 class MinorProsecutionMeasure(MeasureBase):
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         accused: int | None = None
         prosecutor: int | None = None
         reason: str | None = None

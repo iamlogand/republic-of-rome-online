@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rorapp.helpers.analytics import capture_user_active
 from rorapp.actions.meta.registry import action_registry
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models import AvailableAction, Faction, Game
@@ -54,14 +54,13 @@ class SubmitActionViewSet(viewsets.ViewSet):
         # Iterating the list (rather than a dict lookup) handles cases where
         # multiple classes share the same name.
         game_state = GameStateLive(game_id)
-        action = None
+        action_cls = None
         for cls in action_registry:
             if cls.NAME == available_action.base_name:
-                candidate = cls()
-                if candidate.is_allowed(game_state, faction.id):
-                    action = candidate
+                if cls.is_allowed(game_state, faction.id):
+                    action_cls = cls
                     break
-        if action is None:
+        if action_cls is None:
             raise RuntimeError("Action not allowed")
 
         resolver_context = (
@@ -77,7 +76,7 @@ class SubmitActionViewSet(viewsets.ViewSet):
             selection_data = dict(request.data)
             selection_data.update(available_action.context)
 
-            execution_result = action.execute(
+            execution_result = action_cls.execute(
                 game.id, faction.id, selection_data, random_resolver
             )
             if not execution_result.success:

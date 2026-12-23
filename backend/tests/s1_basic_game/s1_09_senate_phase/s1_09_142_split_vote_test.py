@@ -27,7 +27,7 @@ def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: F
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -58,7 +58,7 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -86,7 +86,7 @@ def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeR
     }
 
     # Act
-    AdvancedVoteAction().execute(
+    AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -122,7 +122,7 @@ def test_split_vote_with_bought_votes(basic_game: Game, resolver: FakeRandomReso
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 

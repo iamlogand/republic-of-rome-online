@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.models import Game
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 
 
 @pytest.mark.django_db

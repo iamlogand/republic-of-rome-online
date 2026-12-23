@@ -1,6 +1,6 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Log, Senator
 
@@ -8,7 +8,8 @@ from rorapp.models import Faction, Game, Log, Senator
 class InitiativeAuctionFirstEffect(EffectBase):
     """Find the faction with the HRAO and gives them an opportunity to place the first bid in the initiative auction."""
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.INITIATIVE_AUCTION
@@ -20,7 +21,8 @@ class InitiativeAuctionFirstEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         factions = Faction.objects.filter(game=game_id)
         for initiative_index in Faction.INITIATIVE_INDICES:
             if not any(f.has_initiative(initiative_index) for f in factions):

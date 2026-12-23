@@ -5,7 +5,7 @@ from rorapp.helpers.campaign_options import get_campaign_options_with_availabili
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.proposal_available import replacing_proconsul_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.measures.meta.projection_helpers import close_senate_for_departure
@@ -13,10 +13,10 @@ from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
 
 
 class ReplaceProconsulMeasure(MeasureBase):
-    group_type = GroupType.DEPLOYMENT
-    allow_multiple = True
+    GROUP_TYPE = GroupType.DEPLOYMENT
+    ALLOW_MULTIPLE = True
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         campaign: int | None = None
         new_commander: int | None = None
         master_of_horse: int | None = None

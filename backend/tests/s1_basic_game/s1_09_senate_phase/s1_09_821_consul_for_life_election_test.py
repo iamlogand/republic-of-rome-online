@@ -5,7 +5,7 @@ from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import (
     get_current_description,
@@ -43,7 +43,7 @@ def _make_candidate(game: Game, influence: int = 21) -> Senator:
 
 def _candidate_ids(game: Game, faction_id: int) -> list:
     snapshot = GameStateSnapshot(game.id)
-    actions = NominateConsulForLifeAction().get_schema(snapshot, faction_id)
+    actions = NominateConsulForLifeAction.get_schema(snapshot, faction_id)
     return [o["id"] for o in actions[0].field_descriptors[0]["options"]]
 
 
@@ -68,7 +68,7 @@ def test_presiding_magistrate_can_nominate_after_consular_elections(
     assert pm_faction is not None
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -87,7 +87,7 @@ def test_nomination_not_allowed_during_prosecution(senate_game: Game):
     assert pm_faction is not None
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -104,7 +104,7 @@ def test_senator_below_21_influence_is_not_a_candidate(senate_game: Game):
     assert pm.faction is not None
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm.faction.id
     )
 
@@ -158,7 +158,7 @@ def test_senator_outside_rome_is_not_a_candidate(senate_game: Game):
     assert pm.faction is not None
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm.faction.id
     )
 
@@ -272,7 +272,7 @@ def test_nominee_adds_his_influence_to_his_vote_total(
     )
 
     # Act
-    VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+    VoteYeaAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     motion = get_voting_motion(game)
@@ -310,7 +310,7 @@ def test_nominee_adds_his_influence_when_voting_nay_by_advanced_vote(
     }
 
     # Act
-    AdvancedVoteAction().execute(game.id, faction.id, selection, resolver)
+    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
 
     # Assert
     motion = get_voting_motion(game)
@@ -327,7 +327,7 @@ def test_nomination_unavailable_for_rest_of_turn_after_proposing(
     candidate = _make_candidate(game)
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
-    NominateConsulForLifeAction().execute(
+    NominateConsulForLifeAction.execute(
         game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
     )
     motion = get_voting_motion(game)
@@ -340,7 +340,7 @@ def test_nomination_unavailable_for_rest_of_turn_after_proposing(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -394,7 +394,7 @@ def test_nomination_cannot_be_vetoed(senate_game: Game):
     tribune_senator.save()
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(
+    allowed = VetoWithTribuneAction.is_allowed(
         GameStateSnapshot(game.id), other_faction.id
     )
 
@@ -415,7 +415,7 @@ def test_tribune_can_nominate_consul_for_life(senate_game: Game):
     other_faction.save()
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), other_faction.id
     )
 
@@ -443,7 +443,7 @@ def test_nomination_unavailable_while_a_consul_for_life_holds_the_title(
     assert pm_faction is not None
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -483,7 +483,7 @@ def test_nomination_stays_unavailable_after_the_sub_phase_moves_on(
     candidate = _make_candidate(game)
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
-    NominateConsulForLifeAction().execute(
+    NominateConsulForLifeAction.execute(
         game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
     )
     motion = get_voting_motion(game)
@@ -499,7 +499,7 @@ def test_nomination_stays_unavailable_after_the_sub_phase_moves_on(
     game.save()
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -526,7 +526,7 @@ def test_nomination_stays_unavailable_after_the_nominee_is_assassinated(
     successor.save()
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
-    NominateConsulForLifeAction().execute(
+    NominateConsulForLifeAction.execute(
         game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
     )
     game.refresh_from_db()
@@ -539,7 +539,7 @@ def test_nomination_stays_unavailable_after_the_nominee_is_assassinated(
     game.refresh_from_db()
 
     # Act
-    allowed = NominateConsulForLifeAction().is_allowed(
+    allowed = NominateConsulForLifeAction.is_allowed(
         GameStateSnapshot(game.id), pm_faction.id
     )
 
@@ -568,7 +568,7 @@ def test_nominee_influence_bonus_is_logged_when_he_votes(
     candidate.save()
 
     # Act
-    VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+    VoteYeaAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     logs = Log.objects.filter(game=game)
@@ -606,7 +606,7 @@ def test_nominee_influence_bonus_is_not_logged_when_he_abstains(
     }
 
     # Act
-    AdvancedVoteAction().execute(game.id, faction.id, selection, resolver)
+    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
 
     # Assert
     logs = Log.objects.filter(game=game)

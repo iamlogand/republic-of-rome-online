@@ -2,7 +2,7 @@ from typing import Type
 
 from rorapp.models.measure import Measure
 from rorapp.measures import *
-from rorapp.measures.meta.measure_base import MeasureBase
+from rorapp.measures.meta.base import MeasureBase
 
 measure_registry: dict[str, Type[MeasureBase]] = {
     Measure.Type.ELECT_CONSULS: ElectConsulsMeasure,

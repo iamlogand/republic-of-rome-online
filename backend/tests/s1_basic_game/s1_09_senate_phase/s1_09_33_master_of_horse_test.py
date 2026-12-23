@@ -27,7 +27,7 @@ def test_dictator_faction_selects_master_of_horse(basic_game: Game, resolver: Fa
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = SelectMasterOfHorseAction().is_allowed(snapshot, faction_0.id)
+    allowed = SelectMasterOfHorseAction.is_allowed(snapshot, faction_0.id)
 
     # Assert
     assert allowed is not None
@@ -40,7 +40,7 @@ def test_master_of_horse_gains_3_influence(basic_game: Game, resolver: FakeRando
     initial_influence = valerius.influence
 
     # Act
-    SelectMasterOfHorseAction().execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -53,7 +53,7 @@ def test_master_of_horse_gets_title(basic_game: Game, resolver: FakeRandomResolv
     game, julius, valerius, faction_0 = _setup_moh_appointment(basic_game)
 
     # Act
-    SelectMasterOfHorseAction().execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -66,7 +66,7 @@ def test_moh_appointment_advances_to_censor_election(basic_game: Game, resolver:
     game, julius, valerius, faction_0 = _setup_moh_appointment(basic_game)
 
     # Act
-    SelectMasterOfHorseAction().execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     game.refresh_from_db()

@@ -3,7 +3,7 @@ from rorapp.actions.pressure_knight import PressureKnightAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import AvailableAction, Faction, Game, Senator
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Log
 
@@ -42,7 +42,7 @@ def test_pressure_one_knight_adds_roll_to_talents_and_removes_knight(forum_game:
     pre_knights = senator.knights
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"Pressures": {str(senator.id): 1}},
@@ -72,7 +72,7 @@ def test_pressure_multiple_knights_rolls_separate_dice_for_each(forum_game: Game
     pre_knights = senator.knights
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"Pressures": {str(senator.id): 3}},
@@ -111,7 +111,7 @@ def test_pressure_knights_from_two_senators_affects_each_correctly(forum_game: G
     pre_knights1 = senators[1].knights
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"Pressures": {str(senators[0].id): 1, str(senators[1].id): 2}},
@@ -156,7 +156,7 @@ def test_pressure_zero_knights_advances_subphase_without_log_or_senator_changes(
     resolver.dice_rolls = [99]
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"Pressures": {str(senator.id): 0}},
@@ -196,7 +196,7 @@ def test_pressure_knights_rejected_when_targeting_another_factions_senator(forum
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction1.id,
         {"Pressures": {str(senator_from_faction2.id): 1}},
@@ -226,7 +226,7 @@ def test_pressure_knights_rejected_when_pressures_is_not_a_dict(forum_game: Game
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"Pressures": [1, 2, 3]},
@@ -254,7 +254,7 @@ def test_pressure_knights_rejected_with_unrecognized_selection_key(forum_game: G
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    result = PressureKnightAction().execute(
+    result = PressureKnightAction.execute(
         game.id,
         faction.id,
         {"wrong_key": {str(senator.id): 1}},
@@ -282,7 +282,7 @@ def test_pressure_knights_get_schema_is_empty(forum_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PressureKnightAction().get_schema(snapshot, faction.id)
+    result = PressureKnightAction.get_schema(snapshot, faction.id)
 
     # Assert - with custom form approach, field_descriptors is empty
     assert len(result) == 1
@@ -302,7 +302,7 @@ def test_is_allowed_returns_faction_when_conditions_met(forum_game: Game):
     faction.save()
 
     snapshot = GameStateSnapshot(game.id)
-    action = PressureKnightAction()
+    action = PressureKnightAction
 
     # Act
     result = action.is_allowed(snapshot, faction.id)
@@ -320,7 +320,7 @@ def test_is_allowed_returns_none_without_knights(forum_game: Game):
     faction.save()
 
     snapshot = GameStateSnapshot(game.id)
-    action = PressureKnightAction()
+    action = PressureKnightAction
 
     # Act
     result = action.is_allowed(snapshot, faction.id)
@@ -345,7 +345,7 @@ def test_pressure_knights_get_schema_is_empty_when_no_knights(forum_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PressureKnightAction().get_schema(snapshot, faction.id)
+    result = PressureKnightAction.get_schema(snapshot, faction.id)
 
     # Assert
     assert len(result) == 0  # No AvailableAction should be created

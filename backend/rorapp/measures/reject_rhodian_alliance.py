@@ -3,14 +3,14 @@ from typing import List, Tuple
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.proposal_available import rhodian_alliance_rejection_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.models import Game
 
 
 class RejectRhodianAllianceMeasure(MeasureBase):
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         pass
 
     @classmethod

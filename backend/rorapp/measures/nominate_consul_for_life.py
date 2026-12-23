@@ -9,7 +9,7 @@ from rorapp.helpers.consul_for_life import (
 )
 from rorapp.helpers.proposal_available import consul_for_life_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Senator
@@ -17,7 +17,7 @@ from rorapp.models import Game, Senator
 
 class NominateConsulForLifeMeasure(MeasureBase):
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         senator: int | None = None
 
     @classmethod

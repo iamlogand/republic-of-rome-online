@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Campaign, Game, Legion, Senator, War
 

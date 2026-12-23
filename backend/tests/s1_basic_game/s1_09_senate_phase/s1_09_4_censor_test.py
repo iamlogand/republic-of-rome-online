@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.nominate_censor import NominateCensorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
 from rorapp.models import Faction, Game, Senator
@@ -28,7 +28,7 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
 
     assert julius.faction_id is not None
     faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
+    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
 
     motion = get_voting_motion(game)
     assert motion is not None
@@ -63,7 +63,7 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
 
     assert julius.faction_id is not None
     faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
+    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
 
     motion = get_voting_motion(game)
     assert motion is not None

@@ -8,7 +8,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.initiative_first import InitiativeFirstEffect
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.active_motion import get_disbanded_numbers
@@ -392,7 +392,7 @@ def test_senate_can_reject_the_rhodian_alliance_on_the_turn_it_appears(
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
 
     # Assert
     assert allowed is not None
@@ -410,11 +410,11 @@ def test_senate_cannot_reject_the_rhodian_alliance_on_a_later_turn(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
 
     # Assert
     assert allowed is None
@@ -464,7 +464,7 @@ def test_rhodian_alliance_stays_when_the_senate_does_not_reject_it(
     game.refresh_from_db()
     assert len(_fleet_numbers(game)) == 10
     assert game.has_effect(GameEffect.RHODIAN_ALLIANCE)
-    assert ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id) is None
+    assert ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id) is None
 
 
 @pytest.mark.django_db
@@ -500,7 +500,7 @@ def test_rhodian_alliance_outlasts_the_next_forum_phase(
     _setup_alliance(game, 1, war)
 
     # Act
-    InitiativeFirstEffect().execute(game.id, resolver)
+    InitiativeFirstEffect.execute(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

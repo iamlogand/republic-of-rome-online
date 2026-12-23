@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
@@ -14,8 +14,9 @@ class PlayConcessionAction(ActionBase):
     NAME = "Play concession"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -41,11 +42,12 @@ class PlayConcessionAction(ActionBase):
 
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if faction:
             land_bill_active = (
                 snapshot.game.has_effect(GameEffect.LAND_BILL_1)
@@ -73,8 +75,8 @@ class PlayConcessionAction(ActionBase):
                 AvailableAction.objects.create(
                     game=snapshot.game,
                     faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
+                    base_name=cls.NAME,
+                    position=cls.POSITION,
                     field_descriptors=[
                         {
                             "type": "select",
@@ -104,8 +106,9 @@ class PlayConcessionAction(ActionBase):
             ]
         return []
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

@@ -19,7 +19,7 @@ def test_faction_with_played_tribune_and_no_proposal_can_cancel(
     faction.save()
 
     # Act
-    result = CancelTribuneAction().execute(game.id, faction.id, {}, resolver)
+    result = CancelTribuneAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -42,7 +42,7 @@ def test_faction_cannot_cancel_tribune_when_proposal_is_on_floor(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = CancelTribuneAction().is_allowed(snapshot, faction.id)
+    allowed = CancelTribuneAction.is_allowed(snapshot, faction.id)
 
     # Assert
     assert allowed is None

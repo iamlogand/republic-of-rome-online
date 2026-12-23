@@ -4,7 +4,7 @@ from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.actions.propose_replacing_proconsul import ProposeReplacingProconsulAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.active_motion import get_current_description, has_active_proposal
 from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
@@ -97,7 +97,7 @@ def test_fleet_only_proconsul_cannot_be_left_without_fleets(
     faction = game.factions.get(position=1)
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -137,7 +137,7 @@ def test_empty_recall_selection_only_accepts_commander_without_units(
         unit_type.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -272,7 +272,7 @@ def test_commanderless_land_force_can_be_partially_recalled(
     faction = game.factions.get(position=1)
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -447,7 +447,7 @@ def test_replacement_rejects_missing_battle_units_or_fleet_support(
     assert faction is not None
 
     # Act
-    result = ProposeReplacingProconsulAction().execute(
+    result = ProposeReplacingProconsulAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -511,7 +511,7 @@ def test_replacement_requests_consent_only_below_minimum_force(
     assert faction is not None
 
     # Act
-    result = ProposeReplacingProconsulAction().execute(
+    result = ProposeReplacingProconsulAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -563,7 +563,7 @@ def test_defeated_risky_replacement_does_not_require_consent(
     assert faction is not None
 
     # Act
-    result = ProposeReplacingProconsulAction().execute(
+    result = ProposeReplacingProconsulAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={

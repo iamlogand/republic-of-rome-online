@@ -2,7 +2,7 @@ import math
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.finish_prosecution import finish_prosecution
@@ -14,7 +14,8 @@ from rorapp.models import Game, Log, Measure, Motion, Senator
 
 class ResolveProsecutionEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
@@ -35,7 +36,8 @@ class ResolveProsecutionEffect(EffectBase):
             ]
         ).exists()
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
         motion = get_voting_motion(game)
@@ -123,7 +125,7 @@ class ResolveProsecutionEffect(EffectBase):
                         concession_log = f"The conviction of {accused.display_name} has made the {format_list([c.value for c in concessions_taken])} concessions available."
                     Log.create_object(game_id=game.id, text=concession_log)
 
-            self._update_motion_status(game_id, Motion.Status.ACCUSED_KILLED)
+            cls._update_motion_status(game_id, Motion.Status.ACCUSED_KILLED)
             finish_prosecution(game_id, is_major, guilty=True)
 
         else:
@@ -135,12 +137,13 @@ class ResolveProsecutionEffect(EffectBase):
                 accused.save()
             log_motion_result(game, passed=False)
             game.save()
-            self._update_motion_status(game_id, Motion.Status.ACCUSED_FREED)
+            cls._update_motion_status(game_id, Motion.Status.ACCUSED_FREED)
             finish_prosecution(game_id, is_major, guilty=False)
 
         return True
 
-    def _update_motion_status(self, game_id: int, status: str) -> None:
+    @classmethod
+    def _update_motion_status(cls, game_id: int, status: str) -> None:
         motion = Motion.objects.filter(
             game_id=game_id, status=Motion.Status.VOTING
         ).first()

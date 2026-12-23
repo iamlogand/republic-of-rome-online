@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.get_game_state import get_public_game_state
 
 

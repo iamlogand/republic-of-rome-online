@@ -21,7 +21,7 @@ def test_statesman_with_free_tribune_gets_status_at_senate_start(
     senator.save()
 
     # Act
-    SenatePhaseStartEffect().execute(game.id, resolver)
+    SenatePhaseStartEffect.execute(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

@@ -35,7 +35,7 @@ def test_faction_with_tribune_can_veto_prosecution(
     non_censor_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(
+    result = VetoWithTribuneAction.execute(
         game.id, non_censor_faction.id, {}, resolver
     )
 
@@ -73,7 +73,7 @@ def test_vetoed_prosecution_added_to_defeated_proposals(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_censor_faction.id, {}, resolver)
 
     # Assert
     assert len(get_defeated_proposals(game)) > 0
@@ -108,7 +108,7 @@ def test_vetoed_minor_prosecution_decrements_prosecutions_remaining(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_censor_faction.id, {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -144,7 +144,7 @@ def test_vetoed_prosecution_clears_accused_status(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_censor_faction.id, {}, resolver)
 
     # Assert
     accused.refresh_from_db()
@@ -180,7 +180,7 @@ def test_veto_of_last_prosecution_ends_prosecution_phase(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_censor_faction.id, {}, resolver)
 
     # Assert
     game.refresh_from_db()

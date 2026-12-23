@@ -3,7 +3,7 @@ from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal, get_current_description
 from rorapp.helpers.suspended_proposal import suspend_proposal
@@ -149,7 +149,7 @@ def test_third_party_faction_may_assassinate_the_sponsor(
     assert furius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction().execute(
+    result = AttemptAssassinationAction.execute(
         game.id,
         furius.faction_id,
         {"Assassin": furius.id, "Target": claudius.id},
@@ -174,7 +174,7 @@ def test_sponsor_faction_may_assassinate_outside_the_land_bill(
     assert fulvius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction().execute(
+    result = AttemptAssassinationAction.execute(
         game.id,
         fulvius.faction_id,
         {"Assassin": fulvius.id, "Target": cornelius.id},
@@ -204,7 +204,7 @@ def test_assassination_still_offered_when_sponsor_faction_already_targeted(
     assert furius.faction_id is not None
 
     # Act
-    schema = AttemptAssassinationAction().get_schema(
+    schema = AttemptAssassinationAction.get_schema(
         GameStateSnapshot(game.id), furius.faction_id
     )
 
@@ -226,7 +226,7 @@ def test_third_party_faction_may_assassinate_a_non_sponsor(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction().execute(
+    result = AttemptAssassinationAction.execute(
         game.id,
         cornelius.faction_id,
         {"Assassin": cornelius.id, "Target": furius.id},

@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.call_popular_appeal import CallPopularAppealAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -28,7 +28,7 @@ def test_popular_appeal_adds_yea_votes(prosecution_setup, resolver: FakeRandomRe
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    CallPopularAppealAction.execute(game.id, cornelius_faction.id, {}, resolver)
 
     # Assert
     motion = get_voting_motion(game)
@@ -56,7 +56,7 @@ def test_popular_appeal_kills_accused_on_deadly_result(prosecution_setup, resolv
     resolver.dice_rolls = [1, 1]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    CallPopularAppealAction.execute(game.id, cornelius_faction.id, {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -84,7 +84,7 @@ def test_popular_appeal_frees_accused_on_high_result(prosecution_setup, resolver
     resolver.dice_rolls = [5, 5]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    CallPopularAppealAction.execute(game.id, cornelius_faction.id, {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -112,7 +112,7 @@ def test_accused_faction_can_vote_after_popular_appeal(prosecution_setup, resolv
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    CallPopularAppealAction.execute(game.id, cornelius_faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert

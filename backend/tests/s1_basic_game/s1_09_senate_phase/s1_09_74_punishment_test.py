@@ -5,7 +5,7 @@ from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import (
     get_current_description,
@@ -80,7 +80,7 @@ def _vote(game: Game, resolver: FakeRandomResolver, yea_positions: list):
     for faction in Faction.objects.filter(game=game).order_by("position"):
         if faction.id == presiding_faction.id:
             continue
-        CallFactionToVoteAction().execute(
+        CallFactionToVoteAction.execute(
             game.id, presiding_faction.id, {"target_faction_id": faction.id}, resolver
         )
         execute_effects_and_manage_actions(game.id, resolver)
@@ -107,7 +107,7 @@ def _attempt_assassination(
     faction_id = assassin.faction_id
     assert faction_id is not None
     resolver.dice_rolls.insert(0, roll)
-    AttemptAssassinationAction().execute(
+    AttemptAssassinationAction.execute(
         game.id,
         faction_id,
         {"Assassin": assassin.id, "Target": target.id, "Assassin cards": 0},
@@ -405,7 +405,7 @@ def test_appeal_is_modified_by_the_popularity_of_the_target(
     votes_nay_before = motion.votes_nay
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -472,7 +472,7 @@ def test_mob_kills_the_accused_on_a_deadly_appeal(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -502,7 +502,7 @@ def test_crowd_frees_the_accused_on_a_favourable_appeal(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -534,7 +534,7 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_a_named_senator(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -566,7 +566,7 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_the_censor(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -624,7 +624,7 @@ def test_heir_does_not_inherit_the_suspended_role_of_a_senator_killed_by_the_mob
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},
@@ -676,7 +676,7 @@ def test_assassination_may_be_attempted_during_a_trial(
     assert junius.faction_id is not None
 
     # Act
-    allowed = AttemptAssassinationAction().is_allowed(
+    allowed = AttemptAssassinationAction.is_allowed(
         GameStateSnapshot(game.id), junius.faction_id
     )
 
@@ -695,7 +695,7 @@ def test_faction_that_already_attempted_cannot_attempt_again_during_a_trial(
     fabius, _, _, _ = _trial_from_attempt(game, resolver)
 
     # Act
-    allowed = AttemptAssassinationAction().is_allowed(
+    allowed = AttemptAssassinationAction.is_allowed(
         GameStateSnapshot(game.id), fabius.faction_id
     )
 
@@ -715,7 +715,7 @@ def test_faction_already_targeted_cannot_be_targeted_again_during_a_trial(
     assert junius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction().execute(
+    result = AttemptAssassinationAction.execute(
         game.id,
         junius.faction_id,
         {"Assassin": junius.id, "Target": manlius.id, "Assassin cards": 0},
@@ -902,7 +902,7 @@ def test_next_trial_opens_with_nobody_still_called_to_vote(
     # An appeal roll of 2 against a target popularity of 9 turns the mob on him,
     # and the next trial's accused appeals as soon as it opens
     resolver.dice_rolls = [1, 1, 3, 3]
-    CallFactionToVoteAction().execute(
+    CallFactionToVoteAction.execute(
         game.id,
         presiding_faction.id,
         {"target_faction_id": accused_faction.id},

@@ -2,7 +2,7 @@ from typing import List, Union
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
 

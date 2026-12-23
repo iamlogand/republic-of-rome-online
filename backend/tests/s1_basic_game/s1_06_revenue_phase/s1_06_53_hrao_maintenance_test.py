@@ -53,7 +53,7 @@ def test_hrao_disbands_no_legions_maintains_all(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id, hrao_faction.id, {"Legions": []}, FakeRandomResolver()
     )
 
@@ -72,7 +72,7 @@ def test_hrao_disbands_all_legions(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
     )
 
@@ -92,7 +92,7 @@ def test_hrao_maintains_some_and_eliminates_others(revenue_game: Game):
     drop_ids = [l.id for l in legions[1:]]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id, hrao_faction.id, {"Legions": drop_ids}, FakeRandomResolver()
     )
 
@@ -110,7 +110,7 @@ def test_game_progresses_to_redistribution_after_hrao_decision(revenue_game: Gam
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
     )
 
@@ -126,7 +126,7 @@ def test_hrao_awaiting_decision_cleared_after_action(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
     )
 
@@ -141,7 +141,7 @@ def test_released_flag_cleared_after_hrao_decision(revenue_game: Game):
     _, hrao_faction, legions = _setup_awaiting_decision(revenue_game, [1, 2])
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    DisbandReleasedLegionsAction.execute(
         revenue_game.id,
         hrao_faction.id,
         {"Legions": []},

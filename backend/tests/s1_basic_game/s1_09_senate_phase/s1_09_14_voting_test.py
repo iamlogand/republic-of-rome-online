@@ -3,7 +3,7 @@ from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
@@ -52,7 +52,7 @@ def test_faction_votes_added_on_yea_vote(basic_game: Game, resolver: FakeRandomR
     faction_votes = sum(s.votes for s in faction.senators.all())
 
     # Act
-    result = VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+    result = VoteYeaAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -120,7 +120,7 @@ def test_advanced_vote_rejects_abstention_during_land_bill_passage_vote(
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -145,7 +145,7 @@ def test_advanced_vote_rejects_abstention_during_land_bill_repeal_vote(
     payload = {str(s.id): {"decision": "abstain", "bought_votes": 0} for s in senators}
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -170,7 +170,7 @@ def test_advanced_vote_allows_split_yea_and_nay_during_land_bill_vote(
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -197,7 +197,7 @@ def test_faction_vote_excludes_senators_away_from_rome(
     votes_in_rome = sum(s.votes for s in senators if s.id != abroad.id)
 
     # Act
-    result = VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+    result = VoteYeaAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     assert result.success

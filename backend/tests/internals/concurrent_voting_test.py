@@ -4,7 +4,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.models import AvailableAction, Faction, Game
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.views.submit_action import SubmitActionViewSet
 from tests.helpers import create_test_motion
 

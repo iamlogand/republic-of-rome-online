@@ -6,17 +6,17 @@ from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.proposal_available import awarding_concession_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.models.game import GameEffect
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Measure, Senator
 
 
 class AwardConcessionMeasure(MeasureBase):
-    group_type = GroupType.CONCESSIONS
-    allow_multiple = True
+    GROUP_TYPE = GroupType.CONCESSIONS
+    ALLOW_MULTIPLE = True
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         concession: str | None = None
         senator: int | None = None
 

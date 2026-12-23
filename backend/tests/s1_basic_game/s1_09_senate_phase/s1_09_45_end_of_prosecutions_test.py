@@ -3,7 +3,7 @@ from rorapp.actions.close_prosecutions import CloseProsecutionsAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.end_prosecutions import end_prosecutions
 from rorapp.models import Faction, Game, Senator
 
@@ -65,7 +65,7 @@ def test_skip_prosecution_advances_to_governor_elections(prosecution_setup):
     faction = Faction.objects.get(id=julius.faction.id)
 
     # Act
-    result = CloseProsecutionsAction().execute(
+    result = CloseProsecutionsAction.execute(
         game.id, faction.id, {}, FakeRandomResolver()
     )
 

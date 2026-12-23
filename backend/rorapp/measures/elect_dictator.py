@@ -6,7 +6,7 @@ from rorapp.helpers.dictator_candidates import (
     get_eligible_dictator_candidates,
 )
 from rorapp.helpers.proposal_available import dictator_election_proposal_available
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.measures.meta.projection_helpers import recompute_hrao
@@ -15,7 +15,7 @@ from rorapp.models import Game, Senator
 
 class ElectDictatorMeasure(MeasureBase):
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         senator: int | None = None
 
     @classmethod

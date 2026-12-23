@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.release_rebel_legions import ReleaseRebelLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Game, Legion, Log, Senator, War
 
 
@@ -36,7 +36,7 @@ def _setup_rebel(game: Game, legion_numbers: list) -> tuple[Senator, Campaign]:
 def _execute_rebel_release(game: Game, senator: Senator, legion_ids: list) -> None:
     faction = senator.faction
     assert faction is not None
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         game.id, faction.id, {"Legions": legion_ids}, FakeRandomResolver()
     )
 
@@ -418,7 +418,7 @@ def test_rebel_chooses_which_legions_to_release(revenue_game: Game):
     release_ids = [l.id for l in legions[1:]]
 
     # Act
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
     )
 
@@ -436,7 +436,7 @@ def test_released_legions_marked_with_flag(revenue_game: Game):
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
     )
 
@@ -451,7 +451,7 @@ def test_game_progresses_to_released_legions_disbandment_after_release(revenue_g
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
     )
 
@@ -467,7 +467,7 @@ def test_rebel_awaiting_decision_cleared_after_release(revenue_game: Game):
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
     )
 
@@ -487,7 +487,7 @@ def test_release_logged_with_rebel_name(revenue_game: Game):
     release_ids = [legions[2].id]
 
     # Act
-    ReleaseRebelLegionsAction().execute(
+    ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
     )
 
@@ -507,7 +507,7 @@ def test_cannot_release_wrong_number_of_units(revenue_game: Game):
     revenue_game.save()
 
     # Act
-    result = ReleaseRebelLegionsAction().execute(
+    result = ReleaseRebelLegionsAction.execute(
         revenue_game.id, faction.id, {"Legions": [legions[0].id]}, FakeRandomResolver()
     )
 
@@ -522,7 +522,7 @@ def test_cannot_release_units_outside_rebel_campaign(revenue_game: Game):
     reserve_legion = Legion.objects.create(game=revenue_game, number=5)
 
     # Act
-    result = ReleaseRebelLegionsAction().execute(
+    result = ReleaseRebelLegionsAction.execute(
         revenue_game.id,
         faction.id,
         {"Legions": [reserve_legion.id, legions[0].id]},

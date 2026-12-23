@@ -3,7 +3,7 @@ from typing import Any, Dict, List
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.game_data import get_senator_codes
@@ -27,7 +27,8 @@ from rorapp.models import Game, Log, Motion, Senator
 
 class SpecialMajorProsecutionAppealEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase
@@ -70,7 +71,8 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
         accused = next(
@@ -96,18 +98,19 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         outcome = popular_appeal_outcome(result)
 
         if outcome == ACCUSED_KILLED:
-            self._mob_kills_accused(
+            cls._mob_kills_accused(
                 game_id, accused, target_popularity, random_resolver
             )
         elif outcome == ACCUSED_FREED:
-            self._crowd_frees_accused(game_id, accused, result, random_resolver)
+            cls._crowd_frees_accused(game_id, accused, result, random_resolver)
         else:
-            self._modify_votes(game_id, accused, int(outcome))
+            cls._modify_votes(game_id, accused, int(outcome))
 
         return True
 
+    @classmethod
     def _mob_kills_accused(
-        self,
+        cls,
         game_id: int,
         accused: Senator,
         target_popularity: int,
@@ -136,8 +139,9 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
 
         conclude_special_major_prosecution(game_id, deaths)
 
+    @classmethod
     def _crowd_frees_accused(
-        self,
+        cls,
         game_id: int,
         accused: Senator,
         result: int,
@@ -167,7 +171,8 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
 
         conclude_special_major_prosecution(game_id, deaths)
 
-    def _modify_votes(self, game_id: int, accused: Senator, votes: int) -> None:
+    @classmethod
+    def _modify_votes(cls, game_id: int, accused: Senator, votes: int) -> None:
 
         if votes < 0:
             outcome = f"added {pluralize(abs(votes), 'vote')} for conviction"

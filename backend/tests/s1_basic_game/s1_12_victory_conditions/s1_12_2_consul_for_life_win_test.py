@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
@@ -145,7 +145,7 @@ def test_consul_for_life_wins_after_land_victor_lays_down_command(
     faction2.save()
 
     # Act
-    LayDownCommandAction().execute(game.id, faction2.id, {}, resolver)
+    LayDownCommandAction.execute(game.id, faction2.id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert

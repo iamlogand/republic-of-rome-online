@@ -28,7 +28,7 @@ def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomR
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -58,7 +58,7 @@ def test_bought_votes_deducted_from_senator_talents(basic_game: Game, resolver: 
     }
 
     # Act
-    AdvancedVoteAction().execute(
+    AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -82,7 +82,7 @@ def test_cannot_buy_more_votes_than_talents(basic_game: Game, resolver: FakeRand
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 
@@ -111,7 +111,7 @@ def test_multiple_senators_buy_votes_independently(basic_game: Game, resolver: F
     }
 
     # Act
-    result = AdvancedVoteAction().execute(
+    result = AdvancedVoteAction.execute(
         basic_game.id, faction.id, {"senator_votes": payload}, resolver
     )
 

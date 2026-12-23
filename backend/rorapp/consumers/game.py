@@ -6,10 +6,10 @@ from django.db import transaction
 from django.utils.timezone import now
 from rest_framework import serializers
 
-from rorapp.actions.meta.action_manager import manage_actions
+from rorapp.actions.meta.manager import manage_actions
 from rorapp.game_state.get_game_state import get_public_game_state
 from rorapp.game_state.send_game_state import send_game_state
-from rorapp.measures.meta.pipeline import run_pipeline
+from rorapp.measures.meta.manager import run_pipeline
 from rorapp.models import Game, CombatCalculation, Faction, Measure, Motion, War, Senator
 from rorapp.serializers import CombatCalculationSerializer, MeasureSerializer
 

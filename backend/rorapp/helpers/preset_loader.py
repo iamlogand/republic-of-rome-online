@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils.timezone import now
 
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.classes.concession import Concession
 from rorapp.helpers.elect_governor import assign_governor

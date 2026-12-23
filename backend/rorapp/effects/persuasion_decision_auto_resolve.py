@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.resolve_persuasion import resolve_persuasion
 from rorapp.models import Faction, Game, Senator
@@ -13,7 +13,8 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
     allowed) or when the persuader has no talents left to raise with.
     """
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PERSUASION_DECISION
@@ -38,7 +39,8 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
         no_talents = persuading_senator.talents == 0
         return no_counter_bribe or no_talents
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         persuading_senator = next(
             (
                 s

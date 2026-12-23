@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.roll_assassination_dice import RollAssassinationDiceEffect
 from rorapp.models import Game, Senator
 
@@ -136,7 +136,7 @@ def test_awaiting_decision_set_when_target_faction_has_cards_and_result_above_2(
     resolver.dice_rolls = [5]
 
     # Act
-    RollAssassinationDiceEffect().execute(game.id, resolver)
+    RollAssassinationDiceEffect.execute(game.id, resolver)
 
     # Assert
     claudius.faction.refresh_from_db()
@@ -158,7 +158,7 @@ def test_awaiting_decision_not_set_when_roll_is_1_or_2(
     resolver.dice_rolls = [2]
 
     # Act
-    RollAssassinationDiceEffect().execute(game.id, resolver)
+    RollAssassinationDiceEffect.execute(game.id, resolver)
 
     # Assert
     claudius.faction.refresh_from_db()

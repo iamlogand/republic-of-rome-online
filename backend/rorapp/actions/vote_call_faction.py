@@ -1,7 +1,6 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -18,8 +17,9 @@ class CallFactionToVoteAction(ActionBase):
     NAME = "Call faction to vote"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -64,11 +64,12 @@ class CallFactionToVoteAction(ActionBase):
 
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if not faction:
             return []
 
@@ -87,9 +88,9 @@ class CallFactionToVoteAction(ActionBase):
             action = AvailableAction.objects.create(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
+                base_name=cls.NAME,
                 variant_name=f"Call {target_faction.display_name} to vote",
-                position=self.POSITION,
+                position=cls.POSITION,
                 field_descriptors=[],
                 context={"target_faction_id": target_faction.id},
             )
@@ -97,13 +98,10 @@ class CallFactionToVoteAction(ActionBase):
 
         return actions
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.CALL_FACTION_TO_VOTE
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

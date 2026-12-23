@@ -1,8 +1,8 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.measures.meta.pipeline import run_pipeline
+from rorapp.measures.meta.manager import run_pipeline
 from rorapp.models import Game, Motion, Senator
 
 _MOTION_SUB_PHASES = {
@@ -17,7 +17,8 @@ _MOTION_SUB_PHASES = {
 
 class CreateMotionEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if game_state.game.phase != Game.Phase.SENATE:
             return False
         if game_state.game.sub_phase not in _MOTION_SUB_PHASES:
@@ -39,7 +40,8 @@ class CreateMotionEffect(EffectBase):
 
         return True
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         from rorapp.models import Faction
 
         senators = list(Senator.objects.filter(game_id=game_id))

@@ -7,7 +7,7 @@ from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.refuse_governorship import RefuseGovernorshipAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.provinces import province_static_fields
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
@@ -61,7 +61,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 def _nominate(game: Game, senator: Senator, resolver: FakeRandomResolver):
     faction = _presiding_faction(game)
-    result = NominateGovernorAction().execute(
+    result = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": _province(game).id, "Governor": senator.id},
@@ -103,12 +103,12 @@ def test_accepting_lets_the_vote_go_ahead(
     assert returned_governor.faction is not None
 
     # Act
-    result = AcceptGovernorshipAction().execute(
+    result = AcceptGovernorshipAction.execute(
         game.id, returned_governor.faction.id, {}, resolver
     )
     execute_effects_and_manage_actions(game.id)
     for faction in game.factions.all():
-        VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+        VoteYeaAction.execute(game.id, faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id)
 
     # Assert
@@ -130,7 +130,7 @@ def test_refusing_withdraws_the_motion(
     assert returned_governor.faction is not None
 
     # Act
-    result = RefuseGovernorshipAction().execute(
+    result = RefuseGovernorshipAction.execute(
         game.id, returned_governor.faction.id, {}, resolver
     )
     execute_effects_and_manage_actions(game.id)
@@ -188,7 +188,7 @@ def test_an_unaligned_returned_governor_is_not_offered(
     unaligned.save()
 
     # Act
-    schema = NominateGovernorAction().get_schema(
+    schema = NominateGovernorAction.get_schema(
         GameStateSnapshot(game.id), _presiding_faction(game).id
     )
 
@@ -208,7 +208,7 @@ def test_a_governorship_is_not_offered_as_a_risky_command(
     assert returned_governor.faction is not None
 
     # Act
-    faction = AcceptRiskyCommandAction().is_allowed(
+    faction = AcceptRiskyCommandAction.is_allowed(
         GameStateSnapshot(game.id), returned_governor.faction.id
     )
 

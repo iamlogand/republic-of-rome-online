@@ -2,7 +2,7 @@ import pytest
 
 from rorapp.actions.fight_land_battle import FightLandBattleAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Province, Senator, War
 
 
@@ -149,7 +149,7 @@ def test_full_punic_victory_awards_sicilia_and_sardinia(naval_campaign: Campaign
     execute_effects_and_manage_actions(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    FightLandBattleAction().execute(game.id, faction.id, {}, resolver)
+    FightLandBattleAction.execute(game.id, faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert

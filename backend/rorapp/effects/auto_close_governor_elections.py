@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.governor_election import (
@@ -12,7 +12,8 @@ from rorapp.models import Game
 
 class AutoCloseGovernorElectionsEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
@@ -28,7 +29,8 @@ class AutoCloseGovernorElectionsEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.OTHER_BUSINESS
         game.save()

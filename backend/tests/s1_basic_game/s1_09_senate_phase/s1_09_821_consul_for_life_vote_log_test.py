@@ -45,7 +45,7 @@ def test_nominee_influence_is_merged_into_advanced_vote_log(
         }
     }
 
-    AdvancedVoteAction().execute(game.id, faction.id, selection, resolver)
+    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
 
     bonus_logs = [
         log.text

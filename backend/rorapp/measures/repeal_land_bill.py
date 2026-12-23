@@ -10,7 +10,7 @@ from rorapp.helpers.proposal_available import (
     land_bill_repeal_proposal_available,
 )
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Measure, Motion, Senator
@@ -20,7 +20,7 @@ _LAND_BILLS = load_land_bills()
 
 class RepealLandBillMeasure(MeasureBase):
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         bill_type: str | None = None
         sponsor: int | None = None
 

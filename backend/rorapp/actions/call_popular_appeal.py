@@ -1,6 +1,6 @@
 import math
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.helpers.game_data import get_senator_codes
 from rorapp.actions.meta.execution_result import ExecutionResult
@@ -25,8 +25,9 @@ class CallPopularAppealAction(ActionBase):
     NAME = "Call popular appeal"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -55,25 +56,27 @@ class CallPopularAppealAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if faction:
             return [
                 AvailableAction.objects.create(
                     game=snapshot.game,
                     faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
+                    base_name=cls.NAME,
+                    position=cls.POSITION,
                     field_descriptors=[],
                 )
             ]
         return []
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

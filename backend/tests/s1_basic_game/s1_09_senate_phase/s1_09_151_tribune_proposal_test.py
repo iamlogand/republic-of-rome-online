@@ -32,7 +32,7 @@ def test_non_pm_faction_with_tribune_can_play_it(
     other_faction.save()
 
     # Act
-    result = PlayTribuneAction().execute(game.id, other_faction.id, {}, resolver)
+    result = PlayTribuneAction.execute(game.id, other_faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -66,7 +66,7 @@ def test_tribune_active_blocks_pm_proposal_actions(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = NominateConsulsAction().is_allowed(snapshot, pm_faction.id)
+    allowed = NominateConsulsAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -97,7 +97,7 @@ def test_faction_with_tribune_active_can_make_consular_proposal(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = NominateConsulsAction().is_allowed(snapshot, other_faction.id)
+    allowed = NominateConsulsAction.is_allowed(snapshot, other_faction.id)
 
     # Assert
     assert allowed is not None
@@ -129,7 +129,7 @@ def test_tribune_active_cleared_after_making_proposal(
     ]
 
     # Act
-    result = NominateConsulsAction().execute(
+    result = NominateConsulsAction.execute(
         game.id,
         other_faction.id,
         {"Consul 1": candidate_senators[0].id, "Consul 2": candidate_senators[1].id},
@@ -165,7 +165,7 @@ def test_close_senate_blocked_when_tribune_active(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = CloseSenateAction().is_allowed(snapshot, pm_faction.id)
+    allowed = CloseSenateAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -196,7 +196,7 @@ def test_propose_with_both_free_tribune_and_card_spends_free_tribune_first(
     free_tribune_senator.save()
 
     # Act
-    result = PlayTribuneAction().execute(game.id, other_faction.id, {}, resolver)
+    result = PlayTribuneAction.execute(game.id, other_faction.id, {}, resolver)
 
     # Assert
     assert result.success

@@ -12,7 +12,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.helpers.provinces import province_static_fields
@@ -67,7 +67,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
     for faction in game.factions.all():
-        VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+        VoteYeaAction.execute(game.id, faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id)
 
 
@@ -80,7 +80,7 @@ def test_pm_can_close_elections_when_no_vacant_provinces_remain(
     faction = _presiding_faction(game)
 
     # Act — no provinces at all, so vacancies are filled
-    result = CloseGovernorElectionsAction().execute(
+    result = CloseGovernorElectionsAction.execute(
         game.id, faction.id, {}, resolver
     )
 
@@ -102,7 +102,7 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
     candidate = _candidates(game, faction)[0]
 
     # Act
-    result = NominateGovernorAction().execute(
+    result = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -129,7 +129,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     execute_effects_and_manage_actions(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -139,9 +139,9 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
 
     # Act
     for voting_faction in game.factions.all():
-        VoteNayAction().execute(game.id, voting_faction.id, {}, resolver)
+        VoteNayAction.execute(game.id, voting_faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id)
-    repeat = NominateGovernorAction().execute(
+    repeat = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -152,7 +152,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     province.refresh_from_db()
     assert province.governor_id is None
     assert not repeat.success
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction.id)
     assert candidate.id not in _option_ids(schema, "Governor")
 
 
@@ -221,7 +221,7 @@ def test_elections_close_when_no_candidate_remains(
             senator.save()
 
     # Act
-    valid = AutoCloseGovernorElectionsEffect().validate(GameStateSnapshot(game.id))
+    valid = AutoCloseGovernorElectionsEffect.validate(GameStateSnapshot(game.id))
     execute_effects_and_manage_actions(game.id)
 
     # Assert
@@ -249,7 +249,7 @@ def test_an_elected_governor_hands_on_his_titles(
     candidate.save()
 
     # Act
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -276,7 +276,7 @@ def test_a_governors_death_reopens_the_election(
     execute_effects_and_manage_actions(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -311,7 +311,7 @@ def test_a_major_office_holder_is_not_a_candidate(
     censor.save()
 
     # Act
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction.id)
 
     # Assert
     assert censor.id not in _option_ids(schema, "Governor")
@@ -334,7 +334,7 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
     )
 
     # Act
-    schema = NominateGovernorAction().get_schema(
+    schema = NominateGovernorAction.get_schema(
         GameStateSnapshot(game.id), _presiding_faction(game).id
     )
 
@@ -352,7 +352,7 @@ def test_nomination_is_allowed_makes_no_database_queries(
     _add_province(game, "Macedonia")
     execute_effects_and_manage_actions(game.id)
     snapshot = GameStateSnapshot(game.id)
-    action = NominateGovernorAction()
+    action = NominateGovernorAction
 
     # Act
     with CaptureQueriesContext(connection) as queries:

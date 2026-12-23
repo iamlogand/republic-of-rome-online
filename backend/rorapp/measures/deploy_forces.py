@@ -10,17 +10,17 @@ from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.projection_helpers import close_senate_for_departure
 from rorapp.helpers.text import format_list
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, War
 
 
 class DeployForcesMeasure(MeasureBase):
-    group_type = GroupType.DEPLOYMENT
-    allow_multiple = True
+    GROUP_TYPE = GroupType.DEPLOYMENT
+    ALLOW_MULTIPLE = True
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         commander: int | None = None
         master_of_horse: int | None = None
         legion_ids: list[int] | None = None

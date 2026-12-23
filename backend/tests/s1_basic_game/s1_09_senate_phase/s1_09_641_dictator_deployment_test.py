@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
@@ -129,7 +129,7 @@ def test_dictator_cannot_deploy_without_moh(basic_game: Game, resolver: FakeRand
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = ProposeDeployingForcesAction().is_allowed(snapshot, faction.id)
+    allowed = ProposeDeployingForcesAction.is_allowed(snapshot, faction.id)
 
     # Assert
     assert allowed is None

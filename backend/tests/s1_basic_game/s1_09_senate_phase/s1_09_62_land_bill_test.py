@@ -4,7 +4,7 @@ from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_unavailable_proposal
@@ -184,7 +184,7 @@ def test_land_bill_pass_voted_nay_reduces_popularity(
     initial_pop = voter.popularity
 
     # Act
-    VoteNayAction().execute(game.id, faction.id, {}, resolver)
+    VoteNayAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     voter.refresh_from_db()
@@ -313,7 +313,7 @@ def test_land_bill_veto_blocks_same_type_reproposal(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     game.refresh_from_db()

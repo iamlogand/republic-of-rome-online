@@ -6,16 +6,16 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.proposal_available import raising_forces_proposal_available
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Fleet, Game, Legion, Senator
 
 
 class RaiseForcesMeasure(MeasureBase):
-    group_type = GroupType.RECRUITMENT
+    GROUP_TYPE = GroupType.RECRUITMENT
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         legion_count: int | None = None
         fleet_count: int | None = None
 

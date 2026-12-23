@@ -3,7 +3,7 @@ import pytest
 from rorapp.actions.select_senator import SelectSenatorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.repopulate_rome import RepopulateRomeEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
@@ -204,7 +204,7 @@ def test_chosen_senator_joins_the_faction_and_the_senate_resumes(
     fabius = _senator(senate_game, "Fabius")
 
     # Act
-    SelectSenatorAction().execute(
+    SelectSenatorAction.execute(
         senate_game.id, faction.id, {"Senator": fabius.id}, resolver
     )
     execute_effects_and_manage_actions(senate_game.id, resolver)
@@ -282,7 +282,7 @@ def test_no_promotion_outside_the_senate_phase(
     _send_to_curia(basic_game, "Furius", "Aurelius", "Junius")
 
     # Act
-    valid = RepopulateRomeEffect().validate(GameStateSnapshot(basic_game.id))
+    valid = RepopulateRomeEffect.validate(GameStateSnapshot(basic_game.id))
 
     # Assert
     assert valid is False
@@ -297,7 +297,7 @@ def test_no_promotion_while_another_sub_phase_is_suspended(senate_game: Game):
     _send_to_curia(senate_game, "Furius", "Aurelius", "Junius")
 
     # Act
-    valid = RepopulateRomeEffect().validate(GameStateSnapshot(senate_game.id))
+    valid = RepopulateRomeEffect.validate(GameStateSnapshot(senate_game.id))
 
     # Assert
     assert valid is False

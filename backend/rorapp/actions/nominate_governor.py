@@ -1,9 +1,8 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -24,8 +23,9 @@ class NominateGovernorAction(ActionBase):
     NAME = "Nominate governor"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -59,8 +59,9 @@ class NominateGovernorAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def _governor_options(
-        self,
+        cls,
         province: Province,
         candidates: List[Senator],
         defeated_proposals: List[str],
@@ -71,13 +72,14 @@ class NominateGovernorAction(ActionBase):
             if not is_defeated_governor_pairing(
                 province.id, senator.id, defeated_proposals
             )
-            and not self._unaligned_without_consent(
+            and not cls._unaligned_without_consent(
                 senator, province, candidates, defeated_proposals
             )
         ]
 
+    @classmethod
     def _unaligned_without_consent(
-        self,
+        cls,
         senator: Senator,
         province: Province,
         candidates: List[Senator],
@@ -88,10 +90,11 @@ class NominateGovernorAction(ActionBase):
             senator, province, candidates, defeated_proposals
         )
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if not faction:
             return []
 
@@ -120,7 +123,7 @@ class NominateGovernorAction(ActionBase):
                 "type": "select",
                 "name": "Governor",
                 "group_by": "faction",
-                "options": self._governor_options(
+                "options": cls._governor_options(
                     contested[0], candidates, defeated_proposals
                 ),
             },
@@ -130,14 +133,15 @@ class NominateGovernorAction(ActionBase):
             AvailableAction.objects.create(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=field_descriptors,
             )
         ]
 
+    @classmethod
     def _pairing_error(
-        self,
+        cls,
         province: Province,
         senator: Senator,
         nominatable: List[Province],
@@ -149,19 +153,16 @@ class NominateGovernorAction(ActionBase):
         eligible = remaining_candidates(province, candidates, defeated_proposals)
         if senator.id not in {s.id for s in eligible}:
             return f"{senator.display_name} is not eligible for {province.name}."
-        if self._unaligned_without_consent(
+        if cls._unaligned_without_consent(
             senator, province, candidates, defeated_proposals
         ):
             return f"{senator.display_name} cannot consent to govern again this turn."
         return None
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.NOMINATE_GOVERNORS
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -193,7 +194,7 @@ class NominateGovernorAction(ActionBase):
         if senator is None:
             return ExecutionResult(False, f"Select a governor for {province.name}.")
 
-        error = self._pairing_error(
+        error = cls._pairing_error(
             province, senator, nominatable, candidates, defeated_proposals
         )
         if error:

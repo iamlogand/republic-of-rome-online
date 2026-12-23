@@ -23,9 +23,9 @@ class ParameterSchema(BaseModel):
 
 
 class MeasureBase:
-    parameter_schema: type[ParameterSchema] = ParameterSchema
-    group_type: GroupType = GroupType.NONE
-    allow_multiple: bool = False
+    PARAMETER_SCHEMA: type[ParameterSchema] = ParameterSchema
+    GROUP_TYPE: GroupType = GroupType.NONE
+    ALLOW_MULTIPLE: bool = False
 
     _required_overrides = frozenset(
         {
@@ -51,7 +51,7 @@ class MeasureBase:
 
     @classmethod
     def validate_parameters(cls, parameters: dict) -> None:
-        cls.parameter_schema.model_validate(parameters)
+        cls.PARAMETER_SCHEMA.model_validate(parameters)
 
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:

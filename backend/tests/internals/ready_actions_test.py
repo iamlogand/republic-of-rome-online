@@ -1,7 +1,7 @@
 import pytest
 
 from rorapp.actions.done import DoneAction
-from rorapp.actions.meta.action_manager import manage_actions
+from rorapp.actions.meta.manager import manage_actions
 from rorapp.actions.ready_card_trading import ReadyCardTradingAction
 from rorapp.actions.ready_not_card_trading import ReadyNotCardTradingAction
 from rorapp.actions.ready_not_redistribution import ReadyNotRedistributionAction

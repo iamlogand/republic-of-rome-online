@@ -5,7 +5,7 @@ from rorapp.actions.step_down_as_presiding_magistrate import (
 )
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
 from rorapp.models import Faction, Game, Senator
@@ -100,7 +100,7 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
         senator.save()
 
     assert former_pm.faction_id is not None
-    NominateCensorAction().execute(
+    NominateCensorAction.execute(
         game.id, former_pm.faction_id, {"Censor": nominee.id}, resolver
     )
     game.refresh_from_db()
@@ -114,7 +114,7 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Act
-    StepDownAsPresidingMagistrateAction().execute(
+    StepDownAsPresidingMagistrateAction.execute(
         game.id, former_pm.faction_id, {}, resolver
     )
     execute_effects_and_manage_actions(game.id, resolver)

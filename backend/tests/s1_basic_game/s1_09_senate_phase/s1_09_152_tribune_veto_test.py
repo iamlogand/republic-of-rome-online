@@ -31,7 +31,7 @@ def test_proposer_faction_can_veto_own_proposal(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -60,7 +60,7 @@ def test_pm_faction_can_veto_tribune_proposal(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -84,7 +84,7 @@ def test_faction_with_tribune_can_veto_proposal(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    result = VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -115,7 +115,7 @@ def test_faction_without_tribune_cannot_veto(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -144,7 +144,7 @@ def test_faction_that_is_done_cannot_veto(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -173,7 +173,7 @@ def test_veto_adds_proposal_to_defeated_proposals(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    result = VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -198,7 +198,7 @@ def test_veto_removes_tribune_from_hand(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     non_pm_faction.refresh_from_db()
@@ -228,7 +228,7 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     pm_faction.refresh_from_db()
@@ -260,7 +260,7 @@ def test_faction_can_veto_while_called_to_vote(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -289,7 +289,7 @@ def test_veto_clears_named_in_proposal_status(
     named_senator.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
 
     # Assert
     named_senator.refresh_from_db()
@@ -311,7 +311,7 @@ def test_veto_with_free_tribune_removes_status_not_card(
     free_tribune_senator.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, faction.id, {}, resolver)
+    result = VetoWithTribuneAction.execute(game.id, faction.id, {}, resolver)
 
     # Assert
     assert result.success
@@ -358,7 +358,7 @@ def test_faction_cannot_veto_while_commander_consent_is_pending(
     assert faction is not None
     faction.cards = ["tribune"]
     faction.save()
-    ProposeDeployingForcesAction().execute(
+    ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -372,7 +372,7 @@ def test_faction_cannot_veto_while_commander_consent_is_pending(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, faction.id)
 
     # Assert
     assert allowed is None

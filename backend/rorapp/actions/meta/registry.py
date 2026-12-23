@@ -1,6 +1,6 @@
 from typing import List, Type
 from rorapp.actions import *
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 
 action_registry: List[Type[ActionBase]] = [
     AbstainAction,

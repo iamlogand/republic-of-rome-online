@@ -9,17 +9,17 @@ from rorapp.helpers.force_options import (
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.proposal_available import reinforcing_proconsul_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
 
 
 class ReinforceProconsulMeasure(MeasureBase):
-    group_type = GroupType.DEPLOYMENT
-    allow_multiple = True
+    GROUP_TYPE = GroupType.DEPLOYMENT
+    ALLOW_MULTIPLE = True
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         campaign: int | None = None
         legion_ids: list[int] | None = None
         fleet_ids: list[int] | None = None

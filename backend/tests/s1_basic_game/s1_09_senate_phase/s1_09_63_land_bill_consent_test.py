@@ -33,7 +33,7 @@ def _senators_from_different_factions(game: Game) -> tuple:
 def _propose_land_bill(game: Game, resolver: FakeRandomResolver) -> tuple:
     sponsor, cosponsor = _senators_from_different_factions(game)
     faction = sponsor.faction
-    ProposePassingLandBillAction().execute(
+    ProposePassingLandBillAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -84,7 +84,7 @@ def test_partial_consent_preserves_proposal(
     assert sponsor_faction is not None
 
     # Act
-    AcceptLandBillSponsorshipAction().execute(
+    AcceptLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=sponsor_faction.id,
         selection={},
@@ -110,13 +110,13 @@ def test_both_accept_clears_consent_required(
     assert cosponsor_faction is not None
 
     # Act
-    AcceptLandBillSponsorshipAction().execute(
+    AcceptLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=sponsor_faction.id,
         selection={},
         random_resolver=resolver,
     )
-    AcceptLandBillSponsorshipAction().execute(
+    AcceptLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=cosponsor_faction.id,
         selection={},
@@ -141,7 +141,7 @@ def test_sponsor_refuse_clears_proposal(
     assert sponsor_faction is not None
 
     # Act
-    RefuseLandBillSponsorshipAction().execute(
+    RefuseLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=sponsor_faction.id,
         selection={},
@@ -165,7 +165,7 @@ def test_cosponsor_refuse_clears_proposal(
     cosponsor_faction = cosponsor.faction
     assert cosponsor_faction is not None
 
-    AcceptLandBillSponsorshipAction().execute(
+    AcceptLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=sponsor.faction.id,
         selection={},
@@ -173,7 +173,7 @@ def test_cosponsor_refuse_clears_proposal(
     )
 
     # Act
-    RefuseLandBillSponsorshipAction().execute(
+    RefuseLandBillSponsorshipAction.execute(
         game_id=senate_game.id,
         faction_id=cosponsor_faction.id,
         selection={},

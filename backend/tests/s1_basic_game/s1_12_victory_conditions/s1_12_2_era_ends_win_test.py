@@ -1,5 +1,5 @@
 import pytest
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Faction, Game, Log, Senator
 
 

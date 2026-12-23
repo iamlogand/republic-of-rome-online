@@ -23,7 +23,8 @@ class ContributeAction(ActionBase):
     NAME = "Contribute"
     POSITION = 2
 
-    def is_allowed(self, game_state, faction_id):
+    @classmethod
+    def is_allowed(cls, game_state, faction_id):
         faction = game_state.get_faction(faction_id)
         if (
             faction
@@ -35,8 +36,9 @@ class ContributeAction(ActionBase):
             return faction
         return None
 
-    def get_schema(self, snapshot, faction_id):
-        faction = self.is_allowed(snapshot, faction_id)
+    @classmethod
+    def get_schema(cls, snapshot, faction_id):
+        faction = cls.is_allowed(snapshot, faction_id)
         if not faction:
             return []
 
@@ -47,8 +49,8 @@ class ContributeAction(ActionBase):
         return [AvailableAction.objects.create(
             game=snapshot.game,
             faction=faction,
-            base_name=self.NAME,
-            position=self.POSITION,
+            base_name=cls.NAME,
+            position=cls.POSITION,
             field_descriptors=[
                 {
                     "type": "select",
@@ -68,7 +70,8 @@ class ContributeAction(ActionBase):
             ],
         )]
 
-    def execute(self, game_id, faction_id, selection, random_resolver):
+    @classmethod
+    def execute(cls, game_id, faction_id, selection, random_resolver):
         senator_id = selection["Contributor"]
         talents = int(selection["Talents"])
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=senator_id)
@@ -109,7 +112,7 @@ Returns a list of `AvailableAction` objects. Returns `[]` if the action is not a
 Full signature:
 
 ```python
-def execute(self, game_id: int, faction_id: int, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
+def execute(cls, game_id: int, faction_id: int, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
 ```
 
 `selection` keys match the `name` of each field descriptor (plus any `context` keys — see Context below). Re-validate inputs here — do not trust that the client submitted exactly what the field descriptors offered.

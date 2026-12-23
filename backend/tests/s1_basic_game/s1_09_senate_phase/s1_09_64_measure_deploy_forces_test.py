@@ -1,6 +1,6 @@
 import pytest
 from rorapp.measures.deploy_forces import DeployForcesMeasure
-from rorapp.measures.meta.pipeline import execute_motion
+from rorapp.measures.meta.manager import execute_motion
 from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 
 

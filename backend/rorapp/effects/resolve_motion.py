@@ -1,11 +1,11 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
 from rorapp.helpers.motion_result import log_motion_result
 from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
-from rorapp.measures.meta.pipeline import execute_motion
+from rorapp.measures.meta.manager import execute_motion
 from rorapp.models import Game, Motion
 
 
@@ -17,10 +17,11 @@ class ResolveMotionEffect(EffectBase):
         Game.SubPhase.SPECIAL_MAJOR_PROSECUTION,
     })
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase not in self._EXCLUDED_SUB_PHASES
+            and game_state.game.sub_phase not in cls._EXCLUDED_SUB_PHASES
             and all(
                 f.has_status_item(FactionStatusItem.DONE) for f in game_state.factions
             )
@@ -29,7 +30,8 @@ class ResolveMotionEffect(EffectBase):
             ).exists()
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         motion = Motion.objects.filter(
             game=game, status=Motion.Status.VOTING

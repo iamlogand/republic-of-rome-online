@@ -1,7 +1,6 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -27,8 +26,9 @@ class ProposeRecallingForcesAction(ActionBase):
     NAME = "Propose recalling forces"
     POSITION = 6
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -41,11 +41,12 @@ class ProposeRecallingForcesAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if faction:
             deployed_legions = sorted(
                 [l for l in snapshot.legions if l.campaign_id is not None],
@@ -72,8 +73,8 @@ class ProposeRecallingForcesAction(ActionBase):
                 AvailableAction.objects.create(
                     game=snapshot.game,
                     faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
+                    base_name=cls.NAME,
+                    position=cls.POSITION,
                     field_descriptors=[
                         {
                             "type": "select",
@@ -146,13 +147,10 @@ class ProposeRecallingForcesAction(ActionBase):
             ]
         return []
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

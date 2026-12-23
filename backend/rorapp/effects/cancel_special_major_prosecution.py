@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.special_major_prosecution import (
     conclude_special_major_prosecution,
@@ -10,7 +10,8 @@ from rorapp.models import Game, Senator
 
 class CancelSpecialMajorProsecutionEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         # An assassination may be attempted during a trial (1.09.7), so the
         # accused can be killed before the senate reaches a verdict
         return (
@@ -24,7 +25,8 @@ class CancelSpecialMajorProsecutionEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
         trial = game.current_prosecution

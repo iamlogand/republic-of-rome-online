@@ -1,5 +1,5 @@
 import pytest
-from rorapp.actions.meta.action_manager import manage_actions
+from rorapp.actions.meta.manager import manage_actions
 from rorapp.actions.submit_motion import SubmitMotionAction
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -14,7 +14,7 @@ from rorapp.helpers.active_motion import (
     has_active_proposal,
 )
 from rorapp.helpers.submit_motion_helper import submit_motion_for_voting
-from rorapp.measures.meta.pipeline import run_pipeline
+from rorapp.measures.meta.manager import run_pipeline
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -103,8 +103,8 @@ def test_voting_actions_available_with_building_motion(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    call_result = CallFactionToVoteAction().is_allowed(snapshot, motion.owner_id)
-    vote_result = VoteYeaAction().is_allowed(snapshot, motion.owner_id)
+    call_result = CallFactionToVoteAction.is_allowed(snapshot, motion.owner_id)
+    vote_result = VoteYeaAction.is_allowed(snapshot, motion.owner_id)
 
     # Assert — PM sees voting actions even though motion is still BUILDING
     assert call_result is not None
@@ -124,7 +124,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     assert other_faction is not None
 
     # Act
-    result = CallFactionToVoteAction().execute(
+    result = CallFactionToVoteAction.execute(
         game.id,
         motion.owner_id,
         {"target_faction_id": other_faction.id},
@@ -184,7 +184,7 @@ def test_submit_action_not_allowed_for_pm_motion(
     game = senate_consular_election_game
     motion = _build_consul_motion(game)
     snapshot = GameStateSnapshot(game.id)
-    action = SubmitMotionAction()
+    action = SubmitMotionAction
 
     # Act
     result = action.is_allowed(snapshot, motion.owner_id)
@@ -213,7 +213,7 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
     motion = _build_consul_motion(
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
     )
-    action = SubmitMotionAction()
+    action = SubmitMotionAction
 
     # Act
     result = action.execute(
@@ -253,7 +253,7 @@ def test_submit_tribune_motion_is_allowed(senate_consular_election_game: Game):
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
     )
     snapshot = GameStateSnapshot(game.id)
-    action = SubmitMotionAction()
+    action = SubmitMotionAction
 
     # Act
     result = action.is_allowed(snapshot, tribune_faction.id)
@@ -271,7 +271,7 @@ def test_submit_motion_not_allowed_without_motion(
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     assert cornelius.faction_id is not None
     snapshot = GameStateSnapshot(game.id)
-    action = SubmitMotionAction()
+    action = SubmitMotionAction
 
     # Act
     result = action.is_allowed(snapshot, cornelius.faction_id)
@@ -293,7 +293,7 @@ def test_resolve_motion_passed(senate_consular_election_game: Game):
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    effect = ResolveMotionEffect()
+    effect = ResolveMotionEffect
     snapshot = GameStateSnapshot(game.id)
     assert effect.validate(snapshot)
     effect.execute(game.id, FakeRandomResolver())
@@ -320,7 +320,7 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     _simulate_all_factions_voted_nay(game)
 
     # Act
-    effect = ResolveMotionEffect()
+    effect = ResolveMotionEffect
     snapshot = GameStateSnapshot(game.id)
     assert effect.validate(snapshot)
     effect.execute(game.id, FakeRandomResolver())
@@ -354,7 +354,7 @@ def test_defeated_proposal_blocks_resubmission(
     _submit_motion(game, motion)
     game.refresh_from_db()
     _simulate_all_factions_voted_nay(game)
-    ResolveMotionEffect().execute(game.id, FakeRandomResolver())
+    ResolveMotionEffect.execute(game.id, FakeRandomResolver())
 
     # Arrange — second motion with same parameters
     game.refresh_from_db()
@@ -382,7 +382,7 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    ResolveMotionEffect().execute(game.id, FakeRandomResolver())
+    ResolveMotionEffect.execute(game.id, FakeRandomResolver())
 
     # Assert
     game.refresh_from_db()

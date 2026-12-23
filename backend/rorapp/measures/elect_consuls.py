@@ -5,16 +5,16 @@ from rorapp.helpers.consul_candidates import (
     get_consul_candidates_with_availability,
     get_eligible_consul_pairs,
 )
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Senator
 
 
 class ElectConsulsMeasure(MeasureBase):
-    group_type = GroupType.NONE
+    GROUP_TYPE = GroupType.NONE
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         consul_1: int | None = None
         consul_2: int | None = None
 

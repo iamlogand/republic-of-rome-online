@@ -1,10 +1,9 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -18,8 +17,9 @@ class ResolveNewAllianceAction(ActionBase):
     POSITION = 0
     WAR_FIELD = "War"
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -31,10 +31,11 @@ class ResolveNewAllianceAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction_id: int
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
+        faction = cls.is_allowed(snapshot, faction_id)
         if not faction:
             return []
 
@@ -43,12 +44,12 @@ class ResolveNewAllianceAction(ActionBase):
             AvailableAction.objects.create(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
-                        "name": self.WAR_FIELD,
+                        "name": cls.WAR_FIELD,
                         "options": [
                             {"value": w.id, "object_class": "war", "id": w.id}
                             for w in snapshot.wars
@@ -63,13 +64,10 @@ class ResolveNewAllianceAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RESOLVE_NEW_ALLIANCE
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -77,7 +75,7 @@ class ResolveNewAllianceAction(ActionBase):
     ) -> ExecutionResult:
         game = Game.objects.get(id=game_id)
         war = (
-            War.objects.filter(game=game, id=selection[self.WAR_FIELD])
+            War.objects.filter(game=game, id=selection[cls.WAR_FIELD])
             .exclude(status=War.Status.DEFEATED)
             .first()
         )

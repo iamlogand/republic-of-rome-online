@@ -3,7 +3,7 @@ from rorapp.actions.profiteer_from_famine import ProfiteerFromFamineAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import AvailableAction, Game, Senator
 
 
@@ -23,7 +23,7 @@ def _collect_revenue(game: Game, droughts: int, popularity: int = 0) -> Senator:
 def _profiteer(senator: Senator, resolver: FakeRandomResolver) -> bool:
     assert senator.faction_id is not None
     return (
-        ProfiteerFromFamineAction()
+        ProfiteerFromFamineAction
         .execute(
             senator.game_id,
             senator.faction_id,

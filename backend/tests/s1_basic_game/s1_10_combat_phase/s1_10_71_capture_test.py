@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.pay_ransom import PayRansomAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Game, Legion, Senator
 
 
@@ -175,7 +175,7 @@ def test_captive_talents_are_left_out_of_redistribution(
     allocation = {f"senator:{captive.id}": 0, "faction_treasury": 7}
 
     # Act
-    result = RedistributeTalentsAction().execute(
+    result = RedistributeTalentsAction.execute(
         game.id, captive.faction_id, {"Allocation": allocation}, resolver
     )
 
@@ -200,7 +200,7 @@ def test_paying_ransom_returns_the_captive_to_rome(
     faction.save()
 
     # Act
-    result = PayRansomAction().execute(
+    result = PayRansomAction.execute(
         game.id,
         faction.id,
         {"Captive": captive.id, "Talents from the faction treasury": 6},
@@ -245,7 +245,7 @@ def test_ransom_is_paid_in_full_from_the_captive_and_faction_treasuries(
     faction.save()
 
     # Act
-    result = PayRansomAction().execute(
+    result = PayRansomAction.execute(
         game.id,
         faction.id,
         {"Captive": captive.id, "Talents from the faction treasury": from_treasury},

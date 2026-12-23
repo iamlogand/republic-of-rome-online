@@ -5,7 +5,7 @@ from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.revolt_declaration_next import RevoltDeclarationNextEffect
 from rorapp.effects.revolution_phase_end import RevolutionPhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -19,7 +19,7 @@ def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     execute_effects_and_manage_actions(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    DeclareRevoltAction().execute(game.id, commander.faction_id, {}, resolver)
+    DeclareRevoltAction.execute(game.id, commander.faction_id, {}, resolver)
 
 
 def _declaration_offered(campaign: Campaign, resolver: FakeRandomResolver) -> bool:
@@ -27,7 +27,7 @@ def _declaration_offered(campaign: Campaign, resolver: FakeRandomResolver) -> bo
     execute_effects_and_manage_actions(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    faction = DeclareRevoltAction().is_allowed(
+    faction = DeclareRevoltAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction_id
     )
     return faction is not None
@@ -347,7 +347,7 @@ def test_declaration_is_not_offered_with_the_flag_off(
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
 
     # Act
-    faction = DeclareRevoltAction().is_allowed(
+    faction = DeclareRevoltAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction.id
     )
 
@@ -366,7 +366,7 @@ def test_no_faction_is_asked_to_decide_with_the_flag_off(
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
 
     # Act
-    valid = RevoltDeclarationNextEffect().validate(GameStateSnapshot(game.id))
+    valid = RevoltDeclarationNextEffect.validate(GameStateSnapshot(game.id))
 
     # Assert
     assert valid == False
@@ -386,7 +386,7 @@ def test_revolution_ends_once_every_victor_has_decided(
     execute_effects_and_manage_actions(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
-    LayDownCommandAction().execute(game.id, manlius.faction.id, {}, resolver)
+    LayDownCommandAction.execute(game.id, manlius.faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
@@ -404,7 +404,7 @@ def test_a_standing_rebel_from_an_earlier_turn_may_not_be_displaced(
     rebel = add_land_victor("Cornelius", [1, 2, 3])
     game = rebel.game
     _declare(rebel, resolver)
-    RevolutionPhaseEndEffect().execute(game.id, resolver)
+    RevolutionPhaseEndEffect.execute(game.id, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.REVOLUTION
     game.sub_phase = Game.SubPhase.REVOLT_DECLARATION

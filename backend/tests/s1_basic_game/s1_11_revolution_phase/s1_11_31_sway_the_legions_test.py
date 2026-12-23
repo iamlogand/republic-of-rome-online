@@ -6,7 +6,7 @@ from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -18,7 +18,7 @@ def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
     execute_effects_and_manage_actions(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    return SwayTheLegionsAction().execute(
+    return SwayTheLegionsAction.execute(
         game.id,
         commander.faction_id,
         {"Legions to bribe": [str(l.id) for l in bribed]},
@@ -196,7 +196,7 @@ def test_legions_may_only_be_swayed_once(
     assert commander is not None and commander.faction_id is not None
 
     # Act
-    faction = SwayTheLegionsAction().is_allowed(
+    faction = SwayTheLegionsAction.is_allowed(
         GameStateSnapshot(campaign.game.id), commander.faction_id
     )
 
@@ -214,14 +214,14 @@ def test_a_victor_who_may_not_declare_may_not_sway_legions(
     game = stronger.game
     execute_effects_and_manage_actions(game.id, resolver)
     assert stronger.commander is not None and stronger.commander.faction_id
-    DeclareRevoltAction().execute(
+    DeclareRevoltAction.execute(
         game.id, stronger.commander.faction_id, {}, resolver
     )
     execute_effects_and_manage_actions(game.id, resolver)
     assert weaker.commander is not None and weaker.commander.faction_id
 
     # Act
-    faction = SwayTheLegionsAction().is_allowed(
+    faction = SwayTheLegionsAction.is_allowed(
         GameStateSnapshot(game.id), weaker.commander.faction_id
     )
 
@@ -241,7 +241,7 @@ def test_a_commander_who_lays_down_command_may_sway_again_next_turn(
     _sway(land_victor, resolver)
 
     # Act
-    LayDownCommandAction().execute(game.id, commander.faction_id, {}, resolver)
+    LayDownCommandAction.execute(game.id, commander.faction_id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
@@ -286,7 +286,7 @@ def test_swaying_is_not_offered_with_the_flag_off(
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
 
     # Act
-    faction = SwayTheLegionsAction().is_allowed(
+    faction = SwayTheLegionsAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction.id
     )
 

@@ -4,7 +4,7 @@ from rorapp.actions.skip_dictator_election import SkipDictatorElectionAction
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.models import Faction, Game, Measure, Motion, Senator
@@ -31,7 +31,7 @@ def test_presiding_magistrate_can_call_dictator_election(basic_game: Game, resol
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = NominateDictatorAction().is_allowed(snapshot, pm_faction.id)
+    allowed = NominateDictatorAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -49,7 +49,7 @@ def test_tribune_can_propose_dictator_election(basic_game: Game, resolver: FakeR
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = NominateDictatorAction().is_allowed(snapshot, faction_1.id)
+    allowed = NominateDictatorAction.is_allowed(snapshot, faction_1.id)
 
     # Assert
     assert allowed is not None
@@ -107,7 +107,7 @@ def test_pm_can_skip_to_censor_election(basic_game: Game, resolver: FakeRandomRe
     game, cornelius, pm_faction = _setup_election_game(basic_game)
 
     # Act
-    SkipDictatorElectionAction().execute(game.id, pm_faction.id, {}, resolver)
+    SkipDictatorElectionAction.execute(game.id, pm_faction.id, {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -135,7 +135,7 @@ def test_dictator_proposals_cannot_be_vetoed_by_tribune(basic_game: Game, resolv
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, faction_1.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, faction_1.id)
 
     # Assert
     assert allowed is None
@@ -167,7 +167,7 @@ def test_tribune_raised_proposal_can_be_vetoed(basic_game: Game, resolver: FakeR
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, faction_1.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, faction_1.id)
 
     # Assert
     assert allowed is not None

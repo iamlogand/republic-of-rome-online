@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.elect_governor import assign_governor
@@ -52,7 +52,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 
 def _end_the_senate_phase(game: Game, resolver: FakeRandomResolver) -> None:
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -64,7 +64,7 @@ def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
+    schema = NominateGovernorAction.get_schema(
         GameStateSnapshot(game.id), _presiding_faction(game).id
     )
 
@@ -87,7 +87,7 @@ def test_a_recall_may_be_proposed_after_the_elections_are_over(
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
+    schema = NominateGovernorAction.get_schema(
         GameStateSnapshot(game.id), _presiding_faction(game).id
     )
 
@@ -119,7 +119,7 @@ def test_electing_a_replacement_brings_the_governor_home(
     )
 
     # Act
-    result = NominateGovernorAction().execute(
+    result = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": seated_governor.id, "Governor": replacement.id},
@@ -127,7 +127,7 @@ def test_electing_a_replacement_brings_the_governor_home(
     )
     execute_effects_and_manage_actions(game.id)
     for voting_faction in game.factions.all():
-        VoteYeaAction().execute(game.id, voting_faction.id, {}, resolver)
+        VoteYeaAction.execute(game.id, voting_faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id)
 
     # Assert
@@ -160,7 +160,7 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
     execute_effects_and_manage_actions(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
+    schema = NominateGovernorAction.get_schema(
         GameStateSnapshot(game.id), _presiding_faction(game).id
     )
 

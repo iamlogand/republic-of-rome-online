@@ -7,16 +7,16 @@ from rorapp.helpers.force_options import (
 )
 from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
 from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.measures.meta.measure_base import GroupType, MeasureBase, ParameterSchema
+from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Fleet, Game, Legion
 
 
 class DisbandForcesMeasure(MeasureBase):
-    group_type = GroupType.RECRUITMENT
+    GROUP_TYPE = GroupType.RECRUITMENT
 
-    class parameter_schema(ParameterSchema):
+    class PARAMETER_SCHEMA(ParameterSchema):
         legion_ids: list[int] | None = None
         fleet_ids: list[int] | None = None
 

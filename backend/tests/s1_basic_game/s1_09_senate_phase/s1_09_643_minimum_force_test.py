@@ -44,7 +44,7 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
     assert faction is not None
 
     # Act
-    result = ProposeDeployingForcesAction().execute(
+    result = ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -81,7 +81,7 @@ def test_recall_below_minimum_sets_consent_required(proconsul_campaign: Game, re
     assert faction is not None
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -136,7 +136,7 @@ def test_defeated_risky_deployment_does_not_require_consent(
     assert faction is not None
 
     # Act
-    result = ProposeDeployingForcesAction().execute(
+    result = ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -181,7 +181,7 @@ def test_defeated_risky_reinforcement_does_not_require_consent(
     assert faction is not None
 
     # Act
-    result = ProposeReinforcingProconsulAction().execute(
+    result = ProposeReinforcingProconsulAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -228,7 +228,7 @@ def test_defeated_risky_partial_recall_does_not_require_consent(
     assert faction is not None
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={

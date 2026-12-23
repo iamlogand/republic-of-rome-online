@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
@@ -9,7 +9,8 @@ from rorapp.models.log import Log
 
 class AutoAppointCensorEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CENSOR_ELECTION
@@ -29,7 +30,8 @@ class AutoAppointCensorEffect(EffectBase):
         # Auto-appoint only when exactly one prior consul candidate (not fallback)
         return not is_fallback and len(candidates) == 1
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))

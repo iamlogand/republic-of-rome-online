@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.governor_election import governor_candidates, open_governorships
@@ -9,7 +9,8 @@ from rorapp.models import Game
 
 class GovernorElectionStartEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         # Elections for all open governorships are conducted immediately after
         # prosecutions and before conducting other business (1.09.5)
         return (
@@ -29,7 +30,8 @@ class GovernorElectionStartEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
         game.save()

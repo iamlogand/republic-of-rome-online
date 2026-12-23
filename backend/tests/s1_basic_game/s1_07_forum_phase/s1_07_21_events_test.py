@@ -10,7 +10,7 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.game_data import load_enemy_leaders
@@ -347,7 +347,7 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Act
-    result = ResolveStormAtSeaAction().execute(
+    result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [land_fleet.id, naval_fleet.id]},
@@ -392,7 +392,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
     fleets = list(Fleet.objects.filter(game=game, destroyed=False).order_by("number"))
 
     # Act and assert
-    action = ResolveStormAtSeaAction()
+    action = ResolveStormAtSeaAction
     too_few_result = action.execute(
         game.id,
         hrao_faction.id,
@@ -505,7 +505,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     # Act
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    first_result = ResolveStormAtSeaAction().execute(
+    first_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[1].id]},
@@ -514,7 +514,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    second_result = ResolveStormAtSeaAction().execute(
+    second_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[2].id, fleets[3].id]},
@@ -557,7 +557,7 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction().execute(
+    storm_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
@@ -570,7 +570,7 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -619,7 +619,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction().execute(
+    storm_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
@@ -631,7 +631,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    proposal_result = ProposeReinforcingProconsulAction().execute(
+    proposal_result = ProposeReinforcingProconsulAction.execute(
         game.id,
         hrao_faction.id,
         {
@@ -662,7 +662,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -1957,7 +1957,7 @@ def test_hrao_selecting_an_enemy_leader_discards_him(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: str(hannibal.id)},
@@ -1986,7 +1986,7 @@ def test_hrao_must_select_an_enemy_leader_in_play(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: "Hannibal"},
@@ -2023,7 +2023,7 @@ def test_enemy_sues_for_peace_in_its_largest_matching_war(
     legion = Legion.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
@@ -2063,7 +2063,7 @@ def test_enemy_sues_for_peace_in_the_2nd_punic_war_once_the_1st_has_lost_its_fle
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
@@ -2088,7 +2088,7 @@ def test_leaders_withdraw_when_peace_ends_their_last_active_war(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
@@ -2124,7 +2124,7 @@ def test_captives_of_a_war_that_sues_for_peace_are_killed(
     captive_name = captive.display_name_with_faction
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
@@ -2271,7 +2271,7 @@ def test_hrao_choice_of_war_returns_its_forces_and_withdraws_its_leader(
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Act
-    result = ResolveNewAllianceAction().execute(
+    result = ResolveNewAllianceAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveNewAllianceAction.WAR_FIELD: punic_war.id},

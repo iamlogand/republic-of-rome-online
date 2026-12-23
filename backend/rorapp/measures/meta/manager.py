@@ -3,7 +3,7 @@ from typing import Dict, List, Optional
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
-from rorapp.measures.meta.measure_base import GroupType
+from rorapp.measures.meta.base import GroupType
 import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Measure, Motion
@@ -74,7 +74,7 @@ def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:
     if not last_cls:
         return measures
 
-    last_group = last_cls.group_type
+    last_group = last_cls.GROUP_TYPE
 
     to_keep: List[Measure] = []
     to_delete: List[Measure] = []
@@ -93,7 +93,7 @@ def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:
                 to_delete.append(measure)
         else:
             # Named group: keep measures with the same group
-            if measure_cls.group_type == last_group:
+            if measure_cls.GROUP_TYPE == last_group:
                 to_keep.append(measure)
             else:
                 to_delete.append(measure)
@@ -119,7 +119,7 @@ def _get_motion_group_type(measures: List[Measure]) -> Optional[GroupType]:
     first_cls = measure_registry.get(measures[0].type)
     if not first_cls:
         return None
-    return first_cls.group_type
+    return first_cls.GROUP_TYPE
 
 
 def _get_available_measure_types(
@@ -136,14 +136,14 @@ def _get_available_measure_types(
         if motion_group_type is not None:
             if motion_group_type == GroupType.NONE:
                 reasons.append(R.STANDALONE_MEASURE_EXISTS)
-            elif measure_cls.group_type != motion_group_type:
+            elif measure_cls.GROUP_TYPE != motion_group_type:
                 reasons.append(
                     R.incompatible_motion_type(motion_group_type.value)
                 )
 
         if (
             not reasons
-            and not measure_cls.allow_multiple
+            and not measure_cls.ALLOW_MULTIPLE
             and measure_type in existing_types
         ):
             reasons.append(R.ALREADY_IN_MOTION)

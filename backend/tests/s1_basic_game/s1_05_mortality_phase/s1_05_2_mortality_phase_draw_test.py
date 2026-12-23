@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.helpers.hrao import set_hrao
 from rorapp.models import EnemyLeader, Game, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 
 
 @pytest.mark.django_db

@@ -1,7 +1,7 @@
 import pytest
 from django.utils.timezone import now
 
-from rorapp.actions.meta.action_manager import manage_actions
+from rorapp.actions.meta.manager import manage_actions
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.models import Game, Senator

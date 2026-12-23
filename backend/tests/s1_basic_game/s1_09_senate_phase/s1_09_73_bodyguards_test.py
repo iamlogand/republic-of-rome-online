@@ -3,7 +3,7 @@ from rorapp.actions.play_secret_bodyguard import PlaySecretBodyguardAction
 from rorapp.actions.skip_assassination_resolution import SkipAssassinationResolutionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.models import Game, Senator
 
 
@@ -45,7 +45,7 @@ def test_bodyguard_subtracts_from_roll_result(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -69,7 +69,7 @@ def test_bodyguard_subtraction_to_le_2_catches_assassin_immediately(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "3"}, resolver
     )
 
@@ -96,7 +96,7 @@ def test_bodyguard_schedules_catch_rerolls_when_result_still_above_2(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -211,7 +211,7 @@ def test_skip_action_removes_awaiting_decision(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    SkipAssassinationResolutionAction().execute(game.id, target_faction.id, {}, resolver)
+    SkipAssassinationResolutionAction.execute(game.id, target_faction.id, {}, resolver)
     execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert

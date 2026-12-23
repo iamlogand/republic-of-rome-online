@@ -3,7 +3,7 @@ import pytest
 from rorapp.actions.propose_disbanding_forces import ProposeDisbandingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal, get_defeated_proposals
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator
@@ -142,7 +142,7 @@ def test_forces_raised_this_senate_phase_cannot_be_disbanded(senate_game: Game, 
     assert faction is not None
 
     # Act
-    result = ProposeDisbandingForcesAction().execute(
+    result = ProposeDisbandingForcesAction.execute(
         game.id, faction.id, {"Legions": [legion.id], "Fleets": []}, resolver
     )
 
@@ -162,7 +162,7 @@ def test_deployed_forces_cannot_be_disbanded(proconsul_campaign: Game, resolver:
     assert faction is not None
 
     # Act
-    result = ProposeDisbandingForcesAction().execute(
+    result = ProposeDisbandingForcesAction.execute(
         game.id, faction.id, {"Legions": [legion.id], "Fleets": []}, resolver
     )
 
@@ -180,7 +180,7 @@ def test_proposal_names_the_selected_forces(senate_game: Game, resolver: FakeRan
     faction_id = _presiding_magistrate_faction_id(game)
 
     # Act
-    ProposeDisbandingForcesAction().execute(
+    ProposeDisbandingForcesAction.execute(
         game.id,
         faction_id,
         {"Legions": [l.id for l in legions], "Fleets": [fleet.id]},
@@ -203,7 +203,7 @@ def test_only_reserve_forces_are_offered_for_disbandment(proconsul_campaign: Gam
     faction_id = _presiding_magistrate_faction_id(game)
 
     # Act
-    actions = ProposeDisbandingForcesAction().get_schema(
+    actions = ProposeDisbandingForcesAction.get_schema(
         GameStateSnapshot(game.id), faction_id
     )
 
@@ -222,7 +222,7 @@ def test_disbanding_forces_is_unavailable_without_reserve_forces(proconsul_campa
     faction_id = _presiding_magistrate_faction_id(game)
 
     # Act
-    faction = ProposeDisbandingForcesAction().is_allowed(
+    faction = ProposeDisbandingForcesAction.is_allowed(
         GameStateSnapshot(game.id), faction_id
     )
 

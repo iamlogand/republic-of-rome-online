@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.meta.manager import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -33,7 +33,7 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
 
     create_test_motion(game)
     snapshot = GameStateSnapshot(game.id)
-    action = CallFactionToVoteAction()
+    action = CallFactionToVoteAction
 
     # Act
     result = action.get_schema(snapshot, presiding_faction.id)
@@ -59,7 +59,7 @@ def test_vote_call_faction_executes_and_marks_faction_called(basic_game: Game):
     target_faction = factions[1]
     create_test_motion(game)
 
-    action = CallFactionToVoteAction()
+    action = CallFactionToVoteAction
     selection = {"target_faction_id": str(target_faction.id)}
 
     # Act
@@ -100,7 +100,7 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
 
     create_test_motion(game)
     snapshot = GameStateSnapshot(game.id)
-    action = CallFactionToVoteAction()
+    action = CallFactionToVoteAction
 
     # Act
     result = action.get_schema(snapshot, presiding_faction.id)

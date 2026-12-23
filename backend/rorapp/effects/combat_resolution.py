@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Senator, War
@@ -7,7 +7,8 @@ from rorapp.models import Campaign, Game, Senator, War
 
 class CombatResolutionEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.RESOLUTION
@@ -19,7 +20,8 @@ class CombatResolutionEffect(EffectBase):
             and not game_state.game.rebel_defeated_senate
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         campaigns = Campaign.objects.filter(game=game.id, dissolved=False).order_by("id")
         wars = (
