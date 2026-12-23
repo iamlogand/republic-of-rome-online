@@ -1,7 +1,13 @@
-from typing import Any, FrozenSet, List, Optional, Tuple
+from __future__ import annotations
+
+from typing import Any, FrozenSet, List, Optional, Tuple, TYPE_CHECKING
 
 from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
+
+if TYPE_CHECKING:
+    from rorapp.game_state.game_state_live import GameStateLive
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 
 def get_voting_motion(game: Game) -> Optional[Motion]:
@@ -24,17 +30,28 @@ def get_current_description(game: Game) -> Optional[str]:
 
 
 def compute_motion_description(motion: Motion) -> str:
-    from rorapp.measures.meta.registry import measure_registry
-
     measures = list(motion.measures.order_by("position"))
-    descriptions = []
-    for measure in measures:
-        measure_cls = measure_registry.get(measure.type)
-        if measure_cls:
-            desc = measure_cls.get_description(motion.game_id, measure.parameters)
-            if desc:
-                descriptions.append(desc)
-    return "; ".join(descriptions)
+    return "; ".join(m.description for m in measures if m.description)
+
+
+def has_pm_submittable_motion(
+    game_state: GameStateLive | GameStateSnapshot, faction_id: int
+) -> bool:
+    """Check whether the PM faction has a BUILDING motion ready to submit.
+
+    Used by voting actions to determine availability when no current_proposal
+    is set yet — the first voting action by the PM auto-submits the motion.
+    """
+    motion = Motion.objects.filter(
+        game=game_state.game,
+        status=Motion.Status.BUILDING,
+        owner_id=faction_id,
+        proposed_via_tribune=False,
+    ).first()
+    if not motion:
+        return False
+    measures = list(motion.measures.order_by("position"))
+    return bool(measures) and not any(m.validation_errors for m in measures)
 
 
 def _freeze_value(v: Any) -> Any:
@@ -60,23 +77,22 @@ def _freeze_params(params: dict) -> Tuple:
 
 
 def _measure_key(measure_type: str, params: dict) -> Tuple:
-    """Return a canonical, hashable key for a (measure_type, params) pair.
+    """Return a hashable key for a (measure_type, params) pair.
 
-    Calls ``canonical_params`` on the measure class when defined so that
-    semantically equivalent parameter sets (e.g. consul_1/consul_2 swapped)
-    produce the same key.
+    The caller is responsible for providing canonical parameters.
     """
-    from rorapp.measures.meta.registry import measure_registry
-
-    measure_cls = measure_registry.get(measure_type)
-    if measure_cls and hasattr(measure_cls, "canonical_params"):
-        params = measure_cls.canonical_params(params)
     return (measure_type, _freeze_params(params))
 
 
 def _motion_key(motion: Motion) -> FrozenSet:
-    """Return a canonical, order-independent key for a motion's measures."""
-    return frozenset(_measure_key(m.type, m.parameters) for m in motion.measures.all())
+    """Return a canonical, order-independent key for a motion's measures.
+
+    Reads canonical_parameters from each stored measure.
+    """
+    return frozenset(
+        _measure_key(m.type, m.canonical_parameters)
+        for m in motion.measures.all()
+    )
 
 
 def get_defeated_proposals(game: Game) -> List[FrozenSet]:
@@ -99,13 +115,19 @@ def get_defeated_proposals(game: Game) -> List[FrozenSet]:
 def has_single_measure_proposal(
     defeated_proposals: List[FrozenSet], measure_type: str, params: dict
 ) -> bool:
-    """Check if a single-measure proposal matching these params was defeated."""
+    """Check if a single-measure proposal matching these params was defeated.
+
+    The caller must provide canonical parameters.
+    """
     key = frozenset({_measure_key(measure_type, params)})
     return key in defeated_proposals
 
 
 def has_defeated_proposal(game: Game, measure_type: str, params: dict) -> bool:
-    """Check if a single-measure proposal was defeated this turn."""
+    """Check if a single-measure proposal was defeated this turn.
+
+    The caller must provide canonical parameters.
+    """
     return has_single_measure_proposal(
         get_defeated_proposals(game), measure_type, params
     )

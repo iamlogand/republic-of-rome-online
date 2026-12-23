@@ -1,6 +1,5 @@
 import pytest
 
-from rorapp.actions.fight_land_battle import FightLandBattleAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Province, Senator, War
@@ -149,8 +148,7 @@ def test_full_punic_victory_awards_sicilia_and_sardinia(naval_campaign: Campaign
     GameEngine.tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    FightLandBattleAction.execute(game.id, faction.id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(game.id, faction.id, "Fight land battle", {}, resolver)
 
     # Assert
     assert {p.name for p in Province.objects.filter(game=game)} == {

@@ -26,9 +26,10 @@ def test_knight_not_attracted_on_low_roll(forum_game: Game, resolver: FakeRandom
     resolver.dice_rolls = [2]
 
     # Act
-    result = AttractKnightAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         faction.id,
+        "Attract knight",
         {"Senator": str(senator.id), "Talents": 3},
         resolver,
     )

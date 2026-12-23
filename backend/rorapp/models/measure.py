@@ -41,5 +41,7 @@ class Measure(models.Model):
     type = models.CharField(max_length=30, choices=Type.choices)
     position = models.IntegerField(default=0, validators=[MinValueValidator(0)])
     parameters = models.JSONField(default=dict, blank=True)
+    canonical_parameters = models.JSONField(default=dict, blank=True)
+    description = models.CharField(max_length=500, default="", blank=True)
     parameter_options = models.JSONField(default=dict, blank=True)
     validation_errors = models.JSONField(default=list, blank=True)

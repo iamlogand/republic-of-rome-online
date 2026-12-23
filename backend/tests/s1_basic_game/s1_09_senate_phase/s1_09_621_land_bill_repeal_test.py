@@ -1,6 +1,4 @@
 import pytest
-from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -133,7 +131,7 @@ def test_land_bill_repeal_pass_voted_yea_non_sponsor_loses_popularity(
     initial_pop = voter.popularity
 
     # Act
-    VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     voter.refresh_from_db()
@@ -227,7 +225,7 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()

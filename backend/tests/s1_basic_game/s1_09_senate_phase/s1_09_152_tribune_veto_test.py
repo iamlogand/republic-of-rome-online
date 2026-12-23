@@ -3,6 +3,7 @@ from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion, get_defeated_proposals
 from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Measure, Senator, War
@@ -84,7 +85,9 @@ def test_faction_with_tribune_can_veto_proposal(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
@@ -173,7 +176,9 @@ def test_veto_adds_proposal_to_defeated_proposals(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
@@ -198,7 +203,9 @@ def test_veto_removes_tribune_from_hand(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     non_pm_faction.refresh_from_db()
@@ -228,7 +235,9 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     pm_faction.refresh_from_db()
@@ -289,7 +298,9 @@ def test_veto_clears_named_in_proposal_status(
     named_senator.save()
 
     # Act
-    VetoWithTribuneAction.execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     named_senator.refresh_from_db()
@@ -311,7 +322,9 @@ def test_veto_with_free_tribune_removes_status_not_card(
     free_tribune_senator.save()
 
     # Act
-    result = VetoWithTribuneAction.execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success

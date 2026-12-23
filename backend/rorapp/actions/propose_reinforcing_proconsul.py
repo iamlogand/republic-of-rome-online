@@ -6,6 +6,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
+from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.helpers.proposal_available import reinforcing_proconsul_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -245,15 +246,19 @@ class ProposeReinforcingProconsulAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "campaign": campaign.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        }
+        units_text = unit_list_to_string(list(legions), list(fleets))
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.REINFORCE_PROCONSUL,
             position=0,
-            parameters={
-                "campaign": campaign.id,
-                "legion_ids": [l.id for l in legions],
-                "fleet_ids": [f.id for f in fleets],
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Reinforce {campaign.display_name} with {units_text} in the {war.name}",
         )
 
         if needs_consent:

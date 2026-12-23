@@ -1,12 +1,13 @@
-from typing import Optional, Set
+from typing import Any, Dict, Optional, Set
 
-from rorapp.actions.meta.base import ActionBase
+from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.actions.meta.registry import action_registry
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
 from rorapp.effects.meta.registry import effect_registry
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.measures.meta.manager import execute_motion, run_pipeline
-from rorapp.models import AvailableAction, Game, Motion
+from rorapp.helpers.active_motion import has_active_proposal
+from rorapp.measures.meta.manager import execute_motion, run_pipeline, submit_motion_for_voting
+from rorapp.models import AvailableAction, Faction, Game, Motion
 from rorapp.models.pending_decision import PendingDecision
 from rorapp.pending_decisions.meta.manager import compute_pending_decisions
 
@@ -36,6 +37,53 @@ class GameEngine:
         """Recompute actions + pending decisions + step.
         Entry point for the WebSocket consumer after the pipeline runs."""
         GameEngine._recompute_state(game_id)
+
+    @staticmethod
+    def submit_action(
+        game_id: int,
+        faction_id: int,
+        action_base_name: str,
+        selection: Dict[str, Any],
+        random_resolver: RandomResolver,
+    ) -> ExecutionResult:
+        """Single entry point for executing a player action.
+
+        Looks up the action class, checks is_allowed, handles motion
+        pre-submission (via MOTION_SUBMIT_FILTER), delegates to the
+        action's execute(), and runs a tick on success.
+        """
+        snapshot = GameStateSnapshot(game_id)
+        action_cls = None
+        for cls in action_registry:
+            if cls.NAME == action_base_name:
+                if cls.is_allowed(snapshot, faction_id):
+                    action_cls = cls
+                    break
+        if action_cls is None:
+            return ExecutionResult(False, "Action not allowed")
+
+        # Auto-submit a BUILDING motion if the action declares a filter
+        # and no proposal is currently active
+        if action_cls.MOTION_SUBMIT_FILTER is not None:
+            game = Game.objects.get(id=game_id)
+            if not has_active_proposal(game):
+                motion = Motion.objects.filter(
+                    game=game,
+                    status=Motion.Status.BUILDING,
+                    owner_id=faction_id,
+                    **action_cls.MOTION_SUBMIT_FILTER,
+                ).first()
+                if not motion:
+                    return ExecutionResult(False, "No proposal on the floor")
+                faction = Faction.objects.get(game=game_id, id=faction_id)
+                success, error = submit_motion_for_voting(game_id, motion, faction)
+                if not success:
+                    return ExecutionResult(False, error)
+
+        result = action_cls.execute(game_id, faction_id, selection, random_resolver)
+        if result.success:
+            GameEngine.tick(game_id, random_resolver)
+        return result
 
     # -- Private ------------------------------------------------------------
 

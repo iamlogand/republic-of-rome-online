@@ -1,7 +1,6 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.initiative_next import InitiativeNextEffect
 from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game
 
@@ -19,12 +18,11 @@ def test_last_initiative_transitions_to_putting_rome_in_order(basic_game: Game):
     faction.save()
 
     # Act
-    InitiativeNextEffect.execute(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     game.refresh_from_db()
-    assert game.phase == Game.Phase.FORUM
-    assert game.sub_phase == Game.SubPhase.PUTTING_ROME_IN_ORDER
+    assert game.phase == Game.Phase.POPULATION
 
 
 @pytest.mark.django_db

@@ -37,9 +37,10 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
     hrao_faction.save()
 
     # Act
-    result = PlayConcessionAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Play concession",
         {"Senator": str(julius.id), "Concession": f"concession:{Concession.MINING.value}"},
         FakeRandomResolver(),
     )

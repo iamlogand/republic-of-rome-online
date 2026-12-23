@@ -71,6 +71,8 @@ class ProposeRejectingRhodianAllianceAction(ActionBase):
             type=Measure.Type.REJECT_RHODIAN_ALLIANCE,
             position=0,
             parameters={},
+            canonical_parameters={},
+            description="Reject the Rhodian alliance",
         )
 
         log_proposal(game_id, faction, game)

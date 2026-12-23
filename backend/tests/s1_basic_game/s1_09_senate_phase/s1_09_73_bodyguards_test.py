@@ -1,6 +1,5 @@
 import pytest
 from rorapp.actions.play_secret_bodyguard import PlaySecretBodyguardAction
-from rorapp.actions.skip_assassination_resolution import SkipAssassinationResolutionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -211,8 +210,7 @@ def test_skip_action_removes_awaiting_decision(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    SkipAssassinationResolutionAction.execute(game.id, target_faction.id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(game.id, target_faction.id, "Skip", {}, resolver)
 
     # Assert
     target_faction.refresh_from_db()

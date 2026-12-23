@@ -1,8 +1,5 @@
 import pytest
 from rorapp.actions.nominate_censor import NominateCensorAction
-from rorapp.actions.step_down_as_presiding_magistrate import (
-    StepDownAsPresidingMagistrateAction,
-)
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -114,10 +111,9 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
     GameEngine.tick(game.id, resolver)
 
     # Act
-    StepDownAsPresidingMagistrateAction.execute(
-        game.id, former_pm.faction_id, {}, resolver
+    GameEngine.submit_action(
+        game.id, former_pm.faction_id, "Step down as presiding magistrate", {}, resolver
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     presiding_magistrates = [

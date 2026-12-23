@@ -4,7 +4,6 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from rorapp.actions.close_governor_elections import CloseGovernorElectionsAction
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -80,8 +79,8 @@ def test_pm_can_close_elections_when_no_vacant_provinces_remain(
     faction = _presiding_faction(game)
 
     # Act — no provinces at all, so vacancies are filled
-    result = CloseGovernorElectionsAction.execute(
-        game.id, faction.id, {}, resolver
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Close governor elections", {}, resolver
     )
 
     # Assert

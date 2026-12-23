@@ -15,6 +15,10 @@ class ActionBase:
     # while secondary actions are positioned on the right (higher number).
     POSITION: ClassVar[int] = 5
 
+    # When set, the engine will auto-submit a BUILDING motion matching these
+    # filters before calling execute(), if no proposal is currently active.
+    MOTION_SUBMIT_FILTER: ClassVar[Optional[Dict[str, Any]]] = None
+
     _required_overrides = frozenset({"NAME", "is_allowed", "get_schema", "execute"})
 
     def __init_subclass__(cls, **kwargs: object) -> None:

@@ -229,15 +229,18 @@ class ProposeMinorProsecutionAction(ActionBase):
             owner=Faction.objects.get(game=game_id, id=faction_id),
             vote_modifiers={"accused_influence_nay": accused.influence},
         )
+        params = {
+            "accused": accused.id,
+            "prosecutor": prosecutor.id,
+            "reason": reason_str,
+        }
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.MINOR_PROSECUTION,
             position=0,
-            parameters={
-                "accused": accused.id,
-                "prosecutor": prosecutor.id,
-                "reason": reason_str,
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Prosecute {accused.display_name} for {reason_str}",
         )
 
         # Set senator roles on the motion

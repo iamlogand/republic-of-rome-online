@@ -270,16 +270,21 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
         turn=game.turn,
         vote_modifiers={"accused_influence_nay": accused.influence},
     )
+    params = {
+        "accused": accused.id,
+        "reason": f"{PROSECUTION_REASON} {trial['target_name']}",
+        "target_name": trial["target_name"],
+        "target_popularity": trial["target_popularity"],
+    }
     Measure.objects.create(
         motion=motion,
         type=Measure.Type.SPECIAL_MAJOR_PROSECUTION,
         position=0,
-        parameters={
-            "accused": accused.id,
-            "reason": f"{PROSECUTION_REASON} {trial['target_name']}",
-            "target_name": trial["target_name"],
-            "target_popularity": trial["target_popularity"],
-        },
+        parameters=params,
+        canonical_parameters=params,
+        description=special_major_prosecution_proposal(
+            accused.display_name, trial["target_name"]
+        ),
     )
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
     motion.save(update_fields=["senator_roles"])

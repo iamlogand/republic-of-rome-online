@@ -5,17 +5,13 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal, has_pm_submittable_motion
 from rorapp.helpers.consul_for_life import (
     consul_for_life_vote_bonus,
     consul_for_life_vote_bonus_message,
 )
 from rorapp.helpers.game_data import load_land_bills
 from rorapp.helpers.senate_voting import faction_senators_attending_senate
-from rorapp.helpers.submit_motion_helper import (
-    auto_submit_pm_motion,
-    has_pm_submittable_motion,
-)
 from rorapp.helpers.text import format_list, pluralize
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator, Log
 
@@ -28,6 +24,7 @@ VALID_DECISIONS = {"yea", "nay", "abstain"}
 class AdvancedVoteAction(ActionBase):
     NAME = "Advanced vote"
     POSITION = 4
+    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": False}
 
     @classmethod
     def is_allowed(
@@ -108,11 +105,6 @@ class AdvancedVoteAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-
-        game_check = Game.objects.get(id=game_id)
-        if not has_active_proposal(game_check):
-            if not auto_submit_pm_motion(game_id, faction_id):
-                return ExecutionResult(False, "No proposal on the floor")
 
         senator_votes = selection.get("senator_votes")
         if not isinstance(senator_votes, dict):

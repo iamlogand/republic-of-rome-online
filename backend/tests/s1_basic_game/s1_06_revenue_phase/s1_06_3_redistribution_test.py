@@ -3,6 +3,7 @@ from rorapp.actions.contribute import ContributeAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.actions.transfer_talents import TransferTalentsAction
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
@@ -41,8 +42,8 @@ def test_redistribute_talents_rebalances_senators_and_treasury(
     }
 
     # Act
-    result = RedistributeTalentsAction.execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -119,9 +120,10 @@ def test_transfer_talents_cross_faction_succeeds(
     assert other_senator is not None
 
     # Act
-    result = TransferTalentsAction.execute(
+    result = GameEngine.submit_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{own_senator.id}",
             "Recipient": f"senator:{other_senator.id}",
@@ -192,8 +194,8 @@ def test_redistribution_leaves_a_rebel_treasury_alone(
     allocation = {f"senator:{loyal.id}": 0, "faction_treasury": 5}
 
     # Act
-    result = RedistributeTalentsAction.execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert

@@ -6,6 +6,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.helpers.proposal_available import deploying_forces_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -272,17 +273,27 @@ class ProposeDeployingForcesAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "commander": commander.id,
+            "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+            "war": war.id,
+        }
+        description = f"Deploy {commander.display_name}"
+        if is_dictator and master_of_horse:
+            description += f" and {master_of_horse.display_name}"
+        if legions or fleets:
+            description += " with command of"
+        description += f" {unit_list_to_string(list(legions), list(fleets))}"
+        description += f" to the {war.name}"
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.DEPLOY_FORCES,
             position=0,
-            parameters={
-                "commander": commander.id,
-                "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
-                "legion_ids": [l.id for l in legions],
-                "fleet_ids": [f.id for f in fleets],
-                "war": war.id,
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=description,
         )
 
         motion.add_senator_role(commander.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

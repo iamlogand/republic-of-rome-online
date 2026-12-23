@@ -64,9 +64,10 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     assert senator is not None
 
     # Act
-    result = PlayConcessionAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         faction.id,
+        "Play concession",
         {
             "Senator": str(senator.id),
             "Concession": f"concession:{Concession.MINING.value}",
@@ -142,8 +143,8 @@ def test_play_statesman_upgrades_family_senator(basic_game: Game):
     original_id = family_senator.id
 
     # Act
-    result = PlayStatesmanAction.execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -166,8 +167,8 @@ def test_play_statesman_removes_card_from_faction(basic_game: Game):
     _setup_play_phase(game, faction, ["statesman:1a"])
 
     # Act
-    PlayStatesmanAction.execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -203,8 +204,8 @@ def test_play_statesman_independently_when_no_family_senator_exists(basic_game: 
     Senator.objects.filter(game=game, code="18").delete()
 
     # Act
-    result = PlayStatesmanAction.execute(
-        game.id, faction.id, {"Statesman": "statesman:18a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -254,8 +255,8 @@ def test_play_statesman_upgrades_unaligned_family_senator_in_forum(basic_game: G
     family_senator.save()
 
     # Act
-    result = PlayStatesmanAction.execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert

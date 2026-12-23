@@ -117,11 +117,14 @@ class NominateCensorAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {"senator": senator.id}
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.ELECT_CENSOR,
             position=0,
-            parameters={"senator": senator.id},
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Elect Censor {senator.display_name}",
         )
 
         motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

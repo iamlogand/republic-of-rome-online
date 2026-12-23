@@ -8,6 +8,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_defeated_proposals, has_defeated_proposal
 from rorapp.helpers.governor_election import (
+    format_governor_proposal,
     governor_candidates,
     is_defeated_governor_pairing,
     nominatable_provinces,
@@ -212,6 +213,8 @@ class NominateGovernorAction(ActionBase):
             type=Measure.Type.ELECT_GOVERNOR,
             position=0,
             parameters=measure_params,
+            canonical_parameters=measure_params,
+            description=format_governor_proposal(province, senator),
         )
 
         motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

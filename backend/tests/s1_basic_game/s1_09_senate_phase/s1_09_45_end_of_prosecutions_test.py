@@ -1,5 +1,4 @@
 import pytest
-from rorapp.actions.close_prosecutions import CloseProsecutionsAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -65,14 +64,14 @@ def test_skip_prosecution_advances_to_governor_elections(prosecution_setup):
     faction = Faction.objects.get(id=julius.faction.id)
 
     # Act
-    result = CloseProsecutionsAction.execute(
-        game.id, faction.id, {}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Close prosecutions", {}, FakeRandomResolver()
     )
 
     # Assert
     assert result.success
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
+    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 
 
 @pytest.mark.django_db

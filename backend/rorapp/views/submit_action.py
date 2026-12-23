@@ -10,10 +10,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from rorapp.helpers.analytics import capture_user_active
-from rorapp.actions.meta.registry import action_registry
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models import AvailableAction, Faction, Game
 from rorapp.helpers.resolver_cache import fake_resolver_from_cache
@@ -50,19 +48,6 @@ class SubmitActionViewSet(viewsets.ViewSet):
         except AvailableAction.DoesNotExist:
             raise NotFound("Available action not found")
 
-        # Find the action class whose name matches and is currently allowed.
-        # Iterating the list (rather than a dict lookup) handles cases where
-        # multiple classes share the same name.
-        game_state = GameStateLive(game_id)
-        action_cls = None
-        for cls in action_registry:
-            if cls.NAME == available_action.base_name:
-                if cls.is_allowed(game_state, faction.id):
-                    action_cls = cls
-                    break
-        if action_cls is None:
-            raise RuntimeError("Action not allowed")
-
         resolver_context = (
             fake_resolver_from_cache(game_id)
             if settings.TEST_ENDPOINTS_ENABLED
@@ -76,17 +61,19 @@ class SubmitActionViewSet(viewsets.ViewSet):
             selection_data = dict(request.data)
             selection_data.update(available_action.context)
 
-            execution_result = action_cls.execute(
-                game.id, faction.id, selection_data, random_resolver
+            result = GameEngine.submit_action(
+                game.id,
+                faction.id,
+                available_action.base_name,
+                selection_data,
+                random_resolver,
             )
-            if not execution_result.success:
+            if not result.success:
                 return Response(
-                    {"message": execution_result.message},
+                    {"message": result.message},
                     status=400,
                 )
 
-            # Post execution jobs
-            GameEngine.tick(game_id, random_resolver)
             send_game_state(game.id)
 
         capture_user_active(request)

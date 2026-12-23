@@ -1,6 +1,7 @@
 import pytest
 from rorapp.actions.select_master_of_horse import SelectMasterOfHorseAction
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Game, Senator
@@ -40,7 +41,7 @@ def test_master_of_horse_gains_3_influence(basic_game: Game, resolver: FakeRando
     initial_influence = valerius.influence
 
     # Act
-    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    GameEngine.submit_action(game.id, faction_0.id, "Select Master of Horse", {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -53,7 +54,7 @@ def test_master_of_horse_gets_title(basic_game: Game, resolver: FakeRandomResolv
     game, julius, valerius, faction_0 = _setup_moh_appointment(basic_game)
 
     # Act
-    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    GameEngine.submit_action(game.id, faction_0.id, "Select Master of Horse", {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -66,7 +67,7 @@ def test_moh_appointment_advances_to_censor_election(basic_game: Game, resolver:
     game, julius, valerius, faction_0 = _setup_moh_appointment(basic_game)
 
     # Act
-    SelectMasterOfHorseAction.execute(game.id, faction_0.id, {"Master of Horse": valerius.id}, resolver)
+    GameEngine.submit_action(game.id, faction_0.id, "Select Master of Horse", {"Master of Horse": valerius.id}, resolver)
 
     # Assert
     game.refresh_from_db()

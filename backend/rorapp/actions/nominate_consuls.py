@@ -130,7 +130,7 @@ class NominateConsulsAction(ActionBase):
         candidate_2_id = selection["Consul 2"]
         candidate_2 = senators.get(id=candidate_2_id)
 
-        candidates = sorted([candidate_1, candidate_2], key=lambda s: s.family_name)
+        candidates = sorted([candidate_1, candidate_2], key=lambda s: s.id)
 
         for candidate in candidates:
             if (
@@ -160,14 +160,18 @@ class NominateConsulsAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "consul_1": candidates[0].id,
+            "consul_2": candidates[1].id,
+        }
+        names = sorted([candidates[0].display_name, candidates[1].display_name])
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.ELECT_CONSULS,
             position=0,
-            parameters={
-                "consul_1": candidates[0].id,
-                "consul_2": candidates[1].id,
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Elect consuls {names[0]} and {names[1]}",
         )
 
         for candidate in candidates:

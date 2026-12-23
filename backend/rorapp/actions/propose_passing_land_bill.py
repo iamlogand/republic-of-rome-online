@@ -141,15 +141,21 @@ class ProposePassingLandBillAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "bill_type": bill_type,
+            "sponsor": sponsor.id,
+            "cosponsor": cosponsor.id,
+        }
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.PASS_LAND_BILL,
             position=0,
-            parameters={
-                "bill_type": bill_type,
-                "sponsor": sponsor.id,
-                "cosponsor": cosponsor.id,
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=(
+                f"Pass type {bill_type} land bill sponsored by "
+                f"{sponsor.display_name} and co-sponsored by {cosponsor.display_name}"
+            ),
         )
 
         for senator in (sponsor, cosponsor):

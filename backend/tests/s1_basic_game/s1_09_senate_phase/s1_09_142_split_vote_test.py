@@ -1,7 +1,7 @@
 import pytest
-from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
 
@@ -9,6 +9,8 @@ from tests.helpers import create_test_motion
 @pytest.mark.django_db
 def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=1)  # 4 senators
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -27,8 +29,8 @@ def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: F
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -41,6 +43,8 @@ def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: F
 @pytest.mark.django_db
 def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # 3 senators
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -58,8 +62,8 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -72,6 +76,8 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
 @pytest.mark.django_db
 def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # exactly 3 senators
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -86,8 +92,8 @@ def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeR
     }
 
     # Act
-    AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -102,6 +108,8 @@ def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeR
 @pytest.mark.django_db
 def test_split_vote_with_bought_votes(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # 3 senators
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -122,8 +130,8 @@ def test_split_vote_with_bought_votes(basic_game: Game, resolver: FakeRandomReso
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert

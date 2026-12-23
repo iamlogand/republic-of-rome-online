@@ -9,7 +9,6 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.initiative_first import InitiativeFirstEffect
 from rorapp.engine import GameEngine
-from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.active_motion import get_disbanded_numbers
 from rorapp.helpers.rhodian_alliance import RHODIAN_FLEETS
@@ -410,7 +409,7 @@ def test_senate_cannot_reject_the_rhodian_alliance_on_a_later_turn(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect.execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction = _setup_senate(game)
 
     # Act

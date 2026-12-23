@@ -36,8 +36,8 @@ def _setup_rebel(game: Game, legion_numbers: list) -> tuple[Senator, Campaign]:
 def _execute_rebel_release(game: Game, senator: Senator, legion_ids: list) -> None:
     faction = senator.faction
     assert faction is not None
-    ReleaseRebelLegionsAction.execute(
-        game.id, faction.id, {"Legions": legion_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        game.id, faction.id, "Release rebel legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
 
@@ -418,8 +418,8 @@ def test_rebel_chooses_which_legions_to_release(revenue_game: Game):
     release_ids = [l.id for l in legions[1:]]
 
     # Act
-    ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -436,8 +436,8 @@ def test_released_legions_marked_with_flag(revenue_game: Game):
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -451,8 +451,8 @@ def test_game_progresses_to_released_legions_disbandment_after_release(revenue_g
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -467,8 +467,8 @@ def test_rebel_awaiting_decision_cleared_after_release(revenue_game: Game):
     release_ids = [l.id for l in legions]
 
     # Act
-    ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -487,8 +487,8 @@ def test_release_logged_with_rebel_name(revenue_game: Game):
     release_ids = [legions[2].id]
 
     # Act
-    ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": release_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert

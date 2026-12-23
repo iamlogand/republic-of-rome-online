@@ -6,6 +6,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.minimum_force import requires_force_consent
+from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -275,16 +276,32 @@ class ProposeRecallingForcesAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "campaign": campaign.id,
+            "recall_commander": recall_commander,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        }
+        description = "Recall"
+        if recall_commander and commander:
+            description += f" {commander.display_name}"
+            if legions and fleets:
+                description += ","
+            elif legions or fleets:
+                description += " and"
+        if legions or fleets:
+            description += f" {unit_list_to_string(list(legions), list(fleets))}"
+        description += " from"
+        if not campaign.commander:
+            description += " the"
+        description += f" {campaign.display_name} in the {war.name}"
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.RECALL_FORCES,
             position=0,
-            parameters={
-                "campaign": campaign.id,
-                "recall_commander": recall_commander,
-                "legion_ids": [l.id for l in legions],
-                "fleet_ids": [f.id for f in fleets],
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=description,
         )
 
         if needs_consent and commander:

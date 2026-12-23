@@ -1,8 +1,5 @@
 import pytest
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
-from rorapp.actions.vote_call_faction import CallFactionToVoteAction
-from rorapp.actions.vote_nay import VoteNayAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -80,21 +77,23 @@ def _vote(game: Game, resolver: FakeRandomResolver, yea_positions: list):
     for faction in Faction.objects.filter(game=game).order_by("position"):
         if faction.id == presiding_faction.id:
             continue
-        CallFactionToVoteAction.execute(
-            game.id, presiding_faction.id, {"target_faction_id": faction.id}, resolver
+        GameEngine.submit_action(
+            game.id, presiding_faction.id, "Call faction to vote",
+            {"target_faction_id": faction.id}, resolver,
         )
-        GameEngine.tick(game.id, resolver)
-        action = (
-            VoteYeaAction if faction.position in yea_positions else VoteNayAction
+        action_name = (
+            "Vote yea" if faction.position in yea_positions else "Vote nay"
         )
-        action().execute(game.id, faction.id, {}, resolver)
-        GameEngine.tick(game.id, resolver)
+        GameEngine.submit_action(
+            game.id, faction.id, action_name, {}, resolver,
+        )
 
-    action = (
-        VoteYeaAction if presiding_faction.position in yea_positions else VoteNayAction
+    action_name = (
+        "Vote yea" if presiding_faction.position in yea_positions else "Vote nay"
     )
-    action().execute(game.id, presiding_faction.id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(
+        game.id, presiding_faction.id, action_name, {}, resolver,
+    )
 
 
 def _attempt_assassination(
@@ -107,13 +106,13 @@ def _attempt_assassination(
     faction_id = assassin.faction_id
     assert faction_id is not None
     resolver.dice_rolls.insert(0, roll)
-    AttemptAssassinationAction.execute(
+    GameEngine.submit_action(
         game.id,
         faction_id,
+        "Attempt assassination",
         {"Assassin": assassin.id, "Target": target.id, "Assassin cards": 0},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
 
 def _trial_from_attempt(game: Game, resolver: FakeRandomResolver):
@@ -405,13 +404,13 @@ def test_appeal_is_modified_by_the_popularity_of_the_target(
     votes_nay_before = motion.votes_nay
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert — a roll of 6 against a target popularity of −3 gives a result of 9
     motion.refresh_from_db()
@@ -472,13 +471,13 @@ def test_mob_kills_the_accused_on_a_deadly_appeal(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -502,13 +501,13 @@ def test_crowd_frees_the_accused_on_a_favourable_appeal(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -534,13 +533,13 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_a_named_senator(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not has_active_proposal(game)
@@ -566,13 +565,13 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_the_censor(
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     furius.refresh_from_db()
@@ -624,13 +623,13 @@ def test_heir_does_not_inherit_the_suspended_role_of_a_senator_killed_by_the_mob
     assert accused_faction is not None
 
     # Act
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     furius.refresh_from_db()
@@ -902,13 +901,13 @@ def test_next_trial_opens_with_nobody_still_called_to_vote(
     # An appeal roll of 2 against a target popularity of 9 turns the mob on him,
     # and the next trial's accused appeals as soon as it opens
     resolver.dice_rolls = [1, 1, 3, 3]
-    CallFactionToVoteAction.execute(
+    GameEngine.submit_action(
         game.id,
         presiding_faction.id,
+        "Call faction to vote",
         {"target_faction_id": accused_faction.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert get_current_description(game) == special_major_prosecution_proposal(

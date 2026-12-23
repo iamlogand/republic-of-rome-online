@@ -2,6 +2,7 @@ import pytest
 from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -10,6 +11,8 @@ from tests.helpers import create_test_motion
 @pytest.mark.django_db
 def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -28,8 +31,8 @@ def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomR
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -41,6 +44,8 @@ def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomR
 @pytest.mark.django_db
 def test_bought_votes_deducted_from_senator_talents(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -58,8 +63,8 @@ def test_bought_votes_deducted_from_senator_talents(basic_game: Game, resolver: 
     }
 
     # Act
-    AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -93,6 +98,8 @@ def test_cannot_buy_more_votes_than_talents(basic_game: Game, resolver: FakeRand
 @pytest.mark.django_db
 def test_multiple_senators_buy_votes_independently(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
+    basic_game.phase = Game.Phase.SENATE
+    basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -111,8 +118,8 @@ def test_multiple_senators_buy_votes_independently(basic_game: Game, resolver: F
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert

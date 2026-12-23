@@ -256,15 +256,24 @@ class ProposeReplacingProconsulAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "campaign": campaign.id,
+            "new_commander": replacement_commander.id,
+            "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
+        }
+        description = f"Replace {current_commander.display_name if current_commander else 'commander'}"
+        if is_dictator and master_of_horse:
+            description += f" with {replacement_commander.display_name} and {master_of_horse.display_name}"
+        else:
+            description += f" with {replacement_commander.display_name}"
+        description += f" in the {war.name}"
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.REPLACE_PROCONSUL,
             position=0,
-            parameters={
-                "campaign": campaign.id,
-                "new_commander": replacement_commander.id,
-                "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=description,
         )
 
         motion.add_senator_role(replacement_commander.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

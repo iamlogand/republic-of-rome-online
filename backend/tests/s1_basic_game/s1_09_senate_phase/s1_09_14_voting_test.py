@@ -1,6 +1,5 @@
 import pytest
 from rorapp.actions.advanced_vote import AdvancedVoteAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -52,7 +51,7 @@ def test_faction_votes_added_on_yea_vote(basic_game: Game, resolver: FakeRandomR
     faction_votes = sum(s.votes for s in faction.senators.all())
 
     # Act
-    result = VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     assert result.success
@@ -170,8 +169,8 @@ def test_advanced_vote_allows_split_yea_and_nay_during_land_bill_vote(
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -197,7 +196,7 @@ def test_faction_vote_excludes_senators_away_from_rome(
     votes_in_rome = sum(s.votes for s in senators if s.id != abroad.id)
 
     # Act
-    result = VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     assert result.success

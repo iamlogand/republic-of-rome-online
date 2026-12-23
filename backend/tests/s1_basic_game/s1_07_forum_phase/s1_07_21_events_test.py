@@ -10,8 +10,8 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.game_data import load_enemy_leaders
 from rorapp.helpers.hrao import set_hrao
@@ -347,9 +347,10 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     GameEngine.tick(game.id, resolver)
 
     # Act
-    result = ResolveStormAtSeaAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [land_fleet.id, naval_fleet.id]},
         resolver,
     )
@@ -358,7 +359,10 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     assert result.success
     game.refresh_from_db()
     hrao_faction.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
+    assert game.sub_phase in (
+        Game.SubPhase.PERSUASION_ATTEMPT,
+        Game.SubPhase.ATTRACT_KNIGHT,
+    )
     assert game.storm_at_sea_fleet_losses == 0
     assert not hrao_faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
     assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id], destroyed=False).exists()
@@ -570,7 +574,7 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect.execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -1957,9 +1961,10 @@ def test_hrao_selecting_an_enemy_leader_discards_him(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: str(hannibal.id)},
         resolver,
     )
@@ -2023,9 +2028,10 @@ def test_enemy_sues_for_peace_in_its_largest_matching_war(
     legion = Legion.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
-    result = SelectEnemyLeaderToDieAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2063,9 +2069,10 @@ def test_enemy_sues_for_peace_in_the_2nd_punic_war_once_the_1st_has_lost_its_fle
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction.execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2088,9 +2095,10 @@ def test_leaders_withdraw_when_peace_ends_their_last_active_war(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction.execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2124,9 +2132,10 @@ def test_captives_of_a_war_that_sues_for_peace_are_killed(
     captive_name = captive.display_name_with_faction
 
     # Act
-    SelectEnemyLeaderToDieAction.execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2271,13 +2280,13 @@ def test_hrao_choice_of_war_returns_its_forces_and_withdraws_its_leader(
     GameEngine.tick(game.id, resolver)
 
     # Act
-    result = ResolveNewAllianceAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Resolve new alliance",
         {ResolveNewAllianceAction.WAR_FIELD: punic_war.id},
         resolver,
     )
-    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert result.success

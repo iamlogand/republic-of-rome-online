@@ -5,17 +5,14 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.helpers.submit_motion_helper import (
-    auto_submit_pm_motion,
-    has_pm_submittable_motion,
-)
+from rorapp.helpers.active_motion import has_active_proposal, has_pm_submittable_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 class CallFactionToVoteAction(ActionBase):
     NAME = "Call faction to vote"
     POSITION = 0
+    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": False}
 
     @classmethod
     def is_allowed(
@@ -102,11 +99,6 @@ class CallFactionToVoteAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-
-        game = Game.objects.get(id=game_id)
-        if not has_active_proposal(game):
-            if not auto_submit_pm_motion(game_id, faction_id):
-                return ExecutionResult(False, "No proposal on the floor")
 
         # Get target faction from context
         target_faction_id = selection.get("target_faction_id")

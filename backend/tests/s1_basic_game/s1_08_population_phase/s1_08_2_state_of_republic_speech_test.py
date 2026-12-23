@@ -1,6 +1,6 @@
 import pytest
-from rorapp.actions.give_speech import GiveSpeechAction
 from rorapp.classes.game_effect_item import GameEffect
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Senator
 
 
@@ -47,7 +47,7 @@ def test_speech_unrest_outcome(
     resolver.dice_rolls = [dice_roll]
 
     # Act
-    GiveSpeechAction.execute(game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -67,7 +67,7 @@ def test_speech_adds_no_recruitment(population_game, resolver):
 
     # Act
     hrao = _get_hrao(population_game)
-    GiveSpeechAction.execute(population_game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(population_game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     population_game.refresh_from_db()
@@ -81,7 +81,7 @@ def test_speech_adds_manpower_shortage(population_game, resolver):
 
     # Act
     hrao = _get_hrao(population_game)
-    GiveSpeechAction.execute(population_game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(population_game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     population_game.refresh_from_db()
@@ -103,7 +103,7 @@ def test_speech_mob_kills_senator_in_rome(population_game, resolver):
     resolver.mortality_chits = [[target.code]]
 
     # Act
-    GiveSpeechAction.execute(population_game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(population_game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     target.refresh_from_db()
@@ -125,7 +125,7 @@ def test_speech_mob_spares_senator_not_in_rome(population_game, resolver):
     resolver.mortality_chits = [[target.code]]
 
     # Act
-    GiveSpeechAction.execute(population_game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(population_game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     target.refresh_from_db()
@@ -149,7 +149,7 @@ def test_mob_killing_the_hrao_and_his_successor_leaves_a_new_hrao(
     resolver.mortality_chits = [[hrao.code, successor.code]]
 
     # Act
-    GiveSpeechAction.execute(population_game.id, hrao.faction_id, {}, resolver)
+    GameEngine.submit_action(population_game.id, hrao.faction_id, "Give speech", {}, resolver)
 
     # Assert
     assert (

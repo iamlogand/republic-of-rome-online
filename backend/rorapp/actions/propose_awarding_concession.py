@@ -114,11 +114,14 @@ class ProposeAwardingConcessionAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {"concession": concession.value, "senator": senator.id}
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.AWARD_CONCESSION,
             position=0,
-            parameters={"concession": concession.value, "senator": senator.id},
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Award the {concession.value} concession to {senator.display_name}",
         )
 
         motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

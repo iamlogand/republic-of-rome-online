@@ -152,14 +152,17 @@ class ProposeDisbandingForcesAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        }
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.DISBAND_FORCES,
             position=0,
-            parameters={
-                "legion_ids": [l.id for l in legions],
-                "fleet_ids": [f.id for f in fleets],
-            },
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Disband {unit_list_to_string(list(legions), list(fleets))}",
         )
 
         log_proposal(game_id, faction, game)

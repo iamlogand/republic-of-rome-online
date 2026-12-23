@@ -3,8 +3,8 @@ import pytest
 from rorapp.actions.select_senator import SelectSenatorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
 from rorapp.effects.repopulate_rome import RepopulateRomeEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.models import AvailableAction, Faction, Game, Senator
@@ -204,10 +204,9 @@ def test_chosen_senator_joins_the_faction_and_the_senate_resumes(
     fabius = _senator(senate_game, "Fabius")
 
     # Act
-    SelectSenatorAction.execute(
-        senate_game.id, faction.id, {"Senator": fabius.id}, resolver
+    GameEngine.submit_action(
+        senate_game.id, faction.id, "Select senator", {"Senator": fabius.id}, resolver
     )
-    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Fabius").faction == faction

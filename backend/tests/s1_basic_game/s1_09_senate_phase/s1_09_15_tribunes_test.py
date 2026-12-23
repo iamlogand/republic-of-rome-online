@@ -2,6 +2,7 @@ import pytest
 from rorapp.actions.cancel_tribune import CancelTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
 from tests.helpers import create_test_motion
@@ -19,7 +20,9 @@ def test_faction_with_played_tribune_and_no_proposal_can_cancel(
     faction.save()
 
     # Act
-    result = CancelTribuneAction.execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Cancel tribune", {}, resolver
+    )
 
     # Assert
     assert result.success

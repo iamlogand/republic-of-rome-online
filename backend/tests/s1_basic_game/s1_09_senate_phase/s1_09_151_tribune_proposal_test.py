@@ -1,9 +1,9 @@
 import pytest
 from rorapp.actions.close_senate import CloseSenateAction
 from rorapp.actions.nominate_consuls import NominateConsulsAction
-from rorapp.actions.play_tribune import PlayTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.models import Faction, Game, Senator
@@ -32,7 +32,9 @@ def test_non_pm_faction_with_tribune_can_play_it(
     other_faction.save()
 
     # Act
-    result = PlayTribuneAction.execute(game.id, other_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, other_faction.id, "Propose with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
@@ -196,7 +198,9 @@ def test_propose_with_both_free_tribune_and_card_spends_free_tribune_first(
     free_tribune_senator.save()
 
     # Act
-    result = PlayTribuneAction.execute(game.id, other_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, other_faction.id, "Propose with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success

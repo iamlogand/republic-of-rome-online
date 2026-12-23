@@ -6,13 +6,13 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.helpers.submit_motion_helper import submit_motion_for_voting
 from rorapp.models import AvailableAction, Faction, Game, Motion
 
 
 class SubmitMotionAction(ActionBase):
     NAME = "Submit motion"
     POSITION = 0
+    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": True}
 
     @classmethod
     def _get_building_tribune_motion(
@@ -85,20 +85,5 @@ class SubmitMotionAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        game = Game.objects.get(id=game_id)
-        faction = Faction.objects.get(game=game_id, id=faction_id)
-
-        motion = Motion.objects.filter(
-            game=game,
-            status=Motion.Status.BUILDING,
-            owner_id=faction_id,
-            proposed_via_tribune=True,
-        ).first()
-        if not motion:
-            return ExecutionResult(False, "No tribune motion to submit")
-
-        success, error = submit_motion_for_voting(game_id, motion, faction)
-        if not success:
-            return ExecutionResult(False, error)
-
+        # The engine handles motion submission via MOTION_SUBMIT_FILTER
         return ExecutionResult(True)

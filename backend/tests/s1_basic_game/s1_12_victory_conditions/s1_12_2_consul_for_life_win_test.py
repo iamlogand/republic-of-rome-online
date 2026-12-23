@@ -1,5 +1,4 @@
 import pytest
-from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -145,8 +144,7 @@ def test_consul_for_life_wins_after_land_victor_lays_down_command(
     faction2.save()
 
     # Act
-    LayDownCommandAction.execute(game.id, faction2.id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(game.id, faction2.id, "Lay down command", {}, resolver)
 
     # Assert
     game.refresh_from_db()

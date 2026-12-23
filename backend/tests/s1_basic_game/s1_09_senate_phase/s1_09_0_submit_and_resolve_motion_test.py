@@ -5,7 +5,6 @@ from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.resolve_motion import ResolveMotionEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import (
     get_current_description,
@@ -13,7 +12,7 @@ from rorapp.helpers.active_motion import (
     get_voting_motion,
     has_active_proposal,
 )
-from rorapp.helpers.submit_motion_helper import submit_motion_for_voting
+from rorapp.measures.meta.manager import submit_motion_for_voting
 from rorapp.measures.meta.manager import run_pipeline
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
@@ -124,9 +123,10 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     assert other_faction is not None
 
     # Act
-    result = CallFactionToVoteAction.execute(
+    result = GameEngine.submit_action(
         game.id,
         motion.owner_id,
+        "Call faction to vote",
         {"target_faction_id": other_faction.id},
         FakeRandomResolver(),
     )
@@ -213,11 +213,9 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
     motion = _build_consul_motion(
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
     )
-    action = SubmitMotionAction
-
     # Act
-    result = action.execute(
-        game.id, tribune_faction.id, {}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, tribune_faction.id, "Submit motion", {}, FakeRandomResolver()
     )
 
     # Assert
@@ -317,10 +315,7 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     _simulate_all_factions_voted_nay(game)
 
     # Act
-    effect = ResolveMotionEffect
-    snapshot = GameStateSnapshot(game.id)
-    assert effect.validate(snapshot)
-    effect.execute(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     motion.refresh_from_db()
@@ -351,7 +346,7 @@ def test_defeated_proposal_blocks_resubmission(
     _submit_motion(game, motion)
     game.refresh_from_db()
     _simulate_all_factions_voted_nay(game)
-    ResolveMotionEffect.execute(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Arrange — second motion with same parameters
     game.refresh_from_db()
@@ -379,7 +374,7 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    ResolveMotionEffect.execute(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     game.refresh_from_db()

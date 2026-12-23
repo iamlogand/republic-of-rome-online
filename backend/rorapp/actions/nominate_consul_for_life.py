@@ -100,11 +100,14 @@ class NominateConsulForLifeAction(ActionBase):
             owner=faction,
             vote_modifiers={},
         )
+        params = {"senator": senator.id}
         Measure.objects.create(
             motion=motion,
             type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
             position=0,
-            parameters={"senator": senator.id},
+            parameters=params,
+            canonical_parameters=params,
+            description=f"{CONSUL_FOR_LIFE_PREFIX}{senator.display_name}",
         )
 
         motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)

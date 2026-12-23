@@ -2,12 +2,11 @@ from typing import Callable
 
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
-from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
 from rorapp.effects.revolt_declaration_next import RevoltDeclarationNextEffect
 from rorapp.effects.revolution_phase_end import RevolutionPhaseEndEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Faction, Fleet, Game, Log, Senator, War
 
@@ -386,8 +385,7 @@ def test_revolution_ends_once_every_victor_has_decided(
     GameEngine.tick(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
-    LayDownCommandAction.execute(game.id, manlius.faction.id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(game.id, manlius.faction.id, "Lay down command", {}, resolver)
 
     # Assert
     game.refresh_from_db()

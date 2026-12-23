@@ -1,8 +1,6 @@
 from typing import Callable
 
 import pytest
-from rorapp.actions.declare_revolt import DeclareRevoltAction
-from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -18,9 +16,10 @@ def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
     GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    return SwayTheLegionsAction.execute(
+    return GameEngine.submit_action(
         game.id,
         commander.faction_id,
+        "Sway the legions",
         {"Legions to bribe": [str(l.id) for l in bribed]},
         resolver,
     )
@@ -191,7 +190,6 @@ def test_legions_may_only_be_swayed_once(
     campaign = add_land_victor("Cornelius", [1, 2])
     resolver.dice_rolls = [5, 5]
     _sway(campaign, resolver)
-    GameEngine.tick(campaign.game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
 
@@ -214,10 +212,9 @@ def test_a_victor_who_may_not_declare_may_not_sway_legions(
     game = stronger.game
     GameEngine.tick(game.id, resolver)
     assert stronger.commander is not None and stronger.commander.faction_id
-    DeclareRevoltAction.execute(
-        game.id, stronger.commander.faction_id, {}, resolver
+    GameEngine.submit_action(
+        game.id, stronger.commander.faction_id, "Declare revolt", {}, resolver
     )
-    GameEngine.tick(game.id, resolver)
     assert weaker.commander is not None and weaker.commander.faction_id
 
     # Act
@@ -241,8 +238,7 @@ def test_a_commander_who_lays_down_command_may_sway_again_next_turn(
     _sway(land_victor, resolver)
 
     # Act
-    LayDownCommandAction.execute(game.id, commander.faction_id, {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    GameEngine.submit_action(game.id, commander.faction_id, "Lay down command", {}, resolver)
 
     # Assert
     game.refresh_from_db()

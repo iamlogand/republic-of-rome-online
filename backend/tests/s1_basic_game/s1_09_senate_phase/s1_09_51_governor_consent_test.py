@@ -1,10 +1,8 @@
 from typing import List
 
 import pytest
-from rorapp.actions.accept_governorship import AcceptGovernorshipAction
 from rorapp.actions.accept_risky_command import AcceptRiskyCommandAction
 from rorapp.actions.nominate_governor import NominateGovernorAction
-from rorapp.actions.refuse_governorship import RefuseGovernorshipAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
@@ -103,10 +101,9 @@ def test_accepting_lets_the_vote_go_ahead(
     assert returned_governor.faction is not None
 
     # Act
-    result = AcceptGovernorshipAction.execute(
-        game.id, returned_governor.faction.id, {}, resolver
+    result = GameEngine.submit_action(
+        game.id, returned_governor.faction.id, "Accept governorship", {}, resolver
     )
-    GameEngine.tick(game.id)
     for faction in game.factions.all():
         VoteYeaAction.execute(game.id, faction.id, {}, resolver)
     GameEngine.tick(game.id)
@@ -130,10 +127,9 @@ def test_refusing_withdraws_the_motion(
     assert returned_governor.faction is not None
 
     # Act
-    result = RefuseGovernorshipAction.execute(
-        game.id, returned_governor.faction.id, {}, resolver
+    result = GameEngine.submit_action(
+        game.id, returned_governor.faction.id, "Refuse governorship", {}, resolver
     )
-    GameEngine.tick(game.id)
 
     # Assert
     assert result.success
