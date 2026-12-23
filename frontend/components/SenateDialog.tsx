@@ -11,11 +11,6 @@ import Button from "@/components/elements/Button"
 import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
-/**
- * Grouping rules for measures within a motion. Measures with group "none" are
- * standalone (only one per motion). Measures sharing a named group can coexist
- * but are incompatible with other groups. Must match the backend GroupType enum.
- */
 const MEASURE_GROUP: Record<string, string> = {
   "deploy forces": "deployment",
   "recall forces": "deployment",
@@ -190,7 +185,6 @@ const MotionContent = ({
   motion,
   publicGameState,
   localMeasures,
-  localAvailableMeasureTypes,
   updateMotionMeasures,
   measuresLoading,
   myFactionId,
@@ -198,10 +192,6 @@ const MotionContent = ({
   motion: Motion
   publicGameState: PublicGameState
   localMeasures: Measure[]
-  localAvailableMeasureTypes: Record<
-    string,
-    { available: boolean; reasons: string[] }
-  >
   updateMotionMeasures: (
     measures: { type: string; parameters: Record<string, unknown> }[],
   ) => void
@@ -214,23 +204,6 @@ const MotionContent = ({
 
   const isBuilding = motion.status === "building"
   const isOwner = myFactionId !== undefined && motion.owner === myFactionId
-
-  const handleAddMeasure = (type: string) => {
-    const newGroup = getMeasureGroup(type)
-    const existing = localMeasures.map((m) => ({
-      type: m.type,
-      parameters: m.parameters,
-    }))
-
-    // Standalone measure: replace everything
-    // Named group: keep only compatible measures
-    const compatible =
-      newGroup === "none"
-        ? []
-        : existing.filter((m) => getMeasureGroup(m.type) === newGroup)
-
-    updateMotionMeasures([...compatible, { type, parameters: {} }])
-  }
 
   const handleRemoveMeasure = (index: number) => {
     const updated = localMeasures.map((m) => ({
@@ -262,69 +235,40 @@ const MotionContent = ({
         )}
       </p>
 
-      <div className="flex min-h-0 flex-1 gap-6">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          <span className="shrink-0 font-semibold">Measures</span>
-          {localMeasures.length > 0 ? (
-            <ol className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-              {localMeasures.map((measure: Measure, index: number) => (
-                <li key={measure.position}>
-                  <MeasureItem
-                    measure={measure}
-                    publicGameState={publicGameState}
-                    showValidation={isBuilding}
-                    onRemove={
-                      isBuilding && isOwner && !measuresLoading
-                        ? () => handleRemoveMeasure(index)
-                        : undefined
-                    }
-                    onUpdateParameters={
-                      isBuilding && isOwner && !measuresLoading
-                        ? (params) =>
-                            handleUpdateMeasureParameters(index, params)
-                        : undefined
-                    }
-                    disabled={(isBuilding && !isOwner) || !!measuresLoading}
-                    disabledReason={
-                      isBuilding && !isOwner
-                        ? `Only ${proposingFaction?.displayName ?? "the motion owner"} can edit measures`
-                        : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="py-4 text-center text-sm text-neutral-500">
-              No measures added yet.
-            </p>
-          )}
-        </div>
-
-        {isBuilding && isOwner && (
-          <div className="flex w-[28rem] shrink-0 gap-4">
-            <div className="flex flex-1 flex-col gap-4">
-              {PROCEDURAL_GROUPS.map((group) => (
-                <MeasureTypeGroupList
-                  key={group.label}
-                  group={group}
-                  measureTypeInfo={localAvailableMeasureTypes}
-                  editable={isOwner}
-                  loading={measuresLoading}
-                  onAdd={handleAddMeasure}
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <span className="shrink-0 font-semibold">Measures</span>
+        {localMeasures.length > 0 ? (
+          <ol className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+            {localMeasures.map((measure: Measure, index: number) => (
+              <li key={measure.position}>
+                <MeasureItem
+                  measure={measure}
+                  publicGameState={publicGameState}
+                  showValidation={isBuilding}
+                  onRemove={
+                    isBuilding && isOwner && !measuresLoading
+                      ? () => handleRemoveMeasure(index)
+                      : undefined
+                  }
+                  onUpdateParameters={
+                    isBuilding && isOwner && !measuresLoading
+                      ? (params) => handleUpdateMeasureParameters(index, params)
+                      : undefined
+                  }
+                  disabled={(isBuilding && !isOwner) || !!measuresLoading}
+                  disabledReason={
+                    isBuilding && !isOwner
+                      ? `Only ${proposingFaction?.displayName ?? "the motion owner"} can edit measures`
+                      : undefined
+                  }
                 />
-              ))}
-            </div>
-            <div className="flex flex-1 flex-col">
-              <MeasureTypeGroupList
-                group={OTHER_BUSINESS_GROUP}
-                measureTypeInfo={localAvailableMeasureTypes}
-                editable={isOwner}
-                loading={measuresLoading}
-                onAdd={handleAddMeasure}
-              />
-            </div>
-          </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="py-4 text-center text-sm text-neutral-500">
+            No measures added yet.
+          </p>
         )}
       </div>
     </div>
@@ -368,75 +312,122 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
       myFactionId !== undefined &&
       currentMotion.owner === myFactionId
 
+    const activeMeasures =
+      currentMotion && currentMotion.id === activeMotionId
+        ? localMeasures
+        : currentMotion
+          ? publicGameState.measures
+              .filter((m) => m.motion === currentMotion.id)
+              .sort((a, b) => a.position - b.position)
+          : []
+
+    const activeMeasureTypes =
+      currentMotion && currentMotion.id === activeMotionId
+        ? localAvailableMeasureTypes
+        : (currentMotion?.availableMeasureTypes ?? {})
+
+    const handleAddMeasure = (type: string) => {
+      const newGroup = getMeasureGroup(type)
+      const existing = activeMeasures.map((m) => ({
+        type: m.type,
+        parameters: m.parameters,
+      }))
+
+      // Standalone measure: replace everything
+      // Named group: keep only compatible measures
+      const compatible =
+        newGroup === "none"
+          ? []
+          : existing.filter((m) => getMeasureGroup(m.type) === newGroup)
+
+      updateMotionMeasures([...compatible, { type, parameters: {} }])
+    }
+
     return (
-      <Dialog
-        ref={dialogRef}
-        title="Senate"
-        width={showMeasureTypes ? 1200 : 728}
-        scrollable={false}
-      >
-        <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
-          {/* Motion navigation bar */}
-          <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
-            <button
-              type="button"
-              disabled={currentIndex === null || currentIndex === 0}
-              onClick={() =>
-                currentIndex !== null && setSelectedIndex(currentIndex - 1)
-              }
-              className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
-            >
-              <FaChevronLeft className="text-sm" />
-            </button>
-            <span className="font-semibold">
-              {motions.length > 0
-                ? `Motion ${(currentIndex ?? 0) + 1} of ${motions.length}`
-                : "No motions"}
-            </span>
-            <button
-              type="button"
-              disabled={
-                currentIndex === null || currentIndex === motions.length - 1
-              }
-              onClick={() =>
-                currentIndex !== null && setSelectedIndex(currentIndex + 1)
-              }
-              className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
-            >
-              <FaChevronRight className="text-sm" />
-            </button>
+      <Dialog ref={dialogRef} title="Senate" width={1150} scrollable={false}>
+        <div className="flex min-h-0 flex-1">
+          {/* Left: navigation + content */}
+          <div className="flex min-h-0 w-[680px] flex-col px-6 pb-6">
+            {/* Motion navigation bar */}
+            <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
+              <button
+                type="button"
+                disabled={currentIndex === null || currentIndex === 0}
+                onClick={() =>
+                  currentIndex !== null && setSelectedIndex(currentIndex - 1)
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
+              >
+                <FaChevronLeft className="text-sm" />
+              </button>
+              <span className="font-semibold">
+                {motions.length > 0
+                  ? `Motion ${(currentIndex ?? 0) + 1} of ${motions.length}`
+                  : "No motions"}
+              </span>
+              <button
+                type="button"
+                disabled={
+                  currentIndex === null || currentIndex === motions.length - 1
+                }
+                onClick={() =>
+                  currentIndex !== null && setSelectedIndex(currentIndex + 1)
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent"
+              >
+                <FaChevronRight className="text-sm" />
+              </button>
+            </div>
+
+            {/* Motion content */}
+            <div className="flex min-h-0 flex-1 flex-col pt-6">
+              {currentMotion ? (
+                <MotionContent
+                  motion={currentMotion}
+                  publicGameState={publicGameState}
+                  localMeasures={activeMeasures}
+                  updateMotionMeasures={updateMotionMeasures}
+                  measuresLoading={
+                    currentMotion.id === activeMotionId
+                      ? measuresLoading
+                      : false
+                  }
+                  myFactionId={myFactionId}
+                />
+              ) : (
+                <p className="text-center text-sm text-neutral-500">
+                  No motions have been created yet.
+                </p>
+              )}
+            </div>
           </div>
 
-          {/* Motion content */}
-          <div className="flex min-h-0 flex-1 flex-col pt-6">
-            {currentMotion ? (
-              <MotionContent
-                motion={currentMotion}
-                publicGameState={publicGameState}
-                localMeasures={
-                  currentMotion.id === activeMotionId
-                    ? localMeasures
-                    : publicGameState.measures
-                        .filter((m) => m.motion === currentMotion.id)
-                        .sort((a, b) => a.position - b.position)
-                }
-                localAvailableMeasureTypes={
-                  currentMotion.id === activeMotionId
-                    ? localAvailableMeasureTypes
-                    : currentMotion.availableMeasureTypes
-                }
-                updateMotionMeasures={updateMotionMeasures}
-                measuresLoading={
-                  currentMotion.id === activeMotionId ? measuresLoading : false
-                }
-                myFactionId={myFactionId}
-              />
-            ) : (
-              <p className="text-center text-sm text-neutral-500">
-                No motions have been created yet.
-              </p>
-            )}
-          </div>
+          {/* Right: measure type buttons */}
+          {showMeasureTypes && (
+            <div className="flex w-[460px] shrink-0 gap-4 overflow-y-auto px-6 pb-6 pt-6">
+              <div className="flex flex-1 flex-col gap-4">
+                  {PROCEDURAL_GROUPS.map((group) => (
+                    <MeasureTypeGroupList
+                      key={group.label}
+                      group={group}
+                      measureTypeInfo={activeMeasureTypes}
+                      editable
+                      loading={measuresLoading}
+                      onAdd={handleAddMeasure}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-1 flex-col">
+                  <MeasureTypeGroupList
+                    group={OTHER_BUSINESS_GROUP}
+                    measureTypeInfo={activeMeasureTypes}
+                    editable
+                    loading={measuresLoading}
+                    onAdd={handleAddMeasure}
+                  />
+                </div>
+            </div>
+          )}
         </div>
       </Dialog>
     )
