@@ -40,7 +40,7 @@ def test_name(basic_game: Game):
 
 ## Other rules
 
-- Drive behaviour through `execute_effects_and_manage_actions`; call actions/effects directly only when testing their own validation logic
+- Drive behaviour through `GameEngine.tick(game_id, resolver)`; use `GameEngine.recompute_state(game_id)` when you only need to refresh actions and pending decisions without running the effect cascade; call actions/effects directly only when testing their own validation logic
 - Assert only what the behaviour under test specifies; ignore unrelated side effects
 - Use `refresh_from_db()` to reload model state
 - Use `@pytest.mark.parametrize` for discrete outcome tables (one param set per row); prefer separate test functions otherwise
