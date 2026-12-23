@@ -31,55 +31,52 @@ class ProposeAwardingConcessionAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction and s.alive and s.location == "Rome"
-                ],
-                key=lambda s: s.family_name,
-            )
+        senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction and s.alive and s.location == "Rome"
+            ],
+            key=lambda s: s.family_name,
+        )
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Concession",
-                            "options": [
-                                {
-                                    "value": c,
-                                    "name": c,
-                                }
-                                for c in snapshot.game.available_concessions
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Concession",
+                        "options": [
+                            {
+                                "value": c,
+                                "name": c,
+                            }
+                            for c in snapshot.game.available_concessions
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "group_by": "faction",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in senators
+                        ],
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

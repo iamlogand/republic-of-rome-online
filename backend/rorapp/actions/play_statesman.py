@@ -46,13 +46,8 @@ class PlayStatesmanAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         statesman_cards = faction.get_cards_by_prefix(_STATESMAN_PREFIX)
 
         statesmen_dict = load_statesmen()
@@ -72,7 +67,7 @@ class PlayStatesmanAction(ActionBase):
                 and s.family
                 and s.alive
                 and s.faction
-                and s.faction.id != faction_id
+                and s.faction.id != faction.id
                 for s in snapshot.senators
             ):
                 continue

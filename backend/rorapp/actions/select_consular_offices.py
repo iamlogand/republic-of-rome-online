@@ -39,78 +39,74 @@ class SelectConsularOfficesAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            consuls = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
-                ],
-                key=lambda s: s.family_name,
-            )
-            return [AvailableAction.objects.create(
-                game=snapshot.game,
-                faction=faction,
-                base_name=cls.NAME,
-                position=cls.POSITION,
-                field_descriptors=[
-                    {
-                        "type": "select",
-                        "name": consuls[0].display_name,
-                        "options": [
-                            {
-                                "value": "Rome Consul",
-                                "name": "Rome Consul",
-                                "signals": {
-                                    "first_title": "Rome Consul",
+        consuls = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+            ],
+            key=lambda s: s.family_name,
+        )
+        return [AvailableAction.objects.create(
+            game=snapshot.game,
+            faction=faction,
+            base_name=cls.NAME,
+            position=cls.POSITION,
+            field_descriptors=[
+                {
+                    "type": "select",
+                    "name": consuls[0].display_name,
+                    "options": [
+                        {
+                            "value": "Rome Consul",
+                            "name": "Rome Consul",
+                            "signals": {
+                                "first_title": "Rome Consul",
+                            },
+                        },
+                        {
+                            "value": "Field Consul",
+                            "name": "Field Consul",
+                            "signals": {
+                                "first_title": "Field Consul",
+                            },
+                        },
+                    ],
+                },
+                {
+                    "type": "select",
+                    "name": consuls[1].display_name,
+                    "options": [
+                        {
+                            "value": "Rome Consul",
+                            "name": "Rome Consul",
+                            "conditions": [
+                                {
+                                    "value1": "signal:first_title",
+                                    "operation": "!=",
+                                    "value2": "Rome Consul",
                                 },
-                            },
-                            {
-                                "value": "Field Consul",
-                                "name": "Field Consul",
-                                "signals": {
-                                    "first_title": "Field Consul",
+                            ],
+                        },
+                        {
+                            "value": "Field Consul",
+                            "name": "Field Consul",
+                            "conditions": [
+                                {
+                                    "value1": "signal:first_title",
+                                    "operation": "!=",
+                                    "value2": "Field Consul",
                                 },
-                            },
-                        ],
-                    },
-                    {
-                        "type": "select",
-                        "name": consuls[1].display_name,
-                        "options": [
-                            {
-                                "value": "Rome Consul",
-                                "name": "Rome Consul",
-                                "conditions": [
-                                    {
-                                        "value1": "signal:first_title",
-                                        "operation": "!=",
-                                        "value2": "Rome Consul",
-                                    },
-                                ],
-                            },
-                            {
-                                "value": "Field Consul",
-                                "name": "Field Consul",
-                                "conditions": [
-                                    {
-                                        "value1": "signal:first_title",
-                                        "operation": "!=",
-                                        "value2": "Field Consul",
-                                    },
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            )]
-        return []
+                            ],
+                        },
+                    ],
+                },
+            ],
+        )]
 
 
     @classmethod

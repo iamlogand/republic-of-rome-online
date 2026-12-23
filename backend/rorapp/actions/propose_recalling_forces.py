@@ -43,109 +43,106 @@ class ProposeRecallingForcesAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            deployed_legions = sorted(
-                [l for l in snapshot.legions if l.campaign_id is not None],
-                key=lambda l: l.number,
-            )
-            deployed_fleets = sorted(
-                [f for f in snapshot.fleets if f.campaign_id is not None],
-                key=lambda f: f.number,
-            )
-            proconsul_ids = [
-                s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
-            ]
-            proconsul_campaigns = [
-                c
-                for c in snapshot.campaigns
-                if not c.land_victory
-                and not c.rebel_army
-                and (c.commander_id is None or c.commander_id in proconsul_ids)
-                and not c.recently_deployed
-                and not c.recently_reinforced
-            ]
+        deployed_legions = sorted(
+            [l for l in snapshot.legions if l.campaign_id is not None],
+            key=lambda l: l.number,
+        )
+        deployed_fleets = sorted(
+            [f for f in snapshot.fleets if f.campaign_id is not None],
+            key=lambda f: f.number,
+        )
+        proconsul_ids = [
+            s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
+        ]
+        proconsul_campaigns = [
+            c
+            for c in snapshot.campaigns
+            if not c.land_victory
+            and not c.rebel_army
+            and (c.commander_id is None or c.commander_id in proconsul_ids)
+            and not c.recently_deployed
+            and not c.recently_reinforced
+        ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Campaign",
-                            "options": [
-                                {
-                                    "value": c.id,
-                                    "object_class": "campaign",
-                                    "id": c.id,
-                                    "signals": {
-                                        "campaign": c.id,
-                                        "commander": c.commander_id,
-                                    },
-                                }
-                                for c in proconsul_campaigns
-                            ],
-                        },
-                        {
-                            "type": "boolean",
-                            "name": "Recall commander",
-                            "conditions": [
-                                {
-                                    "value1": "signal:commander",
-                                    "operation": "!=",
-                                    "value2": None,
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Campaign",
+                        "options": [
+                            {
+                                "value": c.id,
+                                "object_class": "campaign",
+                                "id": c.id,
+                                "signals": {
+                                    "campaign": c.id,
+                                    "commander": c.commander_id,
                                 },
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Legions",
-                            "options": [
-                                {
-                                    "value": l.id,
-                                    "object_class": "legion",
-                                    "id": l.id,
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:campaign",
-                                            "operation": "==",
-                                            "value2": l.campaign_id,
-                                        },
-                                    ],
-                                }
-                                for l in deployed_legions
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Fleets",
-                            "options": [
-                                {
-                                    "value": f.id,
-                                    "object_class": "fleet",
-                                    "id": f.id,
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:campaign",
-                                            "operation": "==",
-                                            "value2": f.campaign_id,
-                                        },
-                                    ],
-                                }
-                                for f in deployed_fleets
-                            ],
-                            "inline": True,
-                        },
-                    ],
-                )
-            ]
-        return []
+                            }
+                            for c in proconsul_campaigns
+                        ],
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "Recall commander",
+                        "conditions": [
+                            {
+                                "value1": "signal:commander",
+                                "operation": "!=",
+                                "value2": None,
+                            },
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Legions",
+                        "options": [
+                            {
+                                "value": l.id,
+                                "object_class": "legion",
+                                "id": l.id,
+                                "conditions": [
+                                    {
+                                        "value1": "signal:campaign",
+                                        "operation": "==",
+                                        "value2": l.campaign_id,
+                                    },
+                                ],
+                            }
+                            for l in deployed_legions
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Fleets",
+                        "options": [
+                            {
+                                "value": f.id,
+                                "object_class": "fleet",
+                                "id": f.id,
+                                "conditions": [
+                                    {
+                                        "value1": "signal:campaign",
+                                        "operation": "==",
+                                        "value2": f.campaign_id,
+                                    },
+                                ],
+                            }
+                            for f in deployed_fleets
+                        ],
+                        "inline": True,
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

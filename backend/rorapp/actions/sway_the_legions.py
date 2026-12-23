@@ -60,11 +60,10 @@ class SwayTheLegionsAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        campaign = declaring_campaign(snapshot, faction_id)
-        if not faction or not campaign:
+        campaign = declaring_campaign(snapshot, faction.id)
+        if not campaign:
             return []
 
         legions = legions_to_sway(snapshot, campaign)

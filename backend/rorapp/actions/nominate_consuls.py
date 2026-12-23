@@ -53,66 +53,62 @@ class NominateConsulsAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
+        pairs = get_eligible_consul_pairs(
+            snapshot.senators, get_defeated_proposals(snapshot.game)
+        )
+        candidate_senators = sorted(
+            {s for pair in pairs for s in pair},
+            key=lambda s: s.family_name,
+        )
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            pairs = get_eligible_consul_pairs(
-                snapshot.senators, get_defeated_proposals(snapshot.game)
-            )
-            candidate_senators = sorted(
-                {s for pair in pairs for s in pair},
-                key=lambda s: s.family_name,
-            )
-
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Consul 1",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                    "signals": {
-                                        "consul_1": s.id,
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Consul 1",
+                        "group_by": "faction",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                                "signals": {
+                                    "consul_1": s.id,
+                                },
+                            }
+                            for s in candidate_senators
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Consul 2",
+                        "group_by": "faction",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                                "conditions": [
+                                    {
+                                        "value1": "signal:consul_1",
+                                        "operation": "!=",
+                                        "value2": s.id,
                                     },
-                                }
-                                for s in candidate_senators
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Consul 2",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:consul_1",
-                                            "operation": "!=",
-                                            "value2": s.id,
-                                        },
-                                    ],
-                                }
-                                for s in candidate_senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+                                ],
+                            }
+                            for s in candidate_senators
+                        ],
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

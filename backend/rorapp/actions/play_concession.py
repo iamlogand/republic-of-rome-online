@@ -44,67 +44,63 @@ class PlayConcessionAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
+        land_bill_active = (
+            snapshot.game.has_effect(GameEffect.LAND_BILL_1)
+            or snapshot.game.has_effect(GameEffect.LAND_BILL_2)
+            or snapshot.game.has_effect(GameEffect.LAND_BILL_3)
+        )
+        concession_cards = [
+            c
+            for c in faction.get_cards_by_prefix("concession:")
+            if c != f"concession:{Concession.LAND_COMMISSIONER.value}"
+            or land_bill_active
+        ]
+        if not concession_cards:
+            return []
+        senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction and s.faction.id == faction.id and s.alive
+            ],
+            key=lambda s: s.family_name,
+        )
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            land_bill_active = (
-                snapshot.game.has_effect(GameEffect.LAND_BILL_1)
-                or snapshot.game.has_effect(GameEffect.LAND_BILL_2)
-                or snapshot.game.has_effect(GameEffect.LAND_BILL_3)
-            )
-            concession_cards = [
-                c
-                for c in faction.get_cards_by_prefix("concession:")
-                if c != f"concession:{Concession.LAND_COMMISSIONER.value}"
-                or land_bill_active
-            ]
-            if not concession_cards:
-                return []
-            senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction and s.faction.id == faction.id and s.alive
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Concession",
+                        "options": [
+                            {
+                                "value": c,
+                                "name": c.split(":", 1)[1],
+                            }
+                            for c in concession_cards
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in senators
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
-
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Concession",
-                            "options": [
-                                {
-                                    "value": c,
-                                    "name": c.split(":", 1)[1],
-                                }
-                                for c in concession_cards
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        ]
 
     @classmethod
     def execute(

@@ -44,13 +44,8 @@ class PressureKnightAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         # Complex per-senator input handled by a custom frontend form.
         # We return empty field_descriptors so the action is routed to PressureKnightsForm.
         return [

@@ -46,12 +46,8 @@ class ResolveStormAtSeaAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         campaigns = {campaign.id: campaign for campaign in snapshot.campaigns}
 
         def campaign_group(campaign_id: int) -> str:

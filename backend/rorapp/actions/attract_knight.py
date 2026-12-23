@@ -31,66 +31,63 @@ class AttractKnightAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
-            sender_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and s.location == "Rome"
-                    and s.talents >= evil_omens_level
-                ],
-                key=lambda s: s.family_name,
-            )
+        evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
+        sender_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.alive
+                and s.location == "Rome"
+                and s.talents >= evil_omens_level
+            ],
+            key=lambda s: s.family_name,
+        )
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                    "signals": {"max_talents": s.talents},
-                                }
-                                for s in sender_senators
-                            ],
-                        },
-                        {
-                            "type": "number",
-                            "name": "Talents",
-                            "min": [evil_omens_level],
-                            "max": [5 + evil_omens_level, "signal:max_talents"],
-                            "signals": {"talents": "VALUE"},
-                        },
-                        {
-                            "type": "chance",
-                            "name": "Chance of success",
-                            "dice": 1,
-                            "target_min": 6,
-                            "modifiers": [
-                                "signal:talents",
-                                -evil_omens_level,
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                                "signals": {"max_talents": s.talents},
+                            }
+                            for s in sender_senators
+                        ],
+                    },
+                    {
+                        "type": "number",
+                        "name": "Talents",
+                        "min": [evil_omens_level],
+                        "max": [5 + evil_omens_level, "signal:max_talents"],
+                        "signals": {"talents": "VALUE"},
+                    },
+                    {
+                        "type": "chance",
+                        "name": "Chance of success",
+                        "dice": 1,
+                        "target_min": 6,
+                        "modifiers": [
+                            "signal:talents",
+                            -evil_omens_level,
+                        ],
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

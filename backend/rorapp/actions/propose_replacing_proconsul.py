@@ -40,98 +40,95 @@ class ProposeReplacingProconsulAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            proconsul_ids = [
-                s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
-            ]
-            replaceable_campaigns = sorted(
-                [
-                    c
-                    for c in snapshot.campaigns
-                    if not c.land_victory
-                    and not c.rebel_army
-                    and c.commander_id is not None
-                    and c.commander_id in proconsul_ids
-                    and not c.recently_deployed
-                    and not c.recently_reinforced
-                ],
-                key=lambda c: c.id,
-            )
+        proconsul_ids = [
+            s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
+        ]
+        replaceable_campaigns = sorted(
+            [
+                c
+                for c in snapshot.campaigns
+                if not c.land_victory
+                and not c.rebel_army
+                and c.commander_id is not None
+                and c.commander_id in proconsul_ids
+                and not c.recently_deployed
+                and not c.recently_reinforced
+            ],
+            key=lambda c: c.id,
+        )
 
-            master_of_horse_exists = any(
-                s for s in snapshot.senators if s.has_title(Senator.Title.MASTER_OF_HORSE)
-            )
-            available_commanders = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.alive
-                    and s.location == "Rome"
-                    and (
-                        s.has_title(Senator.Title.ROME_CONSUL)
-                        or s.has_title(Senator.Title.FIELD_CONSUL)
-                        or (s.has_title(Senator.Title.DICTATOR) and master_of_horse_exists)
-                    )
-                ],
-                key=lambda s: s.family_name,
-            )
+        master_of_horse_exists = any(
+            s for s in snapshot.senators if s.has_title(Senator.Title.MASTER_OF_HORSE)
+        )
+        available_commanders = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.alive
+                and s.location == "Rome"
+                and (
+                    s.has_title(Senator.Title.ROME_CONSUL)
+                    or s.has_title(Senator.Title.FIELD_CONSUL)
+                    or (s.has_title(Senator.Title.DICTATOR) and master_of_horse_exists)
+                )
+            ],
+            key=lambda s: s.family_name,
+        )
 
-            # Rome Consul can only be deployed if field consul has already been deployed
-            # (Dictator has no such restriction)
-            field_consuls = [
+        # Rome Consul can only be deployed if field consul has already been deployed
+        # (Dictator has no such restriction)
+        field_consuls = [
+            s
+            for s in available_commanders
+            if s.has_title(Senator.Title.FIELD_CONSUL)
+        ]
+        field_consul = field_consuls[0] if len(field_consuls) == 1 else None
+        if field_consul and field_consul.location == "Rome":
+            available_commanders = [
                 s
                 for s in available_commanders
-                if s.has_title(Senator.Title.FIELD_CONSUL)
+                if not s.has_title(Senator.Title.ROME_CONSUL)
             ]
-            field_consul = field_consuls[0] if len(field_consuls) == 1 else None
-            if field_consul and field_consul.location == "Rome":
-                available_commanders = [
-                    s
-                    for s in available_commanders
-                    if not s.has_title(Senator.Title.ROME_CONSUL)
-                ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Campaign",
-                            "options": [
-                                {
-                                    "value": c.id,
-                                    "object_class": "campaign",
-                                    "id": c.id,
-                                }
-                                for c in replaceable_campaigns
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Replacement commander",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in available_commanders
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Campaign",
+                        "options": [
+                            {
+                                "value": c.id,
+                                "object_class": "campaign",
+                                "id": c.id,
+                            }
+                            for c in replaceable_campaigns
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Replacement commander",
+                        "group_by": "faction",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in available_commanders
+                        ],
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

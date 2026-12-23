@@ -45,12 +45,8 @@ class PlaySecretBodyguardAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         bodyguard_count = sum(1 for c in faction.cards if c == "secret bodyguard")
 
         return [

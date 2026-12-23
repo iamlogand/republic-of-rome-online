@@ -37,12 +37,8 @@ class DisbandReleasedLegionsAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         released_legions = sorted(
             [l for l in snapshot.legions if l.released_by_rebel],
             key=lambda l: l.number,

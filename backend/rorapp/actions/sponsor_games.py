@@ -34,87 +34,83 @@ class SponsorGamesAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
+        sender_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.alive
+                and not s.captive
+                and s.talents >= 7
+            ],
+            key=lambda s: s.family_name,
+        )
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            sender_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and not s.captive
-                    and s.talents >= 7
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Sponsor",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                                "signals": {"max_talents": s.talents},
+                            }
+                            for s in sender_senators
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Type",
+                        "options": [
+                            {
+                                "value": "Slice and dice",
+                                "name": "Slice and dice",
+                                "conditions": [
+                                    {
+                                        "value1": "signal:max_talents",
+                                        "operation": ">=",
+                                        "value2": "7",
+                                    }
+                                ],
+                            },
+                            {
+                                "value": "Blood fest",
+                                "name": "Blood fest",
+                                "conditions": [
+                                    {
+                                        "value1": "signal:max_talents",
+                                        "operation": ">=",
+                                        "value2": "13",
+                                    }
+                                ],
+                            },
+                            {
+                                "value": "Gladiator gala",
+                                "name": "Gladiator gala",
+                                "conditions": [
+                                    {
+                                        "value1": "signal:max_talents",
+                                        "operation": ">=",
+                                        "value2": "18",
+                                    }
+                                ],
+                            },
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
-
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Sponsor",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                    "signals": {"max_talents": s.talents},
-                                }
-                                for s in sender_senators
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Type",
-                            "options": [
-                                {
-                                    "value": "Slice and dice",
-                                    "name": "Slice and dice",
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:max_talents",
-                                            "operation": ">=",
-                                            "value2": "7",
-                                        }
-                                    ],
-                                },
-                                {
-                                    "value": "Blood fest",
-                                    "name": "Blood fest",
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:max_talents",
-                                            "operation": ">=",
-                                            "value2": "13",
-                                        }
-                                    ],
-                                },
-                                {
-                                    "value": "Gladiator gala",
-                                    "name": "Gladiator gala",
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:max_talents",
-                                            "operation": ">=",
-                                            "value2": "18",
-                                        }
-                                    ],
-                                },
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        ]
 
 
     @classmethod

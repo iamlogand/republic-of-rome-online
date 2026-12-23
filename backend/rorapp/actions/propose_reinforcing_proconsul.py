@@ -42,80 +42,77 @@ class ProposeReinforcingProconsulAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            reinforceable_campaigns = sorted(
-                [
-                    c
-                    for c in snapshot.campaigns
-                    if not c.land_victory
-                    and not c.rebel_army
-                    and c.commander is not None
-                    and not c.recently_deployed
+        reinforceable_campaigns = sorted(
+            [
+                c
+                for c in snapshot.campaigns
+                if not c.land_victory
+                and not c.rebel_army
+                and c.commander is not None
+                and not c.recently_deployed
+            ],
+            key=lambda c: c.id,
+        )
+
+        available_legions = sorted(
+            [l for l in snapshot.legions if l.campaign_id is None],
+            key=lambda l: l.number,
+        )
+        available_fleets = sorted(
+            [f for f in snapshot.fleets if f.campaign_id is None],
+            key=lambda f: f.number,
+        )
+
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Campaign",
+                        "options": [
+                            {
+                                "value": c.id,
+                                "object_class": "campaign",
+                                "id": c.id,
+                            }
+                            for c in reinforceable_campaigns
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Legions",
+                        "options": [
+                            {
+                                "value": l.id,
+                                "object_class": "legion",
+                                "id": l.id,
+                            }
+                            for l in available_legions
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Fleets",
+                        "options": [
+                            {
+                                "value": f.id,
+                                "object_class": "fleet",
+                                "id": f.id,
+                            }
+                            for f in available_fleets
+                        ],
+                        "inline": True,
+                    },
                 ],
-                key=lambda c: c.id,
             )
-
-            available_legions = sorted(
-                [l for l in snapshot.legions if l.campaign_id is None],
-                key=lambda l: l.number,
-            )
-            available_fleets = sorted(
-                [f for f in snapshot.fleets if f.campaign_id is None],
-                key=lambda f: f.number,
-            )
-
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Campaign",
-                            "options": [
-                                {
-                                    "value": c.id,
-                                    "object_class": "campaign",
-                                    "id": c.id,
-                                }
-                                for c in reinforceable_campaigns
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Legions",
-                            "options": [
-                                {
-                                    "value": l.id,
-                                    "object_class": "legion",
-                                    "id": l.id,
-                                }
-                                for l in available_legions
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Fleets",
-                            "options": [
-                                {
-                                    "value": f.id,
-                                    "object_class": "fleet",
-                                    "id": f.id,
-                                }
-                                for f in available_fleets
-                            ],
-                            "inline": True,
-                        },
-                    ],
-                )
-            ]
-        return []
+        ]
 
 
     @classmethod

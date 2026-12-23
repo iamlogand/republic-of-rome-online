@@ -38,54 +38,51 @@ class ContributeAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            sender_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and not s.rebel
-                    and not s.captive
-                    and s.talents > 0
-                    and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
-                ],
-                key=lambda s: s.family_name,
-            )
+        sender_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.alive
+                and not s.rebel
+                and not s.captive
+                and s.talents > 0
+                and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
+            ],
+            key=lambda s: s.family_name,
+        )
 
-            return [AvailableAction.objects.create(
-                game=snapshot.game,
-                faction=faction,
-                base_name=cls.NAME,
-                position=cls.POSITION,
-                field_descriptors=[
-                    {
-                        "type": "select",
-                        "name": "Contributor",
-                        "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                                "signals": {"max_talents": s.talents},
-                            }
-                            for s in sender_senators
-                        ],
-                    },
-                    {
-                        "type": "number",
-                        "name": "Talents",
-                        "min": [1],
-                        "max": ["signal:max_talents"],
-                    },
-                ],
-            )]
-        return []
+        return [AvailableAction.objects.create(
+            game=snapshot.game,
+            faction=faction,
+            base_name=cls.NAME,
+            position=cls.POSITION,
+            field_descriptors=[
+                {
+                    "type": "select",
+                    "name": "Contributor",
+                    "options": [
+                        {
+                            "value": s.id,
+                            "object_class": "senator",
+                            "id": s.id,
+                            "signals": {"max_talents": s.talents},
+                        }
+                        for s in sender_senators
+                    ],
+                },
+                {
+                    "type": "number",
+                    "name": "Talents",
+                    "min": [1],
+                    "max": ["signal:max_talents"],
+                },
+            ],
+        )]
 
     @classmethod
     def execute(

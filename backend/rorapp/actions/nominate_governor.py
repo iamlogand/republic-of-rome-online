@@ -92,12 +92,8 @@ class NominateGovernorAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         defeated_proposals = get_defeated_proposals(snapshot.game)
         candidates = governor_candidates(snapshot.senators)
         contested = nominatable_provinces(

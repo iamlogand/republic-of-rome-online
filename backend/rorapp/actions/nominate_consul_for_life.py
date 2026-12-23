@@ -46,13 +46,8 @@ class NominateConsulForLifeAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         candidate_senators = sorted(
             get_eligible_consul_for_life_candidates(snapshot.senators),
             key=lambda s: s.family_name,

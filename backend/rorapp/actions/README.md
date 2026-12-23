@@ -37,11 +37,7 @@ class ContributeAction(ActionBase):
         return None
 
     @classmethod
-    def get_schema(cls, snapshot, faction_id):
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
+    def get_schema(cls, snapshot, faction):
         senators = [s for s in snapshot.senators
                     if s.faction and s.faction.id == faction.id
                     and s.alive and s.talents > 0]
@@ -84,7 +80,7 @@ class ContributeAction(ActionBase):
         return ExecutionResult(True)
 ```
 
-`is_allowed` checks preconditions. `get_schema` builds the form — here a senator picker whose selection signals the max talent value to a number input. `execute` validates and applies the result.
+`is_allowed` checks preconditions. The caller gates on `is_allowed` and passes the resulting `Faction` to `get_schema`, which builds the form — here a senator picker whose selection signals the max talent value to a number input. `execute` validates and applies the result.
 
 ## Structure
 
@@ -105,7 +101,7 @@ The `game_state` parameter is a `GameStateSnapshot` — an object that loads all
 
 ### `get_schema()`
 
-Returns a list of `AvailableAction` objects. Returns `[]` if the action is not allowed. The `field_descriptors` field on each `AvailableAction` is a JSON array of field descriptors that drive the frontend form.
+Called only when `is_allowed()` has already returned a `Faction`. Receives that `Faction` directly (not a `faction_id`). Returns a list of `AvailableAction` objects (may still return `[]` if no valid options exist). The `field_descriptors` field on each `AvailableAction` is a JSON array of field descriptors that drive the frontend form.
 
 ### `execute()`
 

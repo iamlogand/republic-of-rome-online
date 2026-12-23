@@ -45,12 +45,8 @@ class TradeCardAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         card_options = [
             {"value": card, "name": _card_display_name(card)}
             for card in faction.cards
@@ -58,7 +54,7 @@ class TradeCardAction(ActionBase):
         recipient_options = [
             {"value": f"faction:{f.id}", "name": f.display_name}
             for f in snapshot.factions
-            if f.id != faction_id
+            if f.id != faction.id
         ]
 
         if not recipient_options:

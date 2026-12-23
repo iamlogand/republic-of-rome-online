@@ -29,16 +29,12 @@ class PlayInfluencePeddlingAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         target_options = [
             {"value": f"faction:{f.id}", "name": f.display_name}
             for f in snapshot.factions
-            if f.id != faction_id and f.cards
+            if f.id != faction.id and f.cards
         ]
         if not target_options:
             return []

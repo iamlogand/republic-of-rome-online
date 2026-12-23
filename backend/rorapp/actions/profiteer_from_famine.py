@@ -43,13 +43,8 @@ class ProfiteerFromFamineAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         severity = snapshot.game.famine_severity
         return [
             AvailableAction.objects.create(

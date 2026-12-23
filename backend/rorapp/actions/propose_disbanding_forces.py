@@ -36,64 +36,61 @@ class ProposeDisbandingForcesAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            disbandable_legions = sorted(
-                [
-                    l
-                    for l in snapshot.legions
-                    if l.campaign_id is None and not l.recently_raised
-                ],
-                key=lambda l: l.number,
-            )
-            disbandable_fleets = sorted(
-                [
-                    f
-                    for f in snapshot.fleets
-                    if f.campaign_id is None and not f.recently_raised
-                ],
-                key=lambda f: f.number,
-            )
+        disbandable_legions = sorted(
+            [
+                l
+                for l in snapshot.legions
+                if l.campaign_id is None and not l.recently_raised
+            ],
+            key=lambda l: l.number,
+        )
+        disbandable_fleets = sorted(
+            [
+                f
+                for f in snapshot.fleets
+                if f.campaign_id is None and not f.recently_raised
+            ],
+            key=lambda f: f.number,
+        )
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "multiselect",
-                            "name": "Legions",
-                            "options": [
-                                {
-                                    "value": l.id,
-                                    "object_class": "legion",
-                                    "id": l.id,
-                                }
-                                for l in disbandable_legions
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Fleets",
-                            "options": [
-                                {
-                                    "value": f.id,
-                                    "object_class": "fleet",
-                                    "id": f.id,
-                                }
-                                for f in disbandable_fleets
-                            ],
-                            "inline": True,
-                        },
-                    ],
-                )
-            ]
-        return []
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "multiselect",
+                        "name": "Legions",
+                        "options": [
+                            {
+                                "value": l.id,
+                                "object_class": "legion",
+                                "id": l.id,
+                            }
+                            for l in disbandable_legions
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Fleets",
+                        "options": [
+                            {
+                                "value": f.id,
+                                "object_class": "fleet",
+                                "id": f.id,
+                            }
+                            for f in disbandable_fleets
+                        ],
+                        "inline": True,
+                    },
+                ],
+            )
+        ]
 
 
     @classmethod

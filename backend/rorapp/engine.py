@@ -110,9 +110,11 @@ class GameEngine:
         if snapshot.game.finished_on is None:
             for action_cls in action_registry:
                 for faction in snapshot.factions:
-                    available_actions.extend(
-                        action_cls.get_schema(snapshot, faction.id)
-                    )
+                    allowed_faction = action_cls.is_allowed(snapshot, faction.id)
+                    if allowed_faction:
+                        available_actions.extend(
+                            action_cls.get_schema(snapshot, allowed_faction)
+                        )
 
         AvailableAction.objects.filter(game=snapshot.game).delete()
         if available_actions:

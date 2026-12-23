@@ -49,13 +49,9 @@ class InitiativeAuctionBidAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
         # Get maximum bid amount
-        faction = cls.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
         max_bid = 0
         faction_senators = [
             s

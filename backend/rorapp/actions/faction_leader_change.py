@@ -40,46 +40,42 @@ class FactionLeaderChangeAction(ActionBase):
 
     @classmethod
     def get_schema(
-        cls, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
+        candidate_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.alive
+                and not s.has_title(Senator.Title.FACTION_LEADER)
+            ],
+            key=lambda s: s.family_name,
+        )
 
-        faction = cls.is_allowed(snapshot, faction_id)
-        if faction:
-            candidate_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and not s.has_title(Senator.Title.FACTION_LEADER)
+        return [
+            AvailableAction.objects.create(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Faction leader",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in candidate_senators
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
-
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=cls.NAME,
-                    position=cls.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Faction leader",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in candidate_senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
+        ]
 
 
     @classmethod

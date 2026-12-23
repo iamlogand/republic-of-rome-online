@@ -41,11 +41,14 @@ class ActionBase:
 
     @classmethod
     def get_schema(
-        cls, game_state_snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
         """
-        To reduce DB load, this method's implementation should use the game state snapshot when possible.
-        Returns a list of AvailableActions (empty list if action is not allowed).
+        Build the UI schema for this action.
+
+        Called only when is_allowed() has already returned a Faction,
+        so implementations can assume the action is permitted.
+        May still return [] if no valid options exist.
         """
         return []
 
