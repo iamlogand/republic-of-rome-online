@@ -201,11 +201,12 @@ def test_assassination_still_offered_when_sponsor_faction_already_targeted(
     assert sponsor_faction is not None
     sponsor_faction.add_status_item(FactionStatusItem.ASSASSINATION_TARGETED)
     sponsor_faction.save()
-    assert furius.faction_id is not None
+    furius_faction = furius.faction
+    assert furius_faction is not None
 
     # Act
     schema = AttemptAssassinationAction.get_schema(
-        GameStateSnapshot(game.id), furius.faction_id
+        GameStateSnapshot(game.id), furius_faction
     )
 
     # Assert

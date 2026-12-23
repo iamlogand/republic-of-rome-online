@@ -152,7 +152,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     province.refresh_from_db()
     assert province.governor_id is None
     assert not repeat.success
-    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction)
     assert candidate.id not in _option_ids(schema, "Governor")
 
 
@@ -311,7 +311,7 @@ def test_a_major_office_holder_is_not_a_candidate(
     censor.save()
 
     # Act
-    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert censor.id not in _option_ids(schema, "Governor")
@@ -335,7 +335,7 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
 
     # Act
     schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert

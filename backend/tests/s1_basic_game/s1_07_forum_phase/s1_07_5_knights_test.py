@@ -133,7 +133,7 @@ def test_get_schema_excludes_senators_with_insufficient_talents_under_evil_omens
     rich_senator.save()
 
     # Act
-    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert len(actions) == 1
@@ -160,7 +160,7 @@ def test_get_schema_sets_min_talents_to_evil_omens_level(
         senator.save()
 
     # Act
-    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert len(actions) == 1
@@ -186,7 +186,7 @@ def test_get_schema_sets_max_talents_to_five_plus_evil_omens_level(
         senator.save()
 
     # Act
-    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     talents_descriptor = actions[0].field_descriptors[1]

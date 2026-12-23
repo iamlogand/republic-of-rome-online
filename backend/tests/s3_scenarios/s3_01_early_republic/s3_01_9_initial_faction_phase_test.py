@@ -67,7 +67,7 @@ def test_play_concession_not_available_without_awaiting_decision(basic_game: Gam
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction.get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, faction)
 
     # Assert
     assert result == []
@@ -154,7 +154,7 @@ def test_tribune_in_faction_cards_not_playable_as_concession(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction.get_schema(snapshot, hrao_faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, hrao_faction)
 
     # Assert
     assert result == []

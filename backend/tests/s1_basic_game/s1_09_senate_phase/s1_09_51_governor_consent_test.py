@@ -189,7 +189,7 @@ def test_an_unaligned_returned_governor_is_not_offered(
 
     # Act
     schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert

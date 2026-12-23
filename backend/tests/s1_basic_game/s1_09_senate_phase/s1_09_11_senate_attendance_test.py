@@ -46,7 +46,7 @@ def test_senator_away_from_rome_is_not_a_consul_candidate(basic_game: Game):
     abroad = _send_abroad(game.factions.get(position=2).senators.first())
 
     # Act
-    schema = NominateConsulsAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateConsulsAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert presiding.id in _option_ids(schema, "Consul 1")
@@ -125,7 +125,7 @@ def test_senator_away_from_rome_is_not_offered_a_knight(basic_game: Game):
     abroad = _send_abroad(faction.senators.first())
 
     # Act
-    schema = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert abroad.id not in _option_ids(schema, "Senator")
@@ -147,7 +147,7 @@ def test_senator_away_from_rome_may_not_be_awarded_a_concession(basic_game: Game
 
     # Act
     schema = ProposeAwardingConcessionAction.get_schema(
-        GameStateSnapshot(game.id), faction.id
+        GameStateSnapshot(game.id), faction
     )
 
     # Assert
@@ -166,11 +166,11 @@ def test_senator_away_from_rome_may_not_be_prosecuted(prosecution_setup):
     # Act
     action = ProposeMinorProsecutionAction
     accused_in_rome = _option_ids(
-        action.get_schema(GameStateSnapshot(game.id), faction.id), "Accused"
+        action.get_schema(GameStateSnapshot(game.id), faction), "Accused"
     )
     _send_abroad(corrupt)
     accused_abroad = _option_ids(
-        action.get_schema(GameStateSnapshot(game.id), faction.id), "Accused"
+        action.get_schema(GameStateSnapshot(game.id), faction), "Accused"
     )
 
     # Assert

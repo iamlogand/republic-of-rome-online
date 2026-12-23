@@ -18,7 +18,7 @@ from rorapp.helpers.assassination_proposal_consequences import (
     death_record,
 )
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
-from rorapp.models import Game, Log, Measure, Motion, Senator
+from rorapp.models import Faction, Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -41,9 +41,9 @@ def _make_candidate(game: Game, influence: int = 21) -> Senator:
     return senator
 
 
-def _candidate_ids(game: Game, faction_id: int) -> list:
+def _candidate_ids(game: Game, faction: Faction) -> list:
     snapshot = GameStateSnapshot(game.id)
-    actions = NominateConsulForLifeAction.get_schema(snapshot, faction_id)
+    actions = NominateConsulForLifeAction.get_schema(snapshot, faction)
     return [o["id"] for o in actions[0].field_descriptors[0]["options"]]
 
 
@@ -122,7 +122,7 @@ def test_senator_with_21_influence_is_a_candidate(senate_game: Game):
     assert pm.faction is not None
 
     # Act
-    candidate_ids = _candidate_ids(game, pm.faction.id)
+    candidate_ids = _candidate_ids(game, pm.faction)
 
     # Assert
     assert candidate_ids == [candidate.id]
@@ -139,7 +139,7 @@ def test_sitting_consul_is_a_candidate(senate_game: Game):
     assert pm.faction is not None
 
     # Act
-    candidate_ids = _candidate_ids(game, pm.faction.id)
+    candidate_ids = _candidate_ids(game, pm.faction)
 
     # Assert
     assert pm.has_title(Senator.Title.ROME_CONSUL)

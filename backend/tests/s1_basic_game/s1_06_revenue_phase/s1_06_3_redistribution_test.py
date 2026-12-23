@@ -164,7 +164,7 @@ def test_transfer_talents_to_own_senator_rejected(
     # Assert
     assert not result.success
 
-    schemas = TransferTalentsAction.get_schema(snapshot, faction.id)
+    schemas = TransferTalentsAction.get_schema(snapshot, faction)
     assert len(schemas) == 1
     recipient_field = next(f for f in schemas[0].field_descriptors if f["name"] == "Recipient")
     recipient_ids = [opt["id"] for opt in recipient_field["options"] if "id" in opt]

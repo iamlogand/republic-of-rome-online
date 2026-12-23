@@ -282,7 +282,7 @@ def test_pressure_knights_get_schema_is_empty(forum_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PressureKnightAction.get_schema(snapshot, faction.id)
+    result = PressureKnightAction.get_schema(snapshot, faction)
 
     # Assert - with custom form approach, field_descriptors is empty
     assert len(result) == 1
@@ -345,7 +345,7 @@ def test_pressure_knights_get_schema_is_empty_when_no_knights(forum_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PressureKnightAction.get_schema(snapshot, faction.id)
+    result = PressureKnightAction.get_schema(snapshot, faction)
 
     # Assert
     assert len(result) == 0  # No AvailableAction should be created

@@ -93,7 +93,7 @@ def test_land_commissioner_not_playable_when_no_land_bill_in_effect(basic_game: 
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction.get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, faction)
 
     # Assert
     assert result == []
@@ -108,7 +108,7 @@ def test_concession_not_playable_without_concession_cards(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction.get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, faction)
 
     # Assert
     assert result == []
@@ -123,7 +123,7 @@ def test_play_statesman_action_available_with_statesman_card(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction.get_schema(snapshot, faction.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction)
 
     # Assert
     assert len(result) == 1
@@ -188,7 +188,7 @@ def test_play_statesman_blocked_when_opponent_controls_family_senator(basic_game
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction.get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -237,7 +237,7 @@ def test_play_statesman_blocked_when_same_statesman_already_in_play(basic_game: 
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction.get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -281,7 +281,7 @@ def test_play_statesman_blocked_when_unaligned_senator_in_opponents_faction(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction.get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -300,7 +300,7 @@ def test_play_statesman_available_when_family_senator_is_unaligned(basic_game: G
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction.get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert len(result) == 1

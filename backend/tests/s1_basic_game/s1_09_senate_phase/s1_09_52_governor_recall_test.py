@@ -65,7 +65,7 @@ def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
 
     # Act
     schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert
@@ -88,7 +88,7 @@ def test_a_recall_may_be_proposed_after_the_elections_are_over(
 
     # Act
     schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert
@@ -161,7 +161,7 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
 
     # Act
     schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert

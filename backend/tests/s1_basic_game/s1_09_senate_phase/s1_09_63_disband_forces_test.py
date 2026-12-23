@@ -6,7 +6,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal, get_defeated_proposals
-from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator
+from rorapp.models import Campaign, Faction, Fleet, Game, Legion, Measure, Senator
 from tests.helpers import create_test_motion
 
 
@@ -69,14 +69,14 @@ def _create_reserve_legions(game: Game, numbers: List[int]) -> List[Legion]:
     ]
 
 
-def _presiding_magistrate_faction_id(game: Game) -> int:
+def _presiding_magistrate_faction(game: Game) -> Faction:
     senator = next(
         s
         for s in Senator.objects.filter(game=game)
         if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
     )
-    assert senator.faction_id is not None
-    return senator.faction_id
+    assert senator.faction is not None
+    return senator.faction
 
 
 @pytest.mark.django_db
@@ -177,12 +177,12 @@ def test_proposal_names_the_selected_forces(senate_game: Game, resolver: FakeRan
     game = senate_game
     legions = _create_reserve_legions(game, [1, 2, 3])
     fleet = Fleet.objects.create(game=game, number=4, recently_raised=False)
-    faction_id = _presiding_magistrate_faction_id(game)
+    faction = _presiding_magistrate_faction(game)
 
     # Act
     ProposeDisbandingForcesAction.execute(
         game.id,
-        faction_id,
+        faction.id,
         {"Legions": [l.id for l in legions], "Fleets": [fleet.id]},
         resolver,
     )
@@ -200,11 +200,11 @@ def test_only_reserve_forces_are_offered_for_disbandment(proconsul_campaign: Gam
     deployed_legion = Legion.objects.create(game=game, number=2)
     deployed_legion.campaign = Campaign.objects.get(game=game)
     deployed_legion.save()
-    faction_id = _presiding_magistrate_faction_id(game)
+    faction = _presiding_magistrate_faction(game)
 
     # Act
     actions = ProposeDisbandingForcesAction.get_schema(
-        GameStateSnapshot(game.id), faction_id
+        GameStateSnapshot(game.id), faction
     )
 
     # Assert
@@ -219,15 +219,15 @@ def test_disbanding_forces_is_unavailable_without_reserve_forces(proconsul_campa
     deployed_legion = Legion.objects.create(game=game, number=1)
     deployed_legion.campaign = Campaign.objects.get(game=game)
     deployed_legion.save()
-    faction_id = _presiding_magistrate_faction_id(game)
+    faction = _presiding_magistrate_faction(game)
 
     # Act
-    faction = ProposeDisbandingForcesAction.is_allowed(
-        GameStateSnapshot(game.id), faction_id
+    allowed = ProposeDisbandingForcesAction.is_allowed(
+        GameStateSnapshot(game.id), faction.id
     )
 
     # Assert
-    assert faction is None
+    assert allowed is None
 
 
 @pytest.mark.django_db

@@ -36,7 +36,7 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
     action = CallFactionToVoteAction
 
     # Act
-    result = action.get_schema(snapshot, presiding_faction.id)
+    result = action.get_schema(snapshot, presiding_faction)
 
     # Assert
     assert isinstance(result, list)
@@ -103,7 +103,7 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
     action = CallFactionToVoteAction
 
     # Act
-    result = action.get_schema(snapshot, presiding_faction.id)
+    result = action.get_schema(snapshot, presiding_faction)
 
     # Assert
     assert result == []
