@@ -29,12 +29,23 @@ class ResolveProsecutionEffect(EffectBase):
         ).first()
         if not motion:
             return False
-        return motion.measures.filter(
+        if not motion.measures.filter(
             type__in=[
                 Measure.Type.MAJOR_PROSECUTION,
                 Measure.Type.MINOR_PROSECUTION,
             ]
-        ).exists()
+        ).exists():
+            return False
+
+        has_accused = any(
+            s.has_status_item(Senator.StatusItem.ACCUSED)
+            for s in game_state.senators
+        )
+        has_prosecutor = any(
+            s.has_status_item(Senator.StatusItem.PROSECUTOR)
+            for s in game_state.senators
+        )
+        return has_accused and has_prosecutor
 
     @classmethod
     def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:

@@ -33,11 +33,26 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
         consul_factions = [f for f in game_state.factions if f.id in consul_faction_ids]
         # All consul-holding factions must have decided (SKIPPED or DONE)
-        return all(
+        if not all(
             f.has_status_item(FactionStatusItem.SKIPPED)
             or f.has_status_item(FactionStatusItem.DONE)
             for f in consul_factions
+        ):
+            return False
+
+        # If no faction skipped, a suggested dictator must exist
+        any_skipped = any(
+            f.has_status_item(FactionStatusItem.SKIPPED) for f in consul_factions
         )
+        if not any_skipped:
+            has_suggested = any(
+                s.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
+                for s in game_state.senators
+            )
+            if not has_suggested:
+                return False
+
+        return True
 
     @classmethod
     def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:

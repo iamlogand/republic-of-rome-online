@@ -37,6 +37,31 @@ class CreateMotionEffect(EffectBase):
         ):
             return False
 
+        # Tribunes cannot propose prosecutions
+        tribune_faction = next(
+            (
+                f
+                for f in game_state.factions
+                if f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
+            ),
+            None,
+        )
+        if tribune_faction and game_state.game.sub_phase == Game.SubPhase.PROSECUTION:
+            return False
+
+        # Must have a tribune faction or a presiding magistrate with a faction
+        if not tribune_faction:
+            presiding_magistrate = next(
+                (
+                    s
+                    for s in game_state.senators
+                    if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+                ),
+                None,
+            )
+            if not presiding_magistrate or not presiding_magistrate.faction_id:
+                return False
+
         return True
 
     @classmethod

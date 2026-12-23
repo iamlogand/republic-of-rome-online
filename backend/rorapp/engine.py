@@ -58,7 +58,13 @@ class GameEngine:
             executed = False
             for effect_cls in effect_registry:
                 if effect_cls.validate(snapshot):
-                    effect_cls.execute(game_id, random_resolver)
+                    result = effect_cls.execute(game_id, random_resolver)
+                    if not result:
+                        raise RuntimeError(
+                            f"{effect_cls.__name__}.execute() returned False "
+                            f"but validate() returned True — this would cause "
+                            f"an infinite cascade loop"
+                        )
                     executed = True
                     break
 
