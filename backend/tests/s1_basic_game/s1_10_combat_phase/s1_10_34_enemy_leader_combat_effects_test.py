@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, EnemyLeader, Game, Legion, Senator, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 def _setup_land_campaign(
@@ -61,7 +61,7 @@ def test_active_leader_strength_adds_to_war_negative_modifier(basic_game: Game):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert War.objects.filter(game=game, name="Test War").exists()
@@ -89,7 +89,7 @@ def test_active_leader_disaster_number_triggers_automatic_disaster(basic_game: G
     resolver.dice_rolls = [7]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 5  # (10 + 1) // 2 = 5 losses
@@ -117,7 +117,7 @@ def test_active_leader_standoff_number_triggers_automatic_standoff(basic_game: G
     resolver.dice_rolls = [7]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 7  # (10 + 3) // 4 = 3 losses
@@ -145,7 +145,7 @@ def test_leader_disaster_is_independent_of_war_disaster(basic_game: Game):
     resolver.dice_rolls = [9]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert (
@@ -175,7 +175,7 @@ def test_leader_deactivates_when_last_matching_war_is_defeated(basic_game: Game)
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -218,7 +218,7 @@ def test_leader_stays_active_when_other_matching_war_still_exists(basic_game: Ga
     resolver.dice_rolls = [6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -247,7 +247,7 @@ def test_individual_war_leader_strength_adds_to_war_negative_modifier(
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war = War.objects.get(game=game, name="Test War")
@@ -274,7 +274,7 @@ def test_individual_war_leader_disaster_number_applies(basic_game: Game):
     resolver.dice_rolls = [7]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 5
@@ -302,7 +302,7 @@ def test_individual_war_leader_deactivates_when_war_is_defeated(
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -346,7 +346,7 @@ def test_individual_war_leader_does_not_affect_other_war_without_series(
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     revolt = War.objects.get(game=game, name="Revolt")

@@ -3,7 +3,7 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import EnemyLeader, Faction, Game, Log, Senator, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -24,7 +24,7 @@ def test_major_corrupt_marker_assigned_at_senate_start(
     julius.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -52,7 +52,7 @@ def test_dead_senator_revived_on_high_roll(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     dead_senator.refresh_from_db()
@@ -75,7 +75,7 @@ def test_dead_senator_stays_dead_on_low_roll(basic_game: Game):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     dead_senator.refresh_from_db()
@@ -108,7 +108,7 @@ def test_revived_senator_joins_a_statesman_of_the_same_family(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     statesman.refresh_from_db()
@@ -128,7 +128,7 @@ def test_putting_rome_in_order_advances_past_forum_phase(basic_game: Game):
     resolver = FakeRandomResolver()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -154,7 +154,7 @@ def test_putting_rome_in_order_with_multiple_dead_senators_uses_separate_rolls(
     resolver.dice_rolls = [6, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senators[0].refresh_from_db()
@@ -180,7 +180,7 @@ def test_inactive_leader_deleted_on_high_roll(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not EnemyLeader.objects.filter(id=leader.id, dead=False).exists()
@@ -203,7 +203,7 @@ def test_inactive_leader_survives_on_low_roll(basic_game: Game):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert EnemyLeader.objects.filter(id=leader.id).exists()
@@ -235,7 +235,7 @@ def test_multiple_inactive_leaders_use_separate_rolls(basic_game: Game):
     resolver.dice_rolls = [6, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not EnemyLeader.objects.filter(id=leader1.id, dead=False).exists()
@@ -258,7 +258,7 @@ def test_active_leader_not_rolled_for_in_putting_rome_in_order(basic_game: Game)
     resolver = FakeRandomResolver()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert EnemyLeader.objects.filter(id=leader.id).exists()
@@ -274,7 +274,7 @@ def test_destroyed_concession_rebuilt_on_high_roll(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -292,7 +292,7 @@ def test_destroyed_concession_stays_destroyed_on_low_roll(basic_game: Game):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -311,7 +311,7 @@ def test_multiple_destroyed_concessions_use_separate_rolls(basic_game: Game):
     resolver.dice_rolls = [6, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -330,7 +330,7 @@ def test_evil_omens_reduce_the_concession_revival_roll(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -384,7 +384,7 @@ def test_active_2nd_punic_war_destroys_a_tax_farmer(basic_game: Game):
     resolver.dice_rolls = [1, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -409,7 +409,7 @@ def test_inactive_2nd_punic_war_destroys_nothing(basic_game: Game):
     resolver.dice_rolls = [1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -430,7 +430,7 @@ def test_active_hannibal_destroys_a_second_tax_farmer(basic_game: Game):
     resolver.dice_rolls = [1, 2, 1, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -459,7 +459,7 @@ def test_inactive_hannibal_adds_no_tax_farmer_roll(basic_game: Game):
     resolver.dice_rolls = [1, 2, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -477,7 +477,7 @@ def test_tax_farmer_not_in_play_is_left_alone(basic_game: Game):
     resolver.dice_rolls = [6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -499,7 +499,7 @@ def test_tax_farmer_destroyed_this_turn_may_be_rebuilt_the_same_turn(basic_game:
     resolver.dice_rolls = [1, 5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()
@@ -522,7 +522,7 @@ def test_evil_omens_do_not_modify_the_tax_farmer_roll(basic_game: Game):
     resolver.dice_rolls = [2, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     holder.refresh_from_db()

@@ -5,7 +5,7 @@ from rorapp.actions.continue_persuasion import ContinuePersuasionAction
 from rorapp.actions.skip_counter_bribe import SkipCounterBribeAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.effects.persuasion_counter_bribe_first import (
     PersuasionCounterBribeFirstEffect,
 )
@@ -62,13 +62,13 @@ def _reach_persuasion_decision(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction2: Faction = game.factions.get(position=2)
     SkipCounterBribeAction.execute(game.id, faction2.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction3: Faction = game.factions.get(position=3)
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -198,12 +198,12 @@ def test_counter_bribe_rotation_advances_clockwise(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction2: Faction = game.factions.get(position=2)
 
     # Act
     SkipCounterBribeAction.execute(game.id, faction2.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     faction3: Faction = game.factions.get(position=3)
@@ -250,12 +250,12 @@ def test_counter_bribe_rotation_wraps_around_skipping_persuader(
         {"Persuader": str(persuader.id), "Target": str(target.id), "Talents": "0"},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction3: Faction = game.factions.get(position=3)
 
     # Act
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     faction1: Faction = game.factions.get(position=1)
@@ -280,16 +280,16 @@ def test_all_skip_counter_bribe_transitions_to_persuasion_decision(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction2: Faction = game.factions.get(position=2)
     SkipCounterBribeAction.execute(game.id, faction2.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Act
     faction3: Faction = game.factions.get(position=3)
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
     resolver.dice_rolls = [5, 5]
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -316,7 +316,7 @@ def test_counter_bribe_transfers_money_immediately(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     faction2: Faction = game.factions.get(position=2)
     faction2.treasury = 5
@@ -461,16 +461,16 @@ def test_aligned_target_applies_seven_penalty_to_roll(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction2_obj: Faction = game.factions.get(position=2)
     SkipCounterBribeAction.execute(game.id, faction2_obj.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction3: Faction = game.factions.get(position=3)
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     aligned_target.refresh_from_db()
@@ -796,27 +796,27 @@ def test_additional_bribe_triggers_new_counter_bribe_round(
         },
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     CounterBribeAction.execute(game.id, faction2.id, {"Talents": "2"}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction3: Faction = game.factions.get(position=3)
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     result = ContinuePersuasionAction.execute(
         game.id, faction1.id, {"Talents": "3"}, resolver
     )
     assert result.success
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction2.refresh_from_db()
     SkipCounterBribeAction.execute(game.id, faction2.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction3.refresh_from_db()
     SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
     resolver.dice_rolls = [1, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     target.refresh_from_db()
@@ -859,7 +859,7 @@ def test_persuasion_auto_skipped_when_no_success_possible(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -875,7 +875,7 @@ def test_persuasion_not_auto_skipped_when_success_possible(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -982,7 +982,7 @@ def test_persuasion_not_auto_skipped_when_evil_omens_give_a_chance(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -1155,7 +1155,7 @@ def test_persuasion_not_auto_skipped_when_faction_holds_a_card(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()

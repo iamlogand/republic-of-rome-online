@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
@@ -52,7 +52,7 @@ def _pass_proposal(game: Game, julius: Senator, valerius: Senator, war: War, leg
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
 
 @pytest.mark.django_db

@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -14,7 +14,7 @@ def test_land_disaster_halves_forces_and_raises_unrest(land_campaign: Campaign):
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 5
@@ -32,7 +32,7 @@ def test_naval_disaster_halves_fleets_and_raises_unrest(naval_campaign: Campaign
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Fleet.objects.filter(game=game, destroyed=False).count() == 5

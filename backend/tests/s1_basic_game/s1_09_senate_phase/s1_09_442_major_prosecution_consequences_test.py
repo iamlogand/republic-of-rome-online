@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -36,7 +36,7 @@ def test_major_prosecution_guilty_kills_senator(prosecution_setup, resolver: Fak
     _setup_all_factions_done(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()

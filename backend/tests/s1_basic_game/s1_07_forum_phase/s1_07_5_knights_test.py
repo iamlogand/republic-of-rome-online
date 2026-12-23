@@ -4,7 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Faction, Game
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 
@@ -21,7 +21,7 @@ def test_knight_not_attracted_on_low_roll(forum_game: Game, resolver: FakeRandom
     senator.talents = 10
     senator.save()
 
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     resolver.dice_rolls = [2]
 
@@ -55,7 +55,7 @@ def test_attract_knight_autoskipped_when_all_senators_lack_talents_for_evil_omen
         senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -81,7 +81,7 @@ def test_attract_knight_not_autoskipped_when_any_senator_has_enough_talents(
     senators[-1].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -106,7 +106,7 @@ def test_attract_knight_not_autoskipped_when_faction_has_knights_to_pressure(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()

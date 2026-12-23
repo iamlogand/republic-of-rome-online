@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Measure, Senator, War
 from tests.helpers import create_test_motion
 
@@ -31,7 +31,7 @@ def test_armaments_earns_revenue_when_legions_raised(senate_game: Game, resolver
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -62,7 +62,7 @@ def test_ship_building_earns_revenue_when_fleets_raised(senate_game: Game, resol
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -92,7 +92,7 @@ def test_armaments_reveals_corrupt_bar_when_forces_raised(senate_game: Game, res
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -139,7 +139,7 @@ def test_captive_armaments_holder_does_not_earn_revenue_when_legions_raised(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

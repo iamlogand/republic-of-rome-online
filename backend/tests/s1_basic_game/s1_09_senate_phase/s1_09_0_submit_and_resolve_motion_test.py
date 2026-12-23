@@ -1,5 +1,5 @@
 import pytest
-from rorapp.actions.meta.manager import manage_actions
+from rorapp.engine import GameEngine
 from rorapp.actions.submit_motion import SubmitMotionAction
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -162,8 +162,8 @@ def test_pm_submit_motion(senate_consular_election_game: Game):
     motion.refresh_from_db()
     assert motion.status == Motion.Status.VOTING
 
-    # Verify voting actions become available after manage_actions
-    manage_actions(game.id)
+    # Verify voting actions become available after recompute_state
+    GameEngine.recompute_state(game.id)
     actions = list(AvailableAction.objects.filter(game=game))
     action_names = [a.base_name for a in actions]
     assert "Call faction to vote" in action_names or "Vote yea" in action_names, (
@@ -293,10 +293,7 @@ def test_resolve_motion_passed(senate_consular_election_game: Game):
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    effect = ResolveMotionEffect
-    snapshot = GameStateSnapshot(game.id)
-    assert effect.validate(snapshot)
-    effect.execute(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     motion.refresh_from_db()

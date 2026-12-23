@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 
 
@@ -50,7 +50,7 @@ def test_scipio_nullifies_punic_war_disaster(basic_game: Game):
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    GameEngine.tick(basic_game.id, resolver)
 
     # Assert
     assert Fleet.objects.filter(game=basic_game).count() == 10
@@ -81,7 +81,7 @@ def test_scipio_does_not_nullify_gallic_war_disaster(basic_game: Game):
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    GameEngine.tick(basic_game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=basic_game, destroyed=False).count() == 5
@@ -112,7 +112,7 @@ def test_flamininus_nullifies_macedonian_war_disaster(basic_game: Game):
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    GameEngine.tick(basic_game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=basic_game).count() == 10
@@ -143,7 +143,7 @@ def test_fabius_halves_combat_losses(basic_game: Game):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    GameEngine.tick(basic_game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=basic_game, destroyed=False).count() == 8

@@ -2,7 +2,6 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.measures.meta.manager import run_pipeline
 from rorapp.models import Game, Motion, Senator
 
 _MOTION_SUB_PHASES = {
@@ -88,5 +87,4 @@ class CreateMotionEffect(EffectBase):
             turn=game.turn,
         )
 
-        run_pipeline(motion)
         return True

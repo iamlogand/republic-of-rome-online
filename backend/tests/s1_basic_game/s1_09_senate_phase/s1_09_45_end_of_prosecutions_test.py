@@ -3,7 +3,7 @@ from rorapp.actions.close_prosecutions import CloseProsecutionsAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.end_prosecutions import end_prosecutions
 from rorapp.models import Faction, Game, Senator
 
@@ -38,7 +38,7 @@ def test_prosecution_advances_past_governor_elections_when_no_provinces_exist(
         prosecutor_db.add_status_item(Senator.StatusItem.PROSECUTOR)
         prosecutor_db.save()
         _setup_all_factions_done(game)
-        execute_effects_and_manage_actions(game.id, resolver)
+        GameEngine.tick(game.id, resolver)
 
     # Act
     run_prosecution(cornelius, scipio, "corruption in office")

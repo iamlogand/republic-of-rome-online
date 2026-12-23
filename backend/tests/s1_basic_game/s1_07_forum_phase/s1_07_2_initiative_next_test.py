@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.initiative_next import InitiativeNextEffect
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game
 
 
@@ -44,7 +44,7 @@ def test_last_initiative_clears_all_initiative_status_items(basic_game: Game):
     faction2.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     for faction in Faction.objects.filter(game=game):

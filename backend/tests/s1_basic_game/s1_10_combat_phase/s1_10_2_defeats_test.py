@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Game, Legion, Fleet
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -16,7 +16,7 @@ def test_land_defeat_kills_commander_and_raises_unrest(land_campaign: Campaign):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -35,7 +35,7 @@ def test_land_total_defeat_eliminates_campaign(land_campaign: Campaign):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 0
@@ -54,7 +54,7 @@ def test_naval_defeat_kills_commander_and_raises_unrest(naval_campaign: Campaign
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -73,7 +73,7 @@ def test_naval_total_defeat_eliminates_campaign(naval_campaign: Campaign):
     resolver.dice_rolls = [1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Fleet.objects.filter(game=game, destroyed=False).count() == 0

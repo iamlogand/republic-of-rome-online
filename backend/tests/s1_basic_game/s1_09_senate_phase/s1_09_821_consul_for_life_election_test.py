@@ -5,7 +5,7 @@ from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import (
     get_current_description,
@@ -185,7 +185,7 @@ def test_passed_vote_grants_consul_for_life(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     candidate.refresh_from_db()
@@ -212,7 +212,7 @@ def test_consul_for_life_gains_no_influence_and_no_offices(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     candidate.refresh_from_db()
@@ -242,7 +242,7 @@ def test_failed_vote_does_not_grant_consul_for_life(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     candidate.refresh_from_db()
@@ -337,7 +337,7 @@ def test_nomination_unavailable_for_rest_of_turn_after_proposing(
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Act
     allowed = NominateConsulForLifeAction.is_allowed(
@@ -368,7 +368,7 @@ def test_nomination_lock_is_released_at_the_end_of_the_senate_phase(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not is_consul_for_life_proposed(game)
@@ -493,7 +493,7 @@ def test_nomination_stays_unavailable_after_the_sub_phase_moves_on(
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()

@@ -3,7 +3,7 @@ from rorapp.actions.appoint_dictator import AppointDictatorAction
 from rorapp.actions.change_appointed_dictator import ChangeAppointedDictatorAction
 from rorapp.actions.skip_dictator_appointment import SkipDictatorAppointmentAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
 from rorapp.helpers.resume_interrupted_sub_phase import resume_interrupted_sub_phase
@@ -133,7 +133,7 @@ def test_both_consuls_same_faction_appoints_dictator_immediately(
     AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": julius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -188,7 +188,7 @@ def test_replacement_dictator_requires_agreement_after_suggested_candidate_dies(
     AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     game.interrupted_sub_phase = Game.SubPhase.DICTATOR_APPOINTMENT
     game.sub_phase = Game.SubPhase.ASSASSINATION_RESOLUTION
@@ -200,7 +200,7 @@ def test_replacement_dictator_requires_agreement_after_suggested_candidate_dies(
     AppointDictatorAction.execute(
         game.id, faction_1.id, {"Dictator": julius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -226,7 +226,7 @@ def test_consul_agreement_survives_assassination_of_another_senator(
     AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     game.interrupted_sub_phase = Game.SubPhase.DICTATOR_APPOINTMENT
     game.sub_phase = Game.SubPhase.ASSASSINATION_RESOLUTION
@@ -238,7 +238,7 @@ def test_consul_agreement_survives_assassination_of_another_senator(
     AppointDictatorAction.execute(
         game.id, faction_1.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -296,7 +296,7 @@ def test_consul_faction_skips_moves_to_election(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
     SkipDictatorAppointmentAction.execute(game.id, faction_1.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -450,7 +450,7 @@ def test_change_appointed_dictator_same_nominee_does_not_appoint(
     ChangeAppointedDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     valerius.refresh_from_db()

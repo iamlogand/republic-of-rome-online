@@ -6,7 +6,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 def _setup_play_phase(game: Game, faction: Faction, cards: list):
@@ -29,7 +29,7 @@ def test_faction_with_no_cards_is_auto_skipped(basic_game: Game):
     faction2.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     faction1.refresh_from_db()
@@ -45,7 +45,7 @@ def test_revolution_start_enters_card_trading(revolution_game: Game):
     game = revolution_game
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()

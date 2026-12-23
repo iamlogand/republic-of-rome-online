@@ -4,7 +4,7 @@ from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_unavailable_proposal
@@ -46,7 +46,7 @@ def test_land_bill_type_i_pass_reduces_unrest(
     _setup_land_bill_vote(game, "I", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -64,7 +64,7 @@ def test_land_bill_type_ii_pass_reduces_unrest_by_2(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -82,7 +82,7 @@ def test_land_bill_type_iii_pass_reduces_unrest_by_3(
     _setup_land_bill_vote(game, "III", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -98,7 +98,7 @@ def test_land_bill_pass_places_effect_marker(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -115,7 +115,7 @@ def test_land_bill_pass_increases_sponsor_popularity(
     initial_pop = sponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -132,7 +132,7 @@ def test_land_bill_pass_increases_cosponsor_popularity(
     initial_pop = cosponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cosponsor.refresh_from_db()
@@ -149,7 +149,7 @@ def test_land_bill_pass_type_iii_sponsor_popularity(
     initial_pop = sponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -200,7 +200,7 @@ def test_land_bill_pass_blocks_same_type_reproposal(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -276,7 +276,7 @@ def test_land_bill_fail_blocks_same_type_reproposal(
     _setup_land_bill_vote(game, "I", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -329,7 +329,7 @@ def test_land_bill_fail_does_not_place_effect_marker(
     _setup_land_bill_vote(game, "II", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -347,7 +347,7 @@ def test_land_bill_type_i_unrest_capped_at_zero(
     _setup_land_bill_vote(game, "I", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

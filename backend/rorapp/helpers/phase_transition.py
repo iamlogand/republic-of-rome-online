@@ -1,4 +1,4 @@
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.game import Game
@@ -56,7 +56,7 @@ def advance_to_next_phase(game_id: int) -> tuple[Game, Game.Phase]:
     game.sub_phase = Game.SubPhase.START
     game.save()
 
-    execute_effects_and_manage_actions(game_id)
+    GameEngine.tick(game_id)
     send_game_state(game_id)
 
     game.refresh_from_db()

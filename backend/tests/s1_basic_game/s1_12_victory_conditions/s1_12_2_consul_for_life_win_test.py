@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
@@ -31,7 +31,7 @@ def test_consul_for_life_surviving_the_revolution_phase_wins(
     _setup_revolution_end(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -52,7 +52,7 @@ def test_consul_for_life_win_does_not_advance_the_turn(
     starting_turn = game.turn
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -74,7 +74,7 @@ def test_game_continues_when_the_consul_for_life_died_earlier_in_the_turn(
     starting_turn = game.turn
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -99,7 +99,7 @@ def test_consul_for_life_wins_the_era_ends_check_despite_lower_influence(
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -146,7 +146,7 @@ def test_consul_for_life_wins_after_land_victor_lays_down_command(
 
     # Act
     LayDownCommandAction.execute(game.id, faction2.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

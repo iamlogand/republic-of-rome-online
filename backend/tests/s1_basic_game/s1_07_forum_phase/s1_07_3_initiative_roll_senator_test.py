@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game, Senator
 
 
@@ -26,7 +26,7 @@ def test_drawing_senator_card_creates_unaligned_senator_when_none_in_play(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     new_senator = Senator.objects.filter(game=game, code="18", family=True).first()
@@ -60,7 +60,7 @@ def test_drawing_senator_card_gives_statesman_family_support(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     statesman.refresh_from_db()
@@ -91,7 +91,7 @@ def test_drawing_senator_card_does_not_create_duplicate_when_statesman_in_play(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Senator.objects.filter(game=game, code="1").count() == 0
@@ -112,7 +112,7 @@ def test_drawing_senator_card_uses_correct_stats_from_game_data(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     new_senator = Senator.objects.get(game=game, code="18", family=True)

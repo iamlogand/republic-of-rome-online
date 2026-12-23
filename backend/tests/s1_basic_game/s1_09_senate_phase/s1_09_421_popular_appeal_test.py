@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.call_popular_appeal import CallPopularAppealAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -113,7 +113,7 @@ def test_accused_faction_can_vote_after_popular_appeal(prosecution_setup, resolv
 
     # Act
     CallPopularAppealAction.execute(game.id, cornelius_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     accused_faction_action_names = [

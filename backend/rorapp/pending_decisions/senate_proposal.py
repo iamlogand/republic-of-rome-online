@@ -33,7 +33,9 @@ class SenateProposalPendingDecision(PendingDecisionBase):
         if not motion:
             return []
 
-        description = _BUILDING_DESCRIPTIONS.get(game.sub_phase)
+        if game.sub_phase is None:
+            return []
+        description = _BUILDING_DESCRIPTIONS.get(Game.SubPhase(game.sub_phase))
         if not description:
             return []
 

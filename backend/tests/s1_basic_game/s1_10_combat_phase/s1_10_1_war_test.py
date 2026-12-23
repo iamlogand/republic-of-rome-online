@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Game, Legion, Senator, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -32,7 +32,7 @@ def test_agreed_attacker_fights_first(two_campaigns):
     resolver.dice_rolls = [18, 18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not War.objects.filter(game=game).exclude(status=War.Status.DEFEATED).exists()
@@ -71,7 +71,7 @@ def test_disputed_attack_order_resolved_by_dice(two_campaigns):
     resolver.dice_rolls = [18, 18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not War.objects.filter(game=game).exclude(status=War.Status.DEFEATED).exists()

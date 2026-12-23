@@ -5,7 +5,7 @@ from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.effects.revolt_declaration_next import RevoltDeclarationNextEffect
 from rorapp.effects.revolution_phase_end import RevolutionPhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
     DeclareRevoltAction.execute(game.id, commander.faction_id, {}, resolver)
@@ -24,7 +24,7 @@ def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
 
 def _declaration_offered(campaign: Campaign, resolver: FakeRandomResolver) -> bool:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
     faction = DeclareRevoltAction.is_allowed(
@@ -102,7 +102,7 @@ def test_rebel_marches_on_rome(
 
     # Act
     _declare(land_victor, resolver)
-    execute_effects_and_manage_actions(land_victor.game.id, resolver)
+    GameEngine.tick(land_victor.game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -119,7 +119,7 @@ def test_fleets_return_to_the_reserve(
 
     # Act
     _declare(campaign, resolver)
-    execute_effects_and_manage_actions(campaign.game.id, resolver)
+    GameEngine.tick(campaign.game.id, resolver)
 
     # Assert
     assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False, destroyed=False).count() == 0
@@ -135,7 +135,7 @@ def test_master_of_horse_returns_to_rome_and_keeps_his_office(
 
     # Act
     _declare(campaign, resolver)
-    execute_effects_and_manage_actions(campaign.game.id, resolver)
+    GameEngine.tick(campaign.game.id, resolver)
 
     # Assert
     master_of_horse = Senator.objects.get(game=campaign.game, family_name="Fabius")
@@ -161,7 +161,7 @@ def test_returning_master_of_horse_takes_the_hrao(
 
     # Act
     _declare(campaign, resolver)
-    execute_effects_and_manage_actions(campaign.game.id, resolver)
+    GameEngine.tick(campaign.game.id, resolver)
 
     # Assert
     master_of_horse = Senator.objects.get(game=campaign.game, family_name="Fabius")
@@ -250,7 +250,7 @@ def test_rebel_loses_his_offices_once_the_declarations_end(
 
     # Act
     _declare(land_victor, resolver)
-    execute_effects_and_manage_actions(land_victor.game.id, resolver)
+    GameEngine.tick(land_victor.game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -273,7 +273,7 @@ def test_displaced_rebel_keeps_his_offices(
 
     # Act
     _declare(stronger, resolver)
-    execute_effects_and_manage_actions(weaker.game.id, resolver)
+    GameEngine.tick(weaker.game.id, resolver)
 
     # Assert
     displaced.refresh_from_db()
@@ -383,11 +383,11 @@ def test_revolution_ends_once_every_victor_has_decided(
     _declare(rebel, resolver)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
     LayDownCommandAction.execute(game.id, manlius.faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -455,10 +455,10 @@ def test_each_victor_decides_in_turn(
     game = first.game
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     awaiting_before = _factions_awaiting_decision(game)
     _declare(first, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     awaiting_after = _factions_awaiting_decision(game)
 
     # Assert

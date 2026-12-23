@@ -3,7 +3,7 @@ from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import has_active_proposal, get_current_description
 from rorapp.helpers.suspended_proposal import suspend_proposal
@@ -85,7 +85,7 @@ def test_caught_during_land_bill_only_kills_assassin(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -105,7 +105,7 @@ def test_land_bill_vote_continues_when_sponsor_killed(
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=5)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -125,7 +125,7 @@ def test_land_bill_vote_continues_after_no_effect_roll(
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=4)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -256,7 +256,7 @@ def test_caught_during_land_bill_spares_the_faction_of_the_assassin(
     influence_before = valerius.influence
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -286,7 +286,7 @@ def test_caught_targeting_a_non_sponsor_punishes_the_faction_of_the_assassin(
     resolver.dice_rolls = [3, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -329,7 +329,7 @@ def test_caught_during_a_suspended_land_bill_spares_the_faction_of_the_assassin(
     resolver.dice_rolls = [3, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -362,7 +362,7 @@ def test_land_bill_pass_applies_after_sponsor_is_assassinated(
     popularity_before = manlius.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -413,7 +413,7 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

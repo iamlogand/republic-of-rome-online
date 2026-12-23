@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rorapp.helpers.analytics import capture_user_active
 from rorapp.actions.meta.registry import action_registry
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models import AvailableAction, Faction, Game
@@ -86,7 +86,7 @@ class SubmitActionViewSet(viewsets.ViewSet):
                 )
 
             # Post execution jobs
-            execute_effects_and_manage_actions(game_id, random_resolver)
+            GameEngine.tick(game_id, random_resolver)
             send_game_state(game.id)
 
         capture_user_active(request)

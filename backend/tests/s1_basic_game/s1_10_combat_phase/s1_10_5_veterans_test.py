@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Legion
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -18,7 +18,7 @@ def test_land_victory_creates_one_veteran_owing_allegiance_to_commander(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     veteran = Legion.objects.get(game=game, veteran=True, destroyed=False)
@@ -35,7 +35,7 @@ def test_land_stalemate_creates_veteran(land_campaign: Campaign):
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).count() == 1
@@ -51,7 +51,7 @@ def test_land_standoff_creates_veteran(land_campaign: Campaign):
     resolver.dice_rolls = [15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).count() == 1
@@ -67,7 +67,7 @@ def test_land_disaster_creates_no_veteran(land_campaign: Campaign):
     resolver.dice_rolls = [13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).exists() == False
@@ -83,7 +83,7 @@ def test_land_defeat_creates_no_veteran(land_campaign: Campaign):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 2
@@ -102,7 +102,7 @@ def test_naval_victory_creates_no_veteran(naval_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).exists() == False
@@ -119,7 +119,7 @@ def test_only_a_non_veteran_survivor_is_promoted(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).count() == 2
@@ -139,7 +139,7 @@ def test_no_veteran_is_created_when_every_survivor_is_already_a_veteran(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, veteran=True, destroyed=False).count() == 10
@@ -157,7 +157,7 @@ def test_promoted_legion_follows_the_resolver_selection(land_campaign: Campaign)
     resolver.veteran_order = ["5"]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.get(game=game, veteran=True, destroyed=False).number == 5
@@ -178,7 +178,7 @@ def test_veteran_created_by_a_dead_commander_owes_allegiance_to_nobody(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -204,7 +204,7 @@ def test_allegiance_is_released_when_the_owning_senator_dies(land_campaign: Camp
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     reserve_veteran.refresh_from_db()

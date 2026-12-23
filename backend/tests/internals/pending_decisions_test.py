@@ -1,7 +1,7 @@
 import pytest
 from django.utils.timezone import now
 
-from rorapp.actions.meta.manager import manage_actions
+from rorapp.engine import GameEngine
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.models import Game, Senator
@@ -22,7 +22,7 @@ def test_one_pending_decision_per_faction(basic_game: Game):
         faction.save()
 
     # Act
-    manage_actions(game.id)
+    GameEngine.recompute_state(game.id)
 
     # Assert
     pending = PendingDecision.objects.filter(game=game)
@@ -54,7 +54,7 @@ def test_lowest_position_wins(basic_game: Game):
     leader.save()
 
     # Act
-    manage_actions(game.id)
+    GameEngine.recompute_state(game.id)
 
     # Assert — both "Change faction leader" (POSITION=0) and
     # "Keep faction leader" (POSITION=1) are available, but only one
@@ -78,7 +78,7 @@ def test_no_pending_decisions_when_game_is_finished(basic_game: Game):
     faction.save()
 
     # Act
-    manage_actions(game.id)
+    GameEngine.recompute_state(game.id)
 
     # Assert
     assert PendingDecision.objects.filter(game=game).count() == 0

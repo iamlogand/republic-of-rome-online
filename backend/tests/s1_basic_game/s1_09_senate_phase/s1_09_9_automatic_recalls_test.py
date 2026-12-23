@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Game, Legion, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -31,7 +31,7 @@ def test_commanderless_campaign_recalled_at_senate_close(basic_game: Game, resol
         Legion.objects.create(game=game, number=i, campaign=campaign)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Campaign.objects.filter(game=game, dissolved=False).count() == 0

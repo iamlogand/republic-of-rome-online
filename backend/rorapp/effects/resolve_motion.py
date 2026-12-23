@@ -5,7 +5,6 @@ from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
 from rorapp.helpers.motion_result import log_motion_result
 from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
-from rorapp.measures.meta.manager import execute_motion
 from rorapp.models import Game, Motion
 
 
@@ -42,7 +41,6 @@ class ResolveMotionEffect(EffectBase):
         if motion.votes_yea > motion.votes_nay:
             # Motion passed
             log_motion_result(game, passed=True)
-            execute_motion(motion)
             motion.status = Motion.Status.PASSED
 
         else:

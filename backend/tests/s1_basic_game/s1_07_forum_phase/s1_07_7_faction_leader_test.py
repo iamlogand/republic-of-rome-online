@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
@@ -24,7 +24,7 @@ def test_faction_without_senators_does_not_stall_the_faction_leader_step(
     _setup_faction_leader_step(game, faction)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -41,7 +41,7 @@ def test_faction_with_senators_still_selects_a_faction_leader(basic_game: Game):
     _setup_faction_leader_step(game, faction)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()

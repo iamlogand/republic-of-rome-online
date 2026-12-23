@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -121,7 +121,7 @@ def test_vote_actions_available_when_faction_called_to_vote(basic_game: Game):
     faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     action_names = [a.name for a in AvailableAction.objects.filter(game=game)]

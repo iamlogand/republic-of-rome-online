@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.get_game_state import get_public_game_state
 
 
@@ -16,7 +16,7 @@ def test_land_victory_eliminates_war_and_reduces_unrest(land_campaign: Campaign)
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -36,7 +36,7 @@ def test_land_victory_commander_gains_popularity(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -56,7 +56,7 @@ def test_naval_victory_reduces_unrest(naval_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -75,7 +75,7 @@ def test_naval_victory_fleet_only_commander_returns_to_rome(naval_campaign: Camp
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -93,7 +93,7 @@ def test_land_victor_keeps_his_army_in_the_field(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     land_campaign.refresh_from_db()
@@ -117,7 +117,7 @@ def test_land_victor_who_dies_returns_his_force_to_the_reserve(
     resolver.mortality_chits = [[commander.code]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -146,7 +146,7 @@ def test_other_commander_on_the_war_returns_to_rome(two_campaigns):
     resolver.dice_rolls = [18, 18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander2.refresh_from_db()
@@ -176,7 +176,7 @@ def test_land_victor_loses_a_master_of_horse_killed_in_the_battle(
     resolver.mortality_chits = [[master_of_horse.code]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     master_of_horse.refresh_from_db()
@@ -201,7 +201,7 @@ def test_defeated_war_is_kept_and_named_by_the_victors_campaign(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -222,7 +222,7 @@ def test_defeated_war_is_left_out_of_the_game_state(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert get_public_game_state(game.id)[0]["wars"] == []
@@ -242,7 +242,7 @@ def test_defeating_a_famine_war_lowers_famine_severity(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

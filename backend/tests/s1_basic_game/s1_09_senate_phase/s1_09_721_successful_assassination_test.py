@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.active_motion import (
     get_current_description,
     has_active_proposal,
@@ -41,7 +41,7 @@ def test_successful_assassination_kills_target(
     _setup_resolve(game, cornelius, claudius, roll_result=5)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.refresh_from_db()
@@ -73,7 +73,7 @@ def test_pm_title_transfers_to_hrao_when_pm_is_killed(
     claudius.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.refresh_from_db()
@@ -104,7 +104,7 @@ def test_killing_consul_nominee_clears_proposal(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not has_active_proposal(game)
@@ -138,7 +138,7 @@ def test_killing_prosecutor_clears_proposal_and_decrements_count(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not has_active_proposal(game)
@@ -173,7 +173,7 @@ def test_killing_concession_recipient_clears_proposal_and_blocks_reproposal(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not has_active_proposal(game)
@@ -205,7 +205,7 @@ def test_land_bill_proposal_not_cleared_when_sponsor_killed(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert has_active_proposal(game)
@@ -231,7 +231,7 @@ def test_killing_senator_not_named_in_proposal_has_no_proposal_consequence(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert has_active_proposal(game)
@@ -259,7 +259,7 @@ def test_killing_censor_during_prosecution_cancels_all_prosecutions(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not has_active_proposal(game)
@@ -290,7 +290,7 @@ def test_killing_incoming_consul_makes_survivor_rome_consul(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.refresh_from_db()

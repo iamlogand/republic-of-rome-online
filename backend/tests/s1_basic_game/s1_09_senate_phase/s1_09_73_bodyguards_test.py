@@ -3,7 +3,7 @@ from rorapp.actions.play_secret_bodyguard import PlaySecretBodyguardAction
 from rorapp.actions.skip_assassination_resolution import SkipAssassinationResolutionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Senator
 
 
@@ -127,7 +127,7 @@ def test_catch_reroll_le_2_catches_assassin(
     resolver.dice_rolls = [1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -158,7 +158,7 @@ def test_catch_reroll_above_2_does_not_catch_assassin(
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -189,7 +189,7 @@ def test_target_killed_and_assassin_caught_by_subsequent_reroll(
     resolver.dice_rolls = [2]  # catch reroll = 2 → Caught
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -212,7 +212,7 @@ def test_skip_action_removes_awaiting_decision(
 
     # Act
     SkipAssassinationResolutionAction.execute(game.id, target_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     target_faction.refresh_from_db()

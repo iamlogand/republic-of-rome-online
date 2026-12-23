@@ -12,7 +12,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.helpers.provinces import province_static_fields
@@ -68,7 +68,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
     for faction in game.factions.all():
         VoteYeaAction.execute(game.id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
 
 @pytest.mark.django_db
@@ -97,7 +97,7 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
 
@@ -108,7 +108,7 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Assert
@@ -126,7 +126,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
     NominateGovernorAction.execute(
@@ -135,12 +135,12 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
     for voting_faction in game.factions.all():
         VoteNayAction.execute(game.id, voting_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     repeat = NominateGovernorAction.execute(
         game.id,
         faction.id,
@@ -171,7 +171,7 @@ def test_the_last_remaining_candidate_is_appointed_automatically(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     province.refresh_from_db()
@@ -198,7 +198,7 @@ def test_the_sole_candidate_for_two_provinces_still_needs_a_vote(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     assert not Province.objects.filter(game=game, governor__isnull=False).exists()
@@ -222,7 +222,7 @@ def test_elections_close_when_no_candidate_remains(
 
     # Act
     valid = AutoCloseGovernorElectionsEffect.validate(GameStateSnapshot(game.id))
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     assert valid is True
@@ -237,7 +237,7 @@ def test_an_elected_governor_hands_on_his_titles(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
     candidate.add_title(Senator.Title.HRAO)
@@ -255,7 +255,7 @@ def test_an_elected_governor_hands_on_his_titles(
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Assert
@@ -273,7 +273,7 @@ def test_a_governors_death_reopens_the_election(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
     NominateGovernorAction.execute(
@@ -282,13 +282,13 @@ def test_a_governors_death_reopens_the_election(
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Act
     candidate.refresh_from_db()
     kill_senator(candidate)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     province.refresh_from_db()
@@ -304,7 +304,7 @@ def test_a_major_office_holder_is_not_a_candidate(
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     censor = _candidates(game, faction)[0]
     censor.add_title(Senator.Title.CENSOR)
@@ -322,7 +322,7 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     unaligned = Senator.objects.create(
         family_name="Testonius",
         game=game,
@@ -350,7 +350,7 @@ def test_nomination_is_allowed_makes_no_database_queries(
     game = election_game
     _add_province(game, "Sicilia")
     _add_province(game, "Macedonia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     snapshot = GameStateSnapshot(game.id)
     action = NominateGovernorAction
 

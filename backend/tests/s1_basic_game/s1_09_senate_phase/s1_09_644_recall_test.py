@@ -4,7 +4,7 @@ from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.actions.propose_replacing_proconsul import ProposeReplacingProconsulAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.active_motion import get_current_description, has_active_proposal
 from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
@@ -26,7 +26,7 @@ def _setup_pass_recall_proposal(game: Game, proconsul: Senator, campaign: Campai
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
 
 def _setup_replace(game: Game):
@@ -79,7 +79,7 @@ def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: S
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
     resolver = FakeRandomResolver()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     return campaign
 
 
@@ -184,7 +184,7 @@ def test_voted_recall_returns_proconsul_without_units_to_rome(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     proconsul.refresh_from_db()
@@ -324,7 +324,7 @@ def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_camp
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     game.refresh_from_db()
@@ -408,7 +408,7 @@ def test_replace_proconsul_not_available_when_commander_is_not_proconsul(senate_
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     action_names = [a.base_name for a in AvailableAction.objects.filter(game=game)]
@@ -520,7 +520,7 @@ def test_replacement_requests_consent_only_below_minimum_force(
         },
         random_resolver=resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert result.success

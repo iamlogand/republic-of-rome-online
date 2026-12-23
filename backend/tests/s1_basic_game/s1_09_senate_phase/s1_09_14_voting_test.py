@@ -3,7 +3,7 @@ from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
@@ -67,7 +67,7 @@ def test_abstain_available_during_an_ordinary_vote(basic_game: Game):
     _call_faction_to_vote(game, "Test proposal")
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     action_names = [a.name for a in AvailableAction.objects.filter(game=game)]
@@ -81,7 +81,7 @@ def test_abstain_unavailable_during_land_bill_passage_vote(basic_game: Game):
     _call_faction_to_vote(game, _land_bill_pass_proposal(game))
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     action_names = [a.name for a in AvailableAction.objects.filter(game=game)]
@@ -97,7 +97,7 @@ def test_abstain_unavailable_during_land_bill_repeal_vote(basic_game: Game):
     _call_faction_to_vote(game, _land_bill_repeal_proposal(game))
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     action_names = [a.name for a in AvailableAction.objects.filter(game=game)]

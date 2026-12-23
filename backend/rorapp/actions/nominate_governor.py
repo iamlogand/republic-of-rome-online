@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, FrozenSet, List, Optional
 
 from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
@@ -64,7 +64,7 @@ class NominateGovernorAction(ActionBase):
         cls,
         province: Province,
         candidates: List[Senator],
-        defeated_proposals: List[str],
+        defeated_proposals: List[FrozenSet],
     ) -> List[dict]:
         return [
             {"value": senator.id, "object_class": "senator", "id": senator.id}
@@ -83,7 +83,7 @@ class NominateGovernorAction(ActionBase):
         senator: Senator,
         province: Province,
         candidates: List[Senator],
-        defeated_proposals: List[str],
+        defeated_proposals: List[FrozenSet],
     ) -> bool:
         # An unaligned senator has no player to consent on his behalf (1.09.51)
         return senator.faction_id is None and requires_consent(

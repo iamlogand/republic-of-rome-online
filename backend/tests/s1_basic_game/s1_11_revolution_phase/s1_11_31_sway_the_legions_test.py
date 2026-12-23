@@ -6,7 +6,7 @@ from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
     return SwayTheLegionsAction.execute(
@@ -191,7 +191,7 @@ def test_legions_may_only_be_swayed_once(
     campaign = add_land_victor("Cornelius", [1, 2])
     resolver.dice_rolls = [5, 5]
     _sway(campaign, resolver)
-    execute_effects_and_manage_actions(campaign.game.id, resolver)
+    GameEngine.tick(campaign.game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
 
@@ -212,12 +212,12 @@ def test_a_victor_who_may_not_declare_may_not_sway_legions(
     stronger = add_land_victor("Cornelius", [1, 2, 3, 4, 5])
     weaker = add_land_victor("Manlius", [6, 7, 8, 9, 10])
     game = stronger.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     assert stronger.commander is not None and stronger.commander.faction_id
     DeclareRevoltAction.execute(
         game.id, stronger.commander.faction_id, {}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     assert weaker.commander is not None and weaker.commander.faction_id
 
     # Act
@@ -242,7 +242,7 @@ def test_a_commander_who_lays_down_command_may_sway_again_next_turn(
 
     # Act
     LayDownCommandAction.execute(game.id, commander.faction_id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

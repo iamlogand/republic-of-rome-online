@@ -3,7 +3,7 @@ import pytest
 from rorapp.actions.propose_disbanding_forces import ProposeDisbandingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal, get_defeated_proposals
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator
@@ -23,7 +23,7 @@ def _pass_proposal(game: Game, proposal: str, resolver: FakeRandomResolver, yea:
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
 
 def _parse_proposal(game: Game, proposal: str):
@@ -244,7 +244,7 @@ def test_recruitment_restrictions_are_lifted_when_the_senate_phase_ends(senate_g
     game.refresh_from_db()
     game.sub_phase = Game.SubPhase.END
     game.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

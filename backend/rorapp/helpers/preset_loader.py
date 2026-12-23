@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils.timezone import now
 
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.classes.concession import Concession
 from rorapp.helpers.elect_governor import assign_governor
@@ -199,5 +199,5 @@ def load_preset(game: Game, preset_data: dict) -> None:
             province.recently_elected = p.get("recently_elected", False)
             province.save()
 
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     send_game_state(game.id)

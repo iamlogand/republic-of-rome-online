@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -29,7 +29,7 @@ def test_naval_victory_with_all_fleets_lost_not_unprosecuted(basic_game: Game, r
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -66,7 +66,7 @@ def test_land_battle_with_insufficient_fleet_support_is_unprosecuted(basic_game:
     Fleet.objects.create(game=game, number=1, campaign=campaign)  # 1 fleet, below fleet_support=2
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -104,7 +104,7 @@ def test_land_battle_with_sufficient_fleet_support_not_unprosecuted(basic_game: 
     Fleet.objects.create(game=game, number=2, campaign=campaign)  # 2 fleets meet fleet_support=2
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -141,7 +141,7 @@ def test_prosecuted_war_clears_unprosecuted_flag(basic_game: Game, resolver: Fak
     Legion.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()

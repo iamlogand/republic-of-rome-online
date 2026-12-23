@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -14,7 +14,7 @@ def test_land_stalemate_reduces_forces_and_keeps_campaign(land_campaign: Campaig
     resolver.dice_rolls = [5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Legion.objects.filter(game=game, destroyed=False).count() == 6
@@ -31,7 +31,7 @@ def test_naval_stalemate_reduces_fleets_and_keeps_campaign(naval_campaign: Campa
     resolver.dice_rolls = [7]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Fleet.objects.filter(game=game, destroyed=False).count() == 8

@@ -105,17 +105,17 @@ class RecallForcesMeasure(MeasureBase):
             key=lambda f: f.number,
         )
 
-        def ineligibility(f):
+        def force_ineligibility(f):
             return campaign_reasons.get(f.campaign_id, [])
 
         legion_options = get_force_options_with_availability(
             all_deployed_legions,
-            ineligibility,
+            force_ineligibility,
             extra_fields=lambda f: {"campaign_id": f.campaign_id},
         )
         fleet_options = get_force_options_with_availability(
             all_deployed_fleets,
-            ineligibility,
+            force_ineligibility,
             extra_fields=lambda f: {"campaign_id": f.campaign_id},
         )
 

@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Log, Senator
 
 
@@ -24,7 +24,7 @@ def test_temporary_effects_expire_at_start_of_forum_phase(
     resolver.dice_rolls = [6]  # Non-7 initiative roll to avoid triggering an event
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -63,7 +63,7 @@ def test_permanent_land_bills_remain_at_start_of_forum_phase(
     resolver.dice_rolls = [6]  # Non-7 initiative roll to avoid triggering an event
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

@@ -12,7 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from rorapp.classes.concession import Concession
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.helpers.game_data import load_enemy_leaders, load_senators, load_statesmen
 from rorapp.models import Faction, Game, Legion, Log, Senator, War
@@ -167,7 +167,7 @@ class StartGameViewSet(viewsets.ViewSet):
             text=f"The temporary Rome Consul is {rome_consul.display_name}.",
         )
 
-        execute_effects_and_manage_actions(game.id)
+        GameEngine.tick(game.id)
         send_game_state(game.id)
 
         return Response({"message": "Game started"}, status=200)

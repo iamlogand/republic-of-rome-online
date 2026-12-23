@@ -12,7 +12,7 @@ from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Senator
 
 
 class NominateConsulForLifeMeasure(MeasureBase):
@@ -35,11 +35,13 @@ class NominateConsulForLifeMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        defeated_names = {
-            p[len(CONSUL_FOR_LIFE_PREFIX):]
-            for p in projection.defeated_proposals
-            if p.startswith(CONSUL_FOR_LIFE_PREFIX)
-        }
+        defeated_senator_ids: set[int] = set()
+        for proposal in projection.defeated_proposals:
+            for measure_type, frozen_params in proposal:
+                if measure_type == Measure.Type.NOMINATE_CONSUL_FOR_LIFE:
+                    params = dict(frozen_params)
+                    if "senator" in params:
+                        defeated_senator_ids.add(params["senator"])
 
         def ineligibility_reasons(s):
             reasons = []
@@ -47,7 +49,7 @@ class NominateConsulForLifeMeasure(MeasureBase):
                 reasons.append(R.NOT_IN_ROME)
             if s.influence < ELECTION_INFLUENCE_REQUIRED:
                 reasons.append(R.needs_influence(ELECTION_INFLUENCE_REQUIRED))
-            if s.display_name in defeated_names:
+            if s.id in defeated_senator_ids:
                 reasons.append(R.PREVIOUSLY_DEFEATED_AS_CANDIDATE)
             return reasons
 

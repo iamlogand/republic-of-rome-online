@@ -7,7 +7,7 @@ from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.refuse_governorship import RefuseGovernorshipAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.provinces import province_static_fields
 from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
@@ -67,7 +67,7 @@ def _nominate(game: Game, senator: Senator, resolver: FakeRandomResolver):
         {"Province": _province(game).id, "Governor": senator.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     return result
 
 
@@ -77,7 +77,7 @@ def test_nominating_a_returned_governor_asks_his_faction_to_consent(
 ):
     # Arrange
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
     result = _nominate(game, returned_governor, resolver)
@@ -98,7 +98,7 @@ def test_accepting_lets_the_vote_go_ahead(
 ):
     # Arrange
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _nominate(game, returned_governor, resolver)
     assert returned_governor.faction is not None
 
@@ -106,10 +106,10 @@ def test_accepting_lets_the_vote_go_ahead(
     result = AcceptGovernorshipAction.execute(
         game.id, returned_governor.faction.id, {}, resolver
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     for faction in game.factions.all():
         VoteYeaAction.execute(game.id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     assert result.success
@@ -125,7 +125,7 @@ def test_refusing_withdraws_the_motion(
 ):
     # Arrange
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _nominate(game, returned_governor, resolver)
     assert returned_governor.faction is not None
 
@@ -133,7 +133,7 @@ def test_refusing_withdraws_the_motion(
     result = RefuseGovernorshipAction.execute(
         game.id, returned_governor.faction.id, {}, resolver
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     assert result.success
@@ -157,7 +157,7 @@ def test_no_consent_is_needed_when_every_candidate_has_returned(
         if not senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
             senator.add_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
             senator.save()
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
     result = _nominate(game, returned_governor, resolver)
@@ -174,7 +174,7 @@ def test_an_unaligned_returned_governor_is_not_offered(
 ):
     # Arrange
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     unaligned = Senator.objects.create(
         family_name="Testonius",
         game=game,
@@ -203,7 +203,7 @@ def test_a_governorship_is_not_offered_as_a_risky_command(
 ):
     # Arrange
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _nominate(game, returned_governor, resolver)
     assert returned_governor.faction is not None
 

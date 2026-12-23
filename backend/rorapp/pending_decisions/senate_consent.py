@@ -30,7 +30,8 @@ class SenateConsentPendingDecision(PendingDecisionBase):
 
         faction_ids: set[int] = set()
         for senator in consent_senators:
-            faction_ids.add(senator.faction_id)
+            if senator.faction_id is not None:
+                faction_ids.add(senator.faction_id)
 
         return [(fid, description) for fid in faction_ids]
 

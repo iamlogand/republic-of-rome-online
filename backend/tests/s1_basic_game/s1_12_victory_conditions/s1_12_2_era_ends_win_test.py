@@ -1,5 +1,5 @@
 import pytest
-from rorapp.effects.meta.manager import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game, Log, Senator
 
 
@@ -16,7 +16,7 @@ def test_era_ends_sets_finished_on(basic_game: Game):
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    GameEngine.tick(basic_game.id)
 
     # Assert
     basic_game.refresh_from_db()
@@ -33,7 +33,7 @@ def test_era_ends_faction_with_most_influence_wins(basic_game: Game):
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    GameEngine.tick(basic_game.id)
 
     # Assert
     logs = Log.objects.filter(game=basic_game)
@@ -63,7 +63,7 @@ def test_era_ends_tie_broken_by_individual_senator_influence(basic_game: Game):
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    GameEngine.tick(basic_game.id)
 
     # Assert
     logs = Log.objects.filter(game=basic_game)
@@ -82,7 +82,7 @@ def test_era_ends_tie_broken_by_votes(basic_game: Game):
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    GameEngine.tick(basic_game.id)
 
     # Assert
     logs = Log.objects.filter(game=basic_game)
@@ -108,7 +108,7 @@ def test_era_ends_vote_tie_break_excludes_senators_outside_rome(basic_game: Game
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    GameEngine.tick(basic_game.id)
 
     # Assert
     logs = Log.objects.filter(game=basic_game)
@@ -128,7 +128,7 @@ def test_era_ends_win_triggered_after_putting_rome_in_order(basic_game: Game):
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
