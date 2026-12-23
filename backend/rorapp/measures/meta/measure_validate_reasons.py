@@ -22,7 +22,6 @@ INVALID_DICTATOR_CANDIDATE = "Invalid dictator candidate selected"
 
 # Elect governor
 
-PROVINCE_GOVERNOR_PAIRING_REQUIRED = "At least one province-governor pairing is required"
 PROVINCE_REQUIRED = "Province is required"
 INVALID_PROVINCE = "Invalid province selected"
 INVALID_GOVERNOR_CANDIDATE = "Invalid governor candidate selected"
@@ -36,10 +35,6 @@ SENATOR_NOT_ELIGIBLE_FOR_PROVINCE = (
 
 def governor_candidate_required(province_name: str) -> str:
     return f"Governor candidate is required for {province_name}"
-
-
-def cannot_govern_two_provinces(name: str) -> str:
-    return f"{name} cannot govern two provinces"
 
 
 # Award concession

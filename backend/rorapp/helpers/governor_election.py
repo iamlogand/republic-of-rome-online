@@ -1,40 +1,25 @@
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence
 
 from rorapp.helpers.hrao import MAJOR_OFFICES
 from rorapp.models import Measure, Province, Senator
 
 PROPOSAL_PREFIX = "Elect governor of "
-PROPOSAL_PREFIX_PLURAL = "Elect governors of "
-PAIR_SEPARATOR = " and "
 
 
-def format_governor_proposal(pairings: Sequence[Tuple[Province, Senator]]) -> str:
-    ordered = sorted(pairings, key=lambda pair: pair[0].name)
-    body = PAIR_SEPARATOR.join(
-        format_governor_pair(province.name, senator) for province, senator in ordered
-    )
-    prefix = PROPOSAL_PREFIX if len(ordered) == 1 else PROPOSAL_PREFIX_PLURAL
-    return f"{prefix}{body}"
-
-
-def format_governor_pair(province_name: str, senator: Senator) -> str:
-    return f"{province_name}: {senator.display_name}"
+def format_governor_proposal(province: Province, senator: Senator) -> str:
+    return f"{PROPOSAL_PREFIX}{province.name}: {senator.display_name}"
 
 
 def is_defeated_governor_pairing(
     province_id: int, senator_id: int, defeated_proposals
 ) -> bool:
-    """Check if a single-pairing governor proposal for this province/senator was defeated.
-
-    A defeated joint motion does not rule out its individual pairings (1.09.131),
-    so only single-pairing proposals are checked here.
-    """
+    """Check if a governor proposal for this province/senator was defeated."""
     from rorapp.helpers.active_motion import has_single_measure_proposal
 
     return has_single_measure_proposal(
         defeated_proposals,
         Measure.Type.ELECT_GOVERNOR,
-        {"pairings": [{"province": province_id, "senator": senator_id}]},
+        {"province": province_id, "senator": senator_id},
     )
 
 
@@ -139,7 +124,7 @@ def requires_consent(
 def governor_consent_pending(
     proposal: str, senators: Sequence[Senator], faction_id: int
 ) -> bool:
-    return (proposal.startswith(PROPOSAL_PREFIX) or proposal.startswith(PROPOSAL_PREFIX_PLURAL)) and any(
+    return proposal.startswith(PROPOSAL_PREFIX) and any(
         senator.faction_id == faction_id
         and senator.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         for senator in senators
@@ -181,5 +166,3 @@ def needs_election_vote(
     return not is_sole_candidate(province, vacant, candidates, defeated_proposals)
 
 
-def governor_field_name(province_name: str) -> str:
-    return f"Governor for {province_name}"

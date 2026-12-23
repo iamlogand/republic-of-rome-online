@@ -15,7 +15,6 @@ from rorapp.helpers.governor_election import (
 )
 from rorapp.helpers.proposal_available import governor_election_proposal_available
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.helpers.text import format_list
 from rorapp.measures.meta.measure_base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -29,7 +28,8 @@ from rorapp.models import Game, Log, Motion, Province, Senator
 class ElectGovernorMeasure(MeasureBase):
 
     class parameter_schema(ParameterSchema):
-        pairings: list | None = None
+        province: int | None = None
+        senator: int | None = None
 
     @classmethod
     def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
@@ -118,14 +118,10 @@ class ElectGovernorMeasure(MeasureBase):
         valid_province_ids = {o["id"] for o in options.get("province", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
-        pairings = sanitized.get("pairings") or []
-        sanitized_pairings = []
-        for pairing in pairings:
-            province_id = pairing.get("province")
-            senator_id = pairing.get("senator")
-            if province_id in valid_province_ids and senator_id in valid_senator_ids:
-                sanitized_pairings.append(pairing)
-        sanitized["pairings"] = sanitized_pairings if sanitized_pairings else None
+        if sanitized.get("province") not in valid_province_ids:
+            sanitized["province"] = None
+        if sanitized.get("senator") not in valid_senator_ids:
+            sanitized["senator"] = None
         return sanitized
 
     @classmethod
@@ -135,193 +131,156 @@ class ElectGovernorMeasure(MeasureBase):
         valid_province_ids = {o["id"] for o in options.get("province", []) if o.get("available", True)}
         valid_senator_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
 
-        pairings = parameters.get("pairings") or []
-        if not pairings:
-            errors.append(V.PROVINCE_GOVERNOR_PAIRING_REQUIRED)
+        province_id = parameters.get("province")
+        senator_id = parameters.get("senator")
+
+        if province_id is None:
+            errors.append(V.PROVINCE_REQUIRED)
+            return errors
+        if province_id not in valid_province_ids:
+            errors.append(V.INVALID_PROVINCE)
             return errors
 
-        candidates = governor_candidates(projection.senators)
-        seen_senator_ids = set()
+        province = next(
+            (p for p in projection.provinces if p.id == province_id), None
+        )
 
-        for pairing in pairings:
-            province_id = pairing.get("province")
-            senator_id = pairing.get("senator")
+        if senator_id is None:
+            province_name = province.name if province else "province"
+            errors.append(V.governor_candidate_required(province_name))
+            return errors
+        if senator_id not in valid_senator_ids:
+            errors.append(V.INVALID_GOVERNOR_CANDIDATE)
+            return errors
 
-            if province_id is None:
-                errors.append(V.PROVINCE_REQUIRED)
-                continue
-            if province_id not in valid_province_ids:
-                errors.append(V.INVALID_PROVINCE)
-                continue
+        senator = next(
+            (s for s in projection.senators if s.id == senator_id), None
+        )
 
-            if senator_id is None:
-                province = next(
-                    (p for p in projection.provinces if p.id == province_id), None
-                )
-                province_name = province.name if province else "province"
-                errors.append(V.governor_candidate_required(province_name))
-                continue
-            if senator_id not in valid_senator_ids:
-                errors.append(V.INVALID_GOVERNOR_CANDIDATE)
-                continue
+        if province and senator:
+            if is_defeated_governor_pairing(
+                province.id, senator.id, projection.defeated_proposals
+            ):
+                errors.append(V.GOVERNOR_PROVINCE_PREVIOUSLY_REJECTED)
 
-            # Same senator can't govern two provinces
-            if senator_id in seen_senator_ids:
-                senator = next(
-                    (s for s in projection.senators if s.id == senator_id), None
-                )
-                name = senator.display_name if senator else "Senator"
-                errors.append(V.cannot_govern_two_provinces(name))
-                continue
-            seen_senator_ids.add(senator_id)
-
-            province = next(
-                (p for p in projection.provinces if p.id == province_id), None
+            candidates = governor_candidates(projection.senators)
+            remaining = remaining_candidates(
+                province, candidates, projection.defeated_proposals
             )
-            senator = next(
-                (s for s in projection.senators if s.id == senator_id), None
-            )
-            if province and senator:
-                if is_defeated_governor_pairing(
-                    province.id, senator.id, projection.defeated_proposals
-                ):
-                    errors.append(V.GOVERNOR_PROVINCE_PREVIOUSLY_REJECTED)
-
-                remaining = remaining_candidates(
-                    province, candidates, projection.defeated_proposals
-                )
-                if senator not in remaining:
-                    errors.append(V.SENATOR_NOT_ELIGIBLE_FOR_PROVINCE)
+            if senator not in remaining:
+                errors.append(V.SENATOR_NOT_ELIGIBLE_FOR_PROVINCE)
 
         return errors
 
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
-        pairings = parameters.get("pairings") or []
-        province_senator_pairs = []
-        for pairing in pairings:
-            province = Province.objects.get(
-                game_id=game_id, id=pairing["province"]
-            )
-            senator = Senator.objects.get(
-                game_id=game_id, id=pairing["senator"]
-            )
-            province_senator_pairs.append((province, senator))
-        return format_governor_proposal(province_senator_pairs)
+        province = Province.objects.get(
+            game_id=game_id, id=parameters["province"]
+        )
+        senator = Senator.objects.get(
+            game_id=game_id, id=parameters["senator"]
+        )
+        return format_governor_proposal(province, senator)
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
-        pairings = parameters.get("pairings") or []
-        return [p["senator"] for p in pairings if p.get("senator")]
+        senator_id = parameters.get("senator")
+        return [senator_id] if senator_id else []
 
     @classmethod
     def prepare_for_voting(
         cls, game: Game, motion: Motion, parameters: dict
     ) -> None:
-        pairings = parameters.get("pairings") or []
-        if not pairings:
+        province_id = parameters.get("province")
+        senator_id = parameters.get("senator")
+        if not province_id or not senator_id:
             return
 
         senators = list(Senator.objects.filter(game=game, alive=True))
         candidates = governor_candidates(senators)
-        consenting = []
 
-        for pairing in pairings:
-            province_id = pairing.get("province")
-            senator_id = pairing.get("senator")
-            if not province_id or not senator_id:
-                continue
+        province = Province.objects.get(game=game, id=province_id)
+        senator = next((s for s in senators if s.id == senator_id), None)
+        if not senator:
+            return
 
-            province = Province.objects.get(game=game, id=province_id)
-            senator = next((s for s in senators if s.id == senator_id), None)
-            if not senator:
-                continue
+        if requires_consent(
+            senator, province, candidates, get_defeated_proposals(game)
+        ):
+            senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+            senator.save()
 
-            if requires_consent(
-                senator, province, candidates, get_defeated_proposals(game)
-            ):
-                senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-                senator.save()
-
-                motion.add_senator_role(
-                    senator.id, Motion.SenatorRole.CONSENT_REQUIRED
-                )
-                consenting.append(senator.display_name)
-
-        if consenting:
+            motion.add_senator_role(
+                senator.id, Motion.SenatorRole.CONSENT_REQUIRED
+            )
             motion.save(update_fields=["senator_roles"])
             last_log = Log.objects.filter(game=game).order_by("-id").first()
             if last_log:
                 last_log.text += (
-                    f" {format_list(consenting)} must consent to govern again this turn."
+                    f" {senator.display_name} must consent to govern again this turn."
                 )
                 last_log.save()
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:
-        pairings = parameters.get("pairings") or []
-        any_recalled = False
+        province_id = parameters.get("province")
+        senator_id = parameters.get("senator")
 
-        for pairing in pairings:
-            province_id = pairing.get("province")
-            senator_id = pairing.get("senator")
+        province = next(
+            (p for p in projection.provinces if p.id == province_id), None
+        )
+        senator = next(
+            (s for s in projection.senators if s.id == senator_id), None
+        )
+        if not province or not senator:
+            return
 
-            province = next(
-                (p for p in projection.provinces if p.id == province_id), None
-            )
-            senator = next(
-                (s for s in projection.senators if s.id == senator_id), None
-            )
-            if not province or not senator:
-                continue
-
-            # Recall sitting governor if replacing
-            recalled = None
-            if province.governor_id is not None:
-                recalled = next(
-                    (
-                        s
-                        for s in projection.senators
-                        if s.id == province.governor_id
-                    ),
-                    None,
-                )
-                if recalled:
-                    recalled.location = "Rome"
-                    recalled.add_status_item(
-                        Senator.StatusItem.RETURNED_GOVERNOR
-                    )
-                    province.governor_id = None
-                    province.term = None
-                    province.recently_elected = False
-                    any_recalled = True
-
-            # Assign new governor
-            province.governor_id = senator.id
-            province.term = 3
-            province.recently_elected = True
-
-            senator.location = province.name
-            senator.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-            senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
-
-            projection.log_messages.append(
-                f"{senator.display_name} was elected governor of {province.name} and left Rome."
+        # Recall sitting governor if replacing
+        recalled = None
+        if province.governor_id is not None:
+            recalled = next(
+                (
+                    s
+                    for s in projection.senators
+                    if s.id == province.governor_id
+                ),
+                None,
             )
             if recalled:
-                projection.log_messages.append(
-                    f"{recalled.display_name} was recalled from {province.name} and returned to Rome."
+                recalled.location = "Rome"
+                recalled.add_status_item(
+                    Senator.StatusItem.RETURNED_GOVERNOR
                 )
+                province.governor_id = None
+                province.term = None
+                province.recently_elected = False
 
-            # Handle HRAO/PM departure
-            was_hrao = senator.has_title(Senator.Title.HRAO)
-            senator.remove_title(Senator.Title.HRAO)
+        # Assign new governor
+        province.governor_id = senator.id
+        province.term = 3
+        province.recently_elected = True
 
-            if senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
-                close_senate_for_departure(projection, senator)
-            elif was_hrao:
-                recompute_hrao(projection)
+        senator.location = province.name
+        senator.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+        senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
 
-        # Recompute HRAO if any governor was recalled but senate didn't close
-        if any_recalled:
+        projection.log_messages.append(
+            f"{senator.display_name} was elected governor of {province.name} and left Rome."
+        )
+        if recalled:
+            projection.log_messages.append(
+                f"{recalled.display_name} was recalled from {province.name} and returned to Rome."
+            )
+
+        # Handle HRAO/PM departure
+        was_hrao = senator.has_title(Senator.Title.HRAO)
+        senator.remove_title(Senator.Title.HRAO)
+
+        if senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
+            close_senate_for_departure(projection, senator)
+        elif was_hrao:
+            recompute_hrao(projection)
+
+        # Recompute HRAO if a governor was recalled but senate didn't close
+        if recalled:
             recompute_hrao(projection)

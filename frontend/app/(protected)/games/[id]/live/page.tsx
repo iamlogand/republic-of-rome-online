@@ -455,12 +455,12 @@ const LiveGamePage = () => {
       latestMeasuresRef.current = newMeasures
       pendingMeasureUpdateRef.current = true
 
-      // Only show loading state when measures are added or removed,
-      // not when an existing measure's parameters change.
-      const typesChanged =
-        currentMeasures.length !== newMeasures.length ||
-        currentMeasures.some((m, i) => m.type !== newMeasures[i].type)
-      if (typesChanged) {
+      // Only show loading state when new measure types are introduced
+      // (which need server validation), not on pure deletions or
+      // parameter-only changes.
+      const currentTypes = new Set(currentMeasures.map((m) => m.type))
+      const hasNewTypes = newMeasures.some((m) => !currentTypes.has(m.type))
+      if (hasNewTypes) {
         setMeasuresLoading(true)
       }
 

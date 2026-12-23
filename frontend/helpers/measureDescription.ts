@@ -143,25 +143,8 @@ export function getMeasureDescription(
       return `Repeal type ${billType} land bill sponsored by ${senatorName(parameters.sponsor)}`
     }
 
-    case "elect governor": {
-      const pairings = parameters.pairings as
-        | { province: number; senator: number }[]
-        | undefined
-      if (!pairings || pairings.length === 0) return `Elect governor of ${TBD}`
-      const resolved = pairings.map((pairing) => ({
-        provinceName: provinceName(pairing.province),
-        senatorName: senatorName(pairing.senator),
-      }))
-      const sorted = [...resolved].sort((a, b) =>
-        a.provinceName.localeCompare(b.provinceName),
-      )
-      const prefix =
-        sorted.length === 1 ? "Elect governor of " : "Elect governors of "
-      const body = sorted
-        .map((r) => `${r.provinceName}: ${r.senatorName}`)
-        .join(" and ")
-      return `${prefix}${body}`
-    }
+    case "elect governor":
+      return `Elect governor of ${provinceName(parameters.province)}: ${senatorName(parameters.senator)}`
 
     case "disband forces": {
       const legionIds = (parameters.legion_ids as number[]) ?? []
