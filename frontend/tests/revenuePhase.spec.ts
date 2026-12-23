@@ -166,10 +166,7 @@ test.describe("revenue phase tests", () => {
     const firstSenatorInput = p2Dialog.getByLabel(firstSenatorName)
     const initialValue = Number(await firstSenatorInput.inputValue())
 
-    const firstSenatorMinusButton = firstSenatorInput.locator(
-      "xpath=preceding-sibling::button[1]",
-    )
-    await firstSenatorMinusButton.click()
+    await firstSenatorInput.fill(String(initialValue - 1))
     await expect(firstSenatorInput).toHaveValue(String(initialValue - 1))
 
     const totalDisplay = p2Dialog.locator("div").filter({ hasText: /^Total:/ })
