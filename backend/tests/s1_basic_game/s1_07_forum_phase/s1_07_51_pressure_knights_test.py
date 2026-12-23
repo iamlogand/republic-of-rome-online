@@ -336,25 +336,24 @@ def test_is_allowed_returns_none_without_knights(forum_game: Game):
 
 
 @pytest.mark.django_db
-def test_pressure_knights_get_schema_is_empty_when_no_knights(forum_game: Game):
+def test_pressure_knights_not_allowed_when_no_knights(forum_game: Game):
     # Arrange
     game = forum_game
     faction: Faction = game.factions.get(position=1)
     faction.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
     faction.save()
 
-    senator = faction.senators.first()
-    assert senator is not None
-    senator.knights = 0
-    senator.save()
+    for senator in faction.senators.filter(alive=True):
+        senator.knights = 0
+        senator.save()
 
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PressureKnightAction.get_schema(snapshot, faction)
+    result = PressureKnightAction.is_allowed(snapshot, faction.id)
 
     # Assert
-    assert len(result) == 0  # No AvailableAction should be created
+    assert result is None
 
 
 @pytest.mark.django_db

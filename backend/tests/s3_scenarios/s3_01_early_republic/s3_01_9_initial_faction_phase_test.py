@@ -54,7 +54,7 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
 
 
 @pytest.mark.django_db
-def test_play_concession_not_available_without_awaiting_decision(basic_game: Game):
+def test_play_concession_not_allowed_without_awaiting_decision(basic_game: Game):
     # Arrange
     game = basic_game
     game.phase = Game.Phase.INITIAL
@@ -68,10 +68,10 @@ def test_play_concession_not_available_without_awaiting_decision(basic_game: Gam
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction.get_schema(snapshot, faction)
+    result = PlayConcessionAction.is_allowed(snapshot, faction.id)
 
     # Assert
-    assert result == []
+    assert result is None
 
 
 @pytest.mark.django_db
