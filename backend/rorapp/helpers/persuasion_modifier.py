@@ -10,7 +10,7 @@ def persuasion_modifier(
         + persuader.influence
         + bribe
         + evil_omens
-        - target.loyalty
+        - target.effective_loyalty
         - target.talents
         - (7 if target.faction_id else 0)
     )

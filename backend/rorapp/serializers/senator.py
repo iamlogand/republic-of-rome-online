@@ -4,6 +4,8 @@ from rorapp.models import Senator
 
 
 class SenatorSerializer(serializers.ModelSerializer):
+    loyalty = serializers.ReadOnlyField(source="effective_loyalty")
+
     class Meta:
         model = Senator
         fields = [

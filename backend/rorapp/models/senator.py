@@ -6,6 +6,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
 from rorapp.classes.concession import Concession
+from rorapp.helpers.game_data import load_statesmen
 from rorapp.models.faction import Faction
 from rorapp.models.game import Game
 
@@ -120,6 +121,18 @@ class Senator(models.Model):
     @property
     def ransom(self) -> int:
         return max(10, 2 * self.influence)
+
+    @property
+    def effective_loyalty(self) -> int:
+        if not self.statesman_name or not self.faction_id:
+            return self.loyalty
+        statesman: dict = next(
+            (v for v in load_statesmen().values() if v["code"] == self.code), {}
+        )
+        opposed = Senator.objects.filter(
+            faction=self.faction_id, code__in=statesman.get("loyalty_modifiers", [])
+        ).exists()
+        return statesman["modified_loyalty"] if opposed else self.loyalty
 
     @property
     def display_name(self) -> str:
