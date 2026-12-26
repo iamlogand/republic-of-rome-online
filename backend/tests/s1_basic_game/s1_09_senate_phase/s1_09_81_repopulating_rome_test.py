@@ -1,5 +1,6 @@
 import pytest
 
+from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.actions.select_senator import SelectSenatorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -39,6 +40,18 @@ def _send_abroad(game: Game, *family_names: str) -> None:
         senator = _senator(game, family_name)
         senator.location = "Sicilia"
         senator.save()
+
+
+def _attempt_assassination_of_junius(game: Game, resolver: FakeRandomResolver) -> None:
+    cornelius = _senator(game, "Cornelius")
+    assert cornelius.faction_id is not None
+    result = AttemptAssassinationAction().execute(
+        game.id,
+        cornelius.faction_id,
+        {"Assassin": cornelius.id, "Target": _senator(game, "Junius").id},
+        resolver,
+    )
+    assert result.success
 
 
 def _play_fabius_statesman(game: Game, faction: Faction) -> Senator:
@@ -301,3 +314,52 @@ def test_no_promotion_while_another_sub_phase_is_suspended(senate_game: Game):
 
     # Assert
     assert valid is False
+
+
+@pytest.mark.django_db
+def test_choice_is_offered_again_after_an_assassination_attempt(
+    senate_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    _unalign(senate_game, "Fabius", "Valerius", "Claudius")
+    execute_effects_and_manage_actions(senate_game.id, resolver)
+    resolver.dice_rolls = [3]
+
+    # Act
+    _attempt_assassination_of_junius(senate_game, resolver)
+    execute_effects_and_manage_actions(senate_game.id, resolver)
+
+    # Assert
+    senate_game.refresh_from_db()
+    assert senate_game.sub_phase == Game.SubPhase.REPOPULATION
+    assert senate_game.interrupted_sub_phase == Game.SubPhase.OTHER_BUSINESS
+    assert AvailableAction.objects.filter(
+        game=senate_game,
+        faction=_faction(senate_game, 2),
+        base_name=SelectSenatorAction.NAME,
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_only_the_target_faction_may_answer_an_assassination_during_repopulation(
+    senate_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    _unalign(senate_game, "Fabius", "Valerius", "Claudius")
+    execute_effects_and_manage_actions(senate_game.id, resolver)
+    target_faction = _faction(senate_game, 3)
+    target_faction.cards = ["tribune"]
+    target_faction.save()
+    resolver.dice_rolls = [3]
+
+    # Act
+    _attempt_assassination_of_junius(senate_game, resolver)
+    execute_effects_and_manage_actions(senate_game.id, resolver)
+
+    # Assert
+    awaiting = [
+        f
+        for f in Faction.objects.filter(game=senate_game)
+        if f.has_status_item(FactionStatusItem.AWAITING_DECISION)
+    ]
+    assert awaiting == [target_faction]
