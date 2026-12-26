@@ -14,7 +14,8 @@ def resolve_enemy_leader_dies(
     game.remove_effect(GameEffect.ENEMY_LEADER_DIES)
     game.save()
 
-    leader.delete()
+    leader.dead = True
+    leader.save(update_fields=["dead"])
     series_wars = list(
         War.objects.filter(
             game=game, series_name=leader.series_name, status=War.Status.ACTIVE
@@ -38,16 +39,18 @@ def resolve_enemy_leader_dies(
         f"With the death of {leader.name}, the enemy sued for peace in the {war.name}. The State Treasury gained {spoils}T in spoils of war. The war may return during any of the next six initiatives.",
     )
 
-    for campaign in Campaign.objects.filter(war=war).order_by("id"):
+    for campaign in Campaign.objects.filter(war=war, dissolved=False).order_by("id"):
         lay_down_command(campaign)
 
     # The war card leaves play, so its captives can no longer be ransomed (1.10.71)
     kill_senators(Senator.objects.filter(captor=war), CauseOfDeath.CAPTIVITY)
-    war.delete()
+    war.status = War.Status.DEFEATED
+    war.unprosecuted = False
+    war.save(update_fields=["status", "unprosecuted"])
 
     if series_wars == [war]:
         withdrawn = EnemyLeader.objects.filter(
-            game=game, series_name=leader.series_name, active=True
+            game=game, series_name=leader.series_name, dead=False, active=True
         )
         names = [l.name for l in withdrawn]
         if names:

@@ -2,8 +2,9 @@ from typing import List, Union
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
+from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator, War
+from tests.helpers import create_test_motion
 
 
 def _setup_deploy(game: Game):
@@ -36,19 +37,28 @@ def _setup_deploy(game: Game):
     return rome_consul, field_consul, legions, fleets, war
 
 
-def _setup_pass_proposal(
-    game: Game, proposal: str, dice_rolls: List[Union[int, List[int]]]
+def _setup_pass_deploy_proposal(
+    game: Game, commander_id: int, war_id: int, legion_ids: list, fleet_ids: list,
+    dice_rolls: List[Union[int, List[int]]],
 ):
     game.refresh_from_db()
-    game.current_proposal = proposal
-    game.votes_yea = 15
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.DEPLOY_FORCES,
+        parameters={
+            "commander": commander_id,
+            "war": war_id,
+            "legion_ids": legion_ids,
+            "fleet_ids": fleet_ids,
+        },
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
     resolver = FakeRandomResolver()
     resolver.dice_rolls = dice_rolls
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -56,14 +66,11 @@ def test_field_consul_deployed_to_war_location(senate_game: Game):
     # Arrange
     game = senate_game
     _, field_consul, legions, fleets, war = _setup_deploy(game)
-    legion_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
-    fleet_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
 
     # Act
-    _setup_pass_proposal(
-        game,
-        f"Deploy Julius with command of 10 legions ({legion_ids}) and 10 fleets ({fleet_ids}) to the 1st Punic War",
-        [18],
+    _setup_pass_deploy_proposal(
+        game, field_consul.id, war.id,
+        [l.id for l in legions], [f.id for f in fleets], [18],
     )
 
     # Assert
@@ -76,14 +83,11 @@ def test_campaign_created_on_deployment(senate_game: Game):
     # Arrange
     game = senate_game
     _, field_consul, legions, fleets, war = _setup_deploy(game)
-    legion_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
-    fleet_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
 
     # Act
-    _setup_pass_proposal(
-        game,
-        f"Deploy Julius with command of 10 legions ({legion_ids}) and 10 fleets ({fleet_ids}) to the 1st Punic War",
-        [18],
+    _setup_pass_deploy_proposal(
+        game, field_consul.id, war.id,
+        [l.id for l in legions], [f.id for f in fleets], [18],
     )
 
     # Assert
@@ -99,14 +103,11 @@ def test_forces_assigned_to_campaign_on_deployment(senate_game: Game):
     # Arrange
     game = senate_game
     _, field_consul, legions, fleets, war = _setup_deploy(game)
-    legion_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
-    fleet_ids = ", ".join(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"])
 
     # Act
-    _setup_pass_proposal(
-        game,
-        f"Deploy Julius with command of 10 legions ({legion_ids}) and 10 fleets ({fleet_ids}) to the 1st Punic War",
-        [18],
+    _setup_pass_deploy_proposal(
+        game, field_consul.id, war.id,
+        [l.id for l in legions], [f.id for f in fleets], [18],
     )
 
     # Assert

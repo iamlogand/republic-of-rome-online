@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import EnemyLeader, Faction, Game, War
 
 
@@ -36,7 +36,7 @@ def test_drawing_individual_war_leader_ignores_other_war_without_series(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Antiochus III")
@@ -68,7 +68,7 @@ def test_drawing_leader_with_matching_active_war_creates_active_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Hannibal")
@@ -100,7 +100,7 @@ def test_drawing_leader_with_matching_inactive_war_activates_war_and_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Hannibal")
@@ -134,7 +134,7 @@ def test_drawing_leader_with_only_imminent_matching_war_creates_inactive_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Hannibal")
@@ -182,7 +182,7 @@ def test_drawing_leader_with_multiple_inactive_matching_wars_activates_all(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Hannibal")
@@ -204,7 +204,7 @@ def test_drawing_leader_uses_correct_stats_from_game_data(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Hamilcar")
@@ -237,7 +237,7 @@ def test_drawing_leader_for_individual_war_activates_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader = EnemyLeader.objects.get(game=game, name="Antiochus III")

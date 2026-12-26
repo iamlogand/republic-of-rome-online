@@ -1,6 +1,23 @@
 import Fleet from "@/classes/Fleet"
 import Legion from "@/classes/Legion"
 
+export function unitListToString(legions: Legion[], fleets: Fleet[]): string {
+  const parts: string[] = []
+  if (legions.length > 0) {
+    const names = forceListToString(legions)
+    parts.push(
+      `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${names})`,
+    )
+  }
+  if (fleets.length > 0) {
+    const names = forceListToString(fleets)
+    parts.push(
+      `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${names})`,
+    )
+  }
+  return parts.join(" and ")
+}
+
 // Accepts an array of either Legions or Fleets
 export function forceListToString(items: (Legion | Fleet)[]): string {
   if (items.length === 0) return ""

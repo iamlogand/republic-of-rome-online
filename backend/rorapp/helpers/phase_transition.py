@@ -1,4 +1,4 @@
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.game import Game
@@ -52,14 +52,11 @@ def advance_to_next_phase(game_id: int) -> tuple[Game, Game.Phase]:
         senator.clear_status_items()
         senator.save()
 
-    game.current_proposal = None
-    game.votes_yea = 0
-    game.votes_nay = 0
     game.phase = next_phase
     game.sub_phase = Game.SubPhase.START
     game.save()
 
-    execute_effects_and_manage_actions(game_id)
+    GameEngine.tick(game_id)
     send_game_state(game_id)
 
     game.refresh_from_db()

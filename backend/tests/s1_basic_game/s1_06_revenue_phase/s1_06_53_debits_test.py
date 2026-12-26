@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.models import Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -39,7 +39,7 @@ def test_state_revenue_reduced_by_active_war_cost(revenue_game: Game):
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -54,7 +54,7 @@ def test_state_revenue_reduced_by_legion_maintenance(revenue_game: Game):
         Legion.objects.create(game=game, number=i)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -69,7 +69,7 @@ def test_state_revenue_reduced_by_fleet_maintenance(revenue_game: Game):
         Fleet.objects.create(game=game, number=i)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -84,7 +84,7 @@ def test_state_revenue_reduced_by_type_i_land_bill(revenue_game: Game):
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -99,7 +99,7 @@ def test_type_i_land_bill_marker_removed_after_payment(revenue_game: Game):
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -114,7 +114,7 @@ def test_type_ii_land_bill_marker_not_removed_after_payment(revenue_game: Game):
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -130,7 +130,7 @@ def test_state_revenue_reduced_by_type_ii_and_iii_land_bills(revenue_game: Game)
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -148,7 +148,7 @@ def test_land_commissioner_earns_revenue(revenue_game: Game):
     initial_talents = senator.talents
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert - senator earns 1T base + 3T from land commissioner
     senator.refresh_from_db()

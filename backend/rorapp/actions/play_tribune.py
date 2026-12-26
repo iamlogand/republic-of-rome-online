@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
@@ -14,8 +14,9 @@ class PlayTribuneAction(ActionBase):
     NAME = "Propose with tribune"
     POSITION = 101
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -29,7 +30,7 @@ class PlayTribuneAction(ActionBase):
             Game.SubPhase.CONSULAR_ELECTION,
             Game.SubPhase.CENSOR_ELECTION,
             Game.SubPhase.DICTATOR_ELECTION,
-            Game.SubPhase.GOVERNOR_ELECTION,
+            Game.SubPhase.GOVERNOR_ELECTIONS,
             Game.SubPhase.OTHER_BUSINESS,
         }
         if game_state.game.sub_phase not in allowed_sub_phases:
@@ -55,26 +56,23 @@ class PlayTribuneAction(ActionBase):
 
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

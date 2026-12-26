@@ -1,6 +1,6 @@
 import pytest
 from rorapp.models import Game, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -13,7 +13,7 @@ def test_state_bankruptcy_ends_game(basic_game: Game):
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -50,7 +50,7 @@ def test_military_overwhelmed_ends_game(basic_game: Game):
         )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()

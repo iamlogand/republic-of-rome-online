@@ -1,11 +1,12 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.minimum_force import requires_force_consent
+from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.helpers.proposal_available import recalling_forces_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -15,18 +16,20 @@ from rorapp.models import (
     Fleet,
     Game,
     Legion,
+    Measure,
+    Motion,
     Senator,
 )
 from rorapp.helpers.text import pluralize
-from rorapp.helpers.unit_lists import unit_list_to_string
 
 
 class ProposeRecallingForcesAction(ActionBase):
     NAME = "Propose recalling forces"
     POSITION = 6
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -39,118 +42,113 @@ class ProposeRecallingForcesAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            deployed_legions = sorted(
-                [l for l in snapshot.legions if l.campaign_id is not None],
-                key=lambda l: l.number,
-            )
-            deployed_fleets = sorted(
-                [f for f in snapshot.fleets if f.campaign_id is not None],
-                key=lambda f: f.number,
-            )
-            proconsul_ids = [
-                s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
-            ]
-            proconsul_campaigns = [
-                c
-                for c in snapshot.campaigns
-                if not c.land_victory
-                and not c.rebel_army
-                and (c.commander_id is None or c.commander_id in proconsul_ids)
-                and not c.recently_deployed
-                and not c.recently_reinforced
-            ]
+        deployed_legions = sorted(
+            [l for l in snapshot.legions if l.campaign_id is not None],
+            key=lambda l: l.number,
+        )
+        deployed_fleets = sorted(
+            [f for f in snapshot.fleets if f.campaign_id is not None],
+            key=lambda f: f.number,
+        )
+        proconsul_ids = [
+            s.id for s in snapshot.senators if s.has_title(Senator.Title.PROCONSUL)
+        ]
+        proconsul_campaigns = [
+            c
+            for c in snapshot.campaigns
+            if not c.land_victory
+            and not c.rebel_army
+            and (c.commander_id is None or c.commander_id in proconsul_ids)
+            and not c.recently_deployed
+            and not c.recently_reinforced
+        ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Campaign",
-                            "options": [
-                                {
-                                    "value": c.id,
-                                    "object_class": "campaign",
-                                    "id": c.id,
-                                    "signals": {
-                                        "campaign": c.id,
-                                        "commander": c.commander_id,
-                                    },
-                                }
-                                for c in proconsul_campaigns
-                            ],
-                        },
-                        {
-                            "type": "boolean",
-                            "name": "Recall commander",
-                            "conditions": [
-                                {
-                                    "value1": "signal:commander",
-                                    "operation": "!=",
-                                    "value2": None,
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Campaign",
+                        "options": [
+                            {
+                                "value": c.id,
+                                "object_class": "campaign",
+                                "id": c.id,
+                                "signals": {
+                                    "campaign": c.id,
+                                    "commander": c.commander_id,
                                 },
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Legions",
-                            "options": [
-                                {
-                                    "value": l.id,
-                                    "object_class": "legion",
-                                    "id": l.id,
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:campaign",
-                                            "operation": "==",
-                                            "value2": l.campaign_id,
-                                        },
-                                    ],
-                                }
-                                for l in deployed_legions
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Fleets",
-                            "options": [
-                                {
-                                    "value": f.id,
-                                    "object_class": "fleet",
-                                    "id": f.id,
-                                    "conditions": [
-                                        {
-                                            "value1": "signal:campaign",
-                                            "operation": "==",
-                                            "value2": f.campaign_id,
-                                        },
-                                    ],
-                                }
-                                for f in deployed_fleets
-                            ],
-                            "inline": True,
-                        },
-                    ],
-                )
-            ]
-        return []
+                            }
+                            for c in proconsul_campaigns
+                        ],
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "Recall commander",
+                        "conditions": [
+                            {
+                                "value1": "signal:commander",
+                                "operation": "!=",
+                                "value2": None,
+                            },
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Legions",
+                        "options": [
+                            {
+                                "value": l.id,
+                                "object_class": "legion",
+                                "id": l.id,
+                                "conditions": [
+                                    {
+                                        "value1": "signal:campaign",
+                                        "operation": "==",
+                                        "value2": l.campaign_id,
+                                    },
+                                ],
+                            }
+                            for l in deployed_legions
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Fleets",
+                        "options": [
+                            {
+                                "value": f.id,
+                                "object_class": "fleet",
+                                "id": f.id,
+                                "conditions": [
+                                    {
+                                        "value1": "signal:campaign",
+                                        "operation": "==",
+                                        "value2": f.campaign_id,
+                                    },
+                                ],
+                            }
+                            for f in deployed_fleets
+                        ],
+                        "inline": True,
+                    },
+                ],
+            )
+        ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -205,15 +203,15 @@ class ProposeRecallingForcesAction(ActionBase):
         if not legions and not fleets and (
             not recall_commander
             or not campaign.commander
-            or campaign.legions.all()
-            or campaign.fleets.all()
+            or campaign.legions.filter(destroyed=False)
+            or campaign.fleets.filter(destroyed=False)
         ):
             return ExecutionResult(False, "No legions or fleets selected.")
 
         # Check that all forces are recalled if the commander is being recalled
         if recall_commander and (
-            len(legions) < len(campaign.legions.all())
-            or len(fleets) < len(campaign.fleets.all())
+            len(legions) < len(campaign.legions.filter(destroyed=False))
+            or len(fleets) < len(campaign.fleets.filter(destroyed=False))
         ):
             return ExecutionResult(
                 False,
@@ -224,10 +222,10 @@ class ProposeRecallingForcesAction(ActionBase):
         war = campaign.war
         if campaign.land_victory or campaign.rebel_army:
             return ExecutionResult(False, "Invalid campaign selected.")
-        land_force = sum(l.strength for l in campaign.legions.all()) - sum(
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False)) - sum(
             l.strength for l in legions
         )
-        naval_force = len(campaign.fleets.all()) - len(fleets)
+        naval_force = len(campaign.fleets.filter(destroyed=False)) - len(fleets)
 
         # Check remaining force won't be automatically recalled when senate closes
         if commander and not recall_commander:
@@ -249,34 +247,66 @@ class ProposeRecallingForcesAction(ActionBase):
                     "A minimum of 1 fleet must remain for the naval battle. Leave at least 1 fleet or recall all forces.",
                 )
 
-        # Determine proposal
-        proposal = "Recall"
-        if commander and recall_commander:
-            proposal += f" {commander.display_name}"
-            if legions and fleets:
-                proposal += ","
-            elif legions or fleets:
-                proposal += " and"
-        if legions or fleets:
-            proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += " from"
-        if not campaign.commander:
-            proposal += " the"
-        proposal += f" {campaign.display_name} in the {war.name}"
-
         # Validate proposal
-        if game.has_defeated_proposal(proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.RECALL_FORCES,
+            {
+                "campaign": campaign.id,
+                "recall_commander": recall_commander,
+                "legion_ids": [l.id for l in legions],
+                "fleet_ids": [f.id for f in fleets],
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force
+        needs_consent = False
         if commander and not recall_commander:
             if requires_force_consent(game.id, war, land_force, naval_force, commander.military):
+                needs_consent = True
                 commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
                 commander.save()
 
-        # Set current proposal
-        game.current_proposal = proposal
-        game.save()
+        # Create motion and measure
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {
+            "campaign": campaign.id,
+            "recall_commander": recall_commander,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        }
+        description = "Recall"
+        if recall_commander and commander:
+            description += f" {commander.display_name}"
+            if legions and fleets:
+                description += ","
+            elif legions or fleets:
+                description += " and"
+        if legions or fleets:
+            description += f" {unit_list_to_string(list(legions), list(fleets))}"
+        description += " from"
+        if not campaign.commander:
+            description += " the"
+        description += f" {campaign.display_name} in the {war.name}"
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.RECALL_FORCES,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=description,
+        )
+
+        if needs_consent and commander:
+            motion.add_senator_role(commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
+            motion.save(update_fields=["senator_roles"])
 
         log_proposal(game_id, faction, game)
 

@@ -55,10 +55,11 @@ def get_consul_for_life(senators) -> Optional[Senator]:
 
 
 # The nominee adds his influence to his own vote total (1.09.821)
-def consul_for_life_vote_bonus(senator: Senator, proposal: Optional[str]) -> int:
+def consul_for_life_vote_bonus(
+    senator: Senator, is_consul_for_life_vote: bool
+) -> int:
     if (
-        proposal
-        and proposal.startswith(CONSUL_FOR_LIFE_PREFIX)
+        is_consul_for_life_vote
         and senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     ):
         return senator.influence
@@ -66,7 +67,7 @@ def consul_for_life_vote_bonus(senator: Senator, proposal: Optional[str]) -> int
 
 
 def consul_for_life_vote_bonus_message(
-    voting_senators: Iterable[Senator], proposal: Optional[str]
+    voting_senators: Iterable[Senator], is_consul_for_life_vote: bool
 ) -> str:
     """Describe the influence the nominee added to his own vote total (1.09.821).
 
@@ -75,7 +76,7 @@ def consul_for_life_vote_bonus_message(
     """
 
     for senator in voting_senators:
-        bonus = consul_for_life_vote_bonus(senator, proposal)
+        bonus = consul_for_life_vote_bonus(senator, is_consul_for_life_vote)
         if bonus > 0:
             return (
                 f"{senator.display_name} added {pluralize(bonus, 'vote')} to his "

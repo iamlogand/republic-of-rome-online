@@ -2,8 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.effects.roll_assassination_dice import RollAssassinationDiceEffect
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Senator
 
 
@@ -50,7 +49,7 @@ def test_assassination_roll_outcome(
     resolver.dice_rolls = [roll]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -73,7 +72,7 @@ def test_zero_assassination_roll_under_evil_omens_does_not_kill_target(
     resolver.dice_rolls = [1, 6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -94,7 +93,7 @@ def test_assassination_modifier_raises_roll_result(
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.refresh_from_db()
@@ -113,7 +112,7 @@ def test_assassination_modifier_protects_against_caught(
     resolver.dice_rolls = [2]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -136,7 +135,7 @@ def test_awaiting_decision_set_when_target_faction_has_cards_and_result_above_2(
     resolver.dice_rolls = [5]
 
     # Act
-    RollAssassinationDiceEffect().execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.faction.refresh_from_db()
@@ -158,13 +157,13 @@ def test_awaiting_decision_not_set_when_roll_is_1_or_2(
     resolver.dice_rolls = [2]
 
     # Act
-    RollAssassinationDiceEffect().execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     claudius.faction.refresh_from_db()
     cornelius.refresh_from_db()
     assert not claudius.faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
-    assert cornelius.has_status_item(Senator.StatusItem.CAUGHT)
+    assert not cornelius.alive
 
 
 @pytest.mark.django_db
@@ -181,7 +180,7 @@ def test_game_returns_to_interrupted_sub_phase_after_no_effect_roll(
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -202,7 +201,7 @@ def test_assassination_statuses_cleared_after_resolution(
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()

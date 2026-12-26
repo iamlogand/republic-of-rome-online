@@ -1,9 +1,8 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -15,8 +14,9 @@ class DisbandReleasedLegionsAction(ActionBase):
     NAME = "Disband released legions"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -35,13 +35,10 @@ class DisbandReleasedLegionsAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         released_legions = sorted(
             [l for l in snapshot.legions if l.released_by_rebel],
             key=lambda l: l.number,
@@ -49,11 +46,11 @@ class DisbandReleasedLegionsAction(ActionBase):
         total_cost = len(released_legions) * 2
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "multiselect",
@@ -77,13 +74,10 @@ class DisbandReleasedLegionsAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.DISBAND_RELEASED_LEGIONS
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -103,7 +97,7 @@ class DisbandReleasedLegionsAction(ActionBase):
         legion_ids = [int(i) for i in selected]
 
         all_released_legions = list(
-            Legion.objects.filter(game=game_id, released_by_rebel=True).order_by(
+            Legion.objects.filter(game=game_id, destroyed=False, released_by_rebel=True).order_by(
                 "number"
             )
         )
@@ -122,8 +116,9 @@ class DisbandReleasedLegionsAction(ActionBase):
             legion.released_by_rebel = False
         Legion.objects.bulk_update(maintained_legions, ["released_by_rebel"])
 
-        for legion in disbanded_legions:
-            legion.delete()
+        Legion.objects.filter(
+            id__in=[l.id for l in disbanded_legions]
+        ).update(destroyed=True)
 
         parts = []
         if maintained_legions:

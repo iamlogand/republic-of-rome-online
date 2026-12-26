@@ -70,7 +70,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         return
 
     rebel_campaign = Campaign.objects.filter(
-        game_id=game_id, commander=primary_rebel
+        game_id=game_id, dissolved=False, commander=primary_rebel
     ).first()
     if rebel_campaign is None:
         _advance_to_redistribution(game)
@@ -80,7 +80,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         Senator.objects.filter(game_id=game_id, rebel=True).values_list("id", flat=True)
     )
     chargeable_legions = filter_chargeable_rebel_legions(
-        Legion.objects.filter(campaign=rebel_campaign), rebel_senator_ids
+        Legion.objects.filter(campaign=rebel_campaign, destroyed=False), rebel_senator_ids
     )
 
     total_cost = len(chargeable_legions) * 2
@@ -155,7 +155,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
             chargeable_legions, ["campaign", "released_by_rebel"]
         )
         revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.all()),
+            sum(l.strength for l in rebel_campaign.legions.filter(destroyed=False)),
             primary_rebel.military,
         )
         revolt.save()

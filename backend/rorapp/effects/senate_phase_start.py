@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.game_data import load_statesmen
 from rorapp.models import Game, Log, Senator
@@ -7,13 +7,15 @@ from rorapp.models import Game, Log, Senator
 
 class SenatePhaseStartEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.START
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
 

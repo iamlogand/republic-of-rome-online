@@ -1,6 +1,6 @@
 from typing import List, Type
 from rorapp.effects import *
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 
 
 effect_registry: List[Type[EffectBase]] = [
@@ -24,14 +24,10 @@ effect_registry: List[Type[EffectBase]] = [
     CombatPhaseStartEffect,
     CombatResolutionEffect,
     DictatorAppointmentResolveEffect,
-    ElectCensorEffect,
-    ElectConsulForLifeEffect,
-    ElectConsulsEffect,
-    ElectDictatorEffect,
-    ElectGovernorEffect,
     FactionLeaderAutoSkipEffect,
     GovernorElectionStartEffect,
     InitialPhaseDoneEffect,
+    InstallCensorEffect,
     InitialPlayCardsDoneEffect,
     InitiativeAuctionAutoPayEffect,
     InitiativeAuctionAutoSkipEffect,
@@ -43,6 +39,7 @@ effect_registry: List[Type[EffectBase]] = [
     KnightAutoSkipEffect,
     LayDownCommandEffect,
     MortalityEffect,
+    CreateMotionEffect,
     NewAllianceEffect,
     PersuasionAutoSkipEffect,
     PersuasionCounterBribeFirstEffect,
@@ -53,21 +50,12 @@ effect_registry: List[Type[EffectBase]] = [
     PopulationEffect,
     PreferredAttackerEffect,
     PreferredConsularOfficesEffect,
-    ProposalAwardConcessionEffect,
-    ProposalDeployForcesEffect,
-    ProposalDisbandForcesEffect,
-    ProposalLandBillEffect,
-    ProposalLandBillRepealEffect,
-    ProposalRaiseForcesEffect,
-    ProposalRecallForcesEffect,
-    ProposalRejectRhodianAllianceEffect,
-    ProposalReinforceProconsulEffect,
-    ProposalReplaceProconsulEffect,
+    ResolveProsecutionEffect,
+    ResolveMotionEffect,
     PuttingRomeInOrderEffect,
     RedistributionDoneEffect,
     RepopulateRomeEffect,
     ResolveAssassinationEffect,
-    ResolveProsecutionEffect,
     ResolveSpecialMajorProsecutionEffect,
     RevenueEffect,
     RevoltDeclarationNextEffect,

@@ -34,6 +34,8 @@ class Legion(models.Model):
     # Revenue phase states
     released_by_rebel = models.BooleanField(default=False)
 
+    destroyed = models.BooleanField(default=False)
+
     @property
     def name(self):
         return roman.toRoman(self.number)
@@ -45,6 +47,8 @@ class Legion(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["game", "number"], name="unique_legion_game_number"
+                fields=["game", "number"],
+                condition=models.Q(destroyed=False),
+                name="unique_legion_game_number",
             )
         ]

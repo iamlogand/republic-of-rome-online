@@ -1,9 +1,8 @@
 import random
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
@@ -15,8 +14,9 @@ class AttractKnightAction(ActionBase):
     NAME = "Attract knight"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -29,75 +29,70 @@ class AttractKnightAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
-            sender_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and s.location == "Rome"
-                    and s.talents >= evil_omens_level
+        evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
+        sender_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction
+                and s.faction.id == faction.id
+                and s.alive
+                and s.location == "Rome"
+                and s.talents >= evil_omens_level
+            ],
+            key=lambda s: s.family_name,
+        )
+
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                                "signals": {"max_talents": s.talents},
+                            }
+                            for s in sender_senators
+                        ],
+                    },
+                    {
+                        "type": "number",
+                        "name": "Talents",
+                        "min": [evil_omens_level],
+                        "max": [5 + evil_omens_level, "signal:max_talents"],
+                        "signals": {"talents": "VALUE"},
+                    },
+                    {
+                        "type": "chance",
+                        "name": "Chance of success",
+                        "dice": 1,
+                        "target_min": 6,
+                        "modifiers": [
+                            "signal:talents",
+                            -evil_omens_level,
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
+        ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                    "signals": {"max_talents": s.talents},
-                                }
-                                for s in sender_senators
-                            ],
-                        },
-                        {
-                            "type": "number",
-                            "name": "Talents",
-                            "min": [evil_omens_level],
-                            "max": [5 + evil_omens_level, "signal:max_talents"],
-                            "signals": {"talents": "VALUE"},
-                        },
-                        {
-                            "type": "chance",
-                            "name": "Chance of success",
-                            "dice": 1,
-                            "target_min": 6,
-                            "modifiers": [
-                                "signal:talents",
-                                -evil_omens_level,
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.ATTRACT_KNIGHT
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

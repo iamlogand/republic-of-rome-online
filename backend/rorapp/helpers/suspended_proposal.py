@@ -1,7 +1,7 @@
 from typing import Any, Dict, Iterable, List
 
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.models import Faction, Game, Senator
+from rorapp.models import Faction, Game, Motion, Senator
 
 # Cleared once a turn rather than with the proposal (1.09.7), so a suspension
 # must not hand a faction back its attempt or its immunity
@@ -25,10 +25,15 @@ def suspend_proposal(game_id: int) -> None:
         (s for s in senators if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)), None
     )
 
+    # Suspend the VOTING motion
+    motion = Motion.objects.filter(
+        game_id=game_id, status=Motion.Status.VOTING
+    ).first()
+    if motion:
+        motion.status = Motion.Status.SUSPENDED
+        motion.save(update_fields=["status"])
+
     game.suspended_proposal = {
-        "current_proposal": game.current_proposal,
-        "votes_yea": game.votes_yea,
-        "votes_nay": game.votes_nay,
         "presiding_magistrate_id": (
             presiding_magistrate.id if presiding_magistrate else None
         ),
@@ -36,9 +41,6 @@ def suspend_proposal(game_id: int) -> None:
         "senators": {str(s.id): list(s.status_items) for s in senators},
         "deaths": [],
     }
-    game.current_proposal = None
-    game.votes_yea = 0
-    game.votes_nay = 0
     game.save()
 
     for faction in factions:
@@ -84,9 +86,14 @@ def resume_proposal(game_id: int, skip_senator_ids: Iterable[int] = ()) -> None:
     game = Game.objects.get(id=game_id)
     stash: Dict[str, Any] = game.suspended_proposal or {}
 
-    game.current_proposal = stash.get("current_proposal")
-    game.votes_yea = stash.get("votes_yea", 0)
-    game.votes_nay = stash.get("votes_nay", 0)
+    # Resume the SUSPENDED motion
+    motion = Motion.objects.filter(
+        game_id=game_id, status=Motion.Status.SUSPENDED
+    ).first()
+    if motion:
+        motion.status = Motion.Status.VOTING
+        motion.save(update_fields=["status"])
+
     game.suspended_proposal = {}
     game.save()
 

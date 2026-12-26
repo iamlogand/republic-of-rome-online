@@ -69,7 +69,7 @@ def handle_storm_at_sea(
     raw_result = random_resolver.roll_dice(count=2)
     evil_omens = game.count_effect(GameEffect.EVIL_OMENS)
     modified_result = max(0, raw_result - evil_omens)
-    fleets = list(Fleet.objects.filter(game=game).order_by("number"))
+    fleets = list(Fleet.objects.filter(game=game, destroyed=False).order_by("number"))
     fleet_losses = min(modified_result, len(fleets))
     prefix = f"{current_faction.display_name} drew storm at sea."
 
@@ -173,7 +173,7 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
             return True
 
     # The fleets count towards the 25 fleet limit (1.07.21)
-    taken = set(Fleet.objects.filter(game=game).values_list("number", flat=True))
+    taken = set(Fleet.objects.filter(game=game, destroyed=False).values_list("number", flat=True))
     numbers = [n for n in range(1, 26) if n not in taken]
     if not numbers:
         Log.create_object(

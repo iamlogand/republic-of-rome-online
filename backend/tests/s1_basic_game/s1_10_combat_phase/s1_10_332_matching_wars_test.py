@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Game, Legion, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 def _setup_land_campaign(basic_game: Game, extra_matching_war: bool) -> Campaign:
@@ -105,7 +105,7 @@ def test_single_active_war_uses_base_land_strength(basic_game: Game):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert (
@@ -126,7 +126,7 @@ def test_two_matching_active_wars_double_land_strength(basic_game: Game):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert War.objects.filter(game=game, name="1st Gallic War").exists()
@@ -145,7 +145,7 @@ def test_single_active_war_uses_base_naval_strength(basic_game: Game):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert War.objects.filter(
@@ -166,7 +166,7 @@ def test_two_matching_active_wars_double_naval_strength(basic_game: Game):
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert War.objects.filter(

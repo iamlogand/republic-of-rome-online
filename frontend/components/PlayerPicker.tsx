@@ -21,7 +21,7 @@ interface Entry {
   position: number | null
 }
 
-interface Props {
+interface PlayerPickerProps {
   /** Factions of the game being viewed, when there is one. */
   factions?: Faction[]
   /** "bar" matches the in-game GameBar cells, "nav" the NavBar links. */
@@ -36,7 +36,7 @@ interface Props {
  * exists when TEST_ENDPOINTS_ENABLED is set, so the backend flag decides
  * whether it appears and a production build can never show it.
  */
-const PlayerPicker = ({ factions, variant = "bar" }: Props) => {
+const PlayerPicker = ({ factions, variant = "bar" }: PlayerPickerProps) => {
   const { user } = useAppContext()
   const pathname = usePathname()
   const [enabled, setEnabled] = useState(false)

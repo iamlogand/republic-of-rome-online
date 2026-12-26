@@ -1,14 +1,13 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.models import Faction, Game, Senator
+from rorapp.models import Faction, Motion, Senator
 
 
 def clear_proposal_state(game_id: int):
 
-    game = Game.objects.get(id=game_id)
-    game.current_proposal = None
-    game.votes_nay = 0
-    game.votes_yea = 0
-    game.save()
+    # Invalidate any VOTING motion so has_active_proposal() returns False
+    Motion.objects.filter(game_id=game_id, status=Motion.Status.VOTING).update(
+        status=Motion.Status.INVALIDATED
+    )
 
     factions = list(Faction.objects.filter(game=game_id))
     for faction in factions:

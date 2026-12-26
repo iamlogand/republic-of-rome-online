@@ -62,6 +62,5 @@ def transfer_power_consuls(
         if game.military_crisis
         else Game.SubPhase.CENSOR_ELECTION
     )
-    game.clear_senate_sub_phase_proposals()
     game.save()
     return True

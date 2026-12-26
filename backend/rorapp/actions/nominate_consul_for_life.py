@@ -1,7 +1,6 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -15,15 +14,16 @@ from rorapp.helpers.senate_proposal import (
     log_proposal,
     senate_open_for_proposals,
 )
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 
 
 class NominateConsulForLifeAction(ActionBase):
     NAME = "Nominate Consul for Life"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -44,25 +44,21 @@ class NominateConsulForLifeAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         candidate_senators = sorted(
             get_eligible_consul_for_life_candidates(snapshot.senators),
             key=lambda s: s.family_name,
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -81,13 +77,10 @@ class NominateConsulForLifeAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.NOMINATE_CONSUL_FOR_LIFE
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -98,12 +91,27 @@ class NominateConsulForLifeAction(ActionBase):
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senator = Senator.objects.get(game=game_id, id=selection["Consul for Life"])
 
-        game.current_proposal = f"{CONSUL_FOR_LIFE_PREFIX}{senator.display_name}"
-        # Locked at proposal time, so an assassinated nominee cannot be replaced
-        # with another nomination this turn (1.09.721)
-        game.consul_for_life_proposed = True
-        game.save()
+        # Create motion and measure; existence of a NOMINATE_CONSUL_FOR_LIFE
+        # measure tracks consul_for_life_proposed (1.09.721)
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {"senator": senator.id}
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=f"{CONSUL_FOR_LIFE_PREFIX}{senator.display_name}",
+        )
 
+        motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+        motion.save(update_fields=["senator_roles"])
         senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.save()
 

@@ -21,9 +21,12 @@ def lay_down_command(campaign: Campaign) -> None:
         master_of_horse.save()
         returning_senators.append(master_of_horse)
 
-    legions = list(Legion.objects.filter(campaign=campaign).order_by("number"))
-    fleets = list(Fleet.objects.filter(campaign=campaign).order_by("number"))
-    campaign.delete()
+    legions = list(Legion.objects.filter(campaign=campaign, destroyed=False).order_by("number"))
+    fleets = list(Fleet.objects.filter(campaign=campaign, destroyed=False).order_by("number"))
+    Legion.objects.filter(campaign=campaign).update(campaign=None)
+    Fleet.objects.filter(campaign=campaign).update(campaign=None)
+    campaign.dissolved = True
+    campaign.save(update_fields=["dissolved"])
 
     log_text = ""
     if returning_senators:

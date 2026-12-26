@@ -2,7 +2,8 @@ import pytest
 from rorapp.actions.nominate_censor import NominateCensorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
+from rorapp.helpers.active_motion import get_voting_motion
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
 from rorapp.models import Faction, Game, Senator
 
@@ -27,16 +28,16 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
 
     assert julius.faction_id is not None
     faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
+    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
 
-    game.refresh_from_db()
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["popular_appeal_yea"] = 15
+    motion.save()
     _setup_all_factions_done(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -62,16 +63,16 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
 
     assert julius.faction_id is not None
     faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
+    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
 
-    game.refresh_from_db()
-    game.votes_yea = 0
-    game.votes_nay = 15
-    game.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["accused_influence_nay"] = 15
+    motion.save()
     _setup_all_factions_done(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -92,7 +93,7 @@ def test_censor_appointed_when_one_prior_consul_eligible(senate_censor_game: Gam
     senators[2].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()

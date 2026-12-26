@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.pay_ransom import PayRansomAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Campaign, Game, Legion, Senator
 
 
@@ -42,7 +42,7 @@ def test_last_of_several_chits_captures_the_commander_unless_victorious(
     resolver.mortality_chits = [chits]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander = Senator.objects.get(game=game, family_name="Cornelius")
@@ -62,12 +62,12 @@ def test_captive_leaves_his_forces_on_the_war(
     resolver.mortality_chits = [["none", "1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     campaign = Campaign.objects.get(id=land_campaign.id)
     assert campaign.commander is None
-    assert Legion.objects.filter(campaign=campaign).count() == 6
+    assert Legion.objects.filter(campaign=campaign, destroyed=False).count() == 6
 
 
 @pytest.mark.django_db
@@ -82,7 +82,7 @@ def test_captive_keeps_his_office_and_does_not_become_proconsul(
     resolver.mortality_chits = [["none", "1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander = Senator.objects.get(game=game, family_name="Cornelius")
@@ -113,7 +113,7 @@ def test_master_of_horse_returns_to_rome_when_the_dictator_is_captured(
     resolver.mortality_chits = [["none", "1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     master_of_horse.refresh_from_db()
@@ -133,7 +133,7 @@ def test_captives_are_killed_when_their_war_is_defeated(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     captive.refresh_from_db()
@@ -152,7 +152,7 @@ def test_captive_earns_no_personal_revenue(
     game.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     captive.refresh_from_db()
@@ -175,7 +175,7 @@ def test_captive_talents_are_left_out_of_redistribution(
     allocation = {f"senator:{captive.id}": 0, "faction_treasury": 7}
 
     # Act
-    result = RedistributeTalentsAction().execute(
+    result = RedistributeTalentsAction.execute(
         game.id, captive.faction_id, {"Allocation": allocation}, resolver
     )
 
@@ -200,7 +200,7 @@ def test_paying_ransom_returns_the_captive_to_rome(
     faction.save()
 
     # Act
-    result = PayRansomAction().execute(
+    result = PayRansomAction.execute(
         game.id,
         faction.id,
         {"Captive": captive.id, "Talents from the faction treasury": 6},
@@ -245,7 +245,7 @@ def test_ransom_is_paid_in_full_from_the_captive_and_faction_treasuries(
     faction.save()
 
     # Act
-    result = PayRansomAction().execute(
+    result = PayRansomAction.execute(
         game.id,
         faction.id,
         {"Captive": captive.id, "Talents from the faction treasury": from_treasury},

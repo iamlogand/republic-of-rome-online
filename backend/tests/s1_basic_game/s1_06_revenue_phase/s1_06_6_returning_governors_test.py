@@ -1,8 +1,8 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.redistribution_done import RedistributionDoneEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.elect_governor import assign_governor
 from rorapp.helpers.provinces import province_static_fields
@@ -31,7 +31,7 @@ def governed_province(basic_game: Game) -> Province:
 
 
 def _end_redistribution(game: Game, resolver: FakeRandomResolver) -> None:
-    RedistributionDoneEffect().execute(game.id, resolver)
+    RedistributionDoneEffect.execute(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -122,11 +122,11 @@ def test_a_vacated_province_reopens_the_elections_next_senate(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
@@ -143,7 +143,7 @@ def test_the_revenue_phase_ends_normally_with_no_governors(
         faction.save()
 
     # Act
-    valid = RedistributionDoneEffect().validate(GameStateSnapshot(game.id))
+    valid = RedistributionDoneEffect.validate(GameStateSnapshot(game.id))
     _end_redistribution(game, resolver)
 
     # Assert

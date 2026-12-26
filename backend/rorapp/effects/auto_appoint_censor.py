@@ -1,45 +1,49 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Senator
 from rorapp.models.log import Log
 
 
 class AutoAppointCensorEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CENSOR_ELECTION
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
         ):
             return False
 
         candidates, is_fallback = get_eligible_censor_candidates(game_state.senators)
-        defeated_names = {
-            p[len("Elect Censor ") :]
-            for p in game_state.game.defeated_proposals
-            if p.startswith("Elect Censor ")
-        }
-        candidates = [c for c in candidates if c.display_name not in defeated_names]
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(game_state.game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_CENSOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
+        candidates = [c for c in candidates if c.id not in defeated_senator_ids]
         # Auto-appoint only when exactly one prior consul candidate (not fallback)
         return not is_fallback and len(candidates) == 1
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         candidates, is_fallback = get_eligible_censor_candidates(senators)
-        defeated_names = {
-            p[len("Elect Censor ") :]
-            for p in game.defeated_proposals
-            if p.startswith("Elect Censor ")
-        }
-        candidates = [c for c in candidates if c.display_name not in defeated_names]
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_CENSOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
+        candidates = [c for c in candidates if c.id not in defeated_senator_ids]
 
         if is_fallback or len(candidates) != 1:
             return False
@@ -72,7 +76,6 @@ class AutoAppointCensorEffect(EffectBase):
             f"{censor.display_name} took over as presiding magistrate to conduct prosecutions.",
         )
 
-        game.clear_senate_sub_phase_proposals()
         game.sub_phase = Game.SubPhase.PROSECUTION
         game.prosecutions_remaining = 2
         game.save()

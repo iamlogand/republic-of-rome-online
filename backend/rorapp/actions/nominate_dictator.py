@@ -1,23 +1,24 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals
 from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
 from rorapp.helpers.proposal_available import dictator_election_proposal_available
-from rorapp.helpers.senate_proposal import senate_open_for_proposals
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.helpers.senate_proposal import log_proposal, senate_open_for_proposals
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 
 
 class NominateDictatorAction(ActionBase):
     NAME = "Nominate Dictator"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -49,31 +50,30 @@ class NominateDictatorAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
-        # Build list of already-defeated dictator nominations
-        defeated_names = set()
-        for proposal in snapshot.game.defeated_proposals:
-            if proposal.startswith("Elect Dictator "):
-                defeated_names.add(proposal[len("Elect Dictator ") :])
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(snapshot.game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_DICTATOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
 
         all_candidates = get_eligible_dictator_candidates(snapshot.senators)
         candidate_senators = sorted(
-            [s for s in all_candidates if s.display_name not in defeated_names],
+            [s for s in all_candidates if s.id not in defeated_senator_ids],
             key=lambda s: s.family_name,
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -92,13 +92,10 @@ class NominateDictatorAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.NOMINATE_DICTATOR
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -109,38 +106,28 @@ class NominateDictatorAction(ActionBase):
         senator_id = selection["Dictator"]
         senator = Senator.objects.get(id=senator_id)
 
-        game.current_proposal = f"Elect Dictator {senator.display_name}"
-        game.save()
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {"senator": senator.id}
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.ELECT_DICTATOR,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Elect Dictator {senator.display_name}",
+        )
 
+        motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+        motion.save(update_fields=["senator_roles"])
         senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.save()
 
-        is_tribune_proposal = faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        if is_tribune_proposal:
-            faction.remove_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            faction.add_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
-            Log.create_object(
-                game_id,
-                f"{faction.display_name} used their tribune to propose the motion: {game.current_proposal}.",
-            )
-        else:
-            presiding_magistrate = next(
-                (
-                    s
-                    for s in faction.senators.all()
-                    if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                ),
-                None,
-            )
-            pm_name = (
-                presiding_magistrate.display_name
-                if presiding_magistrate
-                else "Presiding Magistrate"
-            )
-            Log.create_object(
-                game_id,
-                f"{pm_name} proposed the motion: {game.current_proposal}.",
-            )
-        faction.save()
+        log_proposal(game_id, faction, game)
 
         return ExecutionResult(True)

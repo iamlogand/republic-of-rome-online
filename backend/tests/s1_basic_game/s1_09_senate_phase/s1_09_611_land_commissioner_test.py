@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Senator
 
 
@@ -21,7 +21,7 @@ def test_land_commissioner_returned_to_forum_when_no_land_bill(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -46,7 +46,7 @@ def test_land_commissioner_kept_when_land_bill_in_effect(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.helpers.hrao import set_hrao
 from rorapp.models import EnemyLeader, Game, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -25,7 +25,7 @@ def test_senator_killed_by_matching_mortality_chit(
     resolver.mortality_chits = [["99"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -54,7 +54,7 @@ def test_imminent_war_becomes_active_at_turn_start(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -92,7 +92,7 @@ def test_imminent_war_activation_also_activates_inactive_leader(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -130,7 +130,7 @@ def test_imminent_war_activation_does_not_affect_already_active_leader(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -173,7 +173,7 @@ def test_only_one_imminent_war_per_series_activates_per_turn(
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war1.refresh_from_db()
@@ -192,7 +192,7 @@ def test_mortality_killing_the_hrao_and_his_successor_leaves_a_new_hrao(
     resolver.mortality_chits = [["1", "2"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert (

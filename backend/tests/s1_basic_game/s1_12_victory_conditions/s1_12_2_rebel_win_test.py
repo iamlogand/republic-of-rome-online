@@ -2,7 +2,7 @@ from typing import Callable
 
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.force_strength import force_strength
 from rorapp.models import Campaign, Game, Legion, Log, Senator, War
 
@@ -47,7 +47,7 @@ def test_rebel_who_survives_a_senate_defeat_wins(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -69,7 +69,7 @@ def test_rebel_killed_in_a_senate_defeat_does_not_win(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -91,7 +91,7 @@ def test_senate_defeat_ends_the_game_before_the_remaining_battles(
     Legion.objects.create(game=game, number=9, campaign=campaign)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -108,7 +108,7 @@ def test_rebel_wins_when_the_senate_does_not_attack_him(
     army.delete()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -129,12 +129,12 @@ def test_rebel_does_not_win_when_a_stalemate_destroys_the_senate_army(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
     assert game.finished_on is None
-    assert not Legion.objects.filter(game=game, number=5).exists()
+    assert not Legion.objects.filter(game=game, number=5, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -148,7 +148,7 @@ def test_revolt_stops_counting_toward_four_active_wars_once_the_rebel_wins(
     _add_wars(game, 3)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -168,7 +168,7 @@ def test_four_other_active_wars_end_the_game_in_defeat_for_all(
     _add_wars(game, 4)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(

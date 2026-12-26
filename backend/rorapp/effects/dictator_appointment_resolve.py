@@ -1,21 +1,20 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.models import Faction, Game, Log, Senator
 
 
 class DictatorAppointmentResolveEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
         ):
             return False
 
@@ -34,13 +33,29 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
         consul_factions = [f for f in game_state.factions if f.id in consul_faction_ids]
         # All consul-holding factions must have decided (SKIPPED or DONE)
-        return all(
+        if not all(
             f.has_status_item(FactionStatusItem.SKIPPED)
             or f.has_status_item(FactionStatusItem.DONE)
             for f in consul_factions
-        )
+        ):
+            return False
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+        # If no faction skipped, a suggested dictator must exist
+        any_skipped = any(
+            f.has_status_item(FactionStatusItem.SKIPPED) for f in consul_factions
+        )
+        if not any_skipped:
+            has_suggested = any(
+                s.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
+                for s in game_state.senators
+            )
+            if not has_suggested:
+                return False
+
+        return True
+
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
 
         consul_faction_ids = {
@@ -88,7 +103,6 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
             game = Game.objects.get(id=game_id)
             game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
             game.save()
         else:
             # No skips — single-consul-faction case: appoint the SUGGESTED_DICTATOR senator

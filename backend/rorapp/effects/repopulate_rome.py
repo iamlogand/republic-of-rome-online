@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.repopulation import (
     SENATORS_REQUIRED_IN_ROME,
@@ -15,7 +15,8 @@ from rorapp.models import Faction, Game, Log, Senator
 
 class RepopulateRomeEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         game = game_state.game
         if game.phase != Game.Phase.SENATE:
             return False
@@ -46,7 +47,8 @@ class RepopulateRomeEffect(EffectBase):
             or unaligned_senators_in_rome(game_state.senators)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))

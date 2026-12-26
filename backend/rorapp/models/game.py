@@ -30,7 +30,7 @@ class Game(models.Model):
         DICTATOR_ELECTION = "dictator election", "dictator election"
         END = "end", "end"
         FACTION_LEADER = "faction leader", "faction leader"
-        GOVERNOR_ELECTION = "governor election", "governor election"
+        GOVERNOR_ELECTIONS = "governor elections", "governor elections"
         MASTER_OF_HORSE_APPOINTMENT = (
             "master of horse appointment",
             "master of horse appointment",
@@ -97,13 +97,10 @@ class Game(models.Model):
     deck = models.JSONField(default=list, blank=True)
     era_ends = models.BooleanField(default=False)
     unrest = models.IntegerField(default=0, validators=[MinValueValidator(0)])
-    current_proposal = models.TextField(max_length=100, blank=True, null=True)
-    defeated_proposals = models.JSONField(default=list, blank=True)
-    unavailable_proposals = models.JSONField(default=list, blank=True)
-    disbanded_legion_numbers = models.JSONField(default=list, blank=True)
-    disbanded_fleet_numbers = models.JSONField(default=list, blank=True)
-    votes_nay = models.IntegerField(default=0)
-    votes_yea = models.IntegerField(default=0)
+    # NOTE: current_proposal, defeated_proposals, unavailable_proposals,
+    # disbanded_legion_numbers, disbanded_fleet_numbers, votes_nay, votes_yea,
+    # and consul_for_life_proposed have been moved to Motion/Measure.
+    # See helpers/active_motion.py for the query-based replacements.
     concessions = models.JSONField(default=list, blank=True)
     destroyed_concessions = models.JSONField(default=list, blank=True)
     prosecutions_remaining = models.IntegerField(default=0)
@@ -124,9 +121,6 @@ class Game(models.Model):
     suspended_proposal = models.JSONField(default=dict, blank=True)
     # Trials awaiting the senate's attention, oldest first (1.09.74)
     special_major_prosecutions = models.JSONField(default=list, blank=True)
-    # Consul for Life may be nominated only once per turn (1.09.82). Not derivable:
-    # defeated_proposals is cleared each sub-phase, and a cancelled vote grants no title.
-    consul_for_life_proposed = models.BooleanField(default=False)
     # Set once a Consul for Life has been automatically appointed (1.09.822)
     consul_for_life_appointed = models.BooleanField(default=False)
 
@@ -145,14 +139,23 @@ class Game(models.Model):
 
     @property
     def votes_pending(self: "Game") -> int:
+        from rorapp.helpers.active_motion import get_voting_motion
         from rorapp.helpers.consul_for_life import consul_for_life_vote_bonus
+        from rorapp.models.measure import Measure
 
+        motion = get_voting_motion(self)
+        is_consul_for_life_vote = (
+            motion is not None
+            and motion.measures.filter(
+                type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE
+            ).exists()
+        )
         votes = 0
         for faction in self.factions.all():
             if not faction.has_status_item(FactionStatusItem.DONE):
                 for senator in faction.senators.filter(alive=True, location="Rome"):
                     votes += senator.votes + consul_for_life_vote_bonus(
-                        senator, self.current_proposal
+                        senator, is_consul_for_life_vote
                     )
         return votes
 
@@ -188,12 +191,19 @@ class Game(models.Model):
 
     @property
     def available_concessions(self) -> List[str]:
+        from rorapp.helpers.active_motion import get_defeated_proposals
+        from rorapp.models.measure import Measure
+
+        defeated = get_defeated_proposals(self)
+        awarded_concessions = {
+            dict(frozen_params).get("concession")
+            for sig in defeated
+            for (mtype, frozen_params) in sig
+            if mtype == Measure.Type.AWARD_CONCESSION
+        }
         result = []
         for concession in self.concessions:
-            if any(
-                f"Award the {concession} concession" in proposal
-                for proposal in self.defeated_proposals
-            ):
+            if concession in awarded_concessions:
                 continue
             if concession == Concession.LAND_COMMISSIONER.value:
                 no_active_bills = (
@@ -295,42 +305,3 @@ class Game(models.Model):
             return int(entry.split(":")[1])
         return 1
 
-    # defeated_proposals methods
-
-    def add_defeated_proposal(self, proposal: str) -> None:
-        self.defeated_proposals.append(proposal)
-
-    def has_defeated_proposal(self, proposal: str) -> bool:
-        return proposal in self.defeated_proposals
-
-    def clear_defeated_proposals(self) -> None:
-        self.defeated_proposals = []
-
-    # unavailable_proposals methods
-
-    def add_unavailable_proposal(self, proposal: str) -> None:
-        self.unavailable_proposals.append(proposal)
-
-    def has_unavailable_proposal(self, proposal: str) -> bool:
-        return proposal in self.unavailable_proposals
-
-    def clear_unavailable_proposals(self) -> None:
-        self.unavailable_proposals = []
-
-    def clear_senate_sub_phase_proposals(self) -> None:
-        self.clear_defeated_proposals()
-        self.clear_unavailable_proposals()
-
-    # disbanded unit number methods
-
-    def add_disbanded_legion_number(self, number: int) -> None:
-        if number not in self.disbanded_legion_numbers:
-            self.disbanded_legion_numbers.append(number)
-
-    def add_disbanded_fleet_number(self, number: int) -> None:
-        if number not in self.disbanded_fleet_numbers:
-            self.disbanded_fleet_numbers.append(number)
-
-    def clear_disbanded_unit_numbers(self) -> None:
-        self.disbanded_legion_numbers = []
-        self.disbanded_fleet_numbers = []

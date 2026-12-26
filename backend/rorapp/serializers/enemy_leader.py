@@ -16,4 +16,5 @@ class EnemyLeaderSerializer(serializers.ModelSerializer):
             "disaster_number",
             "standoff_number",
             "active",
+            "dead",
         ]

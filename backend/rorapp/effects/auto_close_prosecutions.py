@@ -1,7 +1,8 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.end_prosecutions import end_prosecutions
 from rorapp.helpers.prosecution_eligible import (
     has_minor_prosecution_target,
@@ -12,14 +13,12 @@ from rorapp.models import Game, Log, Senator
 
 class AutoCloseProsecutionsEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
             and not any(
                 f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
                 for f in game_state.factions
@@ -39,7 +38,7 @@ class AutoCloseProsecutionsEffect(EffectBase):
         if not censor.has_title(Senator.Title.PRESIDING_MAGISTRATE):
             return False
 
-        defeated = game_state.game.defeated_proposals
+        defeated = get_defeated_proposals(game_state.game)
         senators = game_state.senators
 
         minor_possible = (
@@ -53,7 +52,8 @@ class AutoCloseProsecutionsEffect(EffectBase):
 
         return not minor_possible and not major_possible
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         censor = next((s for s in senators if s.has_title(Senator.Title.CENSOR)), None)
 

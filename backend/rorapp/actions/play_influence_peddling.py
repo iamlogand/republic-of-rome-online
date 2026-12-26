@@ -1,7 +1,7 @@
 import random
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
@@ -13,8 +13,9 @@ class PlayInfluencePeddlingAction(ActionBase):
     NAME = "Play influence peddling"
     POSITION = 201
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -26,35 +27,33 @@ class PlayInfluencePeddlingAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         target_options = [
             {"value": f"faction:{f.id}", "name": f.display_name}
             for f in snapshot.factions
-            if f.id != faction_id and f.cards
+            if f.id != faction.id and f.cards
         ]
         if not target_options:
             return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {"type": "select", "name": "Target", "options": target_options},
                 ],
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

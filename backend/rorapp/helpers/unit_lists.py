@@ -57,9 +57,9 @@ def string_to_unit_list(
 
     potential_items: List[Union[Legion, Fleet]] = []
     if type == Legion:
-        potential_items = list(Legion.objects.filter(game=game_id))
+        potential_items = list(Legion.objects.filter(game=game_id, destroyed=False))
     else:
-        potential_items = list(Fleet.objects.filter(game=game_id))
+        potential_items = list(Fleet.objects.filter(game=game_id, destroyed=False))
 
     for group in groups:
         if "–" in group:

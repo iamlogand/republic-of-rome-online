@@ -1,55 +1,26 @@
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence
 
 from rorapp.helpers.hrao import MAJOR_OFFICES
-from rorapp.models import Province, Senator
+from rorapp.models import Measure, Province, Senator
 
 PROPOSAL_PREFIX = "Elect governor of "
-PROPOSAL_PREFIX_PLURAL = "Elect governors of "
-PAIR_SEPARATOR = " and "
 
 
-def format_governor_proposal(pairings: Sequence[Tuple[Province, Senator]]) -> str:
-    ordered = sorted(pairings, key=lambda pair: pair[0].name)
-    body = PAIR_SEPARATOR.join(
-        format_governor_pair(province.name, senator) for province, senator in ordered
-    )
-    prefix = PROPOSAL_PREFIX if len(ordered) == 1 else PROPOSAL_PREFIX_PLURAL
-    return f"{prefix}{body}"
-
-
-def format_governor_pair(province_name: str, senator: Senator) -> str:
-    return f"{province_name}: {senator.display_name}"
-
-
-def is_governor_proposal(proposal: str) -> bool:
-    return proposal.startswith(PROPOSAL_PREFIX) or proposal.startswith(
-        PROPOSAL_PREFIX_PLURAL
-    )
-
-
-def parse_governor_proposal(proposal: str) -> Optional[List[Tuple[str, str]]]:
-    if proposal.startswith(PROPOSAL_PREFIX_PLURAL):
-        body = proposal[len(PROPOSAL_PREFIX_PLURAL) :]
-    elif proposal.startswith(PROPOSAL_PREFIX):
-        body = proposal[len(PROPOSAL_PREFIX) :]
-    else:
-        return None
-
-    pairings = []
-    for part in body.split(PAIR_SEPARATOR):
-        province_name, separator, senator_name = part.rpartition(": ")
-        if not separator or not province_name or not senator_name:
-            return None
-        pairings.append((province_name, senator_name))
-    return pairings
+def format_governor_proposal(province: Province, senator: Senator) -> str:
+    return f"{PROPOSAL_PREFIX}{province.name}: {senator.display_name}"
 
 
 def is_defeated_governor_pairing(
-    province_name: str, senator: Senator, defeated_proposals: List[str]
+    province_id: int, senator_id: int, defeated_proposals
 ) -> bool:
-    # A defeated joint motion does not rule out its pairings on their own (1.09.131)
-    pair = format_governor_pair(province_name, senator)
-    return f"{PROPOSAL_PREFIX}{pair}" in defeated_proposals
+    """Check if a governor proposal for this province/senator was defeated."""
+    from rorapp.helpers.active_motion import has_single_measure_proposal
+
+    return has_single_measure_proposal(
+        defeated_proposals,
+        Measure.Type.ELECT_GOVERNOR,
+        {"province": province_id, "senator": senator_id},
+    )
 
 
 def holds_major_office(senator: Senator) -> bool:
@@ -82,12 +53,12 @@ def vacant_provinces(provinces: Sequence[Province]) -> List[Province]:
 def remaining_candidates(
     province: Province,
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> List[Senator]:
     return [
         senator
         for senator in candidates
-        if not is_defeated_governor_pairing(province.name, senator, defeated_proposals)
+        if not is_defeated_governor_pairing(province.id, senator.id, defeated_proposals)
     ]
 
 
@@ -106,7 +77,7 @@ def recallable_provinces(provinces: Sequence[Province]) -> List[Province]:
 def nominatable_provinces(
     provinces: Sequence[Province],
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> List[Province]:
     vacant = vacant_provinces(provinces)
     return [
@@ -123,7 +94,7 @@ def nominatable_provinces(
 def open_governorships(
     provinces: Sequence[Province],
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> List[Province]:
     return [
         province
@@ -136,7 +107,7 @@ def requires_consent(
     senator: Senator,
     province: Province,
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> bool:
     # A governor who returned or was recalled this turn may not be sent out again
     # without his consent, unless no other eligible candidate remains (1.09.51)
@@ -153,7 +124,7 @@ def requires_consent(
 def governor_consent_pending(
     proposal: str, senators: Sequence[Senator], faction_id: int
 ) -> bool:
-    return is_governor_proposal(proposal) and any(
+    return proposal.startswith(PROPOSAL_PREFIX) and any(
         senator.faction_id == faction_id
         and senator.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         for senator in senators
@@ -164,7 +135,7 @@ def is_sole_candidate(
     province: Province,
     vacant: Sequence[Province],
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> bool:
     remaining = remaining_candidates(province, candidates, defeated_proposals)
     if len(remaining) != 1:
@@ -185,7 +156,7 @@ def needs_election_vote(
     province: Province,
     vacant: Sequence[Province],
     candidates: Sequence[Senator],
-    defeated_proposals: List[str],
+    defeated_proposals,
 ) -> bool:
     # Elections continue until a Governor is selected or there is only one
     # eligible candidate remaining (1.09.5)
@@ -195,5 +166,3 @@ def needs_election_vote(
     return not is_sole_candidate(province, vacant, candidates, defeated_proposals)
 
 
-def governor_field_name(province_name: str) -> str:
-    return f"Governor for {province_name}"

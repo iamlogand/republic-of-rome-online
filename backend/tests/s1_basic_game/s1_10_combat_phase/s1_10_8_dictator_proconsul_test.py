@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Campaign, Game, Legion, Senator, War
 
@@ -46,7 +46,7 @@ def test_dictator_loses_dictator_title_becomes_proconsul(basic_game: Game, resol
     dictator, moh, campaign = _setup_dictator_on_campaign(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     dictator.refresh_from_db()
@@ -62,7 +62,7 @@ def test_moh_returns_to_rome_when_dictator_becomes_proconsul(basic_game: Game, r
     dictator, moh, campaign = _setup_dictator_on_campaign(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
@@ -76,7 +76,7 @@ def test_moh_keeps_title_when_dictator_becomes_proconsul(basic_game: Game, resol
     dictator, moh, campaign = _setup_dictator_on_campaign(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
@@ -90,7 +90,7 @@ def test_campaign_moh_cleared_when_dictator_becomes_proconsul(basic_game: Game, 
     dictator, moh, campaign = _setup_dictator_on_campaign(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     campaign.refresh_from_db()
@@ -102,7 +102,7 @@ def test_moh_title_cleared_at_consular_elections_after_proconsul(basic_game: Gam
     # Arrange
     game = basic_game
     dictator, moh, campaign = _setup_dictator_on_campaign(game)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     moh.refresh_from_db()
     assert moh.has_title(Senator.Title.MASTER_OF_HORSE)  # still has it after combat phase end
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
@@ -128,7 +128,7 @@ def test_land_victor_does_not_become_a_proconsul(land_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -145,7 +145,7 @@ def test_land_victor_keeps_his_master_of_horse(basic_game: Game):
     campaign.war.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+    GameEngine.tick(game.id, FakeRandomResolver())
 
     # Assert
     campaign.refresh_from_db()

@@ -1,0 +1,89 @@
+from typing import Any, Dict, List, Optional
+
+from rorapp.actions.meta.base import ActionBase
+from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.random_resolver import RandomResolver
+from rorapp.game_state.game_state_live import GameStateLive
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal
+from rorapp.models import AvailableAction, Faction, Game, Motion
+
+
+class SubmitMotionAction(ActionBase):
+    NAME = "Submit motion"
+    POSITION = 0
+    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": True}
+
+    @classmethod
+    def _get_building_tribune_motion(
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+    ) -> Optional[Motion]:
+        motion = Motion.objects.filter(
+            game=game_state.game,
+            status=Motion.Status.BUILDING,
+            owner_id=faction_id,
+            proposed_via_tribune=True,
+        ).first()
+        if not motion:
+            return None
+
+        measures = list(motion.measures.order_by("position"))
+        if not measures:
+            return None
+
+        if any(m.validation_errors for m in measures):
+            return None
+
+        return motion
+
+    @classmethod
+    def is_allowed(
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+    ) -> Optional[Faction]:
+        faction = game_state.get_faction(faction_id)
+        if not faction:
+            return None
+
+        if game_state.game.phase != Game.Phase.SENATE:
+            return None
+
+        if game_state.game.sub_phase in (
+            Game.SubPhase.START,
+            Game.SubPhase.END,
+            Game.SubPhase.ASSASSINATION_RESOLUTION,
+        ):
+            return None
+
+        if has_active_proposal(game_state.game):
+            return None
+
+        if not cls._get_building_tribune_motion(game_state, faction_id):
+            return None
+
+        return faction
+
+    @classmethod
+    def get_schema(
+        cls, snapshot: GameStateSnapshot, faction: Faction
+    ) -> List[AvailableAction]:
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[],
+            )
+        ]
+
+
+    @classmethod
+    def execute(
+        cls,
+        game_id: int,
+        faction_id: int,
+        selection: Dict[str, Any],
+        random_resolver: RandomResolver,
+    ) -> ExecutionResult:
+        # The engine handles motion submission via MOTION_SUBMIT_FILTER
+        return ExecutionResult(True)

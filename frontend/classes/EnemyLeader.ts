@@ -8,6 +8,7 @@ export interface EnemyLeaderData {
   disaster_number: number
   standoff_number: number
   active: boolean
+  dead: boolean
 }
 
 class EnemyLeader {
@@ -20,6 +21,7 @@ class EnemyLeader {
   disasterNumber: number
   standoffNumber: number
   active: boolean
+  dead: boolean
 
   constructor(data: EnemyLeaderData) {
     this.id = data.id
@@ -31,6 +33,7 @@ class EnemyLeader {
     this.disasterNumber = data.disaster_number
     this.standoffNumber = data.standoff_number
     this.active = data.active
+    this.dead = data.dead
   }
 }
 

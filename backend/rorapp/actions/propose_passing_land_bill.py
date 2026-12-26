@@ -1,11 +1,11 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_unavailable_proposal
 from rorapp.helpers.proposal_available import (
     land_bill_proposal_available,
     LAND_BILL_TYPES,
@@ -16,15 +16,16 @@ from rorapp.helpers.senate_proposal import (
     log_proposal,
     senate_open_for_proposals,
 )
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 
 
 class ProposePassingLandBillAction(ActionBase):
     NAME = "Propose passing land bill"
     POSITION = 7
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -36,18 +37,16 @@ class ProposePassingLandBillAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
         game = snapshot.game
         available_types = [
             bill_type
             for bill_type, effect, max_count in LAND_BILL_TYPES
-            if not game.has_unavailable_proposal(f"pass type {bill_type} land bill")
+            if not has_unavailable_proposal(game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type})
             and game.count_effect(effect) < max_count
         ]
 
@@ -61,11 +60,11 @@ class ProposePassingLandBillAction(ActionBase):
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -96,13 +95,10 @@ class ProposePassingLandBillAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -115,7 +111,7 @@ class ProposePassingLandBillAction(ActionBase):
         if bill_type not in ("I", "II", "III"):
             return ExecutionResult(False, "Invalid bill type.")
 
-        if game.has_unavailable_proposal(f"pass type {bill_type} land bill"):
+        if has_unavailable_proposal(game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}):
             return ExecutionResult(
                 False,
                 f"A type {bill_type} land bill has already been proposed this turn.",
@@ -138,26 +134,45 @@ class ProposePassingLandBillAction(ActionBase):
                 False, "Sponsor and co-sponsor must be different senators."
             )
 
-        proposal = (
-            f"Pass type {bill_type} land bill"
-            f" sponsored by {sponsor.display_name}"
-            f" and co-sponsored by {cosponsor.display_name}"
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {
+            "bill_type": bill_type,
+            "sponsor": sponsor.id,
+            "cosponsor": cosponsor.id,
+        }
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.PASS_LAND_BILL,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=(
+                f"Pass type {bill_type} land bill sponsored by "
+                f"{sponsor.display_name} and co-sponsored by {cosponsor.display_name}"
+            ),
         )
 
-        game.current_proposal = proposal
-        game.save()
-
-        sponsor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        sponsor.save()
-        cosponsor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        cosponsor.save()
+        for senator in (sponsor, cosponsor):
+            motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+            senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+            senator.save()
+        motion.save(update_fields=["senator_roles"])
 
         consent_needed = []
         for senator in (sponsor, cosponsor):
             if senator.faction_id != faction.id:
+                motion.add_senator_role(senator.id, Motion.SenatorRole.CONSENT_REQUIRED)
                 senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
                 senator.save()
                 consent_needed.append(senator)
+        if consent_needed:
+            motion.save(update_fields=["senator_roles"])
 
         consent_note = ""
         if consent_needed:

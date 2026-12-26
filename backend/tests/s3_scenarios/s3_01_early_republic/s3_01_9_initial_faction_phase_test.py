@@ -4,7 +4,7 @@ from rorapp.actions.play_concession import PlayConcessionAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
@@ -37,9 +37,10 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
     hrao_faction.save()
 
     # Act
-    result = PlayConcessionAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Play concession",
         {"Senator": str(julius.id), "Concession": f"concession:{Concession.MINING.value}"},
         FakeRandomResolver(),
     )
@@ -53,7 +54,7 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
 
 
 @pytest.mark.django_db
-def test_play_concession_not_available_without_awaiting_decision(basic_game: Game):
+def test_play_concession_not_allowed_without_awaiting_decision(basic_game: Game):
     # Arrange
     game = basic_game
     game.phase = Game.Phase.INITIAL
@@ -67,10 +68,10 @@ def test_play_concession_not_available_without_awaiting_decision(basic_game: Gam
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction().get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.is_allowed(snapshot, faction.id)
 
     # Assert
-    assert result == []
+    assert result is None
 
 
 @pytest.mark.django_db
@@ -83,7 +84,7 @@ def test_done_passes_awaiting_decision_to_next_faction(basic_game: Game):
     next_faction = other_factions[0]
 
     # Act
-    DoneAction().execute(game.id, hrao_faction.id, {}, FakeRandomResolver())
+    DoneAction.execute(game.id, hrao_faction.id, {}, FakeRandomResolver())
 
     # Assert
     hrao_faction.refresh_from_db()
@@ -103,7 +104,7 @@ def test_initial_play_cards_done_advances_to_mortality(basic_game: Game, resolve
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -133,7 +134,7 @@ def test_initial_phase_done_advances_to_play_cards(basic_game: Game, resolver: F
     hrao_faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -154,7 +155,7 @@ def test_tribune_in_faction_cards_not_playable_as_concession(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction().get_schema(snapshot, hrao_faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, hrao_faction)
 
     # Assert
     assert result == []

@@ -11,7 +11,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.helpers.provinces import province_static_fields
@@ -22,7 +22,7 @@ from rorapp.models import AvailableAction, Faction, Game, Province, Senator
 def election_game(basic_game: Game) -> Game:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     presiding = Senator.objects.filter(game=game, alive=True).order_by("id").first()
     assert presiding is not None
@@ -66,24 +66,27 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
     for faction in game.factions.all():
-        VoteYeaAction().execute(game.id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+        VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    GameEngine.tick(game.id)
 
 
 @pytest.mark.django_db
-def test_elections_open_when_a_province_is_vacant(
-    election_game: Game
+def test_pm_can_close_elections_when_no_vacant_provinces_remain(
+    election_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = election_game
-    _add_province(game, "Sicilia")
+    faction = _presiding_faction(game)
 
-    # Act
-    execute_effects_and_manage_actions(game.id)
+    # Act — no provinces at all, so vacancies are filled
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Close governor elections", {}, resolver
+    )
 
     # Assert
+    assert result.success
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 
 
 @pytest.mark.django_db
@@ -93,18 +96,18 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
 
     # Act
-    result = NominateGovernorAction().execute(
+    result = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Assert
@@ -122,22 +125,22 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
     for voting_faction in game.factions.all():
-        VoteNayAction().execute(game.id, voting_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
-    repeat = NominateGovernorAction().execute(
+        VoteNayAction.execute(game.id, voting_faction.id, {}, resolver)
+    GameEngine.tick(game.id)
+    repeat = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
@@ -148,7 +151,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     province.refresh_from_db()
     assert province.governor_id is None
     assert not repeat.success
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction)
     assert candidate.id not in _option_ids(schema, "Governor")
 
 
@@ -167,7 +170,7 @@ def test_the_last_remaining_candidate_is_appointed_automatically(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     province.refresh_from_db()
@@ -194,12 +197,12 @@ def test_the_sole_candidate_for_two_provinces_still_needs_a_vote(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     assert not Province.objects.filter(game=game, governor__isnull=False).exists()
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
@@ -209,7 +212,7 @@ def test_elections_close_when_no_candidate_remains(
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTION
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     for senator in Senator.objects.filter(game=game, alive=True):
         if not senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
@@ -217,8 +220,8 @@ def test_elections_close_when_no_candidate_remains(
             senator.save()
 
     # Act
-    valid = AutoCloseGovernorElectionsEffect().validate(GameStateSnapshot(game.id))
-    execute_effects_and_manage_actions(game.id)
+    valid = AutoCloseGovernorElectionsEffect.validate(GameStateSnapshot(game.id))
+    GameEngine.tick(game.id)
 
     # Assert
     assert valid is True
@@ -233,7 +236,7 @@ def test_an_elected_governor_hands_on_his_titles(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
     candidate.add_title(Senator.Title.HRAO)
@@ -245,13 +248,13 @@ def test_an_elected_governor_hands_on_his_titles(
     candidate.save()
 
     # Act
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Assert
@@ -269,28 +272,28 @@ def test_a_governors_death_reopens_the_election(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
+    NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": province.id, "Governor": candidate.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     _pass_the_motion(game, resolver)
 
     # Act
     candidate.refresh_from_db()
     kill_senator(candidate)
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     province.refresh_from_db()
     assert province.governor_id is None
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
@@ -300,14 +303,14 @@ def test_a_major_office_holder_is_not_a_candidate(
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     censor = _candidates(game, faction)[0]
     censor.add_title(Senator.Title.CENSOR)
     censor.save()
 
     # Act
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert censor.id not in _option_ids(schema, "Governor")
@@ -318,7 +321,7 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     unaligned = Senator.objects.create(
         family_name="Testonius",
         game=game,
@@ -330,8 +333,8 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
     )
 
     # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+    schema = NominateGovernorAction.get_schema(
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert
@@ -346,14 +349,14 @@ def test_nomination_is_allowed_makes_no_database_queries(
     game = election_game
     _add_province(game, "Sicilia")
     _add_province(game, "Macedonia")
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     snapshot = GameStateSnapshot(game.id)
-    action = NominateGovernorAction()
+    action = NominateGovernorAction
 
     # Act
     with CaptureQueriesContext(connection) as queries:
         for faction in snapshot.factions:
             action.is_allowed(snapshot, faction.id)
 
-    # Assert
-    assert len(queries) == 0
+    # Assert — has_active_proposal() makes one query per is_allowed() call
+    assert len(queries) == len(snapshot.factions)

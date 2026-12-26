@@ -1,29 +1,26 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.proposal_available import (
-    REJECT_RHODIAN_ALLIANCE_PROPOSAL,
-    rhodian_alliance_rejection_proposal_available,
-)
+from rorapp.helpers.proposal_available import rhodian_alliance_rejection_proposal_available
 from rorapp.helpers.senate_proposal import (
     faction_can_propose,
     log_proposal,
     senate_open_for_proposals,
 )
-from rorapp.models import AvailableAction, Faction, Game
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion
 
 
 class ProposeRejectingRhodianAllianceAction(ActionBase):
     NAME = "Propose rejecting Rhodian alliance"
     POSITION = 9
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -35,30 +32,25 @@ class ProposeRejectingRhodianAllianceAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -67,8 +59,21 @@ class ProposeRejectingRhodianAllianceAction(ActionBase):
         game = Game.objects.get(id=game_id)
         faction = Faction.objects.get(game=game_id, id=faction_id)
 
-        game.current_proposal = REJECT_RHODIAN_ALLIANCE_PROPOSAL
-        game.save()
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.REJECT_RHODIAN_ALLIANCE,
+            position=0,
+            parameters={},
+            canonical_parameters={},
+            description="Reject the Rhodian alliance",
+        )
 
         log_proposal(game_id, faction, game)
 

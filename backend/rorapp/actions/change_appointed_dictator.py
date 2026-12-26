@@ -1,21 +1,23 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
 class ChangeAppointedDictatorAction(ActionBase):
     NAME = "Change appointed Dictator"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -23,10 +25,7 @@ class ChangeAppointedDictatorAction(ActionBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.game)
         ):
             return None
         if not faction.has_status_item(FactionStatusItem.DONE):
@@ -45,30 +44,31 @@ class ChangeAppointedDictatorAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
-        defeated_names = set()
-        for proposal in snapshot.game.defeated_proposals:
-            if proposal.startswith("Appoint Dictator "):
-                defeated_names.add(proposal[len("Appoint Dictator ") :])
+        defeated_senator_ids = set()
+        for sig in get_defeated_proposals(snapshot.game):
+            for (mtype, frozen_params) in sig:
+                if mtype == Measure.Type.ELECT_DICTATOR:
+                    sid = dict(frozen_params).get("senator")
+                    if sid is not None:
+                        defeated_senator_ids.add(sid)
 
         all_candidates = get_eligible_dictator_candidates(snapshot.senators)
         candidate_senators = sorted(
-            [s for s in all_candidates if s.display_name not in defeated_names],
+            [s for s in all_candidates if s.id not in defeated_senator_ids],
             key=lambda s: s.family_name,
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -87,8 +87,9 @@ class ChangeAppointedDictatorAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -154,7 +155,6 @@ class ChangeAppointedDictatorAction(ActionBase):
                 f.remove_status_item(FactionStatusItem.SKIPPED)
             Faction.objects.bulk_update(factions, ["status_items"])
             game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
             game.save()
             return ExecutionResult(True)
 

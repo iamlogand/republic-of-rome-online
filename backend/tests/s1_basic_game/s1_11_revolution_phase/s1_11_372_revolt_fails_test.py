@@ -3,7 +3,7 @@ from typing import Callable
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.models import Campaign, Legion, Log, Senator, War
 
@@ -12,10 +12,10 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> War:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    DeclareRevoltAction().execute(game.id, commander.faction_id, {}, resolver)
+    DeclareRevoltAction.execute(game.id, commander.faction_id, {}, resolver)
     return War.objects.get(game=game, primary_rebel=commander)
 
 
@@ -34,8 +34,8 @@ def test_revolt_fails_when_the_primary_rebel_dies(
     # Assert
     revolt.refresh_from_db()
     assert revolt.status == War.Status.DEFEATED
-    assert not Campaign.objects.filter(war=revolt).exists()
-    assert Legion.objects.filter(game=revolt.game, campaign__isnull=True).count() == 5
+    assert not Campaign.objects.filter(war=revolt, dissolved=False).exists()
+    assert Legion.objects.filter(game=revolt.game, campaign__isnull=True, destroyed=False).count() == 5
     assert Log.objects.filter(game=revolt.game, text="The revolt ended with the death of Cornelius.").exists()
 
 

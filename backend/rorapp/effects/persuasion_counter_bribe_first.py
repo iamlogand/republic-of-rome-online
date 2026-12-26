@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.get_next_faction_in_order import get_next_faction_in_order
 from rorapp.models import Faction, Game, Senator
@@ -9,7 +9,8 @@ from rorapp.models import Faction, Game, Senator
 class PersuasionCounterBribeFirstEffect(EffectBase):
     """Set up the first counter-bidder at the start of each counter-bribe round."""
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PERSUASION_COUNTER_BRIBE
@@ -19,7 +20,8 @@ class PersuasionCounterBribeFirstEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         factions = Faction.objects.filter(game=game_id)
 
         persuading_senator = next(

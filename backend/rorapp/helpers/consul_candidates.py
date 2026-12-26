@@ -1,7 +1,37 @@
 from itertools import combinations
 from typing import List, Tuple
 
-from rorapp.models import Senator
+from rorapp.models import Measure, Senator
+
+
+def get_consul_candidates_with_availability(senators) -> list:
+    """Return all living faction senators with availability metadata for consul election (1.09.2)."""
+
+    _title_reasons = {
+        Senator.Title.ROME_CONSUL: "Currently a Rome Consul",
+        Senator.Title.FIELD_CONSUL: "Currently a Field Consul",
+        Senator.Title.DICTATOR: "Currently the Dictator",
+        Senator.Title.PROCONSUL: "Currently a Proconsul",
+    }
+
+    result = []
+    for s in sorted(
+        (s for s in senators if s.alive and s.faction_id),
+        key=lambda s: s.family_name,
+    ):
+        reasons = []
+        if s.location != "Rome":
+            reasons.append("Not in Rome")
+        for title, reason in _title_reasons.items():
+            if s.has_title(title):
+                reasons.append(reason)
+        result.append({
+            "id": s.id,
+            "object_class": "senator",
+            "available": len(reasons) == 0,
+            "reasons": reasons,
+        })
+    return result
 
 
 def get_eligible_consul_pairs(
@@ -23,13 +53,17 @@ def get_eligible_consul_pairs(
         ),
         key=lambda s: s.family_name,
     )
-    defeated = {
-        tuple(sorted(p[len("Elect consuls ") :].split(" and ")))
-        for p in defeated_proposals
-        if p.startswith("Elect consuls ")
-    }
+    defeated_consul_id_pairs = set()
+    for sig in defeated_proposals:
+        for (mtype, frozen_params) in sig:
+            if mtype == Measure.Type.ELECT_CONSULS:
+                params = dict(frozen_params)
+                c1 = params.get("consul_1")
+                c2 = params.get("consul_2")
+                if c1 is not None and c2 is not None:
+                    defeated_consul_id_pairs.add(frozenset([c1, c2]))
     return [
         pair
         for pair in combinations(candidates, 2)
-        if tuple(sorted(s.display_name for s in pair)) not in defeated
+        if frozenset(s.id for s in pair) not in defeated_consul_id_pairs
     ]

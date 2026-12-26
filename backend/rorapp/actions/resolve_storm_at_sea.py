@@ -1,9 +1,8 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -20,8 +19,9 @@ class ResolveStormAtSeaAction(ActionBase):
     POSITION = 0
     FLEETS_FIELD = "Roman fleets to eliminate"
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -44,13 +44,10 @@ class ResolveStormAtSeaAction(ActionBase):
         )
         return faction if is_hrao_faction else None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         campaigns = {campaign.id: campaign for campaign in snapshot.campaigns}
 
         def campaign_group(campaign_id: int) -> str:
@@ -81,15 +78,15 @@ class ResolveStormAtSeaAction(ActionBase):
         ]
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "multiselect",
-                        "name": self.FLEETS_FIELD,
+                        "name": cls.FLEETS_FIELD,
                         "options": options,
                         "required_count": snapshot.game.storm_at_sea_fleet_losses,
                     }
@@ -100,13 +97,10 @@ class ResolveStormAtSeaAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RESOLVE_STORM_AT_SEA
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -115,7 +109,7 @@ class ResolveStormAtSeaAction(ActionBase):
         game = Game.objects.get(id=game_id)
         required_count = game.storm_at_sea_fleet_losses
 
-        selected_ids = selection.get(self.FLEETS_FIELD)
+        selected_ids = selection.get(cls.FLEETS_FIELD)
         if not isinstance(selected_ids, list):
             return ExecutionResult(False, "Select the required Roman fleets.")
 

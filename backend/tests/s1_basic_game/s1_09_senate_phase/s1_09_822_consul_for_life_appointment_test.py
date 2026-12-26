@@ -1,8 +1,9 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Faction, Game, Senator, War
+from rorapp.engine import GameEngine
+from rorapp.models import Faction, Game, Measure, Senator, War
+from tests.helpers import create_test_motion
 
 
 def _senators(game: Game) -> list:
@@ -20,7 +21,7 @@ def test_senator_with_35_influence_becomes_consul_for_life(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -40,7 +41,7 @@ def test_senator_with_34_influence_is_not_appointed(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -61,7 +62,7 @@ def test_appointment_happens_outside_the_senate_phase(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -80,7 +81,7 @@ def test_senator_outside_rome_is_not_appointed(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -99,7 +100,7 @@ def test_unaligned_senator_is_not_appointed(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -119,7 +120,7 @@ def test_highest_influence_wins_when_two_senators_qualify(
     senators[1].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senators[0].refresh_from_db()
@@ -147,7 +148,7 @@ def test_influence_tie_broken_by_combined_faction_influence(
     stronger.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     weaker.refresh_from_db()
@@ -192,7 +193,7 @@ def test_influence_tie_excludes_captive_influence_from_faction_total(
     captive.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     stronger.refresh_from_db()
@@ -214,7 +215,7 @@ def test_appointment_supersedes_an_elected_consul_for_life(
     appointee.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     elected.refresh_from_db()
@@ -232,12 +233,12 @@ def test_appointed_consul_for_life_is_not_displaced_by_a_later_qualifier(
     senators = _senators(game)
     senators[0].influence = 35
     senators[0].save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     senators[1].influence = 50
     senators[1].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senators[0].refresh_from_db()
@@ -257,7 +258,7 @@ def test_appointment_grants_no_influence_and_no_offices(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -277,17 +278,21 @@ def test_election_does_not_override_appointment_made_in_the_same_turn(
     appointee.add_title(Senator.Title.CONSUL_FOR_LIFE)
     appointee.save()
     game.consul_for_life_appointed = True
-    candidate = senators[1]
-    game.current_proposal = f"Elect Consul for Life {candidate.display_name}"
-    game.votes_yea = 20
-    game.votes_nay = 0
     game.save()
+    candidate = senators[1]
+    create_test_motion(
+        game,
+        votes_yea=20,
+        votes_nay=0,
+        measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+        parameters={"senator": candidate.id},
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     appointee.refresh_from_db()

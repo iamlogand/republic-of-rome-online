@@ -1,7 +1,7 @@
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.destroy_concession import destroy_concession
 from rorapp.helpers.enemy_leader_dies import resolve_enemy_leader_dies
@@ -21,17 +21,19 @@ TAX_FARMERS_BY_ROLL = {
 
 class PuttingRomeInOrderEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PUTTING_ROME_IN_ORDER
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
 
-        self._destroy_tax_farmers(game, random_resolver)
+        cls._destroy_tax_farmers(game, random_resolver)
 
         revived_concessions = []
         for concession in game.get_destroyed_concessions():
@@ -84,20 +86,21 @@ class PuttingRomeInOrderEffect(EffectBase):
                     f"{previous_name} heir {senator.display_name} became an unaligned senator.",
                 )
 
-        inactive_leaders = list(EnemyLeader.objects.filter(game=game_id, active=False))
+        inactive_leaders = list(EnemyLeader.objects.filter(game=game_id, dead=False, active=False))
         dead_leaders = []
         for leader in inactive_leaders:
             roll = random_resolver.roll_dice() - evil_omens_level
             if roll >= 5:
                 dead_leaders.append(leader.name)
-                leader.delete()
+                leader.dead = True
+                leader.save(update_fields=["dead"])
         if dead_leaders:
             Log.create_object(
                 game_id,
                 f"Enemy leader{' ' if len(dead_leaders) == 1 else 's '}{format_list(dead_leaders)} died.",
             )
 
-        leaders = list(EnemyLeader.objects.filter(game=game_id))
+        leaders = list(EnemyLeader.objects.filter(game=game_id, dead=False))
         if game.era_ends:
             game.sub_phase = Game.SubPhase.ERA_ENDS
         elif game.has_effect(GameEffect.ENEMY_LEADER_DIES) and len(leaders) > 1:
@@ -111,7 +114,8 @@ class PuttingRomeInOrderEffect(EffectBase):
         game.save()
         return True
 
-    def _destroy_tax_farmers(self, game: Game, random_resolver: RandomResolver) -> None:
+    @classmethod
+    def _destroy_tax_farmers(cls, game: Game, random_resolver: RandomResolver) -> None:
         if not War.objects.filter(
             game=game.id, series_name="Punic", index=1, status=War.Status.ACTIVE
         ).exists():
@@ -120,7 +124,7 @@ class PuttingRomeInOrderEffect(EffectBase):
         causes = ["The 2nd Punic War"]
         # Hannibal rolls only while the 2nd Punic War is active (1.07.8)
         if EnemyLeader.objects.filter(
-            game=game.id, name="Hannibal", active=True
+            game=game.id, name="Hannibal", dead=False, active=True
         ).exists():
             causes.append("Hannibal")
 

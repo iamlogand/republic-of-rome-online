@@ -1,6 +1,6 @@
 import math
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.helpers.game_data import get_senator_codes
 from rorapp.actions.meta.execution_result import ExecutionResult
@@ -8,6 +8,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.finish_prosecution import finish_prosecution
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator, kill_senators
 from rorapp.helpers.popular_appeal import (
@@ -17,29 +18,31 @@ from rorapp.helpers.popular_appeal import (
 )
 from rorapp.helpers.special_major_prosecution import censor_in_rome
 from rorapp.helpers.text import pluralize
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator, Log
 
 
 class CallPopularAppealAction(ActionBase):
     NAME = "Call popular appeal"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
         if not faction:
             return None
 
+        motion = get_voting_motion(game_state.game)
+        has_prosecution = motion is not None and motion.measures.filter(
+            type__in=[Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION]
+        ).exists()
         if (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and game_state.game.current_proposal.startswith("Prosecute ")
+            and has_active_proposal(game_state.game)
+            and has_prosecution
             and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
             and any(
                 s
@@ -53,25 +56,24 @@ class CallPopularAppealAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[],
-                )
-            ]
-        return []
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[],
+            )
+        ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -90,10 +92,8 @@ class CallPopularAppealAction(ActionBase):
         if not accused or not prosecutor:
             return ExecutionResult(False, "No prosecution in progress.")
 
-        is_major = bool(
-            game.current_proposal
-            and game.current_proposal.endswith("major corruption in office")
-        )
+        motion = get_voting_motion(game)
+        is_major = motion is not None and motion.measures.filter(type=Measure.Type.MAJOR_PROSECUTION).exists()
 
         # Roll 2d6 + popularity
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
@@ -116,6 +116,14 @@ class CallPopularAppealAction(ActionBase):
                 prosecutor.add_title(Senator.Title.PRIOR_CONSUL)
             prosecutor.influence += math.ceil(accused_influence_before / 2)
             prosecutor.save()
+
+            # Update motion status
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                motion.status = Motion.Status.ACCUSED_KILLED
+                motion.save(update_fields=["status"])
 
             # All factions mark DONE so finish_prosecution can fire
             all_factions = list(Faction.objects.filter(game=game_id))
@@ -144,9 +152,13 @@ class CallPopularAppealAction(ActionBase):
                 ]
                 kill_senators(victims, CauseOfDeath.MOB)
 
-            assert game.current_proposal is not None
-            game.add_defeated_proposal(game.current_proposal)
-            game.save()
+            # Update motion status
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                motion.status = Motion.Status.ACCUSED_FREED
+                motion.save(update_fields=["status"])
 
             # All factions mark DONE
             all_factions = list(Faction.objects.filter(game=game_id))
@@ -160,15 +172,28 @@ class CallPopularAppealAction(ActionBase):
             # Numeric vote modifier - leave resolution to ResolveProsecutionEffect
             vote_modifier = int(table_value)
             if vote_modifier < 0:
-                game.votes_yea += abs(vote_modifier)
                 direction = f"adding {pluralize(abs(vote_modifier), 'vote')} for conviction"
             elif vote_modifier > 0:
-                game.votes_nay += vote_modifier
                 direction = f"adding {pluralize(vote_modifier, 'vote')} against conviction"
             else:
                 direction = "which had no effect on the vote"
 
-            game.save()
+            # Store on the motion
+            motion = Motion.objects.filter(
+                game_id=game_id, status=Motion.Status.VOTING
+            ).first()
+            if motion:
+                if vote_modifier < 0:
+                    motion.vote_modifiers["popular_appeal_yea"] = (
+                        motion.vote_modifiers.get("popular_appeal_yea", 0)
+                        + abs(vote_modifier)
+                    )
+                elif vote_modifier > 0:
+                    motion.vote_modifiers["popular_appeal_nay"] = (
+                        motion.vote_modifiers.get("popular_appeal_nay", 0)
+                        + vote_modifier
+                    )
+                motion.save(update_fields=["vote_modifiers"])
 
             accused.add_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
             accused.save()

@@ -34,7 +34,7 @@ def test_min_bid_is_higher_than_previous_highest_bid(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = InitiativeAuctionBidAction().get_schema(snapshot, faction2.id)
+    result = InitiativeAuctionBidAction.get_schema(snapshot, faction2)
 
     # Assert
     assert len(result) == 1

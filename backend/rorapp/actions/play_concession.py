@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
@@ -14,8 +14,9 @@ class PlayConcessionAction(ActionBase):
     NAME = "Play concession"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -41,71 +42,69 @@ class PlayConcessionAction(ActionBase):
 
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
+        land_bill_active = (
+            snapshot.game.has_effect(GameEffect.LAND_BILL_1)
+            or snapshot.game.has_effect(GameEffect.LAND_BILL_2)
+            or snapshot.game.has_effect(GameEffect.LAND_BILL_3)
+        )
+        concession_cards = [
+            c
+            for c in faction.get_cards_by_prefix("concession:")
+            if c != f"concession:{Concession.LAND_COMMISSIONER.value}"
+            or land_bill_active
+        ]
+        if not concession_cards:
+            return []
+        senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction and s.faction.id == faction.id and s.alive
+            ],
+            key=lambda s: s.family_name,
+        )
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            land_bill_active = (
-                snapshot.game.has_effect(GameEffect.LAND_BILL_1)
-                or snapshot.game.has_effect(GameEffect.LAND_BILL_2)
-                or snapshot.game.has_effect(GameEffect.LAND_BILL_3)
-            )
-            concession_cards = [
-                c
-                for c in faction.get_cards_by_prefix("concession:")
-                if c != f"concession:{Concession.LAND_COMMISSIONER.value}"
-                or land_bill_active
-            ]
-            if not concession_cards:
-                return []
-            senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction and s.faction.id == faction.id and s.alive
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Concession",
+                        "options": [
+                            {
+                                "value": c,
+                                "name": c.split(":", 1)[1],
+                            }
+                            for c in concession_cards
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in senators
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
+        ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Concession",
-                            "options": [
-                                {
-                                    "value": c,
-                                    "name": c.split(":", 1)[1],
-                                }
-                                for c in concession_cards
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

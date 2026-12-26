@@ -1,65 +1,70 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_active_proposal, has_pm_submittable_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 class CallFactionToVoteAction(ActionBase):
     NAME = "Call faction to vote"
     POSITION = 0
+    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": False}
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
-        if (
-            faction
-            and game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase != Game.SubPhase.ASSASSINATION_RESOLUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            )
-            and any(
-                s
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-            )
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-            )
-            and any(
-                f
-                for f in game_state.factions
-                if f.id != faction.id and not f.has_status_item(FactionStatusItem.DONE)
-            )
+        if not faction:
+            return None
+        if game_state.game.phase != Game.Phase.SENATE:
+            return None
+        if game_state.game.sub_phase == Game.SubPhase.ASSASSINATION_RESOLUTION:
+            return None
+        if any(
+            s
+            for s in game_state.senators
+            if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         ):
+            return None
+        if not any(
+            s
+            for s in game_state.senators
+            if s.faction
+            and s.faction.id == faction.id
+            and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+        ):
+            return None
+        if any(
+            f
+            for f in game_state.factions
+            if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
+        ):
+            return None
+        if not any(
+            f
+            for f in game_state.factions
+            if f.id != faction.id and not f.has_status_item(FactionStatusItem.DONE)
+        ):
+            return None
+
+        has_proposal = has_active_proposal(game_state.game)
+        if has_proposal:
             return faction
+        if has_pm_submittable_motion(game_state, faction_id):
+            return faction
+
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         callable_factions = sorted(
             [
                 f
@@ -72,12 +77,12 @@ class CallFactionToVoteAction(ActionBase):
         # Create one action per callable faction
         actions = []
         for target_faction in callable_factions:
-            action = AvailableAction.objects.create(
+            action = AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
+                base_name=cls.NAME,
                 variant_name=f"Call {target_faction.display_name} to vote",
-                position=self.POSITION,
+                position=cls.POSITION,
                 field_descriptors=[],
                 context={"target_faction_id": target_faction.id},
             )
@@ -85,13 +90,10 @@ class CallFactionToVoteAction(ActionBase):
 
         return actions
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.CALL_FACTION_TO_VOTE
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],

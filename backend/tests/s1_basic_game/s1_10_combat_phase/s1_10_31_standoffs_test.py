@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Campaign, Fleet, Game, Legion
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -14,10 +14,10 @@ def test_land_standoff_reduces_forces_and_keeps_campaign(land_campaign: Campaign
     resolver.dice_rolls = [15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game).count() == 7
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 7
     assert Campaign.objects.filter(game=game).exists() == True
     game.refresh_from_db()
     assert game.unrest == 3
@@ -33,8 +33,8 @@ def test_naval_standoff_reduces_fleets_and_keeps_campaign(naval_campaign: Campai
     resolver.dice_rolls = [11]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=game).count() == 7
+    assert Fleet.objects.filter(game=game, destroyed=False).count() == 7
     assert Campaign.objects.filter(game=game).exists() == True

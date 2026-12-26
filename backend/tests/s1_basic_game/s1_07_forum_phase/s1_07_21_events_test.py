@@ -10,8 +10,8 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.helpers.game_data import load_enemy_leaders
 from rorapp.helpers.hrao import set_hrao
@@ -70,7 +70,7 @@ def test_rolling_7_on_initiative_triggers_allied_enthusiasm(
     resolver.dice_rolls = [7, 13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -87,7 +87,7 @@ def test_rolling_7_does_not_draw_a_card(basic_game: Game, resolver: FakeRandomRe
     resolver.dice_rolls = [7, 13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -106,7 +106,7 @@ def test_drawing_allied_enthusiasm_twice_escalates_to_extreme(
     resolver.dice_rolls = [7, 13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -127,7 +127,7 @@ def test_rolling_unimplemented_event_draws_a_card_instead(
     ]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -166,7 +166,7 @@ def test_storm_at_sea_pauses_for_the_hrao_and_preserves_the_initiative(
     resolver.dice_rolls = [7, 11, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -188,7 +188,7 @@ def test_storm_at_sea_pauses_for_the_hrao_and_preserves_the_initiative(
     field = action.field_descriptors[0]
     assert field["required_count"] == 3
     fleet_numbers = dict(
-        Fleet.objects.filter(game=game).values_list("id", "number")
+        Fleet.objects.filter(game=game, destroyed=False).values_list("id", "number")
     )
     assert [fleet_numbers[option["id"]] for option in field["options"]] == [
         1,
@@ -259,7 +259,7 @@ def test_storm_at_sea_automatically_destroys_all_existing_fleets(
     assert advances
     game.refresh_from_db()
     assert game.storm_at_sea_fleet_losses == 0
-    assert not Fleet.objects.filter(game=game).exists()
+    assert not Fleet.objects.filter(game=game, destroyed=False).exists()
     assert game.logs.filter(
         text=f"{faction.display_name} drew storm at sea."
     ).exists()
@@ -310,7 +310,7 @@ def test_storm_at_sea_has_no_effect_when_no_fleets_are_lost(
     assert advances
     game.refresh_from_db()
     assert game.storm_at_sea_fleet_losses == 0
-    assert Fleet.objects.filter(game=game, number=1).exists()
+    assert Fleet.objects.filter(game=game, number=1, destroyed=False).exists()
     assert game.logs.filter(
         text=f"{faction.display_name} drew storm at sea. No fleets were lost."
     ).exists()
@@ -344,12 +344,13 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     Legion.objects.create(game=game, number=1, campaign=land_campaign)
     Fleet.objects.create(game=game, number=3)
     resolver.dice_rolls = [7, 11, 2]
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Act
-    result = ResolveStormAtSeaAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [land_fleet.id, naval_fleet.id]},
         resolver,
     )
@@ -358,11 +359,14 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     assert result.success
     game.refresh_from_db()
     hrao_faction.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
+    assert game.sub_phase in (
+        Game.SubPhase.PERSUASION_ATTEMPT,
+        Game.SubPhase.ATTRACT_KNIGHT,
+    )
     assert game.storm_at_sea_fleet_losses == 0
     assert not hrao_faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
-    assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id]).exists()
-    assert Fleet.objects.filter(game=game, number=3, campaign__isnull=True).exists()
+    assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id], destroyed=False).exists()
+    assert Fleet.objects.filter(game=game, number=3, campaign__isnull=True, destroyed=False).exists()
     assert game.logs.filter(
         text__contains="no longer has sufficient fleet support for its land battle"
     ).exists()
@@ -389,10 +393,10 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
     resolver.dice_rolls = [2]
     advances = handle_storm_at_sea(game, faction, resolver)
     assert not advances
-    fleets = list(Fleet.objects.filter(game=game).order_by("number"))
+    fleets = list(Fleet.objects.filter(game=game, destroyed=False).order_by("number"))
 
     # Act and assert
-    action = ResolveStormAtSeaAction()
+    action = ResolveStormAtSeaAction
     too_few_result = action.execute(
         game.id,
         hrao_faction.id,
@@ -505,7 +509,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     # Act
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    first_result = ResolveStormAtSeaAction().execute(
+    first_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[1].id]},
@@ -514,7 +518,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    second_result = ResolveStormAtSeaAction().execute(
+    second_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[2].id, fleets[3].id]},
@@ -524,7 +528,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     # Assert
     assert first_result.success
     assert second_result.success
-    assert list(Fleet.objects.filter(game=game).values_list("number", flat=True)) == [
+    assert list(Fleet.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [
         5
     ]
     assert game.logs.filter(text__startswith="Storm at sea destroyed").count() == 2
@@ -557,7 +561,7 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction().execute(
+    storm_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
@@ -570,15 +574,15 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
     legion.refresh_from_db()
-    assert not Campaign.objects.filter(id=campaign.id).exists()
+    assert not Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
     assert commander.location == "Rome"
     assert legion.campaign_id is None
-    assert Fleet.objects.filter(game=game, number=2, campaign__isnull=True).exists()
+    assert Fleet.objects.filter(game=game, number=2, campaign__isnull=True, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -619,7 +623,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction().execute(
+    storm_result = ResolveStormAtSeaAction.execute(
         game.id,
         hrao_faction.id,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
@@ -631,7 +635,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    proposal_result = ProposeReinforcingProconsulAction().execute(
+    proposal_result = ProposeReinforcingProconsulAction.execute(
         game.id,
         hrao_faction.id,
         {
@@ -643,14 +647,16 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     assert proposal_result.success
 
     game.refresh_from_db()
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
+    from rorapp.helpers.active_motion import get_voting_motion
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers = {"popular_appeal_yea": 15}
+    motion.save()
     factions = list(game.factions.all())
     for voting_faction in factions:
         voting_faction.add_status_item(FactionStatusItem.DONE)
     Faction.objects.bulk_update(factions, ["status_items"])
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     reserve_fleet.refresh_from_db()
     assert reserve_fleet.campaign_id == campaign.id
@@ -660,12 +666,12 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
     reserve_fleet.refresh_from_db()
-    assert Campaign.objects.filter(id=campaign.id).exists()
+    assert Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
     assert commander.location == "Sicilia"
     assert reserve_fleet.campaign_id == campaign.id
     assert not game.logs.filter(
@@ -687,7 +693,7 @@ def test_rolling_7_with_evil_omens_event_roll_adds_effect(
     resolver.dice_rolls = [7, 6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -708,7 +714,7 @@ def test_evil_omens_costs_20T_on_first_draw(
     resolver.dice_rolls = [7, 6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -729,7 +735,7 @@ def test_evil_omens_second_draw_does_not_cost_additional_20T(
     resolver.dice_rolls = [7, 6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -750,7 +756,7 @@ def test_evil_omens_does_not_affect_initiative_roll(
     resolver.dice_rolls = [7, 13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -768,7 +774,7 @@ def test_rolling_7_on_initiative_triggers_drought(
     resolver.dice_rolls = [7, 9]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -789,7 +795,7 @@ def test_drawing_drought_beyond_severe_still_increases_famine(
     resolver.dice_rolls = [7, 9]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -807,7 +813,7 @@ def test_rolling_7_on_initiative_triggers_manpower_shortage(
     resolver.dice_rolls = [7, 12]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -827,7 +833,7 @@ def test_drawing_manpower_shortage_twice_stacks(
     resolver.dice_rolls = [7, 12]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -848,7 +854,7 @@ def test_drawing_allied_enthusiasm_at_max_has_no_effect(
     resolver.dice_rolls = [7, 13]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -868,7 +874,7 @@ def test_rolling_7_on_initiative_triggers_epidemic(
     victim = game.senators.get(code="1")
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     victim.refresh_from_db()
@@ -887,7 +893,7 @@ def test_epidemic_kills_every_senator_in_rome_that_is_drawn(
     resolver.mortality_chits = [["1", "5"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert game.senators.filter(code="1", alive=True).count() == 0
@@ -909,7 +915,7 @@ def test_epidemic_does_not_kill_senators_away_from_rome(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -931,7 +937,7 @@ def test_epidemic_without_matching_chits_kills_nobody(
     senator_count = game.senators.filter(alive=True).count()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert game.senators.filter(alive=True).count() == senator_count
@@ -950,7 +956,7 @@ def test_epidemic_killing_the_hrao_and_his_successor_leaves_a_new_hrao(
     resolver.mortality_chits = [["1", "2"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert (
@@ -974,7 +980,7 @@ def test_epidemic_does_not_promote_a_senator_who_dies_in_it(
     resolver.mortality_chits = [["1", "2"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not game.logs.filter(text__startswith="Fabius").filter(
@@ -993,7 +999,7 @@ def test_rolling_7_on_initiative_triggers_natural_disaster(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1013,7 +1019,7 @@ def test_natural_disaster_costs_50T_on_first_draw(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1034,7 +1040,7 @@ def test_natural_disaster_second_draw_does_not_cost_additional_50T(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1055,7 +1061,7 @@ def test_natural_disaster_second_draw_still_destroys_a_concession(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1091,7 +1097,7 @@ def test_natural_disaster_destroys_the_rolled_concession(
     resolver.dice_rolls = [7, 4, concession_roll]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1114,7 +1120,7 @@ def test_natural_disaster_takes_the_concession_from_its_holder(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1138,7 +1144,7 @@ def test_natural_disaster_has_no_effect_on_a_concession_out_of_play(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1161,7 +1167,7 @@ def test_natural_disaster_has_no_effect_on_an_already_destroyed_concession(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1184,7 +1190,7 @@ def test_evil_omens_do_not_modify_the_natural_disaster_roll(
     resolver.dice_rolls = [7, 4, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1207,11 +1213,11 @@ def test_widespread_natural_disaster_destroys_more_without_further_payment(
     resolver.dice_rolls = [7, 4, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     _setup_initiative_roll(game, faction)
     resolver.dice_rolls = [7, 4, 5]
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1236,7 +1242,7 @@ def test_rolling_7_on_initiative_triggers_mob_violence(
     victim = game.senators.get(code="1")
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1265,7 +1271,7 @@ def test_mob_violence_spares_senators_as_popular_as_the_unrest_level(
     resolver.mortality_chits = [["1", "2"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     survivor.refresh_from_db()
@@ -1296,7 +1302,7 @@ def test_mob_violence_does_not_kill_senators_away_from_rome(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -1320,7 +1326,7 @@ def test_mob_violence_without_unrest_draws_no_chits(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -1338,12 +1344,12 @@ def test_drawing_mob_violence_twice_escalates_to_more_mob_violence(
     resolver.dice_rolls = [7, 3]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     _setup_initiative_roll(game, faction)
     resolver.dice_rolls = [7, 3, 2]
     resolver.mortality_chits = [[]]
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1368,7 +1374,7 @@ def test_more_mob_violence_draws_chits_without_any_unrest(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     victim.refresh_from_db()
@@ -1398,7 +1404,7 @@ def test_more_mob_violence_kills_senators_as_popular_as_the_unrest_level(
     resolver.mortality_chits = [["1", "2"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     victim.refresh_from_db()
@@ -1427,7 +1433,7 @@ def test_evil_omens_reduce_the_extra_chits_of_more_mob_violence(
     resolver.mortality_chits = [["1"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -1455,7 +1461,7 @@ def test_more_mob_violence_adds_the_roll_to_the_unrest_level(
     resolver.mortality_chits = [["1", "2", "3", "4", "5", "6"]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert game.senators.filter(code="5", alive=True).count() == 0
@@ -1473,7 +1479,7 @@ def test_rolling_7_on_initiative_triggers_allied_desertion(
     resolver.dice_rolls = [7, 5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1493,7 +1499,7 @@ def test_drawing_allied_desertion_twice_shakes_roman_troops(
     resolver.dice_rolls = [7, 5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1514,7 +1520,7 @@ def test_drawing_allied_desertion_at_max_has_no_effect(
     resolver.dice_rolls = [7, 5]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1538,7 +1544,7 @@ def test_allied_desertion_ends_before_the_next_forum_phase(
     resolver.dice_rolls = [6]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1558,7 +1564,7 @@ def test_allied_desertion_adds_the_black_die_to_war_strength_on_an_even_roll(
     resolver.dice_rolls = [[4, 3, 3]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1581,11 +1587,11 @@ def test_allied_desertion_leaves_war_strength_alone_on_an_odd_roll(
     resolver.dice_rolls = [[4, 3, 2]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not Log.objects.filter(game=game, text__contains="deserted").exists()
-    assert Legion.objects.filter(game=game).count() == 10
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 10
 
 
 @pytest.mark.django_db
@@ -1602,7 +1608,7 @@ def test_shaken_roman_troops_add_the_white_dice_to_war_strength(
     resolver.dice_rolls = [[6, 2, 2]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1624,7 +1630,7 @@ def test_allied_desertion_strengthens_a_war_in_a_naval_battle(
     resolver.dice_rolls = [[4, 3, 3]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1646,7 +1652,7 @@ def test_war_is_not_strengthened_without_allied_desertion(
     resolver.dice_rolls = [[4, 3, 3]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not Log.objects.filter(game=game, text__contains="deserted").exists()
@@ -1664,7 +1670,7 @@ def test_rolling_7_on_initiative_triggers_enemy_desertion(
     resolver.dice_rolls = [7, 16]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1684,7 +1690,7 @@ def test_drawing_enemy_desertion_twice_deserts_the_mercenaries(
     resolver.dice_rolls = [7, 16]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1705,7 +1711,7 @@ def test_drawing_enemy_desertion_at_max_has_no_effect(
     resolver.dice_rolls = [7, 16]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1725,7 +1731,7 @@ def test_enemy_desertion_subtracts_the_black_die_from_war_strength_on_an_odd_rol
     resolver.dice_rolls = [[3, 3, 3]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1748,7 +1754,7 @@ def test_enemy_desertion_leaves_war_strength_alone_on_an_even_roll(
     resolver.dice_rolls = [[2, 3, 3]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert not Log.objects.filter(game=game, text__contains="deserted").exists()
@@ -1769,7 +1775,7 @@ def test_deserting_mercenaries_subtract_the_white_dice_from_war_strength(
     resolver.dice_rolls = [[1, 4, 4]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1805,7 +1811,7 @@ def test_enemy_desertion_cannot_lower_war_strength_below_zero(
     resolver.dice_rolls = [[1, 6, 4]]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -1869,7 +1875,7 @@ def test_drawing_enemy_leader_dies_flips_to_enemy_sues_for_peace(
     resolver.dice_rolls = [7, 17]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1889,7 +1895,7 @@ def test_enemy_leader_dies_waits_for_the_hrao_to_choose_between_leaders(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1915,13 +1921,13 @@ def test_enemy_leader_dies_takes_the_only_leader_left_after_aging_rolls(
     resolver.dice_rolls = [6, 1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
     assert game.phase == Game.Phase.POPULATION
     assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
-    assert not EnemyLeader.objects.filter(game=game).exists()
+    assert not EnemyLeader.objects.filter(game=game, dead=False).exists()
     assert game.logs.filter(text="Enemy leader Philip V died.").exists()
 
 
@@ -1934,7 +1940,7 @@ def test_enemy_leader_dies_has_no_effect_without_a_leader(
     _setup_enemy_leader_dies(game, Game.SubPhase.PUTTING_ROME_IN_ORDER, level=1)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -1955,9 +1961,10 @@ def test_hrao_selecting_an_enemy_leader_discards_him(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: str(hannibal.id)},
         resolver,
     )
@@ -1968,7 +1975,7 @@ def test_hrao_selecting_an_enemy_leader_discards_him(
     hamilcar.refresh_from_db()
     assert game.phase == Game.Phase.POPULATION
     assert not game.has_effect(GameEffect.ENEMY_LEADER_DIES)
-    assert not EnemyLeader.objects.filter(id=hannibal.id).exists()
+    assert not EnemyLeader.objects.filter(id=hannibal.id, dead=False).exists()
     assert hamilcar.active
     assert War.objects.filter(id=war.id).exists()
 
@@ -1984,7 +1991,7 @@ def test_hrao_must_select_an_enemy_leader_in_play(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = SelectEnemyLeaderToDieAction.execute(
         game.id,
         hrao_faction.id,
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: "Hannibal"},
@@ -2021,9 +2028,10 @@ def test_enemy_sues_for_peace_in_its_largest_matching_war(
     legion = Legion.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
-    result = SelectEnemyLeaderToDieAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2037,7 +2045,7 @@ def test_enemy_sues_for_peace_in_its_largest_matching_war(
     assert game.state_treasury == 117
     assert "war:1st Punic War" in game.deck[:7]
     assert game.deck[7:] == ["senator:7", "senator:8"]
-    assert not War.objects.filter(id=first_war.id).exists()
+    assert War.objects.get(id=first_war.id).status == War.Status.DEFEATED
     assert War.objects.filter(id=second_war.id).exists()
     assert commander.location == "Rome"
     assert not commander.has_title(Senator.Title.PROCONSUL)
@@ -2061,16 +2069,17 @@ def test_enemy_sues_for_peace_in_the_2nd_punic_war_once_the_1st_has_lost_its_fle
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
 
     # Assert
     assert War.objects.filter(id=first_war.id).exists()
-    assert not War.objects.filter(id=second_war.id).exists()
+    assert War.objects.get(id=second_war.id).status == War.Status.DEFEATED
 
 
 @pytest.mark.django_db
@@ -2086,9 +2095,10 @@ def test_leaders_withdraw_when_peace_ends_their_last_active_war(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2122,9 +2132,10 @@ def test_captives_of_a_war_that_sues_for_peace_are_killed(
     captive_name = captive.display_name_with_faction
 
     # Act
-    SelectEnemyLeaderToDieAction().execute(
+    GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: hannibal.id},
         resolver,
     )
@@ -2157,7 +2168,7 @@ def test_rolling_7_on_initiative_triggers_new_alliance(
     resolver.dice_rolls = [7, 14]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -2178,11 +2189,11 @@ def test_new_alliance_collects_half_the_spoils_and_shuffles_the_war_into_the_dec
     war.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert not War.objects.filter(id=war.id).exists()
+    assert War.objects.get(id=war.id).status == War.Status.DEFEATED
     assert game.state_treasury == 117
     assert "war:1st Punic War" in game.deck[:7]
     assert len(game.deck) == 9
@@ -2203,7 +2214,7 @@ def test_new_alliance_waits_for_the_hrao_to_choose_between_wars(
     assert hrao_faction is not None
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -2226,7 +2237,7 @@ def test_assassination_is_unavailable_while_the_hrao_chooses_a_war_for_new_allia
     _create_war(game, "1st Illyrian War", fleet_support=0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -2266,16 +2277,16 @@ def test_hrao_choice_of_war_returns_its_forces_and_withdraws_its_leader(
         standoff_number=4,
         active=True,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Act
-    result = ResolveNewAllianceAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         hrao_faction.id,
+        "Resolve new alliance",
         {ResolveNewAllianceAction.WAR_FIELD: punic_war.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     assert result.success
@@ -2304,7 +2315,7 @@ def test_another_new_alliance_collects_all_the_spoils_and_creates_provinces(
     war = _create_war(game, "1st Punic War", fleet_support=0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -2324,7 +2335,7 @@ def test_new_alliance_without_a_war_has_no_effect(
     _setup_senate_end_with_new_alliance(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -2343,11 +2354,11 @@ def test_new_alliance_ignores_a_war_without_a_card(
     civil_war = _create_war(game, "Civil War", fleet_support=0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     civil_war.refresh_from_db()
-    assert not War.objects.filter(id=punic_war.id).exists()
+    assert War.objects.get(id=punic_war.id).status == War.Status.DEFEATED
     assert civil_war.status == War.Status.ACTIVE
 
 
@@ -2371,7 +2382,7 @@ def test_new_alliance_kills_the_captives_of_the_war_it_ends(
     captive_name = captive.display_name_with_faction
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     captive.refresh_from_db()

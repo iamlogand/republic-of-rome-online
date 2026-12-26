@@ -1,11 +1,12 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import has_defeated_proposal
 from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
+from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.helpers.proposal_available import reinforcing_proconsul_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
 from rorapp.models import (
@@ -15,17 +16,19 @@ from rorapp.models import (
     Fleet,
     Game,
     Legion,
+    Measure,
+    Motion,
     Senator,
 )
-from rorapp.helpers.unit_lists import unit_list_to_string
 
 
 class ProposeReinforcingProconsulAction(ActionBase):
     NAME = "Propose reinforcing proconsul"
     POSITION = 4
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -38,89 +41,84 @@ class ProposeReinforcingProconsulAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            reinforceable_campaigns = sorted(
-                [
-                    c
-                    for c in snapshot.campaigns
-                    if not c.land_victory
-                    and not c.rebel_army
-                    and c.commander is not None
-                    and not c.recently_deployed
+        reinforceable_campaigns = sorted(
+            [
+                c
+                for c in snapshot.campaigns
+                if not c.land_victory
+                and not c.rebel_army
+                and c.commander is not None
+                and not c.recently_deployed
+            ],
+            key=lambda c: c.id,
+        )
+
+        available_legions = sorted(
+            [l for l in snapshot.legions if l.campaign_id is None],
+            key=lambda l: l.number,
+        )
+        available_fleets = sorted(
+            [f for f in snapshot.fleets if f.campaign_id is None],
+            key=lambda f: f.number,
+        )
+
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Campaign",
+                        "options": [
+                            {
+                                "value": c.id,
+                                "object_class": "campaign",
+                                "id": c.id,
+                            }
+                            for c in reinforceable_campaigns
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Legions",
+                        "options": [
+                            {
+                                "value": l.id,
+                                "object_class": "legion",
+                                "id": l.id,
+                            }
+                            for l in available_legions
+                        ],
+                    },
+                    {
+                        "type": "multiselect",
+                        "name": "Fleets",
+                        "options": [
+                            {
+                                "value": f.id,
+                                "object_class": "fleet",
+                                "id": f.id,
+                            }
+                            for f in available_fleets
+                        ],
+                        "inline": True,
+                    },
                 ],
-                key=lambda c: c.id,
             )
+        ]
 
-            available_legions = sorted(
-                [l for l in snapshot.legions if l.campaign_id is None],
-                key=lambda l: l.number,
-            )
-            available_fleets = sorted(
-                [f for f in snapshot.fleets if f.campaign_id is None],
-                key=lambda f: f.number,
-            )
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Campaign",
-                            "options": [
-                                {
-                                    "value": c.id,
-                                    "object_class": "campaign",
-                                    "id": c.id,
-                                }
-                                for c in reinforceable_campaigns
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Legions",
-                            "options": [
-                                {
-                                    "value": l.id,
-                                    "object_class": "legion",
-                                    "id": l.id,
-                                }
-                                for l in available_legions
-                            ],
-                        },
-                        {
-                            "type": "multiselect",
-                            "name": "Fleets",
-                            "options": [
-                                {
-                                    "value": f.id,
-                                    "object_class": "fleet",
-                                    "id": f.id,
-                                }
-                                for f in available_fleets
-                            ],
-                            "inline": True,
-                        },
-                    ],
-                )
-            ]
-        return []
-
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -179,10 +177,10 @@ class ProposeReinforcingProconsulAction(ActionBase):
         commander = campaign.commander
 
         # Calculate total force after reinforcement
-        land_force = sum(l.strength for l in campaign.legions.all()) + sum(
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False)) + sum(
             l.strength for l in legions
         )
-        naval_force = len(campaign.fleets.all()) + len(fleets)
+        naval_force = len(campaign.fleets.filter(destroyed=False)) + len(fleets)
 
         # Check force requirements for the war
         if war.naval_strength == 0:
@@ -206,13 +204,16 @@ class ProposeReinforcingProconsulAction(ActionBase):
                     False, "A minimum of 1 fleet is required for the naval battle."
                 )
 
-        # Determine proposal
-        proposal = f"Reinforce {campaign.display_name} with"
-        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
-        proposal += f" in the {war.name}"
-
         # Validate proposal
-        if game.has_defeated_proposal(proposal):
+        if has_defeated_proposal(
+            game,
+            Measure.Type.REINFORCE_PROCONSUL,
+            {
+                "campaign": campaign.id,
+                "legion_ids": [l.id for l in legions],
+                "fleet_ids": [f.id for f in fleets],
+            },
+        ):
             return ExecutionResult(False, "This proposal was previously rejected")
 
         # Create consent required status if below minimum force
@@ -232,13 +233,37 @@ class ProposeReinforcingProconsulAction(ActionBase):
             )
             force_strength = effective_commander_strength + land_force
             minimum_force = war.land_strength + leader_strength
-        if force_strength < minimum_force:
+        needs_consent = force_strength < minimum_force
+        if needs_consent:
             commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
             commander.save()
 
-        # Set current proposal
-        game.current_proposal = proposal
-        game.save()
+        # Create motion and measure
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {
+            "campaign": campaign.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        }
+        units_text = unit_list_to_string(list(legions), list(fleets))
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.REINFORCE_PROCONSUL,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Reinforce {campaign.display_name} with {units_text} in the {war.name}",
+        )
+
+        if needs_consent:
+            motion.add_senator_role(commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
+            motion.save(update_fields=["senator_roles"])
 
         log_proposal(game_id, faction, game)
 

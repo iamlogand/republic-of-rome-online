@@ -1,9 +1,8 @@
 import pytest
 from rorapp.actions.play_secret_bodyguard import PlaySecretBodyguardAction
-from rorapp.actions.skip_assassination_resolution import SkipAssassinationResolutionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Senator
 
 
@@ -45,7 +44,7 @@ def test_bodyguard_subtracts_from_roll_result(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -69,7 +68,7 @@ def test_bodyguard_subtraction_to_le_2_catches_assassin_immediately(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "3"}, resolver
     )
 
@@ -96,7 +95,7 @@ def test_bodyguard_schedules_catch_rerolls_when_result_still_above_2(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction().execute(
+    PlaySecretBodyguardAction.execute(
         game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -127,7 +126,7 @@ def test_catch_reroll_le_2_catches_assassin(
     resolver.dice_rolls = [1]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -158,7 +157,7 @@ def test_catch_reroll_above_2_does_not_catch_assassin(
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -189,7 +188,7 @@ def test_target_killed_and_assassin_caught_by_subsequent_reroll(
     resolver.dice_rolls = [2]  # catch reroll = 2 → Caught
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -211,8 +210,7 @@ def test_skip_action_removes_awaiting_decision(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    SkipAssassinationResolutionAction().execute(game.id, target_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.submit_action(game.id, target_faction.id, "Skip", {}, resolver)
 
     # Assert
     target_faction.refresh_from_db()

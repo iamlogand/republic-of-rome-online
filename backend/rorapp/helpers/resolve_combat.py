@@ -99,14 +99,14 @@ def resolve_combat(
         master_of_horse.military if master_of_horse else 0
     )
     if naval_battle:
-        naval_force = len(campaign.fleets.all())
+        naval_force = len(campaign.fleets.filter(destroyed=False))
         positive_modifier = force_strength(naval_force, combined_military)
         negative_modifier = (
             war.naval_strength * matching_war_multiplier + leader_strength
         )
         war.fought_naval_battle = True
     else:
-        land_force = sum(l.strength for l in campaign.legions.all())
+        land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False))
         positive_modifier = force_strength(land_force, combined_military)
         negative_modifier = (
             war.land_strength * matching_war_multiplier + leader_strength
@@ -199,8 +199,8 @@ def resolve_combat(
         )
 
     # Determine losses
-    fleets = list(campaign.fleets.all())
-    legions = list(campaign.legions.all())
+    fleets = list(campaign.fleets.filter(destroyed=False))
+    legions = list(campaign.legions.filter(destroyed=False))
     # Fleets play no role in a revolt (1.11.3)
     fleet_losses = (
         0
@@ -234,9 +234,9 @@ def resolve_combat(
     # The Rebel Army takes the same losses, except in a Senate Defeat (1.11.37)
     rebel = war.primary_rebel
     rebel_campaign = (
-        Campaign.objects.filter(war=war, commander=rebel).first() if rebel else None
+        Campaign.objects.filter(war=war, commander=rebel, dissolved=False).first() if rebel else None
     )
-    rebel_legions = list(rebel_campaign.legions.all()) if rebel_campaign else []
+    rebel_legions = list(rebel_campaign.legions.filter(destroyed=False)) if rebel_campaign else []
     destroyed_rebel_legions: List[Legion] = []
     surviving_rebel_legions = rebel_legions
     if rebel and result != "defeat":
@@ -331,10 +331,12 @@ def resolve_combat(
     Log.create_object(game_id=game_id, text=log_text)
 
     # Apply losses
-    for fleet in destroyed_fleets:
-        fleet.delete()
-    for legion in destroyed_legions + destroyed_rebel_legions:
-        legion.delete()
+    destroyed_fleet_ids = [f.id for f in destroyed_fleets]
+    if destroyed_fleet_ids:
+        Fleet.objects.filter(id__in=destroyed_fleet_ids).update(destroyed=True)
+    destroyed_legion_ids = [l.id for l in destroyed_legions + destroyed_rebel_legions]
+    if destroyed_legion_ids:
+        Legion.objects.filter(id__in=destroyed_legion_ids).update(destroyed=True)
 
     # Kill or capture commander
     commander_killed = master_of_horse_killed = False
@@ -458,15 +460,15 @@ def resolve_combat(
         # Revolution Phase (1.11.3), so only the other Commanders return (1.10.4)
         victor_keeps_command = not naval_battle and not commander_killed
 
-        war_campaigns = Campaign.objects.filter(game_id=game_id, war_id=war.id)
+        war_campaigns = Campaign.objects.filter(game_id=game_id, war_id=war.id, dissolved=False)
         for war_campaign in war_campaigns:
             if victor_keeps_command and war_campaign.id == campaign.id:
                 continue
             returning_legions.extend(
-                Legion.objects.filter(game=game, campaign=war_campaign)
+                Legion.objects.filter(game=game, campaign=war_campaign, destroyed=False)
             )
             returning_fleets.extend(
-                Fleet.objects.filter(game=game, campaign=war_campaign)
+                Fleet.objects.filter(game=game, campaign=war_campaign, destroyed=False)
             )
             if war_campaign.commander:
                 # Fetch fresh commander from database to avoid stale object issues
@@ -482,7 +484,10 @@ def resolve_combat(
                     campaign_moh.location = "Rome"
                     campaign_moh.save()
                     returning_senators.append(campaign_moh)
-            war_campaign.delete()
+            Legion.objects.filter(campaign=war_campaign).update(campaign=None)
+            Fleet.objects.filter(campaign=war_campaign).update(campaign=None)
+            war_campaign.dissolved = True
+            war_campaign.save(update_fields=["dissolved"])
 
         # A defeated war stays on the table so the victor's campaign can still
         # name it while he waits to lay down his command (1.11.3)
@@ -555,19 +560,21 @@ def resolve_combat(
                 return_log_text += f" {unit_list_to_string([], surviving_fleets)} returned to the reserve forces."
             Log.create_object(game_id, return_log_text)
 
-            campaign.delete()
+            campaign.dissolved = True
+            campaign.save(update_fields=["dissolved"])
         elif not commander_killed and legion_survivals > 0:
             if fleet_survivals >= war.fleet_support and war.land_strength > 0:
                 commander.add_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
                 commander.save()
 
-    # Delete campaign if commander killed or captured and no units survived
+    # Dissolve campaign if commander killed or captured and no units survived
     if (commander_killed or commander_captured) and (
         fleet_survivals + legion_survivals
     ) == 0:
         try:
             campaign = Campaign.objects.get(game=game_id, id=campaign_id)
-            campaign.delete()
+            campaign.dissolved = True
+            campaign.save(update_fields=["dissolved"])
         except Campaign.DoesNotExist:
             pass
 
@@ -595,7 +602,7 @@ def resolve_combat(
             war.save(update_fields=["land_strength"])
             if result == "defeat":
                 # Every surviving Senate army returns to the reserve (1.11.373)
-                for senate_army in Campaign.objects.filter(war=war).exclude(
+                for senate_army in Campaign.objects.filter(war=war, dissolved=False).exclude(
                     commander=rebel
                 ):
                     lay_down_command(senate_army)

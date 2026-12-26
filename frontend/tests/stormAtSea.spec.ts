@@ -65,7 +65,7 @@ test.describe("storm at sea (forum phase)", () => {
     await expect(actionButton).toBeVisible({ timeout: TIMEOUT })
     await actionButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible({ timeout: TIMEOUT })
     await expect(
       dialog.getByText("Select exactly 2 Roman fleets to eliminate."),

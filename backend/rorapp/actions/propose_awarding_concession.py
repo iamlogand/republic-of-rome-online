@@ -1,22 +1,22 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.concession import Concession
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.proposal_available import awarding_concession_proposal_available
 from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
 
 
 class ProposeAwardingConcessionAction(ActionBase):
     NAME = "Propose awarding concession"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -29,64 +29,59 @@ class ProposeAwardingConcessionAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction and s.alive and s.location == "Rome"
+        senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.faction and s.alive and s.location == "Rome"
+            ],
+            key=lambda s: s.family_name,
+        )
+
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {
+                        "type": "select",
+                        "name": "Concession",
+                        "options": [
+                            {
+                                "value": c,
+                                "name": c,
+                            }
+                            for c in snapshot.game.available_concessions
+                        ],
+                    },
+                    {
+                        "type": "select",
+                        "name": "Senator",
+                        "group_by": "faction",
+                        "options": [
+                            {
+                                "value": s.id,
+                                "object_class": "senator",
+                                "id": s.id,
+                            }
+                            for s in senators
+                        ],
+                    },
                 ],
-                key=lambda s: s.family_name,
             )
+        ]
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {
-                            "type": "select",
-                            "name": "Concession",
-                            "options": [
-                                {
-                                    "value": c,
-                                    "name": c,
-                                }
-                                for c in snapshot.game.available_concessions
-                            ],
-                        },
-                        {
-                            "type": "select",
-                            "name": "Senator",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": s.id,
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in senators
-                            ],
-                        },
-                    ],
-                )
-            ]
-        return []
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.RAISE_PROPOSAL
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -111,13 +106,26 @@ class ProposeAwardingConcessionAction(ActionBase):
             game=game_id, id=selection["Senator"], alive=True
         )
 
-        # Build proposal
-        proposal = f"Award the {concession.value} concession to {senator.display_name}"
+        # Create motion and measure
+        motion = Motion.objects.create(
+            game=game,
+            status=Motion.Status.VOTING,
+            turn=game.turn,
+            owner=faction,
+            vote_modifiers={},
+        )
+        params = {"concession": concession.value, "senator": senator.id}
+        Measure.objects.create(
+            motion=motion,
+            type=Measure.Type.AWARD_CONCESSION,
+            position=0,
+            parameters=params,
+            canonical_parameters=params,
+            description=f"Award the {concession.value} concession to {senator.display_name}",
+        )
 
-        # Set current proposal
-        game.current_proposal = proposal
-        game.save()
-
+        motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+        motion.save(update_fields=["senator_roles"])
         senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.save()
 

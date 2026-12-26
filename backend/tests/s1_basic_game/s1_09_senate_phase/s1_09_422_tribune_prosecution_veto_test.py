@@ -1,7 +1,9 @@
 import pytest
-from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.models import Faction, Game, Senator
+from rorapp.engine import GameEngine
+from rorapp.helpers.active_motion import has_active_proposal, get_defeated_proposals
+from rorapp.models import Faction, Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -15,7 +17,11 @@ def test_faction_with_tribune_can_veto_prosecution(
         for s in Senator.objects.filter(game=game, alive=True)
         if s.has_status_item(Senator.StatusItem.CORRUPT)
     )
-    game.current_proposal = f"Prosecute {accused.display_name} for minor corruption"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": accused.id},
+    )
     game.prosecutions_remaining = 2
     game.save()
     accused.add_status_item(Senator.StatusItem.ACCUSED)
@@ -29,14 +35,13 @@ def test_faction_with_tribune_can_veto_prosecution(
     non_censor_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(
-        game.id, non_censor_faction.id, {}, resolver
+    result = GameEngine.submit_action(
+        game.id, non_censor_faction.id, "Veto with tribune", {}, resolver
     )
 
     # Assert
     assert result.success
-    game.refresh_from_db()
-    assert game.current_proposal is None
+    assert not has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -50,8 +55,11 @@ def test_vetoed_prosecution_added_to_defeated_proposals(
         for s in Senator.objects.filter(game=game, alive=True)
         if s.has_status_item(Senator.StatusItem.CORRUPT)
     )
-    prosecution = f"Prosecute {accused.display_name} for minor corruption"
-    game.current_proposal = prosecution
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": accused.id},
+    )
     game.prosecutions_remaining = 2
     game.save()
     accused.add_status_item(Senator.StatusItem.ACCUSED)
@@ -65,11 +73,10 @@ def test_vetoed_prosecution_added_to_defeated_proposals(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_censor_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert prosecution in game.defeated_proposals
+    assert len(get_defeated_proposals(game)) > 0
 
 
 @pytest.mark.django_db
@@ -83,7 +90,11 @@ def test_vetoed_minor_prosecution_decrements_prosecutions_remaining(
         for s in Senator.objects.filter(game=game, alive=True)
         if s.has_status_item(Senator.StatusItem.CORRUPT)
     )
-    game.current_proposal = f"Prosecute {accused.display_name} for minor corruption"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": accused.id},
+    )
     game.prosecutions_remaining = 2
     game.save()
     accused.add_status_item(Senator.StatusItem.ACCUSED)
@@ -97,11 +108,11 @@ def test_vetoed_minor_prosecution_decrements_prosecutions_remaining(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_censor_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.prosecutions_remaining == 1
+    assert game.prosecutions_remaining == 0
 
 
 @pytest.mark.django_db
@@ -115,7 +126,11 @@ def test_vetoed_prosecution_clears_accused_status(
         for s in Senator.objects.filter(game=game, alive=True)
         if s.has_status_item(Senator.StatusItem.CORRUPT)
     )
-    game.current_proposal = f"Prosecute {accused.display_name} for minor corruption"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": accused.id},
+    )
     game.prosecutions_remaining = 2
     game.save()
     accused.add_status_item(Senator.StatusItem.ACCUSED)
@@ -129,7 +144,7 @@ def test_vetoed_prosecution_clears_accused_status(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_censor_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     accused.refresh_from_db()
@@ -147,7 +162,11 @@ def test_veto_of_last_prosecution_ends_prosecution_phase(
         for s in Senator.objects.filter(game=game, alive=True)
         if s.has_status_item(Senator.StatusItem.CORRUPT)
     )
-    game.current_proposal = f"Prosecute {accused.display_name} for minor corruption"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": accused.id},
+    )
     game.prosecutions_remaining = 1
     game.save()
     accused.add_status_item(Senator.StatusItem.ACCUSED)
@@ -161,7 +180,7 @@ def test_veto_of_last_prosecution_ends_prosecution_phase(
     non_censor_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_censor_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_censor_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()

@@ -2,8 +2,10 @@ import pytest
 from rorapp.actions.cancel_tribune import CancelTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -18,7 +20,9 @@ def test_faction_with_played_tribune_and_no_proposal_can_cancel(
     faction.save()
 
     # Act
-    result = CancelTribuneAction().execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Cancel tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
@@ -32,8 +36,7 @@ def test_faction_cannot_cancel_tribune_when_proposal_is_on_floor(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     faction = Faction.objects.filter(game=game).first()
     assert faction is not None
     faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
@@ -42,7 +45,7 @@ def test_faction_cannot_cancel_tribune_when_proposal_is_on_floor(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = CancelTribuneAction().is_allowed(snapshot, faction.id)
+    allowed = CancelTribuneAction.is_allowed(snapshot, faction.id)
 
     # Assert
     assert allowed is None

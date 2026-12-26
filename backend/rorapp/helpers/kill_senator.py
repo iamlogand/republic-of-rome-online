@@ -37,32 +37,33 @@ def leave_campaigns(senator: Senator) -> None:
     game = senator.game
 
     # Remove senator from campaign
-    campaigns = list(game.campaigns.filter(commander=senator))
+    campaigns = list(game.campaigns.filter(commander=senator, dissolved=False))
     if bool(campaigns):
         campaign: Campaign = campaigns[0]
         uncommanded_campaigns = game.campaigns.filter(
-            war=campaign.war, commander=None
+            war=campaign.war, dissolved=False, commander=None
         ).exclude(id=campaign.id)
 
         # Merge uncommanded campaigns on same war
         if len(uncommanded_campaigns) == 1:
             if campaign.legions:
-                legions = campaign.legions.all()
+                legions = campaign.legions.filter(destroyed=False)
                 for legion in legions:
                     legion.campaign = uncommanded_campaigns[0]
                 Legion.objects.bulk_update(legions, ["campaign"])
             if campaign.fleets:
-                fleets = campaign.fleets.all()
+                fleets = campaign.fleets.filter(destroyed=False)
                 for fleet in fleets:
                     fleet.campaign = uncommanded_campaigns[0]
                 Fleet.objects.bulk_update(fleets, ["campaign"])
-            campaign.delete()
+            campaign.dissolved = True
+            campaign.save(update_fields=["dissolved"])
         else:
             campaign.commander = None
             campaign.save()
 
     # Remove senator as Master of Horse from campaign
-    master_of_horse_campaigns = list(game.campaigns.filter(master_of_horse=senator))
+    master_of_horse_campaigns = list(game.campaigns.filter(master_of_horse=senator, dissolved=False))
     if bool(master_of_horse_campaigns):
         master_of_horse_campaign: Campaign = master_of_horse_campaigns[0]
         master_of_horse_campaign.master_of_horse = None

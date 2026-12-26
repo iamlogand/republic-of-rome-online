@@ -1,7 +1,7 @@
 from rorapp.classes.concession import GRAIN_CONCESSION_REVENUE, Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.rebel_maintenance import pay_rebel_maintenance
 from rorapp.helpers.text import format_list, pluralize
@@ -10,13 +10,15 @@ from rorapp.models import Faction, Game, Log, Senator, War
 
 class RevenueEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.REVENUE
             and game_state.game.sub_phase == Game.SubPhase.START
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
 
         game = Game.objects.get(id=game_id)
 
@@ -32,7 +34,7 @@ class RevenueEffect(EffectBase):
                 f"{active_war_cost}T on {pluralize(active_war_count, 'active war')}"
             )
 
-        legions_count = game.legions.exclude(campaign__commander__rebel=True).count()
+        legions_count = game.legions.filter(destroyed=False).exclude(campaign__commander__rebel=True).count()
         legions_cost = 2 * legions_count
         game.state_treasury -= legions_cost
         if legions_cost > 0:
@@ -40,7 +42,7 @@ class RevenueEffect(EffectBase):
                 f"{legions_cost}T on maintaining {pluralize(legions_count, 'legion')}"
             )
 
-        fleets_count = game.fleets.count()
+        fleets_count = game.fleets.filter(destroyed=False).count()
         fleets_cost = 2 * fleets_count
         game.state_treasury -= fleets_cost
         if fleets_cost > 0:

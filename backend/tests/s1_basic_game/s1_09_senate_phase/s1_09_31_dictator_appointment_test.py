@@ -1,9 +1,7 @@
 import pytest
 from rorapp.actions.appoint_dictator import AppointDictatorAction
-from rorapp.actions.change_appointed_dictator import ChangeAppointedDictatorAction
-from rorapp.actions.skip_dictator_appointment import SkipDictatorAppointmentAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.helpers.dictator_appointment import appoint_dictator
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
 from rorapp.helpers.resume_interrupted_sub_phase import resume_interrupted_sub_phase
@@ -130,10 +128,9 @@ def test_both_consuls_same_faction_appoints_dictator_immediately(
     assert faction_0 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": julius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": julius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -157,11 +154,11 @@ def test_both_consul_factions_agree_appoints_dictator(
     assert faction_1 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
-    AppointDictatorAction().execute(
-        game.id, faction_1.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_1.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
 
     # Assert
@@ -185,10 +182,10 @@ def test_replacement_dictator_requires_agreement_after_suggested_candidate_dies(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction().execute(
+    AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     game.interrupted_sub_phase = Game.SubPhase.DICTATOR_APPOINTMENT
     game.sub_phase = Game.SubPhase.ASSASSINATION_RESOLUTION
@@ -197,10 +194,9 @@ def test_replacement_dictator_requires_agreement_after_suggested_candidate_dies(
 
     # Act
     resume_interrupted_sub_phase(game.id)
-    AppointDictatorAction().execute(
-        game.id, faction_1.id, {"Dictator": julius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_1.id, "Appoint Dictator", {"Dictator": julius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -223,10 +219,10 @@ def test_consul_agreement_survives_assassination_of_another_senator(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction().execute(
+    AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
     game.interrupted_sub_phase = Game.SubPhase.DICTATOR_APPOINTMENT
     game.sub_phase = Game.SubPhase.ASSASSINATION_RESOLUTION
@@ -235,10 +231,9 @@ def test_consul_agreement_survives_assassination_of_another_senator(
 
     # Act
     resume_interrupted_sub_phase(game.id)
-    AppointDictatorAction().execute(
-        game.id, faction_1.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_1.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     valerius.refresh_from_db()
@@ -263,11 +258,11 @@ def test_consul_factions_disagree_moves_to_election(
     assert faction_1 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
-    AppointDictatorAction().execute(
-        game.id, faction_1.id, {"Dictator": julius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_1.id, "Appoint Dictator", {"Dictator": julius.id}, resolver
     )
 
     # Assert
@@ -292,11 +287,10 @@ def test_consul_faction_skips_moves_to_election(
     assert faction_1 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
-    SkipDictatorAppointmentAction().execute(game.id, faction_1.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.submit_action(game.id, faction_1.id, "Skip", {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -367,8 +361,8 @@ def test_nomination_log_uses_senator_name_when_sole_consul_in_faction(
     assert faction_0 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": julius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": julius.id}, resolver
     )
 
     # Assert
@@ -392,8 +386,8 @@ def test_nomination_log_uses_both_senator_names_when_multiple_consuls_in_faction
     assert fabius.faction_id == faction_0.id
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": julius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": julius.id}, resolver
     )
 
     # Assert
@@ -418,13 +412,13 @@ def test_appoint_dictator_accepts_string_senator_id(
     assert faction_0 is not None
 
     # Act
-    AppointDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": str(julius.id)}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": str(julius.id)}, resolver
     )
 
     # Assert
     julius.refresh_from_db()
-    assert julius.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
+    assert julius.has_title(Senator.Title.DICTATOR)
 
 
 @pytest.mark.django_db
@@ -442,15 +436,14 @@ def test_change_appointed_dictator_same_nominee_does_not_appoint(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction().execute(
+    AppointDictatorAction.execute(
         game.id, faction_0.id, {"Dictator": valerius.id}, resolver
     )
 
     # Act
-    ChangeAppointedDictatorAction().execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.submit_action(
+        game.id, faction_0.id, "Change appointed Dictator", {"Dictator": valerius.id}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     valerius.refresh_from_db()

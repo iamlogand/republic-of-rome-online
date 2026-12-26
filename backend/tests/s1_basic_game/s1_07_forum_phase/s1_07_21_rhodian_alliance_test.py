@@ -8,12 +8,12 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.initiative_first import InitiativeFirstEffect
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_live import GameStateLive
-from rorapp.helpers.proposal_available import REJECT_RHODIAN_ALLIANCE_PROPOSAL
+from rorapp.helpers.active_motion import get_disbanded_numbers
 from rorapp.helpers.rhodian_alliance import RHODIAN_FLEETS
-from rorapp.models import Campaign, Faction, Fleet, Game, Senator, War
+from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
+from tests.helpers import create_test_motion
 
 
 def _setup_initiative_roll(game: Game) -> None:
@@ -42,14 +42,16 @@ def _setup_senate(game: Game) -> Faction:
 
 def _vote_on_rejection(game: Game, resolver: FakeRandomResolver, yea: int, nay: int) -> None:
     game.refresh_from_db()
-    game.current_proposal = REJECT_RHODIAN_ALLIANCE_PROPOSAL
-    game.votes_yea = yea
-    game.votes_nay = nay
-    game.save()
+    create_test_motion(
+        game,
+        votes_yea=yea,
+        votes_nay=nay,
+        measure_type=Measure.Type.REJECT_RHODIAN_ALLIANCE,
+    )
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
 
 def _create_war(
@@ -80,7 +82,7 @@ def _create_fleets(game: Game, numbers: List[int], campaign: Campaign | None = N
 
 
 def _fleet_numbers(game: Game) -> List[int]:
-    return list(Fleet.objects.filter(game=game).order_by("number").values_list("number", flat=True))
+    return list(Fleet.objects.filter(game=game, destroyed=False).order_by("number").values_list("number", flat=True))
 
 
 def _setup_alliance(game: Game, level: int, war: War, owed: int | None = None) -> None:
@@ -102,7 +104,7 @@ def test_rhodian_alliance_gives_the_state_8_fleets(basic_game: Game, resolver: F
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -122,7 +124,7 @@ def test_rhodian_alliance_has_no_effect_when_no_war_requires_fleets(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -143,7 +145,7 @@ def test_rhodian_alliance_is_tied_to_the_war_requiring_the_most_fleets(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     punic.refresh_from_db()
@@ -162,7 +164,7 @@ def test_an_inactive_war_can_hold_the_rhodian_alliance(basic_game: Game, resolve
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     punic.refresh_from_db()
@@ -183,7 +185,7 @@ def test_rhodian_alliance_is_tied_to_every_war_sharing_the_most_fleets(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     punic.refresh_from_db()
@@ -202,7 +204,7 @@ def test_rhodian_fleets_count_towards_the_25_fleet_limit(basic_game: Game, resol
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -222,7 +224,7 @@ def test_rhodian_alliance_has_no_effect_when_the_state_has_25_fleets(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -244,7 +246,7 @@ def test_increased_rhodian_involvement_brings_the_total_to_12_fleets(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -265,7 +267,7 @@ def test_increased_rhodian_involvement_keeps_the_original_war(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     punic.refresh_from_db()
@@ -287,7 +289,7 @@ def test_rhodian_alliance_has_no_further_effect_once_increased(
     resolver.dice_rolls = [7, 15]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -320,7 +322,7 @@ def test_rhodian_fleets_are_disbanded_when_the_allied_war_is_defeated(
     _create_fleets(game, list(range(1, fleets_before + 1)))
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -348,7 +350,7 @@ def test_reserve_fleets_are_disbanded_before_deployed_fleets(
     _create_fleets(game, list(range(11, 16)))
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert _fleet_numbers(game) == [4, 5, 6, 7, 8, 9, 10]
@@ -368,7 +370,7 @@ def test_rhodian_alliance_continues_while_its_war_is_undefeated(
     _create_fleets(game, list(range(1, 11)))
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -385,11 +387,11 @@ def test_senate_can_reject_the_rhodian_alliance_on_the_turn_it_appears(
     _setup_initiative_roll(game)
     _create_war(game, "1st Punic War", fleet_support=5, naval_strength=10)
     resolver.dice_rolls = [7, 15]
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
 
     # Assert
     assert allowed is not None
@@ -407,11 +409,11 @@ def test_senate_cannot_reject_the_rhodian_alliance_on_a_later_turn(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
 
     # Assert
     assert allowed is None
@@ -461,7 +463,7 @@ def test_rhodian_alliance_stays_when_the_senate_does_not_reject_it(
     game.refresh_from_db()
     assert len(_fleet_numbers(game)) == 10
     assert game.has_effect(GameEffect.RHODIAN_ALLIANCE)
-    assert ProposeRejectingRhodianAllianceAction().is_allowed(GameStateLive(game.id), faction.id) is None
+    assert ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id) is None
 
 
 @pytest.mark.django_db
@@ -477,7 +479,7 @@ def test_only_the_fleets_rhodes_lent_are_disbanded(
     _create_fleets(game, list(range(1, 26)))
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -497,7 +499,7 @@ def test_rhodian_alliance_outlasts_the_next_forum_phase(
     _setup_alliance(game, 1, war)
 
     # Act
-    InitiativeFirstEffect().execute(game.id, resolver)
+    InitiativeFirstEffect.execute(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -522,4 +524,5 @@ def test_fleets_returned_by_a_rejection_cannot_be_raised_again_that_senate_phase
 
     # Assert
     game.refresh_from_db()
-    assert sorted(game.disbanded_fleet_numbers) == list(range(1, 9))
+    _, fleet_nums = get_disbanded_numbers(game)
+    assert sorted(fleet_nums) == list(range(1, 9))

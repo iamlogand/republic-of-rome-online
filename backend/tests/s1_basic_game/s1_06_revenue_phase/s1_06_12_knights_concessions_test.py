@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.concession import Concession
 from rorapp.models import Game, Senator
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 @pytest.mark.django_db
@@ -13,7 +13,7 @@ def test_senator_earns_one_talent_per_knight(revenue_game: Game):
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     senator.refresh_from_db()
@@ -30,7 +30,7 @@ def test_faction_leader_earns_one_talent_per_knight(revenue_game: Game):
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     senator.refresh_from_db()
@@ -47,7 +47,7 @@ def test_senator_earns_cumulative_concession_revenue(revenue_game: Game):
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     senator.refresh_from_db()
@@ -63,7 +63,7 @@ def test_concession_reveals_corrupt_bar_on_revenue(revenue_game: Game):
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     senator.refresh_from_db()
@@ -79,7 +79,7 @@ def test_armaments_does_not_earn_during_revenue(revenue_game: Game):
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     senator.refresh_from_db()

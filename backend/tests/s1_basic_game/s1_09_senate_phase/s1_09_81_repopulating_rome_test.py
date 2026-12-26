@@ -3,8 +3,8 @@ import pytest
 from rorapp.actions.select_senator import SelectSenatorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.repopulate_rome import RepopulateRomeEffect
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.models import AvailableAction, Faction, Game, Senator
@@ -65,7 +65,7 @@ def test_senator_who_died_first_is_promoted_first(
         kill_senator(_senator(senate_game, family_name))
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     furius = _senator(senate_game, "Furius")
@@ -85,7 +85,7 @@ def test_promotions_continue_until_8_aligned_senators_are_in_rome(
     _send_to_curia(senate_game, "Furius", "Aurelius", "Junius", "Julius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Furius").alive
@@ -102,7 +102,7 @@ def test_no_promotion_while_8_aligned_senators_are_in_rome(
     _send_to_curia(senate_game, "Furius", "Aurelius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert not _senator(senate_game, "Furius").alive
@@ -117,7 +117,7 @@ def test_promoted_senator_joins_the_faction_with_the_fewest_senators(
     _send_to_curia(senate_game, "Furius", "Aurelius", "Junius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Furius").faction == _faction(senate_game, 3)
@@ -131,7 +131,7 @@ def test_factions_tied_on_senators_are_separated_by_least_influence_in_rome(
     _send_to_curia(senate_game, "Fabius", "Valerius", "Claudius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Fabius").faction == _faction(senate_game, 2)
@@ -149,7 +149,7 @@ def test_factions_tied_on_influence_are_separated_by_a_dice_roll(
     resolver.dice_rolls = [6, 1]
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Fabius").faction == _faction(senate_game, 1)
@@ -164,7 +164,7 @@ def test_senators_outside_rome_do_not_count_towards_the_8(
     _send_abroad(senate_game, "Fabius", "Valerius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     junius = _senator(senate_game, "Junius")
@@ -180,7 +180,7 @@ def test_faction_is_asked_to_choose_when_no_dead_senators_remain(
     _unalign(senate_game, "Fabius", "Valerius", "Claudius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     senate_game.refresh_from_db()
@@ -199,15 +199,14 @@ def test_chosen_senator_joins_the_faction_and_the_senate_resumes(
 ):
     # Arrange
     _unalign(senate_game, "Fabius", "Valerius", "Claudius")
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
     faction = _faction(senate_game, 2)
     fabius = _senator(senate_game, "Fabius")
 
     # Act
-    SelectSenatorAction().execute(
-        senate_game.id, faction.id, {"Senator": fabius.id}, resolver
+    GameEngine.submit_action(
+        senate_game.id, faction.id, "Select senator", {"Senator": fabius.id}, resolver
     )
-    execute_effects_and_manage_actions(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Fabius").faction == faction
@@ -228,7 +227,7 @@ def test_senator_matching_a_played_statesman_is_passed_over(
     _play_fabius_statesman(senate_game, _faction(senate_game, 1))
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     assert _senator(senate_game, "Furius").alive
@@ -246,7 +245,7 @@ def test_faction_chooses_when_every_dead_senator_matches_a_played_statesman(
     _unalign(senate_game, "Claudius", "Manlius", "Fulvius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     senate_game.refresh_from_db()
@@ -263,7 +262,7 @@ def test_no_promotion_when_no_senators_are_available(
     _send_abroad(senate_game, "Fabius", "Valerius", "Claudius")
 
     # Act
-    execute_effects_and_manage_actions(senate_game.id, resolver)
+    GameEngine.tick(senate_game.id, resolver)
 
     # Assert
     senate_game.refresh_from_db()
@@ -282,7 +281,7 @@ def test_no_promotion_outside_the_senate_phase(
     _send_to_curia(basic_game, "Furius", "Aurelius", "Junius")
 
     # Act
-    valid = RepopulateRomeEffect().validate(GameStateSnapshot(basic_game.id))
+    valid = RepopulateRomeEffect.validate(GameStateSnapshot(basic_game.id))
 
     # Assert
     assert valid is False
@@ -297,7 +296,7 @@ def test_no_promotion_while_another_sub_phase_is_suspended(senate_game: Game):
     _send_to_curia(senate_game, "Furius", "Aurelius", "Junius")
 
     # Act
-    valid = RepopulateRomeEffect().validate(GameStateSnapshot(senate_game.id))
+    valid = RepopulateRomeEffect.validate(GameStateSnapshot(senate_game.id))
 
     # Assert
     assert valid is False

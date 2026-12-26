@@ -1,23 +1,24 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.active_motion import compute_motion_description, get_voting_motion, has_active_proposal
 from rorapp.helpers.clear_proposal_state import clear_proposal_state
-from rorapp.helpers.consul_for_life import CONSUL_FOR_LIFE_PREFIX
 from rorapp.helpers.end_prosecutions import end_prosecutions
 from rorapp.helpers.tribune import faction_has_tribune, spend_tribune
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 
 
 class VetoWithTribuneAction(ActionBase):
     NAME = "Veto with tribune"
     POSITION = 100
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -28,8 +29,7 @@ class VetoWithTribuneAction(ActionBase):
             # A special major prosecution cannot be vetoed (1.09.74)
             and game_state.game.sub_phase
             != Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
-            and game_state.game.current_proposal
-            and game_state.game.current_proposal.strip()
+            and has_active_proposal(game_state.game)
             and not any(
                 s
                 for s in game_state.senators
@@ -42,7 +42,8 @@ class VetoWithTribuneAction(ActionBase):
 
         # A Consul for Life nomination cannot be vetoed (1.09.152). An Intrigue
         # card may still cancel a tribune-raised one, but those are not implemented.
-        if game_state.game.current_proposal.startswith(CONSUL_FOR_LIFE_PREFIX):
+        motion = get_voting_motion(game_state.game)
+        if motion and motion.measures.filter(type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE).exists():
             return None
 
         # Proposals raised by the Dictator (as PM) cannot be vetoed.
@@ -64,26 +65,23 @@ class VetoWithTribuneAction(ActionBase):
 
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
         selection: Dict[str, Any],
@@ -96,37 +94,36 @@ class VetoWithTribuneAction(ActionBase):
         senators = list(Senator.objects.filter(game=game_id, faction=faction_id))
         if not faction_has_tribune(faction, senators):
             return ExecutionResult(False, "No tribune available.")
-        if not game.current_proposal:
+        if not has_active_proposal(game):
             return ExecutionResult(False, "No proposal on the floor.")
 
-        if game.current_proposal.startswith(CONSUL_FOR_LIFE_PREFIX):
+        motion = get_voting_motion(game)
+
+        if motion and motion.measures.filter(type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE).exists():
             return ExecutionResult(
                 False, "A Consul for Life nomination cannot be vetoed."
             )
 
-        is_prosecution = game.current_proposal.startswith("Prosecute ")
+        is_prosecution = motion is not None and motion.measures.filter(
+            type__in=[Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION]
+        ).exists()
 
         spend_tribune(game_id, faction_id)
 
-        # Record the veto
-        vetoed_proposal = game.current_proposal
-        game.add_defeated_proposal(vetoed_proposal)
-
-        if vetoed_proposal.startswith("Pass type "):
-            bill_type = vetoed_proposal[len("Pass type ") :].split(" ")[0]
-            game.add_unavailable_proposal(f"pass type {bill_type} land bill")
-        elif vetoed_proposal.startswith("Repeal type "):
-            bill_type = vetoed_proposal[len("Repeal type ") :].split(" ")[0]
-            game.add_unavailable_proposal(f"repeal type {bill_type} land bill")
+        vetoed_proposal = compute_motion_description(motion) if motion else ""
 
         if is_prosecution:
-            is_major = vetoed_proposal.endswith("major corruption in office")
+            is_major = motion is not None and motion.measures.filter(type=Measure.Type.MAJOR_PROSECUTION).exists()
             if is_major:
                 game.prosecutions_remaining = 0
             else:
                 game.prosecutions_remaining = max(0, game.prosecutions_remaining - 1)
 
         game.save()
+
+        if motion:
+            motion.status = Motion.Status.VETOED
+            motion.save(update_fields=["status"])
 
         clear_proposal_state(game_id)
 

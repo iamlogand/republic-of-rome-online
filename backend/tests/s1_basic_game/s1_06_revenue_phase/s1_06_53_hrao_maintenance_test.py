@@ -1,7 +1,7 @@
 import pytest
-from rorapp.actions.disband_released_legions import DisbandReleasedLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.models import Game, Legion, Senator
 
 
@@ -53,8 +53,8 @@ def test_hrao_disbands_no_legions_maintains_all(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
-        revenue_game.id, hrao_faction.id, {"Legions": []}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": []}, FakeRandomResolver()
     )
 
     # Assert
@@ -72,14 +72,14 @@ def test_hrao_disbands_all_legions(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
-        revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 100
-    assert not Legion.objects.filter(id__in=legion_ids).exists()
+    assert not Legion.objects.filter(id__in=legion_ids, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -92,15 +92,15 @@ def test_hrao_maintains_some_and_eliminates_others(revenue_game: Game):
     drop_ids = [l.id for l in legions[1:]]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
-        revenue_game.id, hrao_faction.id, {"Legions": drop_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": drop_ids}, FakeRandomResolver()
     )
 
     # Assert
     revenue_game.refresh_from_db()
     assert revenue_game.state_treasury == 98
     assert Legion.objects.filter(id=keep_id).exists()
-    assert not Legion.objects.filter(id__in=drop_ids).exists()
+    assert not Legion.objects.filter(id__in=drop_ids, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -110,8 +110,8 @@ def test_game_progresses_to_redistribution_after_hrao_decision(revenue_game: Gam
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
-        revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -126,8 +126,8 @@ def test_hrao_awaiting_decision_cleared_after_action(revenue_game: Game):
     legion_ids = [l.id for l in legions]
 
     # Act
-    DisbandReleasedLegionsAction().execute(
-        revenue_game.id, hrao_faction.id, {"Legions": legion_ids}, FakeRandomResolver()
+    GameEngine.submit_action(
+        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -141,9 +141,10 @@ def test_released_flag_cleared_after_hrao_decision(revenue_game: Game):
     _, hrao_faction, legions = _setup_awaiting_decision(revenue_game, [1, 2])
 
     # Act
-    DisbandReleasedLegionsAction().execute(
+    GameEngine.submit_action(
         revenue_game.id,
         hrao_faction.id,
+        "Disband released legions",
         {"Legions": []},
         FakeRandomResolver(),
     )

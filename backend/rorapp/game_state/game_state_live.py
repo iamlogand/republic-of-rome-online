@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from rorapp.models import AvailableAction, Campaign, Faction, Fleet, Game, Legion, Senator, War
+from rorapp.models import AvailableAction, Campaign, Faction, Fleet, Game, Legion, Province, Senator, War
 
 
 class GameStateLive:
@@ -13,7 +13,7 @@ class GameStateLive:
 
     @property
     def campaigns(self) -> List[Campaign]:
-        return list(Campaign.objects.filter(game=self.game_id).select_related("war", "commander"))
+        return list(Campaign.objects.filter(game=self.game_id, dissolved=False).select_related("war", "commander"))
     
     @property
     def factions(self) -> List[Faction]:
@@ -21,15 +21,19 @@ class GameStateLive:
 
     @property
     def fleets(self) -> List[Fleet]:
-        return list(Fleet.objects.filter(game=self.game_id))
+        return list(Fleet.objects.filter(game=self.game_id, destroyed=False))
 
     @property
     def game(self) -> Game:
         return Game.objects.get(id=self.game_id)
 
     @property
+    def provinces(self) -> List[Province]:
+        return list(Province.objects.filter(game=self.game_id))
+
+    @property
     def legions(self) -> List[Legion]:
-        return list(Legion.objects.filter(game=self.game_id))
+        return list(Legion.objects.filter(game=self.game_id, destroyed=False))
 
     @property
     def senators(self) -> List[Senator]:
@@ -44,10 +48,19 @@ class GameStateLive:
         )
 
     def get_available_action(self, available_action_id) -> Optional[AvailableAction]:
-        return AvailableAction.objects.get(game=self.game_id, id=available_action_id)
+        try:
+            return AvailableAction.objects.get(game=self.game_id, id=available_action_id)
+        except AvailableAction.DoesNotExist:
+            return None
 
     def get_faction(self, faction_id) -> Optional[Faction]:
-        return Faction.objects.get(game=self.game_id, id=faction_id)
+        try:
+            return Faction.objects.get(game=self.game_id, id=faction_id)
+        except Faction.DoesNotExist:
+            return None
 
     def get_senator(self, senator_id) -> Optional[Senator]:
-        return Senator.objects.get(game=self.game_id, id=senator_id)
+        try:
+            return Senator.objects.get(game=self.game_id, id=senator_id)
+        except Senator.DoesNotExist:
+            return None

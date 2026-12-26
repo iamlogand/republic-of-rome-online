@@ -3,8 +3,8 @@ from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.actions.propose_reinforcing_proconsul import ProposeReinforcingProconsulAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Senator, War
+from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Measure, Motion, Senator, War
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -44,7 +44,7 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
     assert faction is not None
 
     # Act
-    result = ProposeDeployingForcesAction().execute(
+    result = ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -81,7 +81,7 @@ def test_recall_below_minimum_sets_consent_required(proconsul_campaign: Game, re
     assert faction is not None
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -120,16 +120,23 @@ def test_defeated_risky_deployment_does_not_require_consent(
         location="Asia Minor",
         status=War.Status.ACTIVE,
     )
-    game.add_defeated_proposal(
-        f"Deploy {field_consul.display_name} with command of"
-        f" {unit_list_to_string([legion], fleets)} to the {war.name}"
+    create_test_motion(
+        game,
+        status=Motion.Status.REJECTED,
+        measure_type=Measure.Type.DEPLOY_FORCES,
+        parameters={
+            "commander": field_consul.id,
+            "master_of_horse": None,
+            "war": war.id,
+            "legion_ids": [legion.id],
+            "fleet_ids": [f.id for f in fleets],
+        },
     )
-    game.save()
     faction = field_consul.faction
     assert faction is not None
 
     # Act
-    result = ProposeDeployingForcesAction().execute(
+    result = ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -160,16 +167,21 @@ def test_defeated_risky_reinforcement_does_not_require_consent(
     for i in range(1, 6):
         Fleet.objects.create(game=game, number=i, campaign=campaign, recently_raised=False)
     legion = Legion.objects.create(game=game, number=2)
-    game.add_defeated_proposal(
-        f"Reinforce {campaign.display_name} with"
-        f" {unit_list_to_string([legion], [])} in the {campaign.war.name}"
+    create_test_motion(
+        game,
+        status=Motion.Status.REJECTED,
+        measure_type=Measure.Type.REINFORCE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [legion.id],
+            "fleet_ids": [],
+        },
     )
-    game.save()
     faction = proconsul.faction
     assert faction is not None
 
     # Act
-    result = ProposeReinforcingProconsulAction().execute(
+    result = ProposeReinforcingProconsulAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -201,16 +213,22 @@ def test_defeated_risky_partial_recall_does_not_require_consent(
     for i in range(1, 6):
         Fleet.objects.create(game=game, number=i, campaign=campaign, recently_raised=False)
     recalled_legions = legions[:2]
-    game.add_defeated_proposal(
-        f"Recall {unit_list_to_string(recalled_legions, [])}"
-        f" from {campaign.display_name} in the {campaign.war.name}"
+    create_test_motion(
+        game,
+        status=Motion.Status.REJECTED,
+        measure_type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [l.id for l in recalled_legions],
+            "fleet_ids": [],
+            "recall_commander": False,
+        },
     )
-    game.save()
     faction = proconsul.faction
     assert faction is not None
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
+    result = ProposeRecallingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={

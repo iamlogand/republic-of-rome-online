@@ -10,12 +10,12 @@ import PublicGameState from "@/classes/PublicGameState"
 import FactionCards from "@/components/FactionCards"
 import GameEffects from "@/components/GameEffects"
 import PlayerPicker from "@/components/PlayerPicker"
-import Popover from "@/components/Popover"
+import Popover from "@/components/elements/Popover"
 import { useAppContext } from "@/contexts/AppContext"
 import { forceListToString } from "@/helpers/forceLists"
 import { pluralize, toSentenceCase } from "@/helpers/text"
 
-interface Props {
+interface GameBarProps {
   publicGameState: PublicGameState
   privateGameState: PrivateGameState | undefined
   onCombatCalculatorOpen: () => void
@@ -25,7 +25,7 @@ interface Props {
 }
 
 const Cell = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex h-full items-center">{children}</div>
+  <div className="flex h-full items-stretch">{children}</div>
 )
 
 const GameBar = ({
@@ -35,7 +35,7 @@ const GameBar = ({
   onPersuasionCalculatorOpen,
   onDebugPanelOpen,
   showPlayerButtons,
-}: Props) => {
+}: GameBarProps) => {
   const { user } = useAppContext()
   const router = useRouter()
 
@@ -44,20 +44,22 @@ const GameBar = ({
   const hrao = publicGameState.senators.find((s) => s.titles.includes("HRAO"))
 
   const reserveLegions = publicGameState.legions.filter(
-    (l) => !l.veteran && l.campaign == null,
+    (l) => !l.destroyed && !l.veteran && l.campaign == null,
   )
   const campaignLegions = publicGameState.legions.filter(
-    (l) => !l.veteran && l.campaign != null,
+    (l) => !l.destroyed && !l.veteran && l.campaign != null,
   )
   const reserveVeterans = publicGameState.legions.filter(
-    (l) => l.veteran && l.campaign == null,
+    (l) => !l.destroyed && l.veteran && l.campaign == null,
   )
   const campaignVeterans = publicGameState.legions.filter(
-    (l) => l.veteran && l.campaign != null,
+    (l) => !l.destroyed && l.veteran && l.campaign != null,
   )
-  const reserveFleets = publicGameState.fleets.filter((f) => f.campaign == null)
+  const reserveFleets = publicGameState.fleets.filter(
+    (f) => !f.destroyed && f.campaign == null,
+  )
   const campaignFleets = publicGameState.fleets.filter(
-    (f) => f.campaign != null,
+    (f) => !f.destroyed && f.campaign != null,
   )
 
   const isHost = user?.id === game.host.id
@@ -67,18 +69,16 @@ const GameBar = ({
       {/* Turn */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center w-36"
           trigger={
-            <>
+            <div className="flex h-full w-36 flex-col items-center justify-center">
               <span className="shrink-0 tabular-nums">Turn {game.turn}</span>
               <span className="text-sm">
                 {toSentenceCase(game.phase)} phase
               </span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {pluralize(game.deckCount, "card")} in the deck
           </div>
         </Popover>
@@ -86,7 +86,7 @@ const GameBar = ({
 
       {/* State treasury */}
       <Cell>
-        <span className="flex flex-col items-center px-4">
+        <span className="flex flex-col items-center justify-center px-4">
           <span className="text-nowrap text-sm text-neutral-600">
             State treasury
           </span>
@@ -97,10 +97,8 @@ const GameBar = ({
       {/* Legions */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center px-4"
           trigger={
-            <>
+            <div className="flex h-full flex-col items-center justify-center px-4">
               <span className="text-sm text-neutral-600">Legions</span>
               <span className="tabular-nums">
                 {reserveLegions.length}
@@ -111,10 +109,10 @@ const GameBar = ({
                   </span>
                 )}
               </span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {reserveLegions.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
@@ -145,10 +143,8 @@ const GameBar = ({
       {/* Veterans */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center px-4"
           trigger={
-            <>
+            <div className="flex h-full flex-col items-center justify-center px-4">
               <span className="text-sm text-neutral-600">Veteran Legions</span>
               <span className="tabular-nums">
                 {reserveVeterans.length}
@@ -159,10 +155,10 @@ const GameBar = ({
                   </span>
                 )}
               </span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {reserveVeterans.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
@@ -195,10 +191,8 @@ const GameBar = ({
       {/* Fleets */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center px-4"
           trigger={
-            <>
+            <div className="flex h-full flex-col items-center justify-center px-4">
               <span className="text-sm text-neutral-600">Fleets</span>
               <span className="tabular-nums">
                 {reserveFleets.length}
@@ -209,10 +203,10 @@ const GameBar = ({
                   </span>
                 )}
               </span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {reserveFleets.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
@@ -244,16 +238,14 @@ const GameBar = ({
       {/* Unrest */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center px-4"
           trigger={
-            <>
+            <div className="flex h-full flex-col items-center justify-center px-4">
               <span className="text-sm text-neutral-600">Unrest</span>
               <span className="tabular-nums">{game.unrest}</span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {game.famineSeverity === 0 && game.unprosecutedWars === 0 ? (
               <span className="text-neutral-600">No modifiers</span>
             ) : (
@@ -273,16 +265,14 @@ const GameBar = ({
       {/* Effects */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full flex flex-col items-center justify-center px-4"
           trigger={
-            <>
+            <div className="flex h-full flex-col items-center justify-center px-4">
               <span className="text-sm text-neutral-600">Effects</span>
               <span>{game.effects.length}</span>
-            </>
+            </div>
           }
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex w-max flex-col gap-2 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             {game.effects.length > 0 ? (
               <GameEffects effects={game.effects} />
             ) : (
@@ -294,7 +284,7 @@ const GameBar = ({
 
       {/* HRAO */}
       <Cell>
-        <span className="flex flex-col px-4">
+        <span className="flex flex-col justify-center px-4">
           <span className="text-sm text-neutral-600">HRAO</span>
           {hrao ? (
             <span>{hrao.displayName}</span>
@@ -308,16 +298,14 @@ const GameBar = ({
       {privateGameState?.faction && (
         <Cell>
           <Popover
-            className="h-full"
-            triggerClassName="h-full flex items-center justify-center px-4 flex-col"
             trigger={
-              <>
+              <div className="flex h-full flex-col items-center justify-center px-4">
                 <span>{privateGameState?.faction?.displayName}</span>
                 <span className="text-sm">{user?.username}</span>
-              </>
+              </div>
             }
           >
-            <div className="flex max-w-96 flex-col gap-3">
+            <div className="flex w-max max-w-96 flex-col gap-3 rounded border border-neutral-300 bg-white p-4 shadow-lg">
               <div className="flex justify-between gap-4">
                 <span>
                   {pluralize(privateGameState.faction.cards.length, "card")}
@@ -384,11 +372,13 @@ const GameBar = ({
       {/* Menu */}
       <Cell>
         <Popover
-          className="h-full"
-          triggerClassName="h-full w-16 flex items-center justify-center"
-          trigger="☰"
+          trigger={
+            <div className="flex h-full w-16 items-center justify-center">
+              ☰
+            </div>
+          }
         >
-          <div className="flex min-w-64 flex-col gap-3">
+          <div className="flex min-w-64 flex-col gap-3 rounded border border-neutral-300 bg-white p-4 shadow-lg">
             <div className="flex flex-col gap-1">
               <div className="text-lg font-medium">{game.name}</div>
               <div>Hosted by: {game.host.username}</div>

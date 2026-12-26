@@ -4,7 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Faction, Game
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 
@@ -21,14 +21,15 @@ def test_knight_not_attracted_on_low_roll(forum_game: Game, resolver: FakeRandom
     senator.talents = 10
     senator.save()
 
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     resolver.dice_rolls = [2]
 
     # Act
-    result = AttractKnightAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         faction.id,
+        "Attract knight",
         {"Senator": str(senator.id), "Talents": 3},
         resolver,
     )
@@ -55,7 +56,7 @@ def test_attract_knight_autoskipped_when_all_senators_lack_talents_for_evil_omen
         senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -81,7 +82,7 @@ def test_attract_knight_not_autoskipped_when_any_senator_has_enough_talents(
     senators[-1].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -106,7 +107,7 @@ def test_attract_knight_not_autoskipped_when_faction_has_knights_to_pressure(
     senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -133,7 +134,7 @@ def test_get_schema_excludes_senators_with_insufficient_talents_under_evil_omens
     rich_senator.save()
 
     # Act
-    actions = AttractKnightAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert len(actions) == 1
@@ -160,7 +161,7 @@ def test_get_schema_sets_min_talents_to_evil_omens_level(
         senator.save()
 
     # Act
-    actions = AttractKnightAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     assert len(actions) == 1
@@ -186,7 +187,7 @@ def test_get_schema_sets_max_talents_to_five_plus_evil_omens_level(
         senator.save()
 
     # Act
-    actions = AttractKnightAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    actions = AttractKnightAction.get_schema(GameStateSnapshot(game.id), faction)
 
     # Assert
     talents_descriptor = actions[0].field_descriptors[1]

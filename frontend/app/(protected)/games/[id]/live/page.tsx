@@ -8,22 +8,38 @@ import { useParams, useRouter } from "next/navigation"
 import CombatCalculation, {
   CombatCalculationData,
 } from "@/classes/CombatCalculation"
+import Measure, { MeasureData } from "@/classes/Measure"
+import Motion from "@/classes/Motion"
 import PublicGameState from "@/classes/PublicGameState"
-import ActionBar from "@/components/ActionBar"
 import CombatCalculator, {
   CombatCalculatorHandle,
 } from "@/components/CombatCalculator"
 import DebugPanel, { DebugPanelHandle } from "@/components/DebugPanel"
 import GameBar from "@/components/GameBar"
 import GameMain from "@/components/GameMain"
-import { ActionSelection } from "@/components/GenericActionForm"
 import LogList from "@/components/LogList"
-import PersuasionCalculator from "@/components/PersuasionCalculator"
+import PersuasionCalculator, {
+  PersuasionCalculatorHandle,
+} from "@/components/PersuasionCalculator"
 import SenateBar from "@/components/SenateBar"
 import WaitingForBanner from "@/components/WaitingForBanner"
+import { ActionSelection } from "@/components/actionForms/meta/types"
+import ActionBar from "@/components/actionForms/meta/ActionBar"
 import { useGameContext } from "@/contexts/GameContext"
 import { getDeployedForces } from "@/helpers/deploymentProposal"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
+import useIsViewportSupported from "@/hooks/useIsViewportSupported"
+
+/** Stringify parameters for comparison, stripping null/undefined values and
+ *  sorting keys so that key-order differences (e.g. from PostgreSQL's jsonb
+ *  alphabetical sorting) don't cause false mismatches. */
+const normalizeParameters = (params: Record<string, unknown>): string => {
+  const stripped: Record<string, unknown> = {}
+  for (const key of Object.keys(params).sort()) {
+    if (params[key] !== null && params[key] !== undefined) stripped[key] = params[key]
+  }
+  return JSON.stringify(stripped)
+}
 
 const LiveGamePage = () => {
   const {
@@ -34,6 +50,7 @@ const LiveGamePage = () => {
   } = useGameContext()
   const params = useParams()
   const router = useRouter()
+  const isViewportSupported = useIsViewportSupported()
 
   // Combat calculations — local state synced to other players via WebSocket
   const [combatCalculations, setCombatCalculations] = useState<
@@ -46,6 +63,24 @@ const LiveGamePage = () => {
     new Map(),
   )
   const debouncedSendRef = useRef<DebouncedFunc<() => void> | null>(null)
+
+  // Active motion measures — local state synced via WebSocket
+  const [localMeasures, setLocalMeasures] = useState<Measure[]>([])
+  const [localAvailableMeasureTypes, setLocalAvailableMeasureTypes] = useState<
+    Record<string, { available: boolean; reasons: string[] }>
+  >({})
+  const [activeMotionId, setActiveMotionId] = useState<number | null>(null)
+  const [motionMeasuresTimestamp, setMotionMeasuresTimestamp] =
+    useState<string>(new Date(Date.now() - 60000).toISOString())
+  const latestMeasuresRef = useRef<Measure[]>([])
+  const activeMotionIdRef = useRef<number | null>(null)
+  const pendingMeasureUpdateRef = useRef(false)
+  const [measuresLoading, setMeasuresLoading] = useState(false)
+  const sentMeasurePayloadRef = useRef<string | null>(null)
+  const measureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(
+    null,
+  )
 
   // Action selection — local UI state, never leaves the browser
   const [selectionMap, setSelectionMap] = useState<
@@ -116,8 +151,36 @@ const LiveGamePage = () => {
     }, 100)
   }
 
+  if (!debouncedSendMeasuresRef.current) {
+    debouncedSendMeasuresRef.current = debounce(() => {
+      if (activeMotionIdRef.current === null) return
+      const measures = latestMeasuresRef.current
+      sentMeasurePayloadRef.current = JSON.stringify(
+        measures.map((m) => ({
+          type: m.type,
+          params: normalizeParameters(m.parameters),
+        })),
+      )
+      const timestamp = new Date().toISOString()
+      sendJsonMessage({
+        motion_measures: {
+          motion_id: activeMotionIdRef.current,
+          measures: measures.map((m) => ({
+            type: m.type,
+            parameters: m.parameters,
+          })),
+        },
+        timestamp,
+      })
+      setMotionMeasuresTimestamp(timestamp)
+    }, 100)
+  }
+
   useEffect(() => {
-    return () => debouncedSendRef.current?.cancel()
+    return () => {
+      debouncedSendRef.current?.cancel()
+      debouncedSendMeasuresRef.current?.cancel()
+    }
   }, [])
 
   useEffect(() => {
@@ -206,6 +269,97 @@ const LiveGamePage = () => {
     setCombatCalculationsTimestamp(timestamp)
   }, [lastGameMessage, combatCalculationsTimestamp])
 
+  // Receive motion_measures messages from the WebSocket
+  useEffect(() => {
+    const data = lastGameMessage?.data
+    if (!data) return
+    const parsedData = JSON.parse(data)
+    if (!("motion_measures" in parsedData)) return
+
+    const timestamp = parsedData.timestamp
+    if (timestamp < motionMeasuresTimestamp) return
+
+    const payload = parsedData.motion_measures
+    if (!payload) return
+
+    // Echo for a different motion — ignore
+    if (
+      activeMotionIdRef.current !== null &&
+      payload.motion_id !== activeMotionIdRef.current
+    ) {
+      setMotionMeasuresTimestamp(timestamp)
+      return
+    }
+
+    const incomingMeasures = payload.measures.map(
+      (item: MeasureData) => new Measure(item),
+    )
+
+    setLocalMeasures((prev) => {
+      let result: Measure[]
+      if (pendingMeasureUpdateRef.current) {
+        // Check if local state still matches what we last sent.
+        // If so, the server response is authoritative (pipeline may have
+        // sanitized parameters, updated options, or recomputed validation).
+        const localSnapshot = JSON.stringify(
+          prev.map((m) => ({
+            type: m.type,
+            params: normalizeParameters(m.parameters),
+          })),
+        )
+        if (localSnapshot === sentMeasurePayloadRef.current) {
+          // No new edits since we sent — accept server's authoritative response
+          pendingMeasureUpdateRef.current = false
+          setMeasuresLoading(false)
+          if (measureTimeoutRef.current) {
+            clearTimeout(measureTimeoutRef.current)
+            measureTimeoutRef.current = null
+          }
+          result = incomingMeasures
+        } else {
+          // User made edits after we sent — keep local, wait for next response
+          result = prev
+        }
+      } else {
+        // Not pending — accept incoming (from another player or initial seed)
+        result = incomingMeasures
+      }
+      latestMeasuresRef.current = result
+      return result
+    })
+
+    activeMotionIdRef.current = payload.motion_id
+    setActiveMotionId(payload.motion_id)
+    setLocalAvailableMeasureTypes(payload.available_measure_types ?? {})
+    setMotionMeasuresTimestamp(timestamp)
+  }, [lastGameMessage, motionMeasuresTimestamp])
+
+  // Seed local measure state from publicGameState when no edit is in flight.
+  // Handles initial load and transitions (e.g. building → voting).
+  const getActiveMotion = (motions: Motion[]): Motion | null => {
+    const sorted = [...motions].sort((a, b) => b.id - a.id)
+    return (
+      sorted.find((m) => m.status === "voting") ??
+      sorted.find((m) => m.status === "building") ??
+      sorted[0] ??
+      null
+    )
+  }
+
+  useEffect(() => {
+    if (!publicGameState || pendingMeasureUpdateRef.current) return
+    const activeMotion = getActiveMotion(publicGameState.motions)
+    if (!activeMotion) return
+    const measures = publicGameState.measures
+      .filter((m) => m.motion === activeMotion.id)
+      .sort((a, b) => a.position - b.position)
+    activeMotionIdRef.current = activeMotion.id
+    setActiveMotionId(activeMotion.id)
+    setLocalMeasures(measures)
+    latestMeasuresRef.current = measures
+    setLocalAvailableMeasureTypes(activeMotion.availableMeasureTypes)
+  }, [publicGameState])
+
   // Auto-switch naval calculations to land when a war's naval strength reaches 0.
   // Auto-clamp evil omens to the actual game level.
   useEffect(() => {
@@ -283,12 +437,52 @@ const LiveGamePage = () => {
     debouncedSendRef.current?.()
   }
 
-  const combatCalculatorRef = useRef<CombatCalculatorHandle>(null)
-  const [persuasionCalculatorOpenCount, setPersuasionCalculatorOpenCount] =
-    useState(0)
-  const [topPanel, setTopPanel] = useState<"combat" | "persuasion" | "debug">(
-    "combat",
+  const updateMotionMeasures = useCallback(
+    (measures: { type: string; parameters: Record<string, unknown> }[]) => {
+      const motionId = activeMotionIdRef.current
+      if (motionId === null) return
+      const currentMeasures = latestMeasuresRef.current
+      const newMeasures = measures.map(
+        (m, i) => {
+          const current = currentMeasures[i]
+          return new Measure({
+            id: current?.id ?? 0,
+            motion: motionId,
+            type: m.type,
+            position: i,
+            parameters: m.parameters,
+            parameter_options: current?.parameterOptions ?? {},
+            validation_errors: current?.validationErrors ?? ["Not yet validated"],
+          })
+        },
+      )
+      setLocalMeasures(newMeasures)
+      latestMeasuresRef.current = newMeasures
+      pendingMeasureUpdateRef.current = true
+
+      // Safety timeout: reset pending state if no matching response arrives
+      if (measureTimeoutRef.current) clearTimeout(measureTimeoutRef.current)
+      measureTimeoutRef.current = setTimeout(() => {
+        pendingMeasureUpdateRef.current = false
+        setMeasuresLoading(false)
+      }, 10000)
+
+      // Only show loading state when new measure types are introduced
+      // (which need server validation), not on pure deletions or
+      // parameter-only changes.
+      const currentTypes = new Set(currentMeasures.map((m) => m.type))
+      const hasNewTypes = newMeasures.some((m) => !currentTypes.has(m.type))
+      if (hasNewTypes) {
+        setMeasuresLoading(true)
+      }
+
+      debouncedSendMeasuresRef.current?.()
+    },
+    [],
   )
+
+  const combatCalculatorRef = useRef<CombatCalculatorHandle>(null)
+  const persuasionCalculatorRef = useRef<PersuasionCalculatorHandle>(null)
 
   const handleActionSubmitSuccess = useCallback((id: string) => {
     setSelectionMap((prev) => ({ ...prev, [id]: {} }))
@@ -419,29 +613,26 @@ const LiveGamePage = () => {
 
   return (
     <>
-      <div className="flex h-screen items-center justify-center xl:hidden">
-        <p className="m-2 text-center text-neutral-600">
-          This page requires a larger screen to display correctly
-        </p>
-      </div>
-      <div className="hidden h-screen flex-col overflow-hidden xl:flex">
+      {!isViewportSupported && (
+        <div className="flex h-screen items-center justify-center">
+          <p className="m-2 text-center text-neutral-600">
+            This page requires a larger screen to display correctly
+          </p>
+        </div>
+      )}
+      <div
+        className={`h-screen flex-col overflow-hidden ${isViewportSupported ? "flex" : "hidden"}`}
+      >
         <GameBar
           publicGameState={publicGameState as PublicGameState}
           privateGameState={privateGameState}
-          onCombatCalculatorOpen={() => {
-            combatCalculatorRef.current?.open()
-            setTopPanel("combat")
-          }}
-          onPersuasionCalculatorOpen={() => {
-            setPersuasionCalculatorOpenCount((c) => c + 1)
-            setTopPanel("persuasion")
-          }}
+          onCombatCalculatorOpen={() => combatCalculatorRef.current?.open()}
+          onPersuasionCalculatorOpen={() =>
+            persuasionCalculatorRef.current?.open()
+          }
           onDebugPanelOpen={
             devEndpointsEnabled
-              ? () => {
-                  debugPanelRef.current?.open()
-                  setTopPanel("debug")
-                }
+              ? () => debugPanelRef.current?.open()
               : undefined
           }
           showPlayerButtons={showPlayerButtons}
@@ -454,8 +645,6 @@ const LiveGamePage = () => {
           <DebugPanel
             ref={debugPanelRef}
             gameId={game.id}
-            zIndex={topPanel === "debug" ? 1001 : 1000}
-            onFocus={() => setTopPanel("debug")}
             showPlayerButtons={showPlayerButtons}
             onShowPlayerButtonsChange={handleShowPlayerButtonsChange}
           />
@@ -467,19 +656,22 @@ const LiveGamePage = () => {
           combatCalculations={combatCalculations}
           updateCombatCalculations={updateCombatCalculations}
           onTransferToProposal={handleTransferToProposal}
-          zIndex={topPanel === "combat" ? 1001 : 1000}
-          onFocus={() => setTopPanel("combat")}
         />
         <PersuasionCalculator
+          ref={persuasionCalculatorRef}
           publicGameState={publicGameState as PublicGameState}
-          openCount={persuasionCalculatorOpenCount}
-          onClose={() => setPersuasionCalculatorOpenCount(0)}
-          zIndex={topPanel === "persuasion" ? 1001 : 1000}
-          onFocus={() => setTopPanel("persuasion")}
         />
         <div className="flex flex-1 overflow-hidden border-t border-neutral-300">
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <SenateBar publicGameState={publicGameState as PublicGameState} />
+            <SenateBar
+              publicGameState={publicGameState as PublicGameState}
+              localMeasures={localMeasures}
+              localAvailableMeasureTypes={localAvailableMeasureTypes}
+              activeMotionId={activeMotionId}
+              updateMotionMeasures={updateMotionMeasures}
+              measuresLoading={measuresLoading}
+              myFactionId={privateGameState?.faction?.id}
+            />
             <GameMain
               publicGameState={publicGameState as PublicGameState}
               privateGameState={privateGameState}
@@ -498,7 +690,10 @@ const LiveGamePage = () => {
             )}
           </div>
           <div className="border-l border-neutral-300">
-            <LogList logs={(publicGameState as PublicGameState).logs} storageKey={`game-${params.id}`} />
+            <LogList
+              logs={(publicGameState as PublicGameState).logs}
+              storageKey={`game-${params.id}`}
+            />
           </div>
         </div>
       </div>

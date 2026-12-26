@@ -3,8 +3,11 @@ from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Senator, War
+from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion, get_defeated_proposals
+from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Measure, Senator, War
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -13,8 +16,7 @@ def test_proposer_faction_can_veto_own_proposal(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -30,7 +32,7 @@ def test_proposer_faction_can_veto_own_proposal(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -42,8 +44,7 @@ def test_pm_faction_can_veto_tribune_proposal(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     factions = list(Faction.objects.filter(game=game))
     pm_faction = next(
         f
@@ -60,7 +61,7 @@ def test_pm_faction_can_veto_tribune_proposal(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -72,8 +73,7 @@ def test_faction_with_tribune_can_veto_proposal(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -85,14 +85,15 @@ def test_faction_with_tribune_can_veto_proposal(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
-    game.refresh_from_db()
-    assert game.current_proposal is None
-    assert game.votes_yea == 0
-    assert game.votes_nay == 0
+    assert not has_active_proposal(game)
+    motion = get_voting_motion(game)
+    assert motion is None
 
 
 @pytest.mark.django_db
@@ -101,8 +102,7 @@ def test_faction_without_tribune_cannot_veto(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -118,7 +118,7 @@ def test_faction_without_tribune_cannot_veto(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -130,8 +130,7 @@ def test_faction_that_is_done_cannot_veto(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -148,7 +147,7 @@ def test_faction_that_is_done_cannot_veto(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is None
@@ -160,9 +159,12 @@ def test_veto_adds_proposal_to_defeated_proposals(
 ):
     # Arrange
     game = senate_game
-    proposal = "Elect consuls Julius and Cornelius"
-    game.current_proposal = proposal
-    game.save()
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.ELECT_CONSULS,
+        parameters={"consul_1": senators[0].id, "consul_2": senators[1].id},
+    )
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -174,12 +176,13 @@ def test_veto_adds_proposal_to_defeated_proposals(
     non_pm_faction.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
-    game.refresh_from_db()
-    assert proposal in game.defeated_proposals
+    assert len(get_defeated_proposals(game)) > 0
 
 
 @pytest.mark.django_db
@@ -188,8 +191,7 @@ def test_veto_removes_tribune_from_hand(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -201,7 +203,9 @@ def test_veto_removes_tribune_from_hand(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     non_pm_faction.refresh_from_db()
@@ -214,9 +218,7 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.votes_yea = 5
-    game.save()
+    create_test_motion(game, votes_yea=5)
     factions = list(Faction.objects.filter(game=game))
     pm_faction = next(
         f
@@ -233,7 +235,9 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     pm_faction.refresh_from_db()
@@ -248,8 +252,7 @@ def test_faction_can_veto_while_called_to_vote(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -266,7 +269,7 @@ def test_faction_can_veto_while_called_to_vote(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, non_pm_faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
 
     # Assert
     assert allowed is not None
@@ -278,8 +281,7 @@ def test_veto_clears_named_in_proposal_status(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     factions = list(Faction.objects.filter(game=game))
     non_pm_faction = next(
         f
@@ -296,7 +298,9 @@ def test_veto_clears_named_in_proposal_status(
     named_senator.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(
+        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     named_senator.refresh_from_db()
@@ -309,8 +313,7 @@ def test_veto_with_free_tribune_removes_status_not_card(
 ):
     # Arrange
     game = senate_game
-    game.current_proposal = "Elect consuls Julius and Cornelius"
-    game.save()
+    create_test_motion(game)
     faction = Faction.objects.filter(game=game).first()
     assert faction is not None
     free_tribune_senator = Senator.objects.filter(game=game, faction=faction).first()
@@ -319,7 +322,9 @@ def test_veto_with_free_tribune_removes_status_not_card(
     free_tribune_senator.save()
 
     # Act
-    result = VetoWithTribuneAction().execute(game.id, faction.id, {}, resolver)
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Veto with tribune", {}, resolver
+    )
 
     # Assert
     assert result.success
@@ -366,7 +371,7 @@ def test_faction_cannot_veto_while_commander_consent_is_pending(
     assert faction is not None
     faction.cards = ["tribune"]
     faction.save()
-    ProposeDeployingForcesAction().execute(
+    ProposeDeployingForcesAction.execute(
         game_id=game.id,
         faction_id=faction.id,
         selection={
@@ -380,7 +385,7 @@ def test_faction_cannot_veto_while_commander_consent_is_pending(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    allowed = VetoWithTribuneAction().is_allowed(snapshot, faction.id)
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, faction.id)
 
     # Assert
     assert allowed is None

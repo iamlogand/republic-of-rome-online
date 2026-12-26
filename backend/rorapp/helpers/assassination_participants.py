@@ -1,6 +1,6 @@
 from typing import List, Optional, Tuple
 
-from rorapp.models import Game, Senator
+from rorapp.models import Game, Measure, Motion, Senator
 
 
 def get_assassination_participants(
@@ -27,24 +27,32 @@ def is_land_bill_assassination(game: Game, target: Senator) -> bool:
     True for an attempt on a sponsor of a land bill whose sponsors share a
     faction, the only attempt on which a caught assassin brings no consequences
     on his faction (1.09.623). A land bill suspended for a special major
-    prosecution (1.09.74) is still the business before the senate, so read the
-    proposal and its sponsors from the stash whenever there is one.
+    prosecution (1.09.74) is still the business before the senate, so check
+    both VOTING and SUSPENDED motions.
     """
 
-    stash = game.suspended_proposal or {}
-    proposal = stash.get("current_proposal") or game.current_proposal
-    if not proposal or "land bill" not in proposal.lower():
+    # Check VOTING or SUSPENDED motions for land bill measures
+    land_bill_motion = None
+    for motion in Motion.objects.filter(
+        game=game,
+        status__in=[Motion.Status.VOTING, Motion.Status.SUSPENDED],
+    ).prefetch_related("measures"):
+        has_land_bill = motion.measures.filter(
+            type__in=[Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL]
+        ).exists()
+        if has_land_bill:
+            land_bill_motion = motion
+            break
+
+    if land_bill_motion is None:
         return False
 
-    named = stash.get("senators") or {
-        str(s.id): s.status_items
-        for s in Senator.objects.filter(game=game, alive=True)
-    }
     sponsor_ids = {
         int(senator_id)
-        for senator_id, status_items in named.items()
-        if Senator.StatusItem.NAMED_IN_PROPOSAL.value in status_items
+        for senator_id, roles in land_bill_motion.senator_roles.items()
+        if Motion.SenatorRole.NAMED_IN_PROPOSAL.value in roles
     }
+
     if target.id not in sponsor_ids:
         return False
 

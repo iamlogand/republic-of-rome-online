@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import EnemyLeader, Faction, Game, War
 
 
@@ -25,7 +25,7 @@ def test_drawing_war_with_no_matching_war_creates_inactive_war(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war = War.objects.get(game=game, name="1st Punic War")
@@ -43,7 +43,7 @@ def test_drawing_immediately_active_war_creates_active_war(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war = War.objects.get(game=game, name="2nd Punic War")
@@ -75,7 +75,7 @@ def test_drawing_war_matching_existing_inactive_war_becomes_imminent(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     drawn_war = War.objects.get(game=game, name="1st Punic War")
@@ -109,7 +109,7 @@ def test_drawing_war_matching_existing_active_war_becomes_imminent(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     drawn_war = War.objects.get(game=game, name="1st Punic War")
@@ -138,7 +138,7 @@ def test_drawing_war_with_inactive_leader_activates_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     leader.refresh_from_db()
@@ -166,7 +166,7 @@ def test_drawing_immediately_active_war_with_inactive_leader_creates_active_war(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war = War.objects.get(game=game, name="2nd Punic War")
@@ -195,7 +195,7 @@ def test_drawing_individual_war_activates_matching_leader(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     war = War.objects.get(game=game, name="Syrian War")

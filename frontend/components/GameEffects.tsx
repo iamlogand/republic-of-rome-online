@@ -6,7 +6,7 @@ type EffectFormatter = {
 const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   "evil omens": {
     label: (level) => (level === 1 ? "Evil omens" : `Evil omens ×${level}`),
-    annotation: (level) => "Harder military campaigns, easier persuasions",
+    annotation: (_level) => "Harder military campaigns, easier persuasions",
   },
   "allied desertion": {
     label: (level) =>

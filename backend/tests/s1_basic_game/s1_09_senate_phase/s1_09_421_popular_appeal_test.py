@@ -1,9 +1,10 @@
 import pytest
-from rorapp.actions.call_popular_appeal import CallPopularAppealAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.engine import GameEngine
+from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -21,19 +22,21 @@ def test_popular_appeal_adds_yea_votes(prosecution_setup, resolver: FakeRandomRe
     scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
     scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
 
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert game.votes_yea == 1
+    motion = get_voting_motion(game)
+    assert motion is not None
+    assert motion.votes_yea == 1
 
 
 @pytest.mark.django_db
@@ -51,15 +54,16 @@ def test_popular_appeal_kills_accused_on_deadly_result(prosecution_setup, resolv
     scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
     scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
 
     resolver.dice_rolls = [1, 1]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -82,21 +86,21 @@ def test_popular_appeal_frees_accused_on_high_result(prosecution_setup, resolver
     scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
     scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
 
     resolver.dice_rolls = [5, 5]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
     assert cornelius.alive
-    game.refresh_from_db()
-    assert game.current_proposal is None
+    assert not has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -114,16 +118,16 @@ def test_accused_faction_can_vote_after_popular_appeal(prosecution_setup, resolv
     scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
     scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
 
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     accused_faction_action_names = [

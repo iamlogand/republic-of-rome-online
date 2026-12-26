@@ -1,30 +1,36 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.governor_election import governor_candidates, open_governorships
+from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
+from rorapp.helpers.governor_election import (
+    governor_candidates,
+    nominatable_provinces,
+)
 from rorapp.models import Game
 
 
 class AutoCloseGovernorElectionsEffect(EffectBase):
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
-            and not game_state.game.current_proposal
+            and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
+            and not has_active_proposal(game_state.game)
             and not any(
                 f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
                 for f in game_state.factions
             )
-            and not open_governorships(
+            and not nominatable_provinces(
                 game_state.provinces,
                 governor_candidates(game_state.senators),
-                game_state.game.defeated_proposals,
+                get_defeated_proposals(game_state.game),
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.OTHER_BUSINESS
         game.save()

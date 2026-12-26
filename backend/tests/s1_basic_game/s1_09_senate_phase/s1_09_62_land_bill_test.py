@@ -1,27 +1,32 @@
 import pytest
-from rorapp.actions.propose_passing_land_bill import ProposePassingLandBillAction
-from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Game, Senator
+from rorapp.helpers.active_motion import has_unavailable_proposal
+from rorapp.measures.pass_land_bill import PassLandBillMeasure
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_land_bill_vote(game: Game, bill_type: str, yea: int, nay: int) -> tuple:
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
     cosponsor = senators[1]
-    game.current_proposal = (
-        f"Pass type {bill_type} land bill"
-        f" sponsored by {sponsor.display_name}"
-        f" and co-sponsored by {cosponsor.display_name}"
+    create_test_motion(
+        game,
+        votes_yea=yea,
+        votes_nay=nay,
+        measure_type=Measure.Type.PASS_LAND_BILL,
+        parameters={
+            "bill_type": bill_type,
+            "sponsor": sponsor.id,
+            "cosponsor": cosponsor.id,
+        },
+        senator_roles={"named": [sponsor.id, cosponsor.id]},
     )
-    game.votes_yea = yea
-    game.votes_nay = nay
-    game.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -39,7 +44,7 @@ def test_land_bill_type_i_pass_reduces_unrest(
     _setup_land_bill_vote(game, "I", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -57,7 +62,7 @@ def test_land_bill_type_ii_pass_reduces_unrest_by_2(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -75,7 +80,7 @@ def test_land_bill_type_iii_pass_reduces_unrest_by_3(
     _setup_land_bill_vote(game, "III", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -91,7 +96,7 @@ def test_land_bill_pass_places_effect_marker(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -108,7 +113,7 @@ def test_land_bill_pass_increases_sponsor_popularity(
     initial_pop = sponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -125,7 +130,7 @@ def test_land_bill_pass_increases_cosponsor_popularity(
     initial_pop = cosponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     cosponsor.refresh_from_db()
@@ -142,7 +147,7 @@ def test_land_bill_pass_type_iii_sponsor_popularity(
     initial_pop = sponsor.popularity
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -158,12 +163,16 @@ def test_land_bill_pass_voted_nay_reduces_popularity(
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
     cosponsor = senators[1]
-    game.current_proposal = (
-        f"Pass type II land bill"
-        f" sponsored by {sponsor.display_name}"
-        f" and co-sponsored by {cosponsor.display_name}"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.PASS_LAND_BILL,
+        parameters={
+            "bill_type": "II",
+            "sponsor": sponsor.id,
+            "cosponsor": cosponsor.id,
+        },
+        senator_roles={"named": [sponsor.id, cosponsor.id]},
     )
-    game.save()
     faction = game.factions.first()
     assert faction is not None
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -173,7 +182,7 @@ def test_land_bill_pass_voted_nay_reduces_popularity(
     initial_pop = voter.popularity
 
     # Act
-    VoteNayAction().execute(game.id, faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, faction.id, "Vote nay", {}, resolver)
 
     # Assert
     voter.refresh_from_db()
@@ -189,11 +198,11 @@ def test_land_bill_pass_blocks_same_type_reproposal(
     _setup_land_bill_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("pass type II land bill")
+    assert has_unavailable_proposal(game, Measure.Type.PASS_LAND_BILL, {"bill_type": "II"})
 
 
 @pytest.mark.django_db
@@ -211,66 +220,49 @@ def test_type_iii_land_bill_schema_respects_available_markers(
     for _ in range(marker_count):
         game.add_effect(GameEffect.LAND_BILL_3)
     game.save()
-    presiding_magistrate = Senator.objects.get(
-        game=game,
-        titles__contains=Senator.Title.PRESIDING_MAGISTRATE.value,
-    )
-    assert presiding_magistrate.faction_id is not None
-    snapshot = GameStateSnapshot(game.id)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
 
     # Act
-    schemas = ProposePassingLandBillAction().get_schema(
-        snapshot,
-        presiding_magistrate.faction_id,
-    )
+    options = PassLandBillMeasure.get_options(projection)
 
     # Assert
-    assert len(schemas) == 1
-    bill_type_field = next(
-        field for field in schemas[0].field_descriptors if field["name"] == "Bill type"
-    )
-    available_types = {option["value"] for option in bill_type_field["options"]}
+    available_types = {o["id"] for o in options["bill_type"] if o.get("available", True)}
     assert ("III" in available_types) is expected_available
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("marker_count", "expected_success"),
+    ("marker_count", "expected_valid"),
     ((1, True), (2, True), (3, False)),
 )
 def test_type_iii_land_bill_proposal_respects_available_markers(
     senate_game: Game,
-    resolver: FakeRandomResolver,
     marker_count: int,
-    expected_success: bool,
+    expected_valid: bool,
 ):
     # Arrange
     game = senate_game
     for _ in range(marker_count):
         game.add_effect(GameEffect.LAND_BILL_3)
     game.save()
-    faction = game.factions.first()
-    assert faction is not None
     senators = list(Senator.objects.filter(game=game, alive=True)[:2])
+    projection = GameStateProjection(GameStateSnapshot(game.id))
 
     # Act
-    result = ProposePassingLandBillAction().execute(
-        game.id,
-        faction.id,
+    errors = PassLandBillMeasure.validate(
+        projection,
         {
-            "Bill type": "III",
-            "Sponsor": senators[0].id,
-            "Co-sponsor": senators[1].id,
+            "bill_type": "III",
+            "sponsor": senators[0].id,
+            "cosponsor": senators[1].id,
         },
-        resolver,
     )
 
     # Assert
-    assert result.success is expected_success
-    if not expected_success:
-        assert result.message == (
-            "The maximum number of type III land bills is already in effect."
-        )
+    if expected_valid:
+        assert errors == []
+    else:
+        assert any("Invalid land bill type" in e for e in errors)
 
 
 @pytest.mark.django_db
@@ -282,11 +274,11 @@ def test_land_bill_fail_blocks_same_type_reproposal(
     _setup_land_bill_vote(game, "I", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("pass type I land bill")
+    assert has_unavailable_proposal(game, Measure.Type.PASS_LAND_BILL, {"bill_type": "I"})
 
 
 @pytest.mark.django_db
@@ -298,12 +290,16 @@ def test_land_bill_veto_blocks_same_type_reproposal(
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
     cosponsor = senators[1]
-    game.current_proposal = (
-        f"Pass type I land bill"
-        f" sponsored by {sponsor.display_name}"
-        f" and co-sponsored by {cosponsor.display_name}"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.PASS_LAND_BILL,
+        parameters={
+            "bill_type": "I",
+            "sponsor": sponsor.id,
+            "cosponsor": cosponsor.id,
+        },
+        senator_roles={"named": [sponsor.id, cosponsor.id]},
     )
-    game.save()
     non_pm_faction = next(
         f
         for f in game.factions.all()
@@ -315,11 +311,11 @@ def test_land_bill_veto_blocks_same_type_reproposal(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("pass type I land bill")
+    assert has_unavailable_proposal(game, Measure.Type.PASS_LAND_BILL, {"bill_type": "I"})
 
 
 @pytest.mark.django_db
@@ -331,7 +327,7 @@ def test_land_bill_fail_does_not_place_effect_marker(
     _setup_land_bill_vote(game, "II", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -349,7 +345,7 @@ def test_land_bill_type_i_unrest_capped_at_zero(
     _setup_land_bill_vote(game, "I", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

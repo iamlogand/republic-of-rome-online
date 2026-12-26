@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.elect_governor import assign_governor
@@ -16,7 +16,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 def seated_governor(basic_game: Game) -> Province:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     senators = list(Senator.objects.filter(game=game, alive=True).order_by("id"))
     presiding = senators[0]
@@ -52,7 +52,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 
 def _end_the_senate_phase(game: Game, resolver: FakeRandomResolver) -> None:
-    SenatePhaseEndEffect().execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -61,11 +61,11 @@ def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
 ):
     # Arrange
     game = seated_governor.game
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+    schema = NominateGovernorAction.get_schema(
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert
@@ -82,18 +82,18 @@ def test_a_recall_may_be_proposed_after_the_elections_are_over(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+    schema = NominateGovernorAction.get_schema(
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
     assert seated_governor.id in _option_ids(schema, "Province")
 
 
@@ -108,9 +108,9 @@ def test_electing_a_replacement_brings_the_governor_home(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     replacement = next(
         s
@@ -119,16 +119,16 @@ def test_electing_a_replacement_brings_the_governor_home(
     )
 
     # Act
-    result = NominateGovernorAction().execute(
+    result = NominateGovernorAction.execute(
         game.id,
         faction.id,
         {"Province": seated_governor.id, "Governor": replacement.id},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
     for voting_faction in game.factions.all():
-        VoteYeaAction().execute(game.id, voting_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
+        VoteYeaAction.execute(game.id, voting_faction.id, {}, resolver)
+    GameEngine.tick(game.id)
 
     # Assert
     assert result.success
@@ -155,13 +155,13 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
     _end_the_senate_phase(game, resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
+    schema = NominateGovernorAction.get_schema(
+        GameStateSnapshot(game.id), _presiding_faction(game)
     )
 
     # Assert

@@ -1,22 +1,27 @@
 import pytest
-from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import Game, Senator
+from rorapp.engine import GameEngine
+from rorapp.helpers.active_motion import has_unavailable_proposal
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_repeal_vote(game: Game, bill_type: str, yea: int, nay: int) -> Senator:
     senator = Senator.objects.filter(game=game, alive=True).first()
     assert senator is not None
-    game.current_proposal = (
-        f"Repeal type {bill_type} land bill sponsored by {senator.display_name}"
+    create_test_motion(
+        game,
+        votes_yea=yea,
+        votes_nay=nay,
+        measure_type=Measure.Type.REPEAL_LAND_BILL,
+        parameters={
+            "bill_type": bill_type,
+            "sponsor": senator.id,
+        },
+        senator_roles={"named": [senator.id]},
     )
-    game.votes_yea = yea
-    game.votes_nay = nay
-    game.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -34,7 +39,7 @@ def test_land_bill_repeal_pass_removes_effect_marker(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -53,7 +58,7 @@ def test_land_bill_repeal_pass_increases_unrest(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -73,7 +78,7 @@ def test_land_bill_repeal_pass_reduces_sponsor_popularity(
     sponsor.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -93,7 +98,7 @@ def test_land_bill_repeal_pass_type_iii_sponsor_popularity(
     sponsor.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -108,10 +113,15 @@ def test_land_bill_repeal_pass_voted_yea_non_sponsor_loses_popularity(
     game = senate_game
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
-    game.current_proposal = (
-        f"Repeal type II land bill sponsored by {sponsor.display_name}"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.REPEAL_LAND_BILL,
+        parameters={
+            "bill_type": "II",
+            "sponsor": sponsor.id,
+        },
+        senator_roles={"named": [sponsor.id]},
     )
-    game.save()
     faction = game.factions.first()
     assert faction is not None
     faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
@@ -121,7 +131,7 @@ def test_land_bill_repeal_pass_voted_yea_non_sponsor_loses_popularity(
     initial_pop = voter.popularity
 
     # Act
-    VoteYeaAction().execute(game.id, faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     voter.refresh_from_db()
@@ -140,7 +150,7 @@ def test_land_bill_repeal_pass_only_removes_one_marker(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -158,11 +168,11 @@ def test_land_bill_repeal_pass_blocks_second_repeal(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("repeal type II land bill")
+    assert has_unavailable_proposal(game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": "II"})
 
 
 @pytest.mark.django_db
@@ -176,11 +186,11 @@ def test_land_bill_repeal_fail_blocks_second_repeal(
     _setup_repeal_vote(game, "II", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("repeal type II land bill")
+    assert has_unavailable_proposal(game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": "II"})
 
 
 @pytest.mark.django_db
@@ -190,14 +200,20 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
     # Arrange
     game = senate_game
     game.add_effect(GameEffect.LAND_BILL_2)
+    game.save()
     sponsor = Senator.objects.filter(game=game, alive=True).first()
     assert sponsor is not None
     sponsor.popularity = 3
     sponsor.save()
-    game.current_proposal = (
-        f"Repeal type II land bill sponsored by {sponsor.display_name}"
+    create_test_motion(
+        game,
+        measure_type=Measure.Type.REPEAL_LAND_BILL,
+        parameters={
+            "bill_type": "II",
+            "sponsor": sponsor.id,
+        },
+        senator_roles={"named": [sponsor.id]},
     )
-    game.save()
     non_pm_faction = next(
         f
         for f in game.factions.all()
@@ -209,11 +225,11 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
     non_pm_faction.save()
 
     # Act
-    VetoWithTribuneAction().execute(game.id, non_pm_faction.id, {}, resolver)
+    GameEngine.submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()
-    assert game.has_unavailable_proposal("repeal type II land bill")
+    assert has_unavailable_proposal(game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": "II"})
 
 
 @pytest.mark.django_db
@@ -227,7 +243,7 @@ def test_land_bill_repeal_fail_keeps_effect_marker(
     _setup_repeal_vote(game, "II", 0, 15)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

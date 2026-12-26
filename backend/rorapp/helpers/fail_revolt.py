@@ -14,7 +14,7 @@ def fail_revolt(revolt: War, rebel_name: str) -> None:
         revolt.game_id, f"The revolt ended with the death of {rebel_name}."
     )
 
-    campaigns = list(Campaign.objects.filter(war=revolt).order_by("id"))
+    campaigns = list(Campaign.objects.filter(war=revolt, dissolved=False).order_by("id"))
     for campaign in campaigns:
         lay_down_command(campaign)
     # Senators returning to Rome may outrank the HRAO (1.09.11)

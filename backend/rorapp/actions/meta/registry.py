@@ -1,6 +1,6 @@
 from typing import List, Type
 from rorapp.actions import *
-from rorapp.actions.meta.action_base import ActionBase
+from rorapp.actions.meta.base import ActionBase
 
 action_registry: List[Type[ActionBase]] = [
     AbstainAction,
@@ -18,6 +18,7 @@ action_registry: List[Type[ActionBase]] = [
     CancelTribuneAction,
     ChangeAppointedDictatorAction,
     ChangePreferredConsularOfficeAction,
+    CloseGovernorElectionsAction,
     CloseProsecutionsAction,
     CloseSenateAction,
     ContinuePersuasionAction,
@@ -36,11 +37,6 @@ action_registry: List[Type[ActionBase]] = [
     InitiativeAuctionPayAction,
     LayDownCommandAction,
     Lose1Influence,
-    NominateCensorAction,
-    NominateConsulForLifeAction,
-    NominateConsulsAction,
-    NominateDictatorAction,
-    NominateGovernorAction,
     PayRansomAction,
     PlayConcessionAction,
     PlayInfluencePeddlingAction,
@@ -49,18 +45,7 @@ action_registry: List[Type[ActionBase]] = [
     PlayTribuneAction,
     PressureKnightAction,
     ProfiteerFromFamineAction,
-    ProposeAwardingConcessionAction,
-    ProposeDeployingForcesAction,
-    ProposeDisbandingForcesAction,
-    ProposeMajorProsecutionAction,
-    ProposeMinorProsecutionAction,
-    ProposePassingLandBillAction,
-    ProposeRaisingForcesAction,
-    ProposeRecallingForcesAction,
-    ProposeReinforcingProconsulAction,
-    ProposeRejectingRhodianAllianceAction,
-    ProposeRepealingLandBillAction,
-    ProposeReplacingProconsulAction,
+    SubmitMotionAction,
     ReadyCardTradingAction,
     ReadyNotCardTradingAction,
     ReadyNotRedistributionAction,

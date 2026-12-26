@@ -6,7 +6,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 
 
 def _setup_play_phase(game: Game, faction: Faction, cards: list):
@@ -29,7 +29,7 @@ def test_faction_with_no_cards_is_auto_skipped(basic_game: Game):
     faction2.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     faction1.refresh_from_db()
@@ -45,7 +45,7 @@ def test_revolution_start_enters_card_trading(revolution_game: Game):
     game = revolution_game
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    GameEngine.tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -64,9 +64,10 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     assert senator is not None
 
     # Act
-    result = PlayConcessionAction().execute(
+    result = GameEngine.submit_action(
         game.id,
         faction.id,
+        "Play concession",
         {
             "Senator": str(senator.id),
             "Concession": f"concession:{Concession.MINING.value}",
@@ -93,7 +94,7 @@ def test_land_commissioner_not_playable_when_no_land_bill_in_effect(basic_game: 
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction().get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, faction)
 
     # Assert
     assert result == []
@@ -108,7 +109,7 @@ def test_concession_not_playable_without_concession_cards(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayConcessionAction().get_schema(snapshot, faction.id)
+    result = PlayConcessionAction.get_schema(snapshot, faction)
 
     # Assert
     assert result == []
@@ -123,7 +124,7 @@ def test_play_statesman_action_available_with_statesman_card(basic_game: Game):
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction().get_schema(snapshot, faction.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction)
 
     # Assert
     assert len(result) == 1
@@ -142,8 +143,8 @@ def test_play_statesman_upgrades_family_senator(basic_game: Game):
     original_id = family_senator.id
 
     # Act
-    result = PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -166,8 +167,8 @@ def test_play_statesman_removes_card_from_faction(basic_game: Game):
     _setup_play_phase(game, faction, ["statesman:1a"])
 
     # Act
-    PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -188,7 +189,7 @@ def test_play_statesman_blocked_when_opponent_controls_family_senator(basic_game
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction().get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -203,8 +204,8 @@ def test_play_statesman_independently_when_no_family_senator_exists(basic_game: 
     Senator.objects.filter(game=game, code="18").delete()
 
     # Act
-    result = PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:18a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -237,7 +238,7 @@ def test_play_statesman_blocked_when_same_statesman_already_in_play(basic_game: 
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction().get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -254,8 +255,8 @@ def test_play_statesman_upgrades_unaligned_family_senator_in_forum(basic_game: G
     family_senator.save()
 
     # Act
-    result = PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:1a"}, FakeRandomResolver()
+    result = GameEngine.submit_action(
+        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -281,7 +282,7 @@ def test_play_statesman_blocked_when_unaligned_senator_in_opponents_faction(
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction().get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert result == []
@@ -300,7 +301,7 @@ def test_play_statesman_available_when_family_senator_is_unaligned(basic_game: G
     snapshot = GameStateSnapshot(game.id)
 
     # Act
-    result = PlayStatesmanAction().get_schema(snapshot, faction2.id)
+    result = PlayStatesmanAction.get_schema(snapshot, faction2)
 
     # Assert
     assert len(result) == 1

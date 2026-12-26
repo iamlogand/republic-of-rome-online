@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -18,12 +18,12 @@ def lay_down(request, settings) -> LayDown:
 
     def run(campaign: Campaign, resolver: FakeRandomResolver) -> None:
         game_id = campaign.game.id
-        execute_effects_and_manage_actions(game_id, resolver)
+        GameEngine.tick(game_id, resolver)
         if flagged:
             commander = campaign.commander
             assert commander is not None and commander.faction_id is not None
-            LayDownCommandAction().execute(game_id, commander.faction_id, {}, resolver)
-            execute_effects_and_manage_actions(game_id, resolver)
+            LayDownCommandAction.execute(game_id, commander.faction_id, {}, resolver)
+            GameEngine.tick(game_id, resolver)
 
     return run
 
@@ -56,7 +56,7 @@ def test_land_victor_campaign_is_deleted(
     lay_down(land_victor, resolver)
 
     # Assert
-    assert not Campaign.objects.filter(game=game).exists()
+    assert not Campaign.objects.filter(game=game, dissolved=False).exists()
 
 
 @pytest.mark.django_db
@@ -70,8 +70,8 @@ def test_land_victor_legions_return_to_the_reserve(
     lay_down(land_victor, resolver)
 
     # Assert
-    assert Legion.objects.filter(game=game, campaign__isnull=False).count() == 0
-    assert Legion.objects.filter(game=game).count() == 5
+    assert Legion.objects.filter(game=game, campaign__isnull=False, destroyed=False).count() == 0
+    assert Legion.objects.filter(game=game, destroyed=False).count() == 5
 
 
 @pytest.mark.django_db
@@ -161,7 +161,7 @@ def test_revolution_ends_when_there_is_no_land_victor(
         faction.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -184,7 +184,7 @@ def test_lay_down_command_is_not_offered_with_the_flag_off(
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
 
     # Act
-    faction = LayDownCommandAction().is_allowed(
+    faction = LayDownCommandAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction.id
     )
 

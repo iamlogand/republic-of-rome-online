@@ -23,10 +23,6 @@ export interface GameData {
   sub_phase: string
   state_treasury: number
   unrest: number
-  current_proposal: string
-  defeated_proposals: string[]
-  votes_nay: number
-  votes_yea: number
   concessions: string[]
   available_concessions: string[]
   destroyed_concessions: string[]
@@ -68,10 +64,6 @@ class Game {
   subPhase: string
   stateTreasury: number
   unrest: number
-  currentProposal: string
-  defeatedProposals: string[]
-  votesNay: number
-  votesYea: number
   concessions: string[]
   availableConcessions: string[]
   destroyedConcessions: string[]
@@ -102,10 +94,6 @@ class Game {
     this.subPhase = data.sub_phase
     this.stateTreasury = data.state_treasury
     this.unrest = data.unrest
-    this.currentProposal = data.current_proposal
-    this.defeatedProposals = data.defeated_proposals
-    this.votesNay = data.votes_nay
-    this.votesYea = data.votes_yea
     this.concessions = data.concessions
     this.availableConcessions = data.available_concessions
     this.destroyedConcessions = data.destroyed_concessions

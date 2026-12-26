@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import GameEngine
 from rorapp.models import Faction, Game, Log
 
 
@@ -25,7 +25,7 @@ def test_drawing_era_ends_sets_era_ends_flag(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -43,7 +43,7 @@ def test_drawing_era_ends_is_not_added_to_faction_hand(
     resolver.dice_rolls = [8]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     faction.refresh_from_db()
