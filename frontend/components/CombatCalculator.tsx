@@ -22,6 +22,7 @@ import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import { pluralize } from "@/helpers/text"
 
 import CombatCalculatorItem from "./CombatCalculatorItem"
+import Tooltip from "./Tooltip"
 
 interface GenericActionFormProps {
   publicGameState: PublicGameState
@@ -552,22 +553,19 @@ const CombatCalculator = forwardRef<
             Close
           </button>
           {transferStatus.isVisible && selectedCalculation && (
-            <div className="group relative">
+            <Tooltip content={transferStatus.reason}>
               <button
                 type="button"
-                onClick={() => onTransferToProposal(selectedCalculation)}
-                disabled={!transferStatus.canTransfer}
-                className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-white"
+                onClick={() => {
+                  if (transferStatus.canTransfer)
+                    onTransferToProposal(selectedCalculation)
+                }}
+                aria-disabled={!transferStatus.canTransfer}
+                className="select-none rounded-md border border-blue-600 bg-white px-4 py-1 text-blue-600 hover:bg-blue-100 aria-disabled:cursor-not-allowed aria-disabled:border-neutral-300 aria-disabled:text-neutral-400 aria-disabled:hover:bg-white"
               >
                 Transfer to proposal
               </button>
-              {!transferStatus.canTransfer && transferStatus.reason && (
-                <div className="absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-xs -translate-x-1/2 rounded bg-neutral-800 px-3 py-2 text-sm text-white shadow-lg group-hover:block">
-                  {transferStatus.reason}
-                  <div className="absolute left-1/2 top-full -mt-1 -translate-x-1/2 border-4 border-transparent border-t-neutral-800"></div>
-                </div>
-              )}
-            </div>
+            </Tooltip>
           )}
         </div>
       </div>

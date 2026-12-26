@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { usePathname } from "next/navigation"
 
 import Faction from "@/classes/Faction"
+import Tooltip from "@/components/Tooltip"
 import { useAppContext } from "@/contexts/AppContext"
 
 /**
@@ -130,21 +131,24 @@ const PlayerPicker = ({ factions, variant = "bar" }: Props) => {
         <span className="text-neutral-500">Play as:</span>
         {entries.map((entry) => {
           const isCurrent = entry.username === user?.username
+          const isDisabled = isCurrent || switchingTo !== null
           return (
-            <button
-              key={entry.username}
-              type="button"
-              title={entry.faction ?? undefined}
-              disabled={isCurrent || switchingTo !== null}
-              onClick={() => switchTo(entry.username)}
-              className={`rounded border px-2 text-sm disabled:opacity-60 ${
-                isCurrent
-                  ? "cursor-default border-[#630330] bg-[#630330] text-white"
-                  : "border-neutral-400 hover:bg-neutral-100"
-              }`}
-            >
-              {entry.username}
-            </button>
+            <Tooltip key={entry.username} content={entry.faction}>
+              <button
+                type="button"
+                aria-disabled={isDisabled}
+                onClick={() => {
+                  if (!isDisabled) switchTo(entry.username)
+                }}
+                className={`rounded border px-2 text-sm aria-disabled:opacity-60 ${
+                  isCurrent
+                    ? "cursor-default border-[#630330] bg-[#630330] text-white"
+                    : "border-neutral-400 hover:bg-neutral-100"
+                }`}
+              >
+                {entry.username}
+              </button>
+            </Tooltip>
           )
         })}
       </div>

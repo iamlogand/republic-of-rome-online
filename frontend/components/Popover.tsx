@@ -1,21 +1,10 @@
 "use client"
 
-import { ReactNode, useState } from "react"
+import { ReactNode } from "react"
 
-import {
-  FloatingFocusManager,
-  FloatingPortal,
-  autoUpdate,
-  flip,
-  offset,
-  safePolygon,
-  shift,
-  useDismiss,
-  useFloating,
-  useFocus,
-  useHover,
-  useInteractions,
-} from "@floating-ui/react"
+import { FloatingFocusManager, FloatingPortal } from "@floating-ui/react"
+
+import useHoverFloating from "@/hooks/useHoverFloating"
 
 interface Props {
   trigger: ReactNode
@@ -25,27 +14,14 @@ interface Props {
 }
 
 const Popover = ({ trigger, children, className, triggerClassName }: Props) => {
-  const [isOpen, setIsOpen] = useState(false)
-
-  const { refs, floatingStyles, context } = useFloating({
-    open: isOpen,
-    onOpenChange: setIsOpen,
-    placement: "bottom-start",
-    middleware: [offset(4), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  })
-
-  const hover = useHover(context, {
-    delay: { open: 150, close: 0 },
-    handleClose: safePolygon(),
-  })
-  const focus = useFocus(context)
-  const dismiss = useDismiss(context)
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    hover,
-    focus,
-    dismiss,
-  ])
+  const {
+    isOpen,
+    refs,
+    floatingStyles,
+    context,
+    getReferenceProps,
+    getFloatingProps,
+  } = useHoverFloating({ placement: "bottom-start" })
 
   return (
     <div className={className}>

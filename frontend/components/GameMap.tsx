@@ -16,6 +16,7 @@ import {
   type RegionProperties,
 } from "../data/regions"
 import RegionColorPicker from "./RegionColorPicker"
+import Tooltip from "./Tooltip"
 
 type RegionFeature = Feature<MultiPolygon, RegionProperties>
 
@@ -291,13 +292,16 @@ export default function GameMap() {
               }
               onChange={setAllRegionColors}
             />
-            <span
-              onClick={() => flyToAll()}
-              className="cursor-pointer no-underline opacity-70"
-              title="Fly to all regions"
-            >
-              🎯
-            </span>
+            <Tooltip content="Fly to all regions" hoverable={false}>
+              <button
+                type="button"
+                onClick={() => flyToAll()}
+                aria-label="Fly to all regions"
+                className="opacity-70"
+              >
+                🎯
+              </button>
+            </Tooltip>
             <span onClick={() => setSelectedRegion(null)} className="flex-1">
               All regions
             </span>
@@ -314,13 +318,16 @@ export default function GameMap() {
                   color={regionColors[id] ?? null}
                   onChange={(color) => setRegionColor(id, color)}
                 />
-                <span
-                  onClick={() => flyToRegion(id)}
-                  className="cursor-pointer no-underline opacity-70"
-                  title={`Fly to ${name}`}
-                >
-                  🎯
-                </span>
+                <Tooltip content={`Fly to ${name}`} hoverable={false}>
+                  <button
+                    type="button"
+                    onClick={() => flyToRegion(id)}
+                    aria-label={`Fly to ${name}`}
+                    className="opacity-70"
+                  >
+                    🎯
+                  </button>
+                </Tooltip>
                 <span
                   onClick={() => setSelectedRegion(isSelected ? null : id)}
                   className={`flex-1 ${isSelected ? "underline" : "no-underline"}`}
