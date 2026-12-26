@@ -2,7 +2,7 @@ from typing import Any
 
 from django.db.models import ForeignKey, Model
 
-from rorapp.game_state.game_state_projection import GameStateProjection, _field_snapshot
+from rorapp.game_state.game_state_projection import GameStateProjection, field_snapshot
 from rorapp.models import (
     Campaign,
     EnemyLeader,
@@ -48,7 +48,7 @@ def persist_projection(projection: GameStateProjection) -> None:
         for obj in obj_list:
             _remap_foreign_keys(obj, id_map)
             initial = projection._initial_state.get(obj.id)
-            if initial is None or _field_snapshot(obj) != initial:
+            if initial is None or field_snapshot(obj) != initial:
                 obj.save()
 
     # Third pass: soft-delete objects removed from projection lists.
@@ -81,7 +81,7 @@ def persist_projection(projection: GameStateProjection) -> None:
                 status=War.Status.DEFEATED, unprosecuted=False
             )
 
-    if _field_snapshot(projection.game) != projection._initial_game_state:
+    if field_snapshot(projection.game) != projection._initial_game_state:
         projection.game.save()
 
     for message in projection.log_messages:

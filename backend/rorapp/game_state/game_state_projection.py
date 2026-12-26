@@ -15,7 +15,7 @@ from rorapp.models import (
 )
 
 
-def _field_snapshot(obj: object) -> dict:
+def field_snapshot(obj: object) -> dict:
     """Capture a model instance's concrete field values for dirty-checking."""
     return {
         f.attname: copy.deepcopy(getattr(obj, f.attname))
@@ -48,7 +48,7 @@ class GameStateProjection:
         for obj_list in all_lists:
             for obj in obj_list:
                 if obj.id is not None and obj.id > 0:
-                    self._initial_state[obj.id] = _field_snapshot(obj)
+                    self._initial_state[obj.id] = field_snapshot(obj)
 
         # Track initial IDs per list for deletion detection in persist_projection
         self._initial_ids: dict[str, set[int]] = {
@@ -61,7 +61,7 @@ class GameStateProjection:
             "senators": {s.id for s in self.senators},
             "wars": {w.id for w in self.wars},
         }
-        self._initial_game_state: dict = _field_snapshot(self.game)
+        self._initial_game_state: dict = field_snapshot(self.game)
 
         # Pre-computed from Motion/Measure queries (not derivable in-memory)
         from rorapp.helpers.active_motion import (
