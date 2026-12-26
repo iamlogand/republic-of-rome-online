@@ -1,7 +1,3 @@
----
-paths:
-  - "backend/tests/**/*.py"
----
 # Backend Testing Conventions
 
 ## Directory structure
