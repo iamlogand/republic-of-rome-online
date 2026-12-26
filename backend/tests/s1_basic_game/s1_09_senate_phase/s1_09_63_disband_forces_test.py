@@ -1,4 +1,4 @@
-from typing import List
+from typing import Any, Dict, List
 import pytest
 from rorapp.actions.propose_disbanding_forces import ProposeDisbandingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
@@ -10,9 +10,15 @@ from rorapp.models import Campaign, Faction, Fleet, Game, Legion, Measure, Senat
 from tests.helpers import create_test_motion
 
 
-def _pass_proposal(game: Game, proposal: str, resolver: FakeRandomResolver, yea: int = 15, nay: int = 0):
+def _pass_motion(
+    game: Game,
+    resolver: FakeRandomResolver,
+    measure_type: str,
+    parameters: Dict[str, Any],
+    yea: int = 15,
+    nay: int = 0,
+):
     game.refresh_from_db()
-    measure_type, parameters = _parse_proposal(game, proposal)
     create_test_motion(
         game,
         votes_yea=yea,
@@ -24,42 +30,6 @@ def _pass_proposal(game: Game, proposal: str, resolver: FakeRandomResolver, yea:
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
     GameEngine.tick(game.id, resolver)
-
-
-def _parse_proposal(game: Game, proposal: str):
-    """Parse a proposal string into a measure type and parameters."""
-    if proposal.startswith("Disband"):
-        legion_ids = []
-        fleet_ids = []
-        import re
-        legion_match = re.search(r"(\d+) legions? \(([^)]+)\)", proposal)
-        fleet_match = re.search(r"(\d+) fleets? \(([^)]+)\)", proposal)
-        if legion_match:
-            roman_nums = legion_match.group(2).split(", ")
-            for rn in roman_nums:
-                num = _roman_to_int(rn)
-                legion = Legion.objects.get(game=game, destroyed=False, number=num)
-                legion_ids.append(legion.id)
-        if fleet_match:
-            roman_nums = fleet_match.group(2).split(", ")
-            for rn in roman_nums:
-                num = _roman_to_int(rn)
-                fleet = Fleet.objects.get(game=game, destroyed=False, number=num)
-                fleet_ids.append(fleet.id)
-        return Measure.Type.DISBAND_FORCES, {"legion_ids": legion_ids, "fleet_ids": fleet_ids}
-    elif proposal.startswith("Raise"):
-        import re
-        legion_match = re.search(r"(\d+) legions?", proposal)
-        fleet_match = re.search(r"(\d+) fleets?", proposal)
-        legion_count = int(legion_match.group(1)) if legion_match else 0
-        fleet_count = int(fleet_match.group(1)) if fleet_match else 0
-        return Measure.Type.RAISE_FORCES, {"legion_count": legion_count, "fleet_count": fleet_count}
-    raise ValueError(f"Cannot parse proposal: {proposal}")
-
-
-def _roman_to_int(roman: str) -> int:
-    mapping = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5}
-    return mapping[roman.strip()]
 
 
 def _create_reserve_legions(game: Game, numbers: List[int]) -> List[Legion]:
@@ -86,8 +56,14 @@ def test_legions_and_fleets_are_removed_when_proposal_passes(senate_game: Game, 
     _create_reserve_legions(game, [1, 2, 3])
     Fleet.objects.create(game=game, number=1, recently_raised=False)
 
+    fleet = Fleet.objects.get(game=game)
+    legion_ids = list(Legion.objects.filter(game=game, number__in=[1, 2]).values_list("id", flat=True))
+
     # Act
-    _pass_proposal(game, "Disband 2 legions (I, II) and 1 fleet (I)", resolver)
+    _pass_motion(game, resolver, Measure.Type.DISBAND_FORCES, {
+        "legion_ids": legion_ids,
+        "fleet_ids": [fleet.id],
+    })
 
     # Assert
     assert list(Legion.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [3]
@@ -100,17 +76,22 @@ def test_forces_survive_when_proposal_is_defeated(senate_game: Game, resolver: F
     game = senate_game
     _create_reserve_legions(game, [1, 2])
 
+    legions = list(Legion.objects.filter(game=game).order_by("number"))
+    legion_ids = [l.id for l in legions]
+
     # Act
-    _pass_proposal(game, "Disband 2 legions (I, II)", resolver, yea=0, nay=15)
+    _pass_motion(game, resolver, Measure.Type.DISBAND_FORCES, {
+        "legion_ids": legion_ids,
+        "fleet_ids": [],
+    }, yea=0, nay=15)
 
     # Assert
     game.refresh_from_db()
     assert Legion.objects.filter(game=game).count() == 2
-    legions = list(Legion.objects.filter(game=game).order_by("number"))
     assert has_defeated_proposal(
         game,
         Measure.Type.DISBAND_FORCES,
-        {"legion_ids": [l.id for l in legions], "fleet_ids": []},
+        {"legion_ids": legion_ids, "fleet_ids": []},
     )
 
 
@@ -121,10 +102,17 @@ def test_disbanded_legions_cannot_be_rebuilt_in_the_same_senate_phase(senate_gam
     game.state_treasury = 100
     game.save()
     _create_reserve_legions(game, [1, 2])
-    _pass_proposal(game, "Disband 2 legions (I, II)", resolver)
+    legion_ids = list(Legion.objects.filter(game=game, number__in=[1, 2]).values_list("id", flat=True))
+    _pass_motion(game, resolver, Measure.Type.DISBAND_FORCES, {
+        "legion_ids": legion_ids,
+        "fleet_ids": [],
+    })
 
     # Act
-    _pass_proposal(game, "Raise 2 legions", resolver)
+    _pass_motion(game, resolver, Measure.Type.RAISE_FORCES, {
+        "legion_count": 2,
+        "fleet_count": 0,
+    })
 
     # Assert
     assert list(Legion.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [3, 4]
@@ -136,7 +124,10 @@ def test_forces_raised_this_senate_phase_cannot_be_disbanded(senate_game: Game, 
     game = senate_game
     game.state_treasury = 100
     game.save()
-    _pass_proposal(game, "Raise 1 legion", resolver)
+    _pass_motion(game, resolver, Measure.Type.RAISE_FORCES, {
+        "legion_count": 1,
+        "fleet_count": 0,
+    })
     legion = Legion.objects.get(game=game)
     faction = game.factions.first()
     assert faction is not None
@@ -237,8 +228,15 @@ def test_recruitment_restrictions_are_lifted_when_the_senate_phase_ends(senate_g
     game.state_treasury = 100
     game.save()
     _create_reserve_legions(game, [1])
-    _pass_proposal(game, "Disband 1 legion (I)", resolver)
-    _pass_proposal(game, "Raise 1 legion", resolver)
+    legion_ids = list(Legion.objects.filter(game=game, number=1).values_list("id", flat=True))
+    _pass_motion(game, resolver, Measure.Type.DISBAND_FORCES, {
+        "legion_ids": legion_ids,
+        "fleet_ids": [],
+    })
+    _pass_motion(game, resolver, Measure.Type.RAISE_FORCES, {
+        "legion_count": 1,
+        "fleet_count": 0,
+    })
 
     # Act
     game.refresh_from_db()

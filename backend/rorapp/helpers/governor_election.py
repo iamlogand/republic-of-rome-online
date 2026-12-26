@@ -121,15 +121,6 @@ def requires_consent(
     )
 
 
-def governor_consent_pending(
-    proposal: str, senators: Sequence[Senator], faction_id: int
-) -> bool:
-    return proposal.startswith(PROPOSAL_PREFIX) and any(
-        senator.faction_id == faction_id
-        and senator.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-        for senator in senators
-    )
-
 
 def is_sole_candidate(
     province: Province,
