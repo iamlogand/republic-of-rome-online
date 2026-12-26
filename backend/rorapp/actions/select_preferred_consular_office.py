@@ -58,7 +58,7 @@ class SelectPreferredConsularOfficeAction(ActionBase):
             and not s.has_status_item(Senator.StatusItem.PREFERS_ROME_CONSUL)
             and not s.has_status_item(Senator.StatusItem.PREFERS_FIELD_CONSUL)
         )
-        return [AvailableAction.objects.create(
+        return [AvailableAction(
             game=snapshot.game,
             faction=faction,
             base_name=cls.NAME,

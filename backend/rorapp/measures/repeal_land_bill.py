@@ -173,9 +173,14 @@ class RepealLandBillMeasure(MeasureBase):
 
         # Apply unrest change
         unrest_change = projection.game.change_unrest(bill["repeal_unrest_change"])
-        projection.log_messages.append(
-            f"Repeal of the land bill increased unrest by {unrest_change}."
-        )
+        if unrest_change > 0:
+            projection.log_messages.append(
+                f"Repeal of the land bill increased unrest by {unrest_change}."
+            )
+        else:
+            projection.log_messages.append(
+                "Repeal of the land bill had no effect on unrest."
+            )
 
         # Apply sponsor popularity loss
         sponsor = next(

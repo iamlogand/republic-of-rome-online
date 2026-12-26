@@ -44,7 +44,7 @@ class ProposeAwardingConcessionAction(ActionBase):
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

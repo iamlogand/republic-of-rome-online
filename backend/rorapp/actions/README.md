@@ -42,7 +42,7 @@ class ContributeAction(ActionBase):
                     if s.faction and s.faction.id == faction.id
                     and s.alive and s.talents > 0]
 
-        return [AvailableAction.objects.create(
+        return [AvailableAction(
             game=snapshot.game,
             faction=faction,
             base_name=cls.NAME,
@@ -445,7 +445,7 @@ Conditions on a `boolean`, `calculation`, or `chance` field hide the entire fiel
 Use `context` to store data the action needs at execution time that the player did not supply. The frontend passes `context` back in the selection payload alongside field descriptor values.
 
 ```python
-AvailableAction.objects.create(
+AvailableAction(
     ...,
     field_descriptors=[],
     context={"target_faction_id": target_faction.id},
@@ -465,7 +465,7 @@ target_faction_id = selection.get("target_faction_id")
 ```python
 actions = []
 for target_faction in callable_factions:
-    actions.append(AvailableAction.objects.create(
+    actions.append(AvailableAction(
         ...,
         variant_name=f"Call {target_faction.display_name} to vote",
         context={"target_faction_id": target_faction.id},

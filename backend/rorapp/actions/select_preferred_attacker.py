@@ -38,7 +38,7 @@ class SelectPreferredAttackerAction(ActionBase):
             c.commander for c in snapshot.campaigns if c.commander and c.imminent
         ]
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

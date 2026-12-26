@@ -48,10 +48,19 @@ class GameStateLive:
         )
 
     def get_available_action(self, available_action_id) -> Optional[AvailableAction]:
-        return AvailableAction.objects.get(game=self.game_id, id=available_action_id)
+        try:
+            return AvailableAction.objects.get(game=self.game_id, id=available_action_id)
+        except AvailableAction.DoesNotExist:
+            return None
 
     def get_faction(self, faction_id) -> Optional[Faction]:
-        return Faction.objects.get(game=self.game_id, id=faction_id)
+        try:
+            return Faction.objects.get(game=self.game_id, id=faction_id)
+        except Faction.DoesNotExist:
+            return None
 
     def get_senator(self, senator_id) -> Optional[Senator]:
-        return Senator.objects.get(game=self.game_id, id=senator_id)
+        try:
+            return Senator.objects.get(game=self.game_id, id=senator_id)
+        except Senator.DoesNotExist:
+            return None

@@ -74,7 +74,7 @@ class SubmitActionViewSet(viewsets.ViewSet):
                     status=400,
                 )
 
-            send_game_state(game.id)
+            transaction.on_commit(lambda: send_game_state(game.id))
 
         capture_user_active(request)
         return Response({"message": "Action submitted"}, status=200)

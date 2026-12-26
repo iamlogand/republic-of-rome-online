@@ -93,7 +93,7 @@ class ProposeDeployingForcesAction(ActionBase):
         target_wars = sorted(snapshot.wars, key=lambda w: w.id)
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

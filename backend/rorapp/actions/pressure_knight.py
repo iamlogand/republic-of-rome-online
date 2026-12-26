@@ -49,7 +49,7 @@ class PressureKnightAction(ActionBase):
         # Complex per-senator input handled by a custom frontend form.
         # We return empty field_descriptors so the action is routed to PressureKnightsForm.
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

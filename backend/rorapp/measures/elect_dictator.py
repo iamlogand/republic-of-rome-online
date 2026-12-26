@@ -126,7 +126,7 @@ class ElectDictatorMeasure(MeasureBase):
             )
             if hrao_faction:
                 projection.log_messages.append(
-                    f"{new_hrao.display_name} of {hrao_faction.display_name} became HRAO and presiding magistrate."
+                    f"{new_hrao.display_name} of {hrao_faction.display_name} became HRAO."
                 )
 
         projection.game.sub_phase = projection.game.SubPhase.MASTER_OF_HORSE_APPOINTMENT

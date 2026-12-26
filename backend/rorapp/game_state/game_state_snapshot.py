@@ -53,7 +53,7 @@ class GameStateSnapshot:
 
     def get_available_action(self, available_action_id) -> Optional[AvailableAction]:
         return next(
-            (f for f in self.available_actions if f.id == available_action_id), None
+            (a for a in self.available_actions if a.id == available_action_id), None
         )
 
     def get_faction(self, faction_id) -> Optional[Faction]:
@@ -63,4 +63,4 @@ class GameStateSnapshot:
         return next((p for p in self.provinces if p.id == province_id), None)
 
     def get_senator(self, senator_id) -> Optional[Senator]:
-        return next((f for f in self.senators if f.id == senator_id), None)
+        return next((s for s in self.senators if s.id == senator_id), None)

@@ -1,13 +1,13 @@
-from typing import List
+from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.helpers.text import pluralize, possessive
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.models import Game, Log, Measure, Motion, Senator
+from rorapp.measures.meta.projection_helpers import prepare_prosecution_for_voting
+from rorapp.models import Game, Measure, Motion, Senator
 
 
 class MajorProsecutionMeasure(MeasureBase):
@@ -17,7 +17,7 @@ class MajorProsecutionMeasure(MeasureBase):
         prosecutor: int | None = None
 
     @classmethod
-    def is_available(cls, projection: GameStateProjection):
+    def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.PROSECUTION:
             reasons.append(R.ONLY_PROSECUTION_SUB_PHASE)
@@ -133,41 +133,7 @@ class MajorProsecutionMeasure(MeasureBase):
     def prepare_for_voting(
         cls, game: Game, motion: Motion, parameters: dict
     ) -> None:
-        senators = list(Senator.objects.filter(game=game, alive=True))
-        accused_id = parameters.get("accused")
-        prosecutor_id = parameters.get("prosecutor")
-
-        accused = next((s for s in senators if s.id == accused_id), None)
-        prosecutor = next((s for s in senators if s.id == prosecutor_id), None)
-        if not accused or not prosecutor:
-            return
-
-        accused.add_status_item(Senator.StatusItem.ACCUSED)
-        accused.save()
-
-        prosecutor.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-        prosecutor.save()
-
-        motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
-        motion.add_senator_role(prosecutor.id, Motion.SenatorRole.CONSENT_REQUIRED)
-        motion.save(update_fields=["senator_roles"])
-
-        motion.vote_modifiers["accused_influence_nay"] = accused.influence
-        motion.save(update_fields=["vote_modifiers"])
-
-        last_log = Log.objects.filter(game=game).order_by("-id").first()
-        if last_log:
-            last_log.text += (
-                f" {prosecutor.display_name} must consent to serve as prosecutor."
-            )
-            last_log.save()
-
-        if accused.influence > 0:
-            Log.create_object(
-                game.id,
-                f"{possessive(accused.display_name)} influence adds "
-                f"{pluralize(accused.influence, 'vote')} against the conviction.",
-            )
+        prepare_prosecution_for_voting(game, motion, parameters)
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

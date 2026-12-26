@@ -26,7 +26,7 @@ from rorapp.serializers import (
 def get_public_game_state(game_id: int) -> Tuple[Dict, List[int]]:
     try:
         game = Game.objects.get(id=game_id)
-    except:
+    except Game.DoesNotExist:
         return ({}, [])  # Game has been deleted
 
     campaigns = Campaign.objects.filter(game=game_id)

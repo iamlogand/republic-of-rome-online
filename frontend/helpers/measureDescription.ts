@@ -164,9 +164,9 @@ export function getMeasureDescription(
       const fs = fleets(fleetIds)
 
       let proposal = `Deploy ${commander?.displayName ?? TBD}`
-      if (commander?.titles.includes("dictator")) {
+      if (commander?.titles.includes("Dictator")) {
         const masterOfHorse = pgs.senators.find((s) =>
-          s.titles.includes("master of horse"),
+          s.titles.includes("Master of Horse"),
         )
         if (masterOfHorse) proposal += ` and ${masterOfHorse.displayName}`
       }
@@ -226,9 +226,9 @@ export function getMeasureDescription(
 
       let proposal = `Replace ${oldCommanderName}`
       const newName = newCommander?.displayName ?? TBD
-      if (newCommander?.titles.includes("dictator")) {
+      if (newCommander?.titles.includes("Dictator")) {
         const masterOfHorse = pgs.senators.find((s) =>
-          s.titles.includes("master of horse"),
+          s.titles.includes("Master of Horse"),
         )
         proposal += masterOfHorse
           ? ` with ${newName} and ${masterOfHorse.displayName}`

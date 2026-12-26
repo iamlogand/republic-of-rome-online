@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.force_options import (
@@ -7,7 +7,10 @@ from rorapp.helpers.force_options import (
 )
 from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
 from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.projection_helpers import close_senate_for_departure
+from rorapp.measures.meta.projection_helpers import (
+    close_senate_for_departure,
+    commander_ineligibility_reasons,
+)
 from rorapp.helpers.text import format_list
 from rorapp.helpers.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
@@ -22,13 +25,12 @@ class DeployForcesMeasure(MeasureBase):
 
     class PARAMETER_SCHEMA(ParameterSchema):
         commander: int | None = None
-        master_of_horse: int | None = None
         legion_ids: list[int] | None = None
         fleet_ids: list[int] | None = None
         war: int | None = None
 
     @classmethod
-    def is_available(cls, projection):
+    def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.OTHER_BUSINESS:
@@ -52,40 +54,20 @@ class DeployForcesMeasure(MeasureBase):
         )
 
         # Rome Consul can only be deployed if Field Consul has already been deployed
-        field_consul = next(
-            (
-                s
-                for s in projection.senators
-                if s.faction_id
-                and s.alive
-                and s.location == "Rome"
-                and s.has_title(Senator.Title.FIELD_CONSUL)
-            ),
-            None,
+        field_consul_in_rome = any(
+            s
+            for s in projection.senators
+            if s.faction_id
+            and s.alive
+            and s.location == "Rome"
+            and s.has_title(Senator.Title.FIELD_CONSUL)
         )
-        field_consul_blocks_rome_consul = (
-            field_consul is not None and field_consul.location == "Rome"
-        )
-
-        def commander_ineligibility(s):
-            reasons = []
-            if s.location != "Rome":
-                reasons.append(R.NOT_IN_ROME)
-            is_consul_or_dictator = (
-                s.has_title(Senator.Title.ROME_CONSUL)
-                or s.has_title(Senator.Title.FIELD_CONSUL)
-                or s.has_title(Senator.Title.DICTATOR)
-            )
-            if not is_consul_or_dictator:
-                reasons.append(R.NOT_CONSUL_OR_DICTATOR)
-            if s.has_title(Senator.Title.DICTATOR) and not master_of_horse_exists:
-                reasons.append(R.NO_MASTER_OF_HORSE)
-            if s.has_title(Senator.Title.ROME_CONSUL) and field_consul_blocks_rome_consul:
-                reasons.append(R.FIELD_CONSUL_MUST_DEPLOY_FIRST)
-            return reasons
 
         commander_options = get_senator_options_with_availability(
-            projection.senators, commander_ineligibility
+            projection.senators,
+            lambda s: commander_ineligibility_reasons(
+                s, master_of_horse_exists, field_consul_in_rome
+            ),
         )
 
         # Force availability

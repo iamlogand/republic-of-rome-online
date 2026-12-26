@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.censor_candidates import (
@@ -17,7 +17,7 @@ class ElectCensorMeasure(MeasureBase):
         senator: int | None = None
 
     @classmethod
-    def is_available(cls, projection: GameStateProjection):
+    def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CENSOR_ELECTION:
@@ -30,9 +30,10 @@ class ElectCensorMeasure(MeasureBase):
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
         from rorapp.models import Measure
+
         defeated_senator_ids = set()
         for sig in projection.defeated_proposals:
-            for (mtype, frozen_params) in sig:
+            for mtype, frozen_params in sig:
                 if mtype == Measure.Type.ELECT_CENSOR:
                     sid = dict(frozen_params).get("senator")
                     if sid is not None:
@@ -80,9 +81,7 @@ class ElectCensorMeasure(MeasureBase):
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:
         senator_id = parameters.get("senator")
-        senator = next(
-            (s for s in projection.senators if s.id == senator_id), None
-        )
+        senator = next((s for s in projection.senators if s.id == senator_id), None)
         if not senator:
             return
 

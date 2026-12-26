@@ -94,8 +94,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
         accused = Senator.objects.get(game_id=game_id, id=parameters["accused"])
-        reason = parameters.get("reason", "major corruption in office")
-        return f"Prosecute {accused.display_name} for {reason}"
+        return f"Prosecute {accused.display_name} for major corruption in office"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:

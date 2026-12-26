@@ -104,7 +104,7 @@ class CreateMotionEffect(EffectBase):
             owner_id = presiding_magistrate.faction_id
             proposed_via_tribune = False
 
-        motion = Motion.objects.create(
+        Motion.objects.create(
             game_id=game_id,
             status=Motion.Status.BUILDING,
             owner_id=owner_id,

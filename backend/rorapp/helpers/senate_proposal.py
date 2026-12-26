@@ -80,6 +80,10 @@ def faction_can_propose(game_state, faction, allow_tribune: bool = True) -> bool
     )
     if not allow_tribune:
         return has_presiding_magistrate
+    # A faction can propose if:
+    #   (a) they have the PM and no rival faction played a tribune, OR
+    #   (b) they themselves played a tribune (PM not required).
+    # The `or` deliberately binds looser than `and` here.
     return (
         has_presiding_magistrate
         and not any(

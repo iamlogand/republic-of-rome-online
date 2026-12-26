@@ -51,7 +51,7 @@ class SelectConsularOfficesAction(ActionBase):
             ],
             key=lambda s: s.family_name,
         )
-        return [AvailableAction.objects.create(
+        return [AvailableAction(
             game=snapshot.game,
             faction=faction,
             base_name=cls.NAME,

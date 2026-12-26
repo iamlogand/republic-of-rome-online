@@ -3,7 +3,7 @@ from typing import Dict, FrozenSet, List, Optional, Tuple
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
-from rorapp.helpers.active_motion import _freeze_params, get_defeated_proposals
+from rorapp.helpers.active_motion import freeze_params, get_defeated_proposals
 from rorapp.helpers.senate_proposal import log_proposal
 from rorapp.measures.meta.base import GroupType
 import rorapp.measures.meta.measure_available_reasons as R
@@ -149,7 +149,7 @@ def _canonical_measure_key(
     measure_cls = measure_registry.get(measure_type)
     if measure_cls and hasattr(measure_cls, "canonical_params"):
         params = measure_cls.canonical_params(params)
-    return (measure_type, _freeze_params(params))
+    return (measure_type, freeze_params(params))
 
 
 def _enforce_group_compatibility(measures: List[Measure]) -> List[Measure]:

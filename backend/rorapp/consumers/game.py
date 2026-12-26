@@ -292,8 +292,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 )
 
             GameEngine.run_measure_pipeline(motion)
+            GameEngine.recompute_state(int(self.game_id))
 
-        GameEngine.recompute_state(int(self.game_id))
         send_game_state(int(self.game_id))
 
         measures = Measure.objects.filter(motion=motion).order_by("position")

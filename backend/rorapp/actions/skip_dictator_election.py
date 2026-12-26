@@ -45,7 +45,7 @@ class SkipDictatorElectionAction(ActionBase):
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

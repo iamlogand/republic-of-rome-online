@@ -27,7 +27,7 @@ interface FieldProps extends BaseProps {
   hideSlider?: boolean
 }
 
-const useNumberInput = (value: number, onChange: (value: number) => void) => {
+const useNumberInput = (value: number, onChange: (value: number) => void, min?: number, max?: number) => {
   const [display, setDisplay] = useState(String(value))
   const [prevValue, setPrevValue] = useState(value)
 
@@ -47,7 +47,15 @@ const useNumberInput = (value: number, onChange: (value: number) => void) => {
     }
     const parsed = Number(raw)
     if (Number.isNaN(parsed)) return
-    onChange(parsed)
+    const clamped =
+      min !== undefined && max !== undefined
+        ? Math.min(Math.max(parsed, min), max)
+        : min !== undefined
+          ? Math.max(parsed, min)
+          : max !== undefined
+            ? Math.min(parsed, max)
+            : parsed
+    onChange(clamped)
   }
 
   return { display, handleChange }
@@ -65,7 +73,7 @@ const Field = ({
 }: FieldProps) => {
   const showSlider =
     !hideSlider && min !== undefined && max !== undefined && min < max
-  const { display, handleChange } = useNumberInput(value, onChange)
+  const { display, handleChange } = useNumberInput(value, onChange, min, max)
 
   return (
     <div className="flex items-center gap-4">
@@ -126,7 +134,7 @@ const NumberField = ({
   disabled,
   ...rest
 }: NumberFieldProps) => {
-  const { display, handleChange } = useNumberInput(value, onChange)
+  const { display, handleChange } = useNumberInput(value, onChange, min, max)
 
   if (variant === "inline") {
     return (

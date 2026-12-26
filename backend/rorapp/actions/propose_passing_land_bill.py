@@ -60,7 +60,7 @@ class ProposePassingLandBillAction(ActionBase):
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=game,
                 faction=faction,
                 base_name=cls.NAME,

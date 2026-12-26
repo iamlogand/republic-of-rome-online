@@ -59,11 +59,18 @@ def persist_projection(projection: GameStateProjection) -> None:
         "campaigns": "dissolved",
         "enemy_leaders": "dead",
     }
+    unsupported_removal_keys = {"senators", "factions", "provinces"}
     for key, model_cls, obj_list in reversed(ordered_lists):
         surviving_ids = {obj.id for obj in obj_list}
         removed_ids = projection._initial_ids[key] - surviving_ids
         if not removed_ids:
             continue
+        if key in unsupported_removal_keys:
+            raise RuntimeError(
+                f"persist_projection does not support removing {key} "
+                f"(IDs: {removed_ids}). This is likely a bug in a measure's "
+                f"project() method."
+            )
         soft_delete_field = soft_delete_fields.get(key)
         if soft_delete_field:
             model_cls.objects.filter(id__in=removed_ids).update(  # type: ignore[attr-defined]

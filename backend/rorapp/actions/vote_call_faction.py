@@ -77,7 +77,7 @@ class CallFactionToVoteAction(ActionBase):
         # Create one action per callable faction
         actions = []
         for target_faction in callable_factions:
-            action = AvailableAction.objects.create(
+            action = AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

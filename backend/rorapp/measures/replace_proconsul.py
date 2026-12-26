@@ -8,7 +8,10 @@ from rorapp.helpers.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.measures.meta.projection_helpers import close_senate_for_departure
+from rorapp.measures.meta.projection_helpers import (
+    close_senate_for_departure,
+    commander_ineligibility_reasons,
+)
 from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
 
 
@@ -19,7 +22,6 @@ class ReplaceProconsulMeasure(MeasureBase):
     class PARAMETER_SCHEMA(ParameterSchema):
         campaign: int | None = None
         new_commander: int | None = None
-        master_of_horse: int | None = None
 
     @classmethod
     def _replaceable_campaigns(cls, projection: GameStateProjection) -> list:
@@ -47,40 +49,20 @@ class ReplaceProconsulMeasure(MeasureBase):
             if s.has_title(Senator.Title.MASTER_OF_HORSE)
         )
 
-        field_consul = next(
-            (
-                s
-                for s in projection.senators
-                if s.faction_id
-                and s.alive
-                and s.location == "Rome"
-                and s.has_title(Senator.Title.FIELD_CONSUL)
-            ),
-            None,
+        field_consul_in_rome = any(
+            s
+            for s in projection.senators
+            if s.faction_id
+            and s.alive
+            and s.location == "Rome"
+            and s.has_title(Senator.Title.FIELD_CONSUL)
         )
-        field_consul_blocks_rome_consul = (
-            field_consul is not None and field_consul.location == "Rome"
-        )
-
-        def ineligibility(s):
-            reasons = []
-            if s.location != "Rome":
-                reasons.append(R.NOT_IN_ROME)
-            is_consul_or_dictator = (
-                s.has_title(Senator.Title.ROME_CONSUL)
-                or s.has_title(Senator.Title.FIELD_CONSUL)
-                or s.has_title(Senator.Title.DICTATOR)
-            )
-            if not is_consul_or_dictator:
-                reasons.append(R.NOT_CONSUL_OR_DICTATOR)
-            if s.has_title(Senator.Title.DICTATOR) and not master_of_horse_exists:
-                reasons.append(R.NO_MASTER_OF_HORSE)
-            if s.has_title(Senator.Title.ROME_CONSUL) and field_consul_blocks_rome_consul:
-                reasons.append(R.FIELD_CONSUL_MUST_DEPLOY_FIRST)
-            return reasons
 
         return get_senator_options_with_availability(
-            projection.senators, ineligibility
+            projection.senators,
+            lambda s: commander_ineligibility_reasons(
+                s, master_of_horse_exists, field_consul_in_rome
+            ),
         )
 
     @classmethod

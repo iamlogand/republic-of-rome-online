@@ -46,7 +46,7 @@ class DisbandReleasedLegionsAction(ActionBase):
         total_cost = len(released_legions) * 2
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

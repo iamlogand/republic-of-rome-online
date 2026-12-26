@@ -77,6 +77,7 @@ const LiveGamePage = () => {
   const pendingMeasureUpdateRef = useRef(false)
   const [measuresLoading, setMeasuresLoading] = useState(false)
   const sentMeasurePayloadRef = useRef<string | null>(null)
+  const measureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const debouncedSendMeasuresRef = useRef<DebouncedFunc<() => void> | null>(
     null,
   )
@@ -310,6 +311,10 @@ const LiveGamePage = () => {
           // No new edits since we sent — accept server's authoritative response
           pendingMeasureUpdateRef.current = false
           setMeasuresLoading(false)
+          if (measureTimeoutRef.current) {
+            clearTimeout(measureTimeoutRef.current)
+            measureTimeoutRef.current = null
+          }
           result = incomingMeasures
         } else {
           // User made edits after we sent — keep local, wait for next response
@@ -454,6 +459,13 @@ const LiveGamePage = () => {
       setLocalMeasures(newMeasures)
       latestMeasuresRef.current = newMeasures
       pendingMeasureUpdateRef.current = true
+
+      // Safety timeout: reset pending state if no matching response arrives
+      if (measureTimeoutRef.current) clearTimeout(measureTimeoutRef.current)
+      measureTimeoutRef.current = setTimeout(() => {
+        pendingMeasureUpdateRef.current = false
+        setMeasuresLoading(false)
+      }, 10000)
 
       // Only show loading state when new measure types are introduced
       // (which need server validation), not on pure deletions or

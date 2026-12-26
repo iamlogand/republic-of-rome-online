@@ -1,6 +1,10 @@
+from typing import List
+
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.hrao import highest_ranking_senator
-from rorapp.models import Senator
+from rorapp.helpers.text import pluralize, possessive
+from rorapp.models import Game, Log, Motion, Senator
+import rorapp.measures.meta.measure_available_reasons as R
 
 
 def recompute_hrao(state: GameStateProjection) -> None:
@@ -53,3 +57,75 @@ def close_senate_for_departure(
                 )
 
     state.game.sub_phase = state.game.SubPhase.END
+
+
+def prepare_prosecution_for_voting(
+    game: Game, motion: Motion, parameters: dict
+) -> None:
+    """Shared setup for major and minor prosecution measures before voting.
+
+    Sets ACCUSED status on the accused senator, CONSENT_REQUIRED on the
+    prosecutor, adds senator roles to the motion, sets the accused's
+    influence as nay vote modifier, and logs appropriately.
+    """
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    accused_id = parameters.get("accused")
+    prosecutor_id = parameters.get("prosecutor")
+
+    accused = next((s for s in senators if s.id == accused_id), None)
+    prosecutor = next((s for s in senators if s.id == prosecutor_id), None)
+    if not accused or not prosecutor:
+        return
+
+    accused.add_status_item(Senator.StatusItem.ACCUSED)
+    accused.save()
+
+    prosecutor.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    prosecutor.save()
+
+    motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
+    motion.add_senator_role(prosecutor.id, Motion.SenatorRole.CONSENT_REQUIRED)
+    motion.save(update_fields=["senator_roles"])
+
+    motion.vote_modifiers["accused_influence_nay"] = accused.influence
+    motion.save(update_fields=["vote_modifiers"])
+
+    last_log = Log.objects.filter(game=game).order_by("-id").first()
+    if last_log:
+        last_log.text += (
+            f" {prosecutor.display_name} must consent to serve as prosecutor."
+        )
+        last_log.save()
+
+    if accused.influence > 0:
+        Log.create_object(
+            game.id,
+            f"{possessive(accused.display_name)} influence adds "
+            f"{pluralize(accused.influence, 'vote')} against the conviction.",
+        )
+
+
+def commander_ineligibility_reasons(
+    senator: Senator,
+    master_of_horse_exists: bool,
+    field_consul_in_rome: bool,
+) -> List[str]:
+    """Return reasons a senator cannot be selected as a military commander.
+
+    Shared by DeployForcesMeasure and ReplaceProconsulMeasure.
+    """
+    reasons: List[str] = []
+    if senator.location != "Rome":
+        reasons.append(R.NOT_IN_ROME)
+    is_consul_or_dictator = (
+        senator.has_title(Senator.Title.ROME_CONSUL)
+        or senator.has_title(Senator.Title.FIELD_CONSUL)
+        or senator.has_title(Senator.Title.DICTATOR)
+    )
+    if not is_consul_or_dictator:
+        reasons.append(R.NOT_CONSUL_OR_DICTATOR)
+    if senator.has_title(Senator.Title.DICTATOR) and not master_of_horse_exists:
+        reasons.append(R.NO_MASTER_OF_HORSE)
+    if senator.has_title(Senator.Title.ROME_CONSUL) and field_consul_in_rome:
+        reasons.append(R.FIELD_CONSUL_MUST_DEPLOY_FIRST)
+    return reasons

@@ -98,7 +98,7 @@ class ElectGovernorMeasure(MeasureBase):
                 cls._unaligned_without_consent(
                     s, p, candidates, projection.defeated_proposals
                 )
-                for p in provinces
+                for p in nominatable
             ):
                 reasons.append(R.UNALIGNED_CANNOT_CONSENT)
             return reasons

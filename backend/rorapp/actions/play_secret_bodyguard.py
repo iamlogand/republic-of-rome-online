@@ -50,7 +50,7 @@ class PlaySecretBodyguardAction(ActionBase):
         bodyguard_count = sum(1 for c in faction.cards if c == "secret bodyguard")
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

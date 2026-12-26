@@ -1,5 +1,7 @@
 from typing import Any, Dict, Optional, Set
 
+from django.db.models import F
+
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.actions.meta.registry import action_registry
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
@@ -10,6 +12,8 @@ from rorapp.measures.meta.manager import execute_motion, run_pipeline, submit_mo
 from rorapp.models import AvailableAction, Faction, Game, Motion
 from rorapp.models.pending_decision import PendingDecision
 from rorapp.pending_decisions.meta.manager import compute_pending_decisions
+
+MAX_EFFECT_CASCADE_ITERATIONS = 500
 
 
 class GameEngine:
@@ -91,7 +95,7 @@ class GameEngine:
     def _run_effect_cascade(
         game_id: int, random_resolver: RandomResolver
     ) -> None:
-        while True:
+        for iteration in range(MAX_EFFECT_CASCADE_ITERATIONS):
             snapshot = GameStateSnapshot(game_id)
             if snapshot.game.finished_on is not None:
                 return
@@ -122,6 +126,11 @@ class GameEngine:
             # Measure operations triggered by the effect that just ran
             GameEngine._handle_new_building_motions(game_id, building_before)
             GameEngine._handle_new_passed_motions(game_id, passed_before)
+
+        raise RuntimeError(
+            f"Effect cascade exceeded {MAX_EFFECT_CASCADE_ITERATIONS} iterations "
+            f"for game {game_id} — likely an infinite loop"
+        )
 
     @staticmethod
     def _handle_new_building_motions(
@@ -175,7 +184,5 @@ class GameEngine:
             if pending_decisions:
                 PendingDecision.objects.bulk_create(pending_decisions.values())
 
-        # Step
-        game = Game.objects.get(id=game_id)
-        game.step += 1
-        game.save()
+        # Step (atomic increment to avoid lost updates under concurrency)
+        Game.objects.filter(id=game_id).update(step=F('step') + 1)

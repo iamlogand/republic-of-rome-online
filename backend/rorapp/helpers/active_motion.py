@@ -72,7 +72,7 @@ def _freeze_value(v: Any) -> Any:
     return v
 
 
-def _freeze_params(params: dict) -> Tuple:
+def freeze_params(params: dict) -> Tuple:
     return tuple(sorted((k, _freeze_value(v)) for k, v in params.items()))
 
 
@@ -81,7 +81,7 @@ def _measure_key(measure_type: str, params: dict) -> Tuple:
 
     The caller is responsible for providing canonical parameters.
     """
-    return (measure_type, _freeze_params(params))
+    return (measure_type, freeze_params(params))
 
 
 def _motion_key(motion: Motion) -> FrozenSet:
@@ -137,7 +137,16 @@ def has_unavailable_proposal(
     game: Game, measure_type: str, params_match: Optional[dict] = None
 ) -> bool:
     """Check if a motion with the given measure type and matching parameters
-    has already been passed, vetoed, or invalidated this turn."""
+    has already been passed, vetoed, or invalidated this turn.
+
+    Note: this checks a different status set from get_defeated_proposals().
+    get_defeated_proposals() includes ACCUSED_FREED (prosecution acquittals
+    block re-proposal of the same senator pairing) but excludes PASSED and
+    INVALIDATED. This function includes PASSED and INVALIDATED (the same
+    concession/land bill shouldn't be proposed twice) but excludes
+    ACCUSED_FREED (an acquittal doesn't block unrelated proposals like
+    concession awards).
+    """
     unavailable_statuses = [
         Motion.Status.PASSED,
         Motion.Status.REJECTED,

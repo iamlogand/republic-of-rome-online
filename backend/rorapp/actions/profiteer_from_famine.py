@@ -47,7 +47,7 @@ class ProfiteerFromFamineAction(ActionBase):
     ) -> List[AvailableAction]:
         severity = snapshot.game.famine_severity
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

@@ -59,7 +59,7 @@ class ChangePreferredConsularOfficeAction(ActionBase):
             and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
         )
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

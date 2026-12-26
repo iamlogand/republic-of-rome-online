@@ -71,7 +71,7 @@ class SwayTheLegionsAction(ActionBase):
         chance = round((7 - FOLLOW_TARGET) / 6 * 100)
         chance_bribed = round((7 - FOLLOW_TARGET + 1) / 6 * 100)
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

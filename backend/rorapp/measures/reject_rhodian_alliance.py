@@ -53,7 +53,9 @@ class RejectRhodianAllianceMeasure(MeasureBase):
         )
         fleets_to_remove = available_fleets[:count]
 
-        # Stash fleet IDs in parameters so get_disbanded_numbers can find them
+        # Record fleet IDs so get_disbanded_numbers can find them after persist.
+        # We update the dict in-place intentionally: execute_motion persists
+        # measure.parameters after project(), so this value reaches the DB.
         parameters["fleet_ids"] = [f.id for f in fleets_to_remove]
 
         for fleet in fleets_to_remove:

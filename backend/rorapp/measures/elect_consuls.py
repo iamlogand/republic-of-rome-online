@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.consul_candidates import (
@@ -19,7 +19,7 @@ class ElectConsulsMeasure(MeasureBase):
         consul_2: int | None = None
 
     @classmethod
-    def is_available(cls, projection: GameStateProjection):
+    def is_available(cls, projection: GameStateProjection) -> Tuple[bool, List[str]]:
         options = cls.get_options(projection)
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.CONSULAR_ELECTION:

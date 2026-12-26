@@ -40,7 +40,7 @@ class SelectEnemyLeaderToDieAction(ActionBase):
     ) -> List[AvailableAction]:
         leaders = EnemyLeader.objects.filter(game=snapshot.game.id, dead=False).order_by("id")
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
                 base_name=cls.NAME,

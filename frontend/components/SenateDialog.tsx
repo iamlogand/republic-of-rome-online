@@ -11,6 +11,7 @@ import Button from "@/components/elements/Button"
 import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
+// Mirrors backend GroupType enum. Keep in sync with measures/meta/base.py.
 const MEASURE_GROUP: Record<string, string> = {
   "deploy forces": "deployment",
   "recall forces": "deployment",
@@ -352,6 +353,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
             <div className="mx-[-24px] flex items-center justify-center gap-4 bg-neutral-100 px-6 py-2">
               <button
                 type="button"
+                aria-label="Previous motion"
                 disabled={currentIndex === null || currentIndex === 0}
                 onClick={() =>
                   currentIndex !== null && setSelectedIndex(currentIndex - 1)
@@ -367,6 +369,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
               </span>
               <button
                 type="button"
+                aria-label="Next motion"
                 disabled={
                   currentIndex === null || currentIndex === motions.length - 1
                 }
