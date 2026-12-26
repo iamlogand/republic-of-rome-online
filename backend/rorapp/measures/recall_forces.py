@@ -1,11 +1,12 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.campaign_options import get_campaign_options_with_availability
-from rorapp.helpers.force_options import get_force_options_with_availability
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.proposal_available import recalling_forces_proposal_available
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.measures.helpers.hot.force_options import get_force_options_with_availability
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.proposal_available import recalling_forces_proposal_available
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -32,8 +33,8 @@ class RecallForcesMeasure(MeasureBase):
         return [
             c
             for c in projection.campaigns
-            if not c.land_victory
-            and not c.rebel_army
+            if not is_land_victory(c)
+            and not is_rebel_army(c)
             and (c.commander_id is None or c.commander_id in proconsul_ids)
             and not c.recently_deployed
             and not c.recently_reinforced
@@ -52,9 +53,9 @@ class RecallForcesMeasure(MeasureBase):
     def _campaign_ineligibility_reasons(cls, campaign) -> list[str]:
         """Return reasons a campaign's forces can't be recalled."""
         reasons = []
-        if campaign.land_victory:
+        if is_land_victory(campaign):
             reasons.append(R.CAMPAIGN_LAND_VICTORY)
-        if campaign.rebel_army:
+        if is_rebel_army(campaign):
             reasons.append(R.PART_OF_REBEL_ARMY)
         if campaign.recently_deployed:
             reasons.append(R.RECENTLY_DEPLOYED_THIS_TURN)
@@ -241,7 +242,7 @@ class RecallForcesMeasure(MeasureBase):
         proposal += " from"
         if not campaign.commander:
             proposal += " the"
-        proposal += f" {campaign.display_name} in the {war.name}"
+        proposal += f" {get_campaign_display_name(campaign)} in the {war.name}"
         return proposal
 
     @classmethod

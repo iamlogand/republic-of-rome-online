@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.play_influence_peddling import PlayInfluencePeddlingAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.game_state.game_state_live import GameStateLive
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
 
 
@@ -55,7 +55,7 @@ def test_influence_peddling_not_allowed_during_revolution_phase(basic_game: Game
     target.save()
 
     # Act / Assert
-    game_state = GameStateLive(game.id)
+    game_state = GameStateSnapshot(game.id)
     assert PlayInfluencePeddlingAction.is_allowed(game_state, faction.id) is None
 
 
@@ -76,5 +76,5 @@ def test_influence_peddling_allowed_during_senate_phase(basic_game: Game):
     target.save()
 
     # Act / Assert
-    game_state = GameStateLive(game.id)
+    game_state = GameStateSnapshot(game.id)
     assert PlayInfluencePeddlingAction.is_allowed(game_state, faction.id) is not None

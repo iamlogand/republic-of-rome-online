@@ -1,10 +1,8 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.consul_candidates import (
-    get_consul_candidates_with_availability,
-    get_eligible_consul_pairs,
-)
+from rorapp.helpers.hot.consul_candidates import get_eligible_consul_pairs
+from rorapp.measures.helpers.hot.consul_candidates import get_consul_candidates_with_availability
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -72,7 +70,7 @@ class ElectConsulsMeasure(MeasureBase):
         if consul_1 and consul_2 and consul_1 != consul_2:
             from rorapp.models import Measure
 
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.ELECT_CONSULS, {"consul_1": consul_1, "consul_2": consul_2}
             ):
                 errors.append(V.PREVIOUSLY_REJECTED)

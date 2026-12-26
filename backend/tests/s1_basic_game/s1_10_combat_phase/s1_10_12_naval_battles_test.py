@@ -50,8 +50,7 @@ def test_attacking_land_forces_after_naval_victory_eliminates_war(
     GameEngine.tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    action = FightLandBattleAction
-    action.execute(game.id, faction.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Fight land battle", {}, resolver)
     GameEngine.tick(game.id, resolver)
 
     # Assert
@@ -75,8 +74,7 @@ def test_halting_after_naval_victory_leaves_war_intact(naval_campaign: Campaign)
     GameEngine.tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    action = HaltAfterNavalVictoryAction
-    action.execute(game.id, faction.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Halt", {}, resolver)
     GameEngine.tick(game.id, resolver)
 
     # Assert

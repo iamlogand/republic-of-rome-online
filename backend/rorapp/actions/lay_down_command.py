@@ -2,15 +2,13 @@ from typing import Any, Dict, List, Optional
 
 from django.conf import settings
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hrao import set_hrao
-from rorapp.helpers.lay_down_command import lay_down_command
-from rorapp.helpers.revolt import declaring_campaign
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.helpers.cold.lay_down_command import lay_down_command
+from rorapp.helpers.hot.revolt import declaring_campaign
 from rorapp.models import AvailableAction, Faction
 
 
@@ -20,7 +18,7 @@ class LayDownCommandAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         if not settings.FEATURE_FLAGS.get("civil_war"):
             return None
@@ -48,10 +46,11 @@ class LayDownCommandAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        campaign = declaring_campaign(GameStateLive(game_id), faction_id)
+        campaign = declaring_campaign(snapshot, faction_id)
         if not campaign:
             return ExecutionResult(False, "It is not your commander's decision.")
 

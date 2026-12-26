@@ -3,7 +3,7 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.end_prosecutions import end_prosecutions
+from rorapp.helpers.cold.end_prosecutions import end_prosecutions
 from rorapp.models import Faction, Game, Senator
 
 

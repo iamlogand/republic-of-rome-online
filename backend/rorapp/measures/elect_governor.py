@@ -1,8 +1,8 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.active_motion import get_defeated_proposals
-from rorapp.helpers.governor_election import (
+from rorapp.helpers.cold.active_motion import get_defeated_measures
+from rorapp.helpers.hot.governor_election import (
     format_governor_proposal,
     governor_candidates,
     holds_major_office,
@@ -13,15 +13,13 @@ from rorapp.helpers.governor_election import (
     requires_consent,
     vacant_provinces,
 )
-from rorapp.helpers.proposal_available import governor_election_proposal_available
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.helpers.cold.proposal_available import governor_election_proposal_available
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.measures.meta.projection_helpers import (
-    close_senate_for_departure,
-    recompute_hrao,
-)
+from rorapp.measures.helpers.hot.hrao import recompute_hrao
+from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
 from rorapp.models import Game, Log, Motion, Province, Senator
 
 
@@ -47,11 +45,11 @@ class ElectGovernorMeasure(MeasureBase):
 
     @classmethod
     def _unaligned_without_consent(
-        cls, senator: Senator, province, candidates, defeated_proposals
+        cls, senator: Senator, province, candidates, defeated_measures
     ) -> bool:
         # An unaligned senator has no player to consent on his behalf (1.09.51)
         return senator.faction_id is None and requires_consent(
-            senator, province, candidates, defeated_proposals
+            senator, province, candidates, defeated_measures
         )
 
     @classmethod
@@ -60,7 +58,7 @@ class ElectGovernorMeasure(MeasureBase):
         nominatable = nominatable_provinces(
             projection.provinces,
             candidates,
-            projection.defeated_proposals,
+            projection.defeated_measures,
         )
         nominatable_ids = {p.id for p in nominatable}
         vacant = vacant_provinces(projection.provinces)
@@ -74,13 +72,13 @@ class ElectGovernorMeasure(MeasureBase):
                 if p.governor_id is not None:
                     if p.recently_elected:
                         reasons.append(R.GOVERNOR_RECENTLY_ELECTED)
-                    elif not remaining_candidates(p, candidates, projection.defeated_proposals):
+                    elif not remaining_candidates(p, candidates, projection.defeated_measures):
                         reasons.append(R.ALL_CANDIDATES_DEFEATED)
                 else:
-                    remaining = remaining_candidates(p, candidates, projection.defeated_proposals)
+                    remaining = remaining_candidates(p, candidates, projection.defeated_measures)
                     if not remaining:
                         reasons.append(R.ALL_CANDIDATES_DEFEATED)
-                    elif is_sole_candidate(p, vacant, candidates, projection.defeated_proposals):
+                    elif is_sole_candidate(p, vacant, candidates, projection.defeated_measures):
                         reasons.append(R.SOLE_CANDIDATE_AUTO_ASSIGNED)
                 if not reasons:
                     reasons.append(R.NOT_AVAILABLE_FOR_ELECTION)
@@ -96,7 +94,7 @@ class ElectGovernorMeasure(MeasureBase):
                 reasons.append(R.ALREADY_NAMED_IN_PROPOSAL)
             if not reasons and any(
                 cls._unaligned_without_consent(
-                    s, p, candidates, projection.defeated_proposals
+                    s, p, candidates, projection.defeated_measures
                 )
                 for p in nominatable
             ):
@@ -159,13 +157,13 @@ class ElectGovernorMeasure(MeasureBase):
 
         if province and senator:
             if is_defeated_governor_pairing(
-                province.id, senator.id, projection.defeated_proposals
+                province.id, senator.id, projection.defeated_measures
             ):
                 errors.append(V.GOVERNOR_PROVINCE_PREVIOUSLY_REJECTED)
 
             candidates = governor_candidates(projection.senators)
             remaining = remaining_candidates(
-                province, candidates, projection.defeated_proposals
+                province, candidates, projection.defeated_measures
             )
             if senator not in remaining:
                 errors.append(V.SENATOR_NOT_ELIGIBLE_FOR_PROVINCE)
@@ -205,7 +203,7 @@ class ElectGovernorMeasure(MeasureBase):
             return
 
         if requires_consent(
-            senator, province, candidates, get_defeated_proposals(game)
+            senator, province, candidates, get_defeated_measures(game)
         ):
             senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
             senator.save()

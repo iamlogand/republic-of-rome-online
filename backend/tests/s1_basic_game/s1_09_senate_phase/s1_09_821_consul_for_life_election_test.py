@@ -7,18 +7,19 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import (
+from rorapp.helpers.cold.active_motion import (
     get_current_description,
     get_voting_motion,
     has_active_proposal,
     is_consul_for_life_proposed,
 )
-from rorapp.helpers.assassination_proposal_consequences import (
+from rorapp.helpers.cold.assassination_proposal_consequences import (
     apply_proposal_consequences,
     death_record,
 )
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
 from rorapp.models import Faction, Game, Log, Measure, Motion, Senator
+from rorapp.serializers.helpers.cold.game_properties import get_votes_pending
 from tests.helpers import create_test_motion
 
 
@@ -272,7 +273,7 @@ def test_nominee_adds_his_influence_to_his_vote_total(
     )
 
     # Act
-    VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     motion = get_voting_motion(game)
@@ -310,7 +311,7 @@ def test_nominee_adds_his_influence_when_voting_nay_by_advanced_vote(
     }
 
     # Act
-    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Advanced vote", selection, resolver)
 
     # Assert
     motion = get_voting_motion(game)
@@ -327,13 +328,12 @@ def test_nomination_unavailable_for_rest_of_turn_after_proposing(
     candidate = _make_candidate(game)
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
-    NominateConsulForLifeAction.execute(
-        game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
+    create_test_motion(
+        game,
+        votes_nay=20,
+        measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+        parameters={"senator": candidate.id},
     )
-    motion = get_voting_motion(game)
-    assert motion is not None
-    motion.vote_modifiers["accused_influence_nay"] = 20
-    motion.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -456,7 +456,7 @@ def test_pending_vote_count_includes_the_nominee_influence(senate_game: Game):
     # Arrange
     game = senate_game
     candidate = _make_candidate(game)
-    base_pending = game.votes_pending
+    base_pending = get_votes_pending(game)
     create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
@@ -466,7 +466,7 @@ def test_pending_vote_count_includes_the_nominee_influence(senate_game: Game):
     candidate.save()
 
     # Act
-    pending = game.votes_pending
+    pending = get_votes_pending(game)
 
     # Assert
     assert pending == base_pending + candidate.influence
@@ -483,13 +483,12 @@ def test_nomination_stays_unavailable_after_the_sub_phase_moves_on(
     candidate = _make_candidate(game)
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
-    NominateConsulForLifeAction.execute(
-        game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
+    create_test_motion(
+        game,
+        votes_nay=20,
+        measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+        parameters={"senator": candidate.id},
     )
-    motion = get_voting_motion(game)
-    assert motion is not None
-    motion.vote_modifiers["accused_influence_nay"] = 20
-    motion.save()
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
@@ -526,8 +525,9 @@ def test_nomination_stays_unavailable_after_the_nominee_is_assassinated(
     successor.save()
     pm_faction = _presiding_magistrate(game).faction
     assert pm_faction is not None
+    snapshot = GameStateSnapshot(game.id)
     NominateConsulForLifeAction.execute(
-        game.id, pm_faction.id, {"Consul for Life": candidate.id}, resolver
+        game.id, pm_faction.id, snapshot, {"Consul for Life": candidate.id}, resolver
     )
     game.refresh_from_db()
     game.interrupted_sub_phase = Game.SubPhase.CENSOR_ELECTION
@@ -568,7 +568,7 @@ def test_nominee_influence_bonus_is_logged_when_he_votes(
     candidate.save()
 
     # Act
-    VoteYeaAction.execute(game.id, faction.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     logs = Log.objects.filter(game=game)
@@ -606,7 +606,7 @@ def test_nominee_influence_bonus_is_not_logged_when_he_abstains(
     }
 
     # Act
-    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Advanced vote", selection, resolver)
 
     # Assert
     logs = Log.objects.filter(game=game)

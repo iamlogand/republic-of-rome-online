@@ -2,8 +2,8 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.helpers.dictator_appointment import appoint_dictator
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.cold.dictator_appointment import appoint_dictator
 from rorapp.models import Faction, Game, Log, Senator
 
 
@@ -14,7 +14,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and not has_active_proposal(game_state.game)
+            and not has_active_proposal(game_state.motions)
         ):
             return False
 
@@ -55,7 +55,9 @@ class DictatorAppointmentResolveEffect(EffectBase):
         return True
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
 
         consul_faction_ids = {

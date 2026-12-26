@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.http import HttpResponsePermanentRedirect, HttpResponseRedirect
 from django.shortcuts import redirect
 
-from rorapp.helpers.phase_transition import advance_to_next_phase
+from rorapp.views.helpers.cold.phase_transition import advance_to_next_phase
 
 
 def skip_to_next_phase_view(

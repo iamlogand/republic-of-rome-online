@@ -1,12 +1,10 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.senate_proposal import any_proposal_available
-from rorapp.helpers.tribune import faction_has_tribune, spend_tribune
+from rorapp.actions.helpers.cold.senate_proposal import any_proposal_available
+from rorapp.actions.helpers.cold.tribune import faction_has_tribune, spend_tribune
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -16,7 +14,7 @@ class PlayTribuneAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -75,6 +73,7 @@ class PlayTribuneAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

@@ -1,0 +1,180 @@
+from typing import List, Optional
+
+from rorapp.models.fleet import Fleet
+from rorapp.models.legion import Legion
+from rorapp.models.measure import Measure
+from rorapp.models.motion import Motion
+
+
+def has_defeated_measure(
+    defeated_measures: List[Measure], measure_type: str, params: dict
+) -> bool:
+    """Check if any defeated measure matches this type and all given params."""
+    return any(
+        m.type == measure_type
+        and all(m.canonical_parameters.get(k) == v for k, v in params.items())
+        for m in defeated_measures
+    )
+
+
+def has_active_proposal(motions: List[Motion]) -> bool:
+    """True if any motion is currently being voted on."""
+    return any(m.status == Motion.Status.VOTING for m in motions)
+
+
+def get_voting_motion(motions: List[Motion]) -> Optional[Motion]:
+    """Return the single VOTING motion, or None."""
+    return next((m for m in motions if m.status == Motion.Status.VOTING), None)
+
+
+def get_building_motion(motions: List[Motion]) -> Optional[Motion]:
+    """Return the single BUILDING motion, or None."""
+    return next((m for m in motions if m.status == Motion.Status.BUILDING), None)
+
+
+def get_suspended_motion(motions: List[Motion]) -> Optional[Motion]:
+    """Return the single SUSPENDED motion, or None."""
+    return next((m for m in motions if m.status == Motion.Status.SUSPENDED), None)
+
+
+def has_active_motion(motions: List[Motion]) -> bool:
+    """True if any motion is BUILDING or VOTING."""
+    return any(
+        m.status in (Motion.Status.BUILDING, Motion.Status.VOTING) for m in motions
+    )
+
+
+def _get_measures(motion: Motion) -> List[Measure]:
+    """Get prefetched measures from a motion, ordered by position."""
+    return sorted(motion.measures.all(), key=lambda m: m.position)
+
+
+def compute_motion_description(motion: Motion) -> str:
+    """Join descriptions of all measures in the motion."""
+    measures = _get_measures(motion)
+    return "; ".join(m.description for m in measures if m.description)
+
+
+def motion_has_measure_type(motion: Motion, measure_type: str) -> bool:
+    """Check if a motion contains a measure of the given type."""
+    return any(m.type == measure_type for m in motion.measures.all())
+
+
+def motion_has_any_measure_type(motion: Motion, measure_types: list) -> bool:
+    """Check if a motion contains a measure of any of the given types."""
+    type_set = set(measure_types)
+    return any(m.type in type_set for m in motion.measures.all())
+
+
+_UNAVAILABLE_STATUSES = frozenset(
+    {
+        Motion.Status.PASSED,
+        Motion.Status.REJECTED,
+        Motion.Status.VETOED,
+        Motion.Status.INVALIDATED,
+    }
+)
+
+
+def has_unavailable_proposal(
+    motions: List[Motion],
+    turn: int,
+    measure_type: str,
+    params_match: Optional[dict] = None,
+) -> bool:
+    """Check if a motion with the given measure type and matching parameters
+    has already been passed, vetoed, rejected, or invalidated this turn."""
+    for motion in motions:
+        if motion.turn != turn or motion.status not in _UNAVAILABLE_STATUSES:
+            continue
+        for measure in motion.measures.all():
+            if measure.type != measure_type:
+                continue
+            if params_match is None:
+                return True
+            if all(measure.parameters.get(k) == v for k, v in params_match.items()):
+                return True
+    return False
+
+
+def has_pm_submittable_motion(motions: List[Motion], faction_id: int) -> bool:
+    """Check whether the PM faction has a BUILDING motion ready to submit.
+
+    Used by voting actions to determine availability when no current_proposal
+    is set yet — the first voting action by the PM auto-submits the motion.
+    """
+    motion = next(
+        (
+            m
+            for m in motions
+            if m.status == Motion.Status.BUILDING
+            and m.owner_id == faction_id
+            and not m.proposed_via_tribune
+        ),
+        None,
+    )
+    if not motion:
+        return False
+    measures = _get_measures(motion)
+    return bool(measures) and not any(m.validation_errors for m in measures)
+
+
+_DEFEATED_STATUSES = frozenset(
+    {
+        Motion.Status.REJECTED,
+        Motion.Status.VETOED,
+        Motion.Status.ACCUSED_FREED,
+    }
+)
+
+
+def get_defeated_measures(motions: List[Motion]) -> List[Measure]:
+    """Return all Measure objects from defeated motions (in-memory)."""
+    result: List[Measure] = []
+    for motion in motions:
+        if motion.status in _DEFEATED_STATUSES:
+            result.extend(motion.measures.all())
+    return result
+
+
+def is_consul_for_life_proposed(motions: List[Motion]) -> bool:
+    """True if any motion this turn contains a NOMINATE_CONSUL_FOR_LIFE measure."""
+    for motion in motions:
+        for measure in motion.measures.all():
+            if measure.type == Measure.Type.NOMINATE_CONSUL_FOR_LIFE:
+                return True
+    return False
+
+
+def get_disbanded_numbers(
+    motions: List[Motion],
+    legions: List[Legion],
+    fleets: List[Fleet],
+    phase: Optional[str],
+) -> tuple:
+    """Return (legion_numbers, fleet_numbers) disbanded this turn (in-memory).
+
+    Mirrors helpers/cold/active_motion.get_disbanded_numbers but scans
+    prefetched motions and in-memory legion/fleet lists instead of querying.
+    """
+    from rorapp.models.game import Game
+
+    if phase != Game.Phase.SENATE:
+        return [], []
+    legion_ids: List[int] = []
+    fleet_ids: List[int] = []
+    for motion in motions:
+        if motion.status != Motion.Status.PASSED:
+            continue
+        for measure in motion.measures.all():
+            if measure.type in (
+                Measure.Type.DISBAND_FORCES,
+                Measure.Type.REJECT_RHODIAN_ALLIANCE,
+            ):
+                legion_ids.extend(measure.parameters.get("legion_ids") or [])
+                fleet_ids.extend(measure.parameters.get("fleet_ids") or [])
+    legion_id_set = set(legion_ids)
+    fleet_id_set = set(fleet_ids)
+    legion_numbers = sorted(l.number for l in legions if l.id in legion_id_set)
+    fleet_numbers = sorted(f.number for f in fleets if f.id in fleet_id_set)
+    return legion_numbers, fleet_numbers

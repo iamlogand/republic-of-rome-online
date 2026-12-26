@@ -2,6 +2,8 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.senate_proposal import get_presiding_magistrate
+from rorapp.helpers.hot.active_motion import has_active_motion
 from rorapp.models import Game, Motion, Senator
 
 _MOTION_SUB_PHASES = {
@@ -22,11 +24,7 @@ class CreateMotionEffect(EffectBase):
             return False
         if game_state.game.sub_phase not in _MOTION_SUB_PHASES:
             return False
-        has_active_motion = Motion.objects.filter(
-            game=game_state.game,
-            status__in=[Motion.Status.BUILDING, Motion.Status.VOTING],
-        ).exists()
-        if has_active_motion:
+        if has_active_motion(game_state.motions):
             return False
 
         # Don't create a motion while an election result is pending installation
@@ -51,21 +49,16 @@ class CreateMotionEffect(EffectBase):
 
         # Must have a tribune faction or a presiding magistrate with a faction
         if not tribune_faction:
-            presiding_magistrate = next(
-                (
-                    s
-                    for s in game_state.senators
-                    if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                ),
-                None,
-            )
+            presiding_magistrate = get_presiding_magistrate(game_state.senators)
             if not presiding_magistrate or not presiding_magistrate.faction_id:
                 return False
 
         return True
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         from rorapp.models import Faction
 
         senators = list(Senator.objects.filter(game_id=game_id))
@@ -91,14 +84,7 @@ class CreateMotionEffect(EffectBase):
             owner_id = tribune_faction.id
             proposed_via_tribune = True
         else:
-            presiding_magistrate = next(
-                (
-                    s
-                    for s in senators
-                    if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                ),
-                None,
-            )
+            presiding_magistrate = get_presiding_magistrate(senators)
             if not presiding_magistrate or not presiding_magistrate.faction_id:
                 return False
             owner_id = presiding_magistrate.faction_id

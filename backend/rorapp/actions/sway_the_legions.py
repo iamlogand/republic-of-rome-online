@@ -2,17 +2,15 @@ from typing import Any, Dict, List, Optional
 
 from django.conf import settings
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.revolt import (
+from rorapp.helpers.hot.revolt import (
     declaring_campaign,
-    legions_to_sway,
     revolt_available,
 )
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.actions.helpers.hot.revolt import legions_to_sway
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.models import AvailableAction, Campaign, Faction, Legion, Log, Senator
 
 # A legion follows its commander into revolt on a 5 or 6 (1.11.31)
@@ -20,7 +18,7 @@ FOLLOW_TARGET = 5
 
 
 def _paymasters(
-    game_state: GameStateLive | GameStateSnapshot, campaign: Campaign
+    game_state: GameStateSnapshot, campaign: Campaign
 ) -> List[Senator]:
     """The commander, and his Master of Horse if the same player consents for both (1.11.31)."""
 
@@ -43,7 +41,7 @@ class SwayTheLegionsAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         if not settings.FEATURE_FLAGS.get("civil_war"):
             return None
@@ -99,22 +97,22 @@ class SwayTheLegionsAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        game_state = GameStateLive(game_id)
-        campaign = declaring_campaign(game_state, faction_id)
+        campaign = declaring_campaign(snapshot, faction_id)
         if not campaign or not campaign.commander:
             return ExecutionResult(False, "It is not your commander's decision.")
         commander = campaign.commander
 
-        legions = legions_to_sway(game_state, campaign)
+        legions = legions_to_sway(snapshot, campaign)
         bribed_ids = [int(i) for i in selection.get("Legions to bribe", [])]
         bribed = [l for l in legions if l.id in bribed_ids]
         if len(bribed) != len(bribed_ids):
             return ExecutionResult(False, "Invalid legions selected.")
 
-        paymasters = _paymasters(game_state, campaign)
+        paymasters = _paymasters(snapshot, campaign)
         if len(bribed) > sum(s.talents for s in paymasters):
             return ExecutionResult(
                 False, "Not enough talents to bribe that many legions."
@@ -137,7 +135,7 @@ class SwayTheLegionsAction(ActionBase):
         followers = sorted(
             (
                 l
-                for l in game_state.legions
+                for l in snapshot.legions
                 if l.campaign_id == campaign.id and l not in deserters
             ),
             key=lambda l: l.number,

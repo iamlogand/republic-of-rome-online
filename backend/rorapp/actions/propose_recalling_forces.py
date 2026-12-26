@@ -1,14 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_defeated_proposal
-from rorapp.helpers.minimum_force import requires_force_consent
-from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.helpers.proposal_available import recalling_forces_proposal_available
-from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.helpers.cold.minimum_force import requires_force_consent
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.proposal_available import recalling_forces_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -20,7 +22,7 @@ from rorapp.models import (
     Motion,
     Senator,
 )
-from rorapp.helpers.text import pluralize
+from rorapp.helpers.hot.text import pluralize
 
 
 class ProposeRecallingForcesAction(ActionBase):
@@ -29,7 +31,7 @@ class ProposeRecallingForcesAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -61,8 +63,8 @@ class ProposeRecallingForcesAction(ActionBase):
         proconsul_campaigns = [
             c
             for c in snapshot.campaigns
-            if not c.land_victory
-            and not c.rebel_army
+            if not is_land_victory(c)
+            and not is_rebel_army(c)
             and (c.commander_id is None or c.commander_id in proconsul_ids)
             and not c.recently_deployed
             and not c.recently_reinforced
@@ -151,6 +153,7 @@ class ProposeRecallingForcesAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -220,7 +223,7 @@ class ProposeRecallingForcesAction(ActionBase):
 
         commander = campaign.commander
         war = campaign.war
-        if campaign.land_victory or campaign.rebel_army:
+        if is_land_victory(campaign) or is_rebel_army(campaign):
             return ExecutionResult(False, "Invalid campaign selected.")
         land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False)) - sum(
             l.strength for l in legions
@@ -248,8 +251,8 @@ class ProposeRecallingForcesAction(ActionBase):
                 )
 
         # Validate proposal
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.RECALL_FORCES,
             {
                 "campaign": campaign.id,
@@ -269,13 +272,6 @@ class ProposeRecallingForcesAction(ActionBase):
                 commander.save()
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "campaign": campaign.id,
             "recall_commander": recall_commander,
@@ -294,14 +290,9 @@ class ProposeRecallingForcesAction(ActionBase):
         description += " from"
         if not campaign.commander:
             description += " the"
-        description += f" {campaign.display_name} in the {war.name}"
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.RECALL_FORCES,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=description,
+        description += f" {get_campaign_display_name(campaign)} in the {war.name}"
+        motion = create_voting_motion(
+            game, faction, Measure.Type.RECALL_FORCES, params, description,
         )
 
         if needs_consent and commander:

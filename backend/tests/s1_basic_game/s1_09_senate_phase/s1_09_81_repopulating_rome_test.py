@@ -6,7 +6,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.repopulate_rome import RepopulateRomeEffect
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 

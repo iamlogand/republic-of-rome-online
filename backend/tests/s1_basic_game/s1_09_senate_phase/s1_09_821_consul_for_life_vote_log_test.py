@@ -4,6 +4,7 @@ from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import Game, Log, Measure, Senator
+from rorapp.engine import GameEngine
 from tests.helpers import create_test_motion
 
 
@@ -45,7 +46,7 @@ def test_nominee_influence_is_merged_into_advanced_vote_log(
         }
     }
 
-    AdvancedVoteAction.execute(game.id, faction.id, selection, resolver)
+    GameEngine.execute_action(game.id, faction.id, "Advanced vote", selection, resolver)
 
     bonus_logs = [
         log.text

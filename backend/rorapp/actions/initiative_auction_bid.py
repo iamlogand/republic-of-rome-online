@@ -1,10 +1,9 @@
 from typing import Any, List, Dict, Optional
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -25,7 +24,7 @@ class InitiativeAuctionBidAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -38,10 +37,8 @@ class InitiativeAuctionBidAction(ActionBase):
             min_bid = _get_min_bid(game_state.factions)
             if any(
                 s.talents >= min_bid
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and not s.captive
+                for s in get_faction_senators(game_state.senators, faction.id)
+                if not s.captive
                 and s.location == "Rome"
             ):
                 return faction
@@ -54,12 +51,8 @@ class InitiativeAuctionBidAction(ActionBase):
         # Get maximum bid amount
         max_bid = 0
         faction_senators = [
-            s
-            for s in snapshot.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and s.alive
-            and not s.captive
+            s for s in get_faction_senators(snapshot.senators, faction.id)
+            if not s.captive
             and s.location == "Rome"
         ]
         for senator in faction_senators:
@@ -94,6 +87,7 @@ class InitiativeAuctionBidAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

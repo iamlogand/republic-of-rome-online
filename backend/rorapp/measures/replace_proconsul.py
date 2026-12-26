@@ -1,17 +1,16 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.campaign_options import get_campaign_options_with_availability
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.proposal_available import replacing_proconsul_proposal_available
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.proposal_available import replacing_proconsul_proposal_available
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.measures.meta.projection_helpers import (
-    close_senate_for_departure,
-    commander_ineligibility_reasons,
-)
+from rorapp.measures.helpers.hot.commander_eligibility import commander_ineligibility_reasons
+from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
 from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
 
 
@@ -33,8 +32,8 @@ class ReplaceProconsulMeasure(MeasureBase):
         return [
             c
             for c in projection.campaigns
-            if not c.land_victory
-            and not c.rebel_army
+            if not is_land_victory(c)
+            and not is_rebel_army(c)
             and c.commander_id is not None
             and c.commander_id in proconsul_ids
             and not c.recently_deployed
@@ -84,9 +83,9 @@ class ReplaceProconsulMeasure(MeasureBase):
 
         def campaign_ineligibility(c):
             reasons = []
-            if c.land_victory:
+            if is_land_victory(c):
                 reasons.append(R.CAMPAIGN_LAND_VICTORY)
-            if c.rebel_army:
+            if is_rebel_army(c):
                 reasons.append(R.PART_OF_REBEL_ARMY)
             if c.commander_id is None:
                 reasons.append(R.CAMPAIGN_NO_COMMANDER)
@@ -311,7 +310,7 @@ class ReplaceProconsulMeasure(MeasureBase):
         log_text = f"{new_commander.display_name}"
         if master_of_horse:
             log_text += f" and {master_of_horse.display_name}"
-        log_text += f" departed Rome to take command of {campaign.display_name} in the {war.name}."
+        log_text += f" departed Rome to take command of {get_campaign_display_name(campaign)} in the {war.name}."
         if old_commander:
             log_text += f" {old_commander.display_name} returned to Rome."
         projection.log_messages.append(log_text)

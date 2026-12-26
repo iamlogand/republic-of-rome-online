@@ -84,7 +84,7 @@ def test_done_passes_awaiting_decision_to_next_faction(basic_game: Game):
     next_faction = other_factions[0]
 
     # Act
-    DoneAction.execute(game.id, hrao_faction.id, {}, FakeRandomResolver())
+    GameEngine.execute_action(game.id, hrao_faction.id, "Done", {}, FakeRandomResolver())
 
     # Assert
     hrao_faction.refresh_from_db()

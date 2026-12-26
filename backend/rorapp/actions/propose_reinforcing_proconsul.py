@@ -1,14 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_defeated_proposal
-from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
-from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.helpers.proposal_available import reinforcing_proconsul_proposal_available
-from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.proposal_available import reinforcing_proconsul_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -28,7 +30,7 @@ class ProposeReinforcingProconsulAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -50,8 +52,8 @@ class ProposeReinforcingProconsulAction(ActionBase):
             [
                 c
                 for c in snapshot.campaigns
-                if not c.land_victory
-                and not c.rebel_army
+                if not is_land_victory(c)
+                and not is_rebel_army(c)
                 and c.commander is not None
                 and not c.recently_deployed
             ],
@@ -121,6 +123,7 @@ class ProposeReinforcingProconsulAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -172,7 +175,7 @@ class ProposeReinforcingProconsulAction(ActionBase):
                 return ExecutionResult(False, "Selected fleet is already deployed.")
 
         war = campaign.war
-        if campaign.land_victory or campaign.rebel_army:
+        if is_land_victory(campaign) or is_rebel_army(campaign):
             return ExecutionResult(False, "Invalid campaign selected.")
         commander = campaign.commander
 
@@ -205,8 +208,8 @@ class ProposeReinforcingProconsulAction(ActionBase):
                 )
 
         # Validate proposal
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.REINFORCE_PROCONSUL,
             {
                 "campaign": campaign.id,
@@ -239,26 +242,15 @@ class ProposeReinforcingProconsulAction(ActionBase):
             commander.save()
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "campaign": campaign.id,
             "legion_ids": [l.id for l in legions],
             "fleet_ids": [f.id for f in fleets],
         }
         units_text = unit_list_to_string(list(legions), list(fleets))
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.REINFORCE_PROCONSUL,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=f"Reinforce {campaign.display_name} with {units_text} in the {war.name}",
+        motion = create_voting_motion(
+            game, faction, Measure.Type.REINFORCE_PROCONSUL, params,
+            f"Reinforce {get_campaign_display_name(campaign)} with {units_text} in the {war.name}",
         )
 
         if needs_consent:

@@ -3,7 +3,7 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.assassination_participants import get_assassination_participants
+from rorapp.helpers.cold.assassination_participants import get_assassination_participants
 from rorapp.models import Game, Senator
 
 
@@ -18,7 +18,9 @@ class RollAssassinationDiceEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         assassin, target = get_assassination_participants(senators)

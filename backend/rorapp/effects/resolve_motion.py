@@ -2,9 +2,10 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.clear_proposal_state import clear_proposal_state
-from rorapp.helpers.motion_result import log_motion_result
-from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
+from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
+from rorapp.effects.helpers.cold.motion_result import log_motion_result
+from rorapp.effects.helpers.cold.unanimous_defeat import handle_unanimous_defeat
+from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.models import Game, Motion
 
 
@@ -24,13 +25,13 @@ class ResolveMotionEffect(EffectBase):
             and all(
                 f.has_status_item(FactionStatusItem.DONE) for f in game_state.factions
             )
-            and Motion.objects.filter(
-                game=game_state.game, status=Motion.Status.VOTING
-            ).exists()
+            and has_active_proposal(game_state.motions)
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         motion = Motion.objects.filter(
             game=game, status=Motion.Status.VOTING

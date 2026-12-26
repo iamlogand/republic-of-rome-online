@@ -1,11 +1,9 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
+from rorapp.helpers.hot.active_motion import _get_measures, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Motion
 
 
@@ -16,18 +14,22 @@ class SubmitMotionAction(ActionBase):
 
     @classmethod
     def _get_building_tribune_motion(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Motion]:
-        motion = Motion.objects.filter(
-            game=game_state.game,
-            status=Motion.Status.BUILDING,
-            owner_id=faction_id,
-            proposed_via_tribune=True,
-        ).first()
+        motion = next(
+            (
+                m
+                for m in game_state.motions
+                if m.status == Motion.Status.BUILDING
+                and m.owner_id == faction_id
+                and m.proposed_via_tribune
+            ),
+            None,
+        )
         if not motion:
             return None
 
-        measures = list(motion.measures.order_by("position"))
+        measures = _get_measures(motion)
         if not measures:
             return None
 
@@ -38,7 +40,7 @@ class SubmitMotionAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -54,7 +56,7 @@ class SubmitMotionAction(ActionBase):
         ):
             return None
 
-        if has_active_proposal(game_state.game):
+        if has_active_proposal(game_state.motions):
             return None
 
         if not cls._get_building_tribune_motion(game_state, faction_id):
@@ -82,6 +84,7 @@ class SubmitMotionAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

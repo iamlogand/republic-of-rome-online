@@ -3,9 +3,9 @@ from typing import List, Tuple
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.proposal_available import raising_forces_proposal_available
-from rorapp.helpers.text import format_list, pluralize
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.measures.helpers.cold.proposal_available import raising_forces_proposal_available
+from rorapp.helpers.hot.text import format_list, pluralize
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -104,7 +104,7 @@ class RaiseForcesMeasure(MeasureBase):
 
         if not errors:
             from rorapp.models import Measure
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.RAISE_FORCES,
                 {"legion_count": legion_count, "fleet_count": fleet_count},
             ):

@@ -2,9 +2,9 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
-from rorapp.helpers.end_prosecutions import end_prosecutions
-from rorapp.helpers.prosecution_eligible import (
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.cold.end_prosecutions import end_prosecutions
+from rorapp.helpers.hot.prosecution_eligible import (
     has_minor_prosecution_target,
     has_major_prosecution_target,
 )
@@ -18,7 +18,7 @@ class AutoCloseProsecutionsEffect(EffectBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not has_active_proposal(game_state.game)
+            and not has_active_proposal(game_state.motions)
             and not any(
                 f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
                 for f in game_state.factions
@@ -38,7 +38,7 @@ class AutoCloseProsecutionsEffect(EffectBase):
         if not censor.has_title(Senator.Title.PRESIDING_MAGISTRATE):
             return False
 
-        defeated = get_defeated_proposals(game_state.game)
+        defeated = game_state.defeated_measures
         senators = game_state.senators
 
         minor_possible = (
@@ -53,7 +53,9 @@ class AutoCloseProsecutionsEffect(EffectBase):
         return not minor_possible and not major_possible
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         censor = next((s for s in senators if s.has_title(Senator.Title.CENSOR)), None)
 

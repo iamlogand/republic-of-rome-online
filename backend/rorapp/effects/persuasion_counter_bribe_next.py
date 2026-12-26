@@ -24,7 +24,9 @@ class PersuasionCounterBribeNextEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))
 
         persuading_senator = next(

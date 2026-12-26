@@ -18,7 +18,7 @@ def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     GameEngine.tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    DeclareRevoltAction.execute(game.id, commander.faction_id, {}, resolver)
+    GameEngine.execute_action(game.id, commander.faction_id, "Declare revolt", {}, resolver)
 
 
 def _declaration_offered(campaign: Campaign, resolver: FakeRandomResolver) -> bool:
@@ -402,7 +402,7 @@ def test_a_standing_rebel_from_an_earlier_turn_may_not_be_displaced(
     rebel = add_land_victor("Cornelius", [1, 2, 3])
     game = rebel.game
     _declare(rebel, resolver)
-    RevolutionPhaseEndEffect.execute(game.id, resolver)
+    RevolutionPhaseEndEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.REVOLUTION
     game.sub_phase = Game.SubPhase.REVOLT_DECLARATION

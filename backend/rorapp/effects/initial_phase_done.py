@@ -18,7 +18,9 @@ class InitialPhaseDoneEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         # Remove done status and give AWAITING_DECISION to the HRAO faction
         factions = Faction.objects.filter(game=game_id)

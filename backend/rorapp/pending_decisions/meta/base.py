@@ -1,6 +1,7 @@
-from typing import ClassVar, List, Tuple
+from typing import ClassVar, List, Optional, Tuple
 
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.models import Faction, Senator
 
 
 class PendingDecisionBase:
@@ -24,3 +25,13 @@ class PendingDecisionBase:
     ) -> List[Tuple[int, str]]:
         """Return (faction_id, description) pairs for all relevant factions."""
         return []
+
+    @staticmethod
+    def _find_pm_faction(snapshot: GameStateSnapshot) -> Optional[Faction]:
+        for s in snapshot.senators:
+            if (
+                s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+                and s.faction_id is not None
+            ):
+                return snapshot.get_faction(s.faction_id)
+        return None

@@ -1,14 +1,12 @@
 from typing import Any, Dict, Optional, List
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.persuasion_modifier import persuasion_modifier
-from rorapp.helpers.persuasion_success_chance import persuasion_success_chance
+from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
+from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -18,7 +16,7 @@ class CounterBribeAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -52,6 +50,7 @@ class CounterBribeAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

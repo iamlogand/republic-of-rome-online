@@ -3,7 +3,7 @@ from rorapp.actions.select_master_of_horse import SelectMasterOfHorseAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
+from rorapp.helpers.cold.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Game, Senator
 
 

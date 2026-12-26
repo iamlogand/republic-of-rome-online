@@ -13,7 +13,7 @@ def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> 
     GameEngine.tick(game.id, resolver)
     rebel = campaign.commander
     assert rebel is not None and rebel.faction_id is not None
-    DeclareRevoltAction.execute(game.id, rebel.faction_id, {}, resolver)
+    GameEngine.execute_action(game.id, rebel.faction_id, "Declare revolt", {}, resolver)
     GameEngine.tick(game.id, resolver)
     rebel.refresh_from_db()
     return rebel

@@ -3,6 +3,7 @@ from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
 from rorapp.actions.propose_reinforcing_proconsul import ProposeReinforcingProconsulAction
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
 
@@ -43,17 +44,19 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
     faction = field_consul.faction
     assert faction is not None
 
-    # Act
+    # Act — call directly (not in action registry on this branch)
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeDeployingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id,
+        faction.id,
+        snapshot,
+        {
             "Commander": str(field_consul.id),
             "Target war": str(war.id),
             "Legions": [str(l.id) for l in legions],
             "Fleets": [str(f.id) for f in fleets],
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -80,16 +83,18 @@ def test_recall_below_minimum_sets_consent_required(proconsul_campaign: Game, re
     faction = proconsul.faction
     assert faction is not None
 
-    # Act
+    # Act — call directly (not in action registry on this branch)
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeRecallingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id,
+        faction.id,
+        snapshot,
+        {
             "Campaign": str(campaign.id),
             "Legions": [str(l.id) for l in legions[:2]],
             "Recall commander": False,
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -135,17 +140,19 @@ def test_defeated_risky_deployment_does_not_require_consent(
     faction = field_consul.faction
     assert faction is not None
 
-    # Act
+    # Act — call directly (not in action registry on this branch)
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeDeployingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id,
+        faction.id,
+        snapshot,
+        {
             "Commander": str(field_consul.id),
             "Target war": str(war.id),
             "Legions": [str(legion.id)],
             "Fleets": [str(f.id) for f in fleets],
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -180,15 +187,17 @@ def test_defeated_risky_reinforcement_does_not_require_consent(
     faction = proconsul.faction
     assert faction is not None
 
-    # Act
+    # Act — call directly (not in action registry on this branch)
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeReinforcingProconsulAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id,
+        faction.id,
+        snapshot,
+        {
             "Campaign": str(campaign.id),
             "Legions": [str(legion.id)],
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -227,16 +236,18 @@ def test_defeated_risky_partial_recall_does_not_require_consent(
     faction = proconsul.faction
     assert faction is not None
 
-    # Act
+    # Act — call directly (not in action registry on this branch)
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeRecallingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id,
+        faction.id,
+        snapshot,
+        {
             "Campaign": str(campaign.id),
             "Legions": [str(l.id) for l in recalled_legions],
             "Recall commander": False,
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert

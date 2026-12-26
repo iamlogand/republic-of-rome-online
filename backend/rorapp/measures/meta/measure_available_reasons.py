@@ -2,7 +2,6 @@
 
 STANDALONE_MEASURE_EXISTS = "Motion already has a standalone measure"
 
-
 ALREADY_IN_MOTION = "Already included in this motion"
 
 

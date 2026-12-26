@@ -2,14 +2,16 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.repopulation import (
+from rorapp.helpers.hot.repopulation import (
     SENATORS_REQUIRED_IN_ROME,
+    unaligned_senators_in_rome,
+)
+from rorapp.effects.helpers.hot.repopulation import (
     count_aligned_senators_in_rome,
     faction_to_receive_senator,
     senators_awaiting_promotion,
-    unaligned_senators_in_rome,
 )
-from rorapp.helpers.text import possessive
+from rorapp.helpers.hot.text import possessive
 from rorapp.models import Faction, Game, Log, Senator
 
 
@@ -48,7 +50,9 @@ class RepopulateRomeEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))

@@ -1,14 +1,15 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.campaign_options import get_campaign_options_with_availability
-from rorapp.helpers.force_options import (
+from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.proposal_available import reinforcing_proconsul_proposal_available
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.proposal_available import reinforcing_proconsul_proposal_available
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -29,8 +30,8 @@ class ReinforceProconsulMeasure(MeasureBase):
         return [
             c
             for c in projection.campaigns
-            if not c.land_victory
-            and not c.rebel_army
+            if not is_land_victory(c)
+            and not is_rebel_army(c)
             and c.commander_id is not None
             and not c.recently_deployed
         ]
@@ -48,9 +49,9 @@ class ReinforceProconsulMeasure(MeasureBase):
     def get_options(cls, projection: GameStateProjection) -> dict:
         def campaign_ineligibility(c):
             reasons = []
-            if c.land_victory:
+            if is_land_victory(c):
                 reasons.append(R.CAMPAIGN_LAND_VICTORY)
-            if c.rebel_army:
+            if is_rebel_army(c):
                 reasons.append(R.PART_OF_REBEL_ARMY)
             if c.commander_id is None:
                 reasons.append(R.CAMPAIGN_NO_COMMANDER)
@@ -177,7 +178,7 @@ class ReinforceProconsulMeasure(MeasureBase):
             Fleet.objects.filter(id__in=fleet_ids), key=lambda f: f.number
         )
         units_text = unit_list_to_string(list(legions), list(fleets))
-        return f"Reinforce {campaign.display_name} with {units_text} in the {war.name}"
+        return f"Reinforce {get_campaign_display_name(campaign)} with {units_text} in the {war.name}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
@@ -257,5 +258,5 @@ class ReinforceProconsulMeasure(MeasureBase):
         )
         verb = "were" if len(reinforced_legions) + len(reinforced_fleets) > 1 else "was"
         projection.log_messages.append(
-            f"{units_text} {verb} sent to reinforce {campaign.display_name} in the {war_name}."
+            f"{units_text} {verb} sent to reinforce {get_campaign_display_name(campaign)} in the {war_name}."
         )

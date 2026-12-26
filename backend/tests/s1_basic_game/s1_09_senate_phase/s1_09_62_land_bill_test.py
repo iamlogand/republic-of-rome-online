@@ -5,7 +5,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_unavailable_proposal
+from rorapp.helpers.cold.active_motion import has_unavailable_proposal
 from rorapp.measures.pass_land_bill import PassLandBillMeasure
 from rorapp.models import Game, Measure, Senator
 from tests.helpers import create_test_motion

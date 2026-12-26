@@ -1,11 +1,11 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.faction_leader import assign_faction_leader
+from rorapp.actions.helpers.cold.faction_leader import assign_faction_leader
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
@@ -15,7 +15,7 @@ class FactionLeaderSelectAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -44,11 +44,7 @@ class FactionLeaderSelectAction(ActionBase):
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
         candidate_senators = sorted(
-            [
-                s
-                for s in snapshot.senators
-                if s.faction and s.faction.id == faction.id and s.alive
-            ],
+            get_faction_senators(snapshot.senators, faction.id),
             key=lambda s: s.family_name,
         )
 
@@ -63,11 +59,7 @@ class FactionLeaderSelectAction(ActionBase):
                         "type": "select",
                         "name": "Faction leader",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in candidate_senators
                         ],
                     },
@@ -81,6 +73,7 @@ class FactionLeaderSelectAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

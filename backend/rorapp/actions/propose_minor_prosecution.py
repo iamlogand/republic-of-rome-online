@@ -1,20 +1,18 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals
-from rorapp.helpers.prosecution_eligible import (
+from rorapp.helpers.cold.active_motion import get_defeated_measures
+from rorapp.helpers.hot.prosecution_eligible import (
     get_minor_prosecution_reasons,
     has_minor_prosecution_target,
 )
-from rorapp.helpers.senate_proposal import (
-    faction_can_propose,
-    senate_open_for_proposals,
-)
-from rorapp.helpers.text import pluralize, possessive
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.text import pluralize, possessive
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator, Log
 
 
@@ -24,7 +22,7 @@ class ProposeMinorProsecutionAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -50,7 +48,7 @@ class ProposeMinorProsecutionAction(ActionBase):
             )
             and has_minor_prosecution_target(
                 game_state.senators,
-                get_defeated_proposals(game_state.game),
+                game_state.defeated_measures,
                 censor.id,
             )
         ):
@@ -69,7 +67,7 @@ class ProposeMinorProsecutionAction(ActionBase):
         if not censor:
             return []
 
-        defeated_proposals = get_defeated_proposals(snapshot.game)
+        defeated_measures = snapshot.defeated_measures
 
         # Eligible accused: alive, in Rome, not censor, has at least one valid reason
         eligible_accused = []
@@ -78,7 +76,7 @@ class ProposeMinorProsecutionAction(ActionBase):
                 senator.alive
                 and senator.location == "Rome"
                 and senator.id != censor.id
-                and get_minor_prosecution_reasons(senator, defeated_proposals)
+                and get_minor_prosecution_reasons(senator, defeated_measures)
             ):
                 eligible_accused.append(senator)
 
@@ -98,26 +96,20 @@ class ProposeMinorProsecutionAction(ActionBase):
         accused_options = []
         for senator in eligible_accused:
             available_reasons = get_minor_prosecution_reasons(
-                senator, defeated_proposals
+                senator, defeated_measures
             )
             accused_options.append(
-                {
-                    "value": senator.id,
-                    "object_class": "senator",
-                    "id": senator.id,
-                    "signals": {
-                        "accused_id": senator.id,
-                    },
-                    "context": {
-                        "reasons": available_reasons,
-                    },
-                }
+                senator_option(senator, signals={
+                    "accused_id": senator.id,
+                }, context={
+                    "reasons": available_reasons,
+                })
             )
 
         # Build per-reason mapping of which accused senator IDs have each reason available
         reason_to_senator_ids: dict[str, set[int]] = {}
         for senator in eligible_accused:
-            for r in get_minor_prosecution_reasons(senator, defeated_proposals):
+            for r in get_minor_prosecution_reasons(senator, defeated_measures):
                 reason_to_senator_ids.setdefault(r, set()).add(senator.id)
 
         all_eligible_ids = {s.id for s in eligible_accused}
@@ -147,18 +139,13 @@ class ProposeMinorProsecutionAction(ActionBase):
         ]
 
         prosecutor_options = [
-            {
-                "value": s.id,
-                "object_class": "senator",
-                "id": s.id,
-                "conditions": [
-                    {
-                        "value1": "signal:accused_id",
-                        "operation": "!=",
-                        "value2": s.id,
-                    }
-                ],
-            }
+            senator_option(s, conditions=[
+                {
+                    "value1": "signal:accused_id",
+                    "operation": "!=",
+                    "value2": s.id,
+                }
+            ])
             for s in eligible_prosecutors
         ]
 
@@ -196,6 +183,7 @@ class ProposeMinorProsecutionAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -216,46 +204,34 @@ class ProposeMinorProsecutionAction(ActionBase):
         prosecutor = senators.get(id=prosecutor_id)
 
         valid_reasons = get_minor_prosecution_reasons(
-            accused, get_defeated_proposals(game)
+            accused, get_defeated_measures(game)
         )
         if reason_str not in valid_reasons:
             return ExecutionResult(False, "Invalid prosecution reason.")
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=Faction.objects.get(game=game_id, id=faction_id),
-            vote_modifiers={"accused_influence_nay": accused.influence},
-        )
+        faction = Faction.objects.get(game=game_id, id=faction_id)
         params = {
             "accused": accused.id,
             "prosecutor": prosecutor.id,
             "reason": reason_str,
         }
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.MINOR_PROSECUTION,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=f"Prosecute {accused.display_name} for {reason_str}",
+        motion = create_voting_motion(
+            game, faction, Measure.Type.MINOR_PROSECUTION, params,
+            f"Prosecute {accused.display_name} for {reason_str}",
+            named_senators=[accused, prosecutor],
         )
 
-        # Set senator roles on the motion
+        # Set extra roles on the motion
         motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
-        motion.add_senator_role(accused.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
         motion.add_senator_role(prosecutor.id, Motion.SenatorRole.PROSECUTOR)
-        motion.add_senator_role(prosecutor.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-        motion.save(update_fields=["senator_roles"])
+        motion.vote_modifiers = {"accused_influence_nay": accused.influence}
+        motion.save(update_fields=["senator_roles", "vote_modifiers"])
 
-        # Set senator status items
+        # Set extra senator status items
         accused.add_status_item(Senator.StatusItem.ACCUSED)
-        accused.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         accused.save()
         prosecutor.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-        prosecutor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         prosecutor.save()
 
         proposal_description = f"Prosecute {accused.display_name} for {reason_str}"

@@ -1,14 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_defeated_proposal
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.helpers.proposal_available import deploying_forces_proposal_available
-from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.actions.helpers.hot.proposal_available import deploying_forces_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -29,7 +31,7 @@ class ProposeDeployingForcesAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -104,11 +106,7 @@ class ProposeDeployingForcesAction(ActionBase):
                         "name": "Commander",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in available_commanders
                         ],
                     },
@@ -159,6 +157,7 @@ class ProposeDeployingForcesAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -245,8 +244,8 @@ class ProposeDeployingForcesAction(ActionBase):
             return ExecutionResult(False, error)
 
         # Validate proposal
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.DEPLOY_FORCES,
             {
                 "commander": commander.id,
@@ -266,13 +265,6 @@ class ProposeDeployingForcesAction(ActionBase):
             commander.save()
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "commander": commander.id,
             "master_of_horse": master_of_horse.id if is_dictator and master_of_horse else None,
@@ -287,25 +279,16 @@ class ProposeDeployingForcesAction(ActionBase):
             description += " with command of"
         description += f" {unit_list_to_string(list(legions), list(fleets))}"
         description += f" to the {war.name}"
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.DEPLOY_FORCES,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=description,
-        )
-
-        motion.add_senator_role(commander.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-        commander.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        commander.save()
+        named = [commander]
         if is_dictator and master_of_horse:
-            motion.add_senator_role(master_of_horse.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-            master_of_horse.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-            master_of_horse.save()
+            named.append(master_of_horse)
+        motion = create_voting_motion(
+            game, faction, Measure.Type.DEPLOY_FORCES, params, description,
+            named_senators=named,
+        )
         if needs_consent:
             motion.add_senator_role(commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
-        motion.save(update_fields=["senator_roles"])
+            motion.save(update_fields=["senator_roles"])
 
         consent_note = (
             f" {commander.display_name} must consent to the risky command."

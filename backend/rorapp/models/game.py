@@ -6,7 +6,6 @@ from django.core.validators import MinValueValidator
 from django.utils.timezone import now
 
 from rorapp.classes.concession import Concession
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 
 
@@ -138,83 +137,13 @@ class Game(models.Model):
             return "finished"
 
     @property
-    def votes_pending(self: "Game") -> int:
-        from rorapp.helpers.active_motion import get_voting_motion
-        from rorapp.helpers.consul_for_life import consul_for_life_vote_bonus
-        from rorapp.models.measure import Measure
-
-        motion = get_voting_motion(self)
-        is_consul_for_life_vote = (
-            motion is not None
-            and motion.measures.filter(
-                type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE
-            ).exists()
-        )
-        votes = 0
-        for faction in self.factions.all():
-            if not faction.has_status_item(FactionStatusItem.DONE):
-                for senator in faction.senators.filter(alive=True, location="Rome"):
-                    votes += senator.votes + consul_for_life_vote_bonus(
-                        senator, is_consul_for_life_vote
-                    )
-        return votes
-
-    @property
     def deck_count(self: "Game") -> int:
         return len(self.deck)
-
-    @property
-    def military_crisis(self: "Game") -> bool:
-        from rorapp.models.war import War
-
-        active_wars = self.wars.filter(status=War.Status.ACTIVE)
-        return active_wars.count() >= 3 or any(
-            w.land_strength + w.naval_strength >= 20 for w in active_wars
-        )
-
-    @property
-    def famine_severity(self: "Game") -> int:
-        from rorapp.models.war import War
-
-        return self.wars.filter(famine=True).exclude(
-            status=War.Status.DEFEATED
-        ).count() + self.count_effect(GameEffect.DROUGHT)
-
-    @property
-    def unprosecuted_wars(self: "Game") -> int:
-        return self.wars.filter(unprosecuted=True).count()
 
     @property
     def current_prosecution(self) -> Optional[Dict[str, Any]]:
         queue = self.special_major_prosecutions
         return queue[0] if queue else None
-
-    @property
-    def available_concessions(self) -> List[str]:
-        from rorapp.helpers.active_motion import get_defeated_proposals
-        from rorapp.models.measure import Measure
-
-        defeated = get_defeated_proposals(self)
-        awarded_concessions = {
-            dict(frozen_params).get("concession")
-            for sig in defeated
-            for (mtype, frozen_params) in sig
-            if mtype == Measure.Type.AWARD_CONCESSION
-        }
-        result = []
-        for concession in self.concessions:
-            if concession in awarded_concessions:
-                continue
-            if concession == Concession.LAND_COMMISSIONER.value:
-                no_active_bills = (
-                    self.count_effect(GameEffect.LAND_BILL_1) == 0
-                    and self.count_effect(GameEffect.LAND_BILL_2) == 0
-                    and self.count_effect(GameEffect.LAND_BILL_3) == 0
-                )
-                if no_active_bills:
-                    continue
-            result.append(concession)
-        return result
 
     # Change unrest safely, returning actual change
     def change_unrest(self, change) -> int:

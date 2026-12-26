@@ -2,9 +2,12 @@ import pytest
 from rorapp.actions.accept_land_bill_sponsorship import AcceptLandBillSponsorshipAction
 from rorapp.actions.propose_passing_land_bill import ProposePassingLandBillAction
 from rorapp.actions.refuse_land_bill_sponsorship import RefuseLandBillSponsorshipAction
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.active_motion import has_active_proposal, get_current_description
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import has_active_proposal, get_current_description
 from rorapp.models import Game, Senator
+from rorapp.engine import GameEngine
 
 
 def _senators_from_different_factions(game: Game) -> tuple:
@@ -33,9 +36,11 @@ def _senators_from_different_factions(game: Game) -> tuple:
 def _propose_land_bill(game: Game, resolver: FakeRandomResolver) -> tuple:
     sponsor, cosponsor = _senators_from_different_factions(game)
     faction = sponsor.faction
+    snapshot = GameStateSnapshot(game.id)
     ProposePassingLandBillAction.execute(
         game_id=game.id,
         faction_id=faction.id,
+        snapshot=snapshot,
         selection={
             "Bill type": "II",
             "Sponsor": sponsor.id,
@@ -84,9 +89,10 @@ def test_partial_consent_preserves_proposal(
     assert sponsor_faction is not None
 
     # Act
-    AcceptLandBillSponsorshipAction.execute(
+    GameEngine.execute_action(
         game_id=senate_game.id,
         faction_id=sponsor_faction.id,
+        action_base_name="Accept land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )
@@ -110,15 +116,17 @@ def test_both_accept_clears_consent_required(
     assert cosponsor_faction is not None
 
     # Act
-    AcceptLandBillSponsorshipAction.execute(
+    GameEngine.execute_action(
         game_id=senate_game.id,
         faction_id=sponsor_faction.id,
+        action_base_name="Accept land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )
-    AcceptLandBillSponsorshipAction.execute(
+    GameEngine.execute_action(
         game_id=senate_game.id,
         faction_id=cosponsor_faction.id,
+        action_base_name="Accept land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )
@@ -135,24 +143,43 @@ def test_both_accept_clears_consent_required(
 def test_sponsor_refuse_clears_proposal(
     senate_game: Game, resolver: FakeRandomResolver
 ):
-    # Arrange
-    sponsor, _ = _propose_land_bill(senate_game, resolver)
+    # Arrange — propose from a non-PM faction (via tribune) so the PM sponsor needs consent
+    game = senate_game
+    sponsor, cosponsor = _senators_from_different_factions(game)
+    proposing_faction = cosponsor.faction
+    assert proposing_faction is not None
+    proposing_faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
+    proposing_faction.save()
+    snapshot = GameStateSnapshot(game.id)
+    ProposePassingLandBillAction.execute(
+        game_id=game.id,
+        faction_id=proposing_faction.id,
+        snapshot=snapshot,
+        selection={
+            "Bill type": "II",
+            "Sponsor": sponsor.id,
+            "Co-sponsor": cosponsor.id,
+        },
+        random_resolver=resolver,
+    )
+    sponsor.refresh_from_db()
     sponsor_faction = sponsor.faction
     assert sponsor_faction is not None
 
     # Act
-    RefuseLandBillSponsorshipAction.execute(
-        game_id=senate_game.id,
+    GameEngine.execute_action(
+        game_id=game.id,
         faction_id=sponsor_faction.id,
+        action_base_name="Refuse land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )
 
     # Assert
-    senate_game.refresh_from_db()
-    assert not has_active_proposal(senate_game)
+    game.refresh_from_db()
+    assert not has_active_proposal(game)
     assert not Senator.objects.filter(
-        game=senate_game, status_items__contains="consent required"
+        game=game, status_items__contains="consent required"
     ).exists()
 
 
@@ -165,17 +192,19 @@ def test_cosponsor_refuse_clears_proposal(
     cosponsor_faction = cosponsor.faction
     assert cosponsor_faction is not None
 
-    AcceptLandBillSponsorshipAction.execute(
+    GameEngine.execute_action(
         game_id=senate_game.id,
         faction_id=sponsor.faction.id,
+        action_base_name="Accept land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )
 
     # Act
-    RefuseLandBillSponsorshipAction.execute(
+    GameEngine.execute_action(
         game_id=senate_game.id,
         faction_id=cosponsor_faction.id,
+        action_base_name="Refuse land bill sponsorship",
         selection={},
         random_resolver=resolver,
     )

@@ -1,13 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_defeated_proposal
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.proposal_available import replacing_proconsul_proposal_available
-from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.proposal_available import replacing_proconsul_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -25,7 +28,7 @@ class ProposeReplacingProconsulAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -50,8 +53,8 @@ class ProposeReplacingProconsulAction(ActionBase):
             [
                 c
                 for c in snapshot.campaigns
-                if not c.land_victory
-                and not c.rebel_army
+                if not is_land_victory(c)
+                and not is_rebel_army(c)
                 and c.commander_id is not None
                 and c.commander_id in proconsul_ids
                 and not c.recently_deployed
@@ -118,11 +121,7 @@ class ProposeReplacingProconsulAction(ActionBase):
                         "name": "Replacement commander",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in available_commanders
                         ],
                     },
@@ -136,6 +135,7 @@ class ProposeReplacingProconsulAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -219,7 +219,7 @@ class ProposeReplacingProconsulAction(ActionBase):
 
         current_commander = campaign.commander
         war = campaign.war
-        if campaign.land_victory or campaign.rebel_army:
+        if is_land_victory(campaign) or is_rebel_army(campaign):
             return ExecutionResult(False, "Invalid campaign selected.")
 
         land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False))
@@ -230,8 +230,8 @@ class ProposeReplacingProconsulAction(ActionBase):
             return ExecutionResult(False, error)
 
         # Validate proposal
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.REPLACE_PROCONSUL,
             {
                 "campaign": campaign.id,
@@ -249,13 +249,6 @@ class ProposeReplacingProconsulAction(ActionBase):
             replacement_commander.save()
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "campaign": campaign.id,
             "new_commander": replacement_commander.id,
@@ -267,25 +260,16 @@ class ProposeReplacingProconsulAction(ActionBase):
         else:
             description += f" with {replacement_commander.display_name}"
         description += f" in the {war.name}"
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.REPLACE_PROCONSUL,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=description,
-        )
-
-        motion.add_senator_role(replacement_commander.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-        replacement_commander.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        replacement_commander.save()
+        named = [replacement_commander]
         if is_dictator and master_of_horse:
-            motion.add_senator_role(master_of_horse.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-            master_of_horse.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-            master_of_horse.save()
+            named.append(master_of_horse)
+        motion = create_voting_motion(
+            game, faction, Measure.Type.REPLACE_PROCONSUL, params, description,
+            named_senators=named,
+        )
         if needs_consent:
             motion.add_senator_role(replacement_commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
-        motion.save(update_fields=["senator_roles"])
+            motion.save(update_fields=["senator_roles"])
 
         consent_note = (
             f" {replacement_commander.display_name} must consent to the risky command."

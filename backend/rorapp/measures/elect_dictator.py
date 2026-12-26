@@ -1,15 +1,13 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.dictator_candidates import (
-    get_dictator_candidates_with_availability,
-    get_eligible_dictator_candidates,
-)
-from rorapp.helpers.proposal_available import dictator_election_proposal_available
+from rorapp.helpers.hot.dictator_candidates import get_eligible_dictator_candidates
+from rorapp.measures.helpers.hot.dictator_candidates import get_dictator_candidates_with_availability
+from rorapp.helpers.cold.proposal_available import dictator_election_proposal_available
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.measures.meta.projection_helpers import recompute_hrao
+from rorapp.measures.helpers.hot.hrao import recompute_hrao
 from rorapp.models import Game, Senator
 
 
@@ -40,12 +38,11 @@ class ElectDictatorMeasure(MeasureBase):
     def get_options(cls, projection: GameStateProjection) -> dict:
         from rorapp.models import Measure
         defeated_senator_ids = set()
-        for sig in projection.defeated_proposals:
-            for (mtype, frozen_params) in sig:
-                if mtype == Measure.Type.ELECT_DICTATOR:
-                    sid = dict(frozen_params).get("senator")
-                    if sid is not None:
-                        defeated_senator_ids.add(sid)
+        for m in projection.defeated_measures:
+            if m.type == Measure.Type.ELECT_DICTATOR:
+                sid = m.canonical_parameters.get("senator")
+                if sid is not None:
+                    defeated_senator_ids.add(sid)
         return {
             "senator": get_dictator_candidates_with_availability(
                 projection.senators, defeated_senator_ids

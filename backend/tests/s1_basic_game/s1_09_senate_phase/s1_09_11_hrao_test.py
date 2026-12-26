@@ -1,5 +1,5 @@
 import pytest
-from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.models import Game, Senator
 
 

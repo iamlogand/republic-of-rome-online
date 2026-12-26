@@ -1,23 +1,27 @@
 import math
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.helpers.game_data import get_senator_codes
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
-from rorapp.helpers.finish_prosecution import finish_prosecution
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator, kill_senators
-from rorapp.helpers.popular_appeal import (
+from rorapp.helpers.cold.active_motion import get_voting_motion as get_voting_motion_cold
+from rorapp.helpers.hot.active_motion import (
+    get_voting_motion,
+    has_active_proposal,
+    motion_has_any_measure_type,
+)
+from rorapp.helpers.cold.finish_prosecution import finish_prosecution
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator, kill_senators
+from rorapp.helpers.hot.popular_appeal import (
     ACCUSED_FREED,
     ACCUSED_KILLED,
     popular_appeal_outcome,
 )
-from rorapp.helpers.special_major_prosecution import censor_in_rome
-from rorapp.helpers.text import pluralize
+from rorapp.helpers.cold.special_major_prosecution import censor_in_rome
+from rorapp.helpers.hot.text import pluralize
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator, Log
 
 
@@ -27,29 +31,27 @@ class CallPopularAppealAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
         if not faction:
             return None
 
-        motion = get_voting_motion(game_state.game)
-        has_prosecution = motion is not None and motion.measures.filter(
-            type__in=[Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION]
-        ).exists()
+        motion = get_voting_motion(game_state.motions)
+        has_prosecution = motion is not None and motion_has_any_measure_type(
+            motion,
+            [Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION],
+        )
         if (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and has_active_proposal(game_state.game)
+            and has_active_proposal(game_state.motions)
             and has_prosecution
             and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
             and any(
-                s
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.has_status_item(Senator.StatusItem.ACCUSED)
+                s for s in get_faction_senators(game_state.senators, faction.id)
+                if s.has_status_item(Senator.StatusItem.ACCUSED)
                 and not s.has_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
             )
         ):
@@ -76,6 +78,7 @@ class CallPopularAppealAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -92,7 +95,7 @@ class CallPopularAppealAction(ActionBase):
         if not accused or not prosecutor:
             return ExecutionResult(False, "No prosecution in progress.")
 
-        motion = get_voting_motion(game)
+        motion = get_voting_motion_cold(game)
         is_major = motion is not None and motion.measures.filter(type=Measure.Type.MAJOR_PROSECUTION).exists()
 
         # Roll 2d6 + popularity

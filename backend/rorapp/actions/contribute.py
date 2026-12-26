@@ -1,9 +1,9 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -13,7 +13,7 @@ class ContributeAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -23,11 +23,8 @@ class ContributeAction(ActionBase):
             and game_state.game.sub_phase == Game.SubPhase.REDISTRIBUTION
             and sum(
                 s.talents
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.alive
-                and not s.rebel
+                for s in get_faction_senators(game_state.senators, faction.id)
+                if not s.rebel
                 and not s.captive
                 and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
             )
@@ -43,12 +40,8 @@ class ContributeAction(ActionBase):
 
         sender_senators = sorted(
             [
-                s
-                for s in snapshot.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.alive
-                and not s.rebel
+                s for s in get_faction_senators(snapshot.senators, faction.id)
+                if not s.rebel
                 and not s.captive
                 and s.talents > 0
                 and not s.has_status_item(Senator.StatusItem.CONTRIBUTED)
@@ -66,12 +59,7 @@ class ContributeAction(ActionBase):
                     "type": "select",
                     "name": "Contributor",
                     "options": [
-                        {
-                            "value": s.id,
-                            "object_class": "senator",
-                            "id": s.id,
-                            "signals": {"max_talents": s.talents},
-                        }
+                        senator_option(s, signals={"max_talents": s.talents})
                         for s in sender_senators
                     ],
                 },
@@ -89,6 +77,7 @@ class ContributeAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

@@ -3,10 +3,10 @@ from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.db import transaction
-from django.utils.timezone import now
 from rest_framework import serializers
 
 from rorapp.engine import GameEngine
+from rorapp.helpers.hot.timestamps import websocket_timestamp
 from rorapp.game_state.get_game_state import get_public_game_state
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models import Game, CombatCalculation, Faction, Measure, Motion, War, Senator
@@ -39,7 +39,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
             await self.accept()
 
-            timestamp = now().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            timestamp = websocket_timestamp()
             await self.send(
                 text_data=json.dumps(
                     {

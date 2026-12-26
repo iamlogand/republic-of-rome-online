@@ -72,8 +72,8 @@ def test_redistribute_talents_rejected_when_total_does_not_match(
     }
 
     # Act
-    result = RedistributeTalentsAction.execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = GameEngine.execute_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -96,8 +96,8 @@ def test_redistribute_talents_rejected_when_value_is_negative(
     }
 
     # Act
-    result = RedistributeTalentsAction.execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = GameEngine.execute_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -152,9 +152,10 @@ def test_transfer_talents_to_own_senator_rejected(
     snapshot = GameStateSnapshot(basic_game.id)
 
     # Act
-    result = TransferTalentsAction.execute(
+    result = GameEngine.execute_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{senators[0].id}",
             "Recipient": f"senator:{senators[1].id}",
@@ -220,9 +221,10 @@ def test_rebel_may_not_transfer_talents(
     assert other_senator is not None
 
     # Act
-    result = TransferTalentsAction.execute(
+    result = GameEngine.execute_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{rebel.id}",
             "Recipient": f"senator:{other_senator.id}",
@@ -249,9 +251,10 @@ def test_rebel_may_not_receive_talents(
     _make_rebel(rebel)
 
     # Act
-    result = TransferTalentsAction.execute(
+    result = GameEngine.execute_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{own_senator.id}",
             "Recipient": f"senator:{rebel.id}",
@@ -274,8 +277,8 @@ def test_rebel_may_not_contribute(basic_game: Game, resolver: FakeRandomResolver
     _make_rebel(rebel)
 
     # Act
-    result = ContributeAction.execute(
-        basic_game.id, faction.id, {"Contributor": rebel.id, "Talents": 5}, resolver
+    result = GameEngine.execute_action(
+        basic_game.id, faction.id, "Contribute", {"Contributor": rebel.id, "Talents": 5}, resolver
     )
 
     # Assert

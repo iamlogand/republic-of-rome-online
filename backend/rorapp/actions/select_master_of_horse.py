@@ -1,10 +1,10 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.dictator_candidates import get_eligible_master_of_horse_candidates
+from rorapp.actions.helpers.hot.dictator_candidates import get_eligible_master_of_horse_candidates
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -14,7 +14,7 @@ class SelectMasterOfHorseAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -26,11 +26,8 @@ class SelectMasterOfHorseAction(ActionBase):
             return None
         # Faction must control the Dictator senator
         has_dictator = any(
-            s
-            for s in game_state.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and s.has_title(Senator.Title.DICTATOR)
+            s for s in get_faction_senators(game_state.senators, faction.id)
+            if s.has_title(Senator.Title.DICTATOR)
         )
         if not has_dictator:
             return None
@@ -60,11 +57,7 @@ class SelectMasterOfHorseAction(ActionBase):
                         "name": "Master of Horse",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in candidates
                         ],
                     }
@@ -78,6 +71,7 @@ class SelectMasterOfHorseAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

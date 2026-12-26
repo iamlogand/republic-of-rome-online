@@ -6,6 +6,7 @@ from rorapp.actions.skip_counter_bribe import SkipCounterBribeAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.persuasion_counter_bribe_first import (
     PersuasionCounterBribeFirstEffect,
 )
@@ -13,12 +14,12 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.models import Faction, Game, Log, Senator
 
 
-# NOTE on direct calls: Many persuasion tests deliberately check intermediate
+# NOTE on execute_action: Many persuasion tests deliberately check intermediate
 # state between execute and tick (e.g. sub_phase right after execute, senator
 # status items before tick, bribe transfer before tick, counter-briber rotation
-# between individual skip actions). These keep direct Action.execute() /
-# Effect.execute() calls to avoid submit_action's auto-tick disrupting the
-# intermediate assertions.
+# between individual skip actions). These use GameEngine.execute_action() /
+# direct Effect.execute() calls to avoid submit_action's auto-tick disrupting
+# the intermediate assertions.
 
 
 def _setup_persuasion_attempt(game: Game) -> tuple[Faction, Senator, Senator]:
@@ -86,9 +87,10 @@ def test_attempt_persuasion_transitions_to_counter_bribe(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    result = AttemptPersuasionAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -112,9 +114,10 @@ def test_attempt_persuasion_sets_senator_status_items(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -139,9 +142,10 @@ def test_attempt_persuasion_transfers_bribe_immediately(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -168,9 +172,10 @@ def test_first_counter_briber_assigned_clockwise_from_persuader(
     faction2.treasury = 5
     faction2.save()
 
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -180,7 +185,7 @@ def test_first_counter_briber_assigned_clockwise_from_persuader(
     )
 
     # Act
-    PersuasionCounterBribeFirstEffect.execute(game.id, resolver)
+    PersuasionCounterBribeFirstEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
 
     # Assert
     faction2.refresh_from_db()
@@ -194,9 +199,10 @@ def test_counter_bribe_rotation_advances_clockwise(
     # Arrange
     game = forum_game
     faction1, persuader, target = _setup_persuasion_attempt(game)
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -208,7 +214,7 @@ def test_counter_bribe_rotation_advances_clockwise(
     faction2: Faction = game.factions.get(position=2)
 
     # Act
-    SkipCounterBribeAction.execute(game.id, faction2.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction2.id, "Skip", {}, resolver)
     GameEngine.tick(game.id)
 
     # Assert
@@ -250,9 +256,10 @@ def test_counter_bribe_rotation_wraps_around_skipping_persuader(
         location="Rome",
     )
 
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction2.id,
+        "Attempt persuasion",
         {"Persuader": str(persuader.id), "Target": str(target.id), "Talents": "0"},
         resolver,
     )
@@ -260,7 +267,7 @@ def test_counter_bribe_rotation_wraps_around_skipping_persuader(
     faction3: Faction = game.factions.get(position=3)
 
     # Act
-    SkipCounterBribeAction.execute(game.id, faction3.id, {}, resolver)
+    GameEngine.execute_action(game.id, faction3.id, "Skip", {}, resolver)
     GameEngine.tick(game.id)
 
     # Assert
@@ -310,9 +317,10 @@ def test_counter_bribe_transfers_money_immediately(
     # Arrange
     game = forum_game
     faction1, persuader, target = _setup_persuasion_attempt(game)
-    AttemptPersuasionAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -327,8 +335,8 @@ def test_counter_bribe_transfers_money_immediately(
     faction2.save()
 
     # Act
-    result = CounterBribeAction.execute(
-        game.id, faction2.id, {"Talents": "3"}, resolver
+    result = GameEngine.execute_action(
+        game.id, faction2.id, "Counter-bribe", {"Talents": "3"}, resolver
     )
 
     # Assert
@@ -350,8 +358,8 @@ def test_additional_bribe_rejected_when_no_counter_bribe_made(
     _reach_persuasion_decision(game, faction1, persuader, target, resolver)
 
     # Act
-    result = ContinuePersuasionAction.execute(
-        game.id, faction1.id, {"Talents": "1"}, resolver
+    result = GameEngine.execute_action(
+        game.id, faction1.id, "Continue persuasion", {"Talents": "1"}, resolver
     )
 
     # Assert
@@ -740,9 +748,10 @@ def test_seduction_rejected_without_card(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    result = AttemptPersuasionAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -766,9 +775,10 @@ def test_both_cards_rejected(forum_game: Game, resolver: FakeRandomResolver):
     faction1.save()
 
     # Act
-    result = AttemptPersuasionAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),
@@ -1073,9 +1083,10 @@ def test_zero_chance_attempt_rejected(forum_game: Game, resolver: FakeRandomReso
     target.save()
 
     # Act
-    result = AttemptPersuasionAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Attempt persuasion",
         {
             "Persuader": str(persuader.id),
             "Target": str(target.id),

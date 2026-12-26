@@ -23,7 +23,9 @@ class GameOverStateBankruptcyEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
         game.finished_on = now()

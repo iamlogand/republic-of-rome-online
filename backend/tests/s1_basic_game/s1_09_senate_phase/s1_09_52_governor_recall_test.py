@@ -7,9 +7,11 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.elect_governor import assign_governor
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Province, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.fixture
@@ -52,7 +54,7 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 
 def _end_the_senate_phase(game: Game, resolver: FakeRandomResolver) -> None:
-    SenatePhaseEndEffect.execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
 
 
 @pytest.mark.django_db
@@ -119,19 +121,18 @@ def test_electing_a_replacement_brings_the_governor_home(
     )
 
     # Act
-    result = NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": seated_governor.id, "Governor": replacement.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": seated_governor.id, "senator": replacement.id},
     )
-    GameEngine.tick(game.id)
-    for voting_faction in game.factions.all():
-        VoteYeaAction.execute(game.id, voting_faction.id, {}, resolver)
-    GameEngine.tick(game.id)
+    for faction in Faction.objects.filter(game=game):
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+    GameEngine.tick(game.id, resolver)
 
     # Assert
-    assert result.success
     seated_governor.refresh_from_db()
     sitting.refresh_from_db()
     replacement.refresh_from_db()

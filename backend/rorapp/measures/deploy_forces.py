@@ -1,18 +1,16 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.force_options import (
+from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.minimum_force import get_minimum_force_error, requires_force_consent
-from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.projection_helpers import (
-    close_senate_for_departure,
-    commander_ineligibility_reasons,
-)
-from rorapp.helpers.text import format_list
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
+from rorapp.measures.helpers.hot.commander_eligibility import commander_ineligibility_reasons
+from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
+from rorapp.helpers.hot.text import format_list
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V

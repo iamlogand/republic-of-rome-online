@@ -2,8 +2,8 @@ from typing import Callable
 
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.resolve_combat import resolve_combat
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Legion, Log, Senator, War
 
 

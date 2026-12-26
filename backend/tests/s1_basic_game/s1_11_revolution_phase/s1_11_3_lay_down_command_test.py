@@ -22,7 +22,7 @@ def lay_down(request, settings) -> LayDown:
         if flagged:
             commander = campaign.commander
             assert commander is not None and commander.faction_id is not None
-            LayDownCommandAction.execute(game_id, commander.faction_id, {}, resolver)
+            GameEngine.execute_action(game_id, commander.faction_id, "Lay down command", {}, resolver)
             GameEngine.tick(game_id, resolver)
 
     return run

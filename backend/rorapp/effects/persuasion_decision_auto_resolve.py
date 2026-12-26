@@ -2,7 +2,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.resolve_persuasion import resolve_persuasion
+from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
 from rorapp.models import Faction, Game, Senator
 
 
@@ -40,7 +40,9 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
         return no_counter_bribe or no_talents
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         persuading_senator = next(
             (
                 s

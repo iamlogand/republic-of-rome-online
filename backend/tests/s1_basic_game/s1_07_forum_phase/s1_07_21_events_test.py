@@ -12,10 +12,10 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.engine import GameEngine
-from rorapp.game_state.game_state_live import GameStateLive
-from rorapp.helpers.game_data import load_enemy_leaders
-from rorapp.helpers.hrao import set_hrao
-from rorapp.helpers.handle_event import handle_storm_at_sea
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.game_data import load_enemy_leaders
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.effects.helpers.cold.handle_event import handle_storm_at_sea
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -397,18 +397,20 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
 
     # Act and assert
     action = ResolveStormAtSeaAction
-    too_few_result = action.execute(
+    too_few_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id]},
         resolver,
     )
     assert not too_few_result.success
     assert too_few_result.message == "Select exactly 2 Roman fleets."
 
-    too_many_result = action.execute(
+    too_many_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {
             ResolveStormAtSeaAction.FLEETS_FIELD: [
                 fleets[0].id,
@@ -423,13 +425,14 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
 
     other_faction = game.factions.exclude(id=hrao_faction.id).first()
     assert other_faction is not None
-    assert action.is_allowed(GameStateLive(game.id), other_faction.id) is None
+    assert action.is_allowed(GameStateSnapshot(game.id), other_faction.id) is None
 
     other_game = Game.objects.create(name="Other game", host=game.host)
     other_game_fleet = Fleet.objects.create(game=other_game, number=1)
-    wrong_game_result = action.execute(
+    wrong_game_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {
             ResolveStormAtSeaAction.FLEETS_FIELD: [
                 fleets[0].id,
@@ -443,9 +446,10 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         "One or more selected fleets no longer exist."
     )
 
-    duplicate_result = action.execute(
+    duplicate_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[0].id]},
         resolver,
     )
@@ -454,39 +458,42 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
 
     hrao.location = "Sicilia"
     hrao.save()
-    assert action.is_allowed(GameStateLive(game.id), hrao_faction.id) is None
+    assert action.is_allowed(GameStateSnapshot(game.id), hrao_faction.id) is None
     hrao.location = "Rome"
     hrao.save()
 
     stale_fleet_id = fleets[1].id
     fleets[1].delete()
-    stale_result = action.execute(
+    stale_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, stale_fleet_id]},
         resolver,
     )
     assert not stale_result.success
     assert stale_result.message == "One or more selected fleets no longer exist."
 
-    invalid_type_result = action.execute(
+    invalid_type_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, 2.5]},
         resolver,
     )
     assert not invalid_type_result.success
     assert invalid_type_result.message == "Invalid Roman fleet selection."
 
-    success_result = action.execute(
+    success_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        action.NAME,
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[2].id]},
         resolver,
     )
     assert success_result.success
 
-    assert action.is_allowed(GameStateLive(game.id), hrao_faction.id) is None
+    assert action.is_allowed(GameStateSnapshot(game.id), hrao_faction.id) is None
 
 
 @pytest.mark.django_db
@@ -509,18 +516,20 @@ def test_additional_storms_at_sea_are_resolved_normally(
     # Act
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    first_result = ResolveStormAtSeaAction.execute(
+    first_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[1].id]},
         resolver,
     )
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    second_result = ResolveStormAtSeaAction.execute(
+    second_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[2].id, fleets[3].id]},
         resolver,
     )
@@ -561,9 +570,10 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction.execute(
+    storm_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
         resolver,
     )
@@ -623,9 +633,10 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
 
     resolver.dice_rolls = [2]
     assert not handle_storm_at_sea(game, faction, resolver)
-    storm_result = ResolveStormAtSeaAction.execute(
+    storm_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Resolve storm at sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
         resolver,
     )
@@ -635,9 +646,10 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    proposal_result = ProposeReinforcingProconsulAction.execute(
+    proposal_result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Propose reinforcing proconsul",
         {
             "Campaign": campaign.id,
             "Fleets": [reserve_fleet.id],
@@ -647,7 +659,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     assert proposal_result.success
 
     game.refresh_from_db()
-    from rorapp.helpers.active_motion import get_voting_motion
+    from rorapp.helpers.cold.active_motion import get_voting_motion
     motion = get_voting_motion(game)
     assert motion is not None
     motion.vote_modifiers = {"popular_appeal_yea": 15}
@@ -666,7 +678,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.END
     game.save()
-    SenatePhaseEndEffect.execute(game.id, resolver)
+    SenatePhaseEndEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -1991,9 +2003,10 @@ def test_hrao_must_select_an_enemy_leader_in_play(
     hrao_faction = _hrao_faction(game)
 
     # Act
-    result = SelectEnemyLeaderToDieAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         hrao_faction.id,
+        "Select enemy leader to die",
         {SelectEnemyLeaderToDieAction.LEADER_FIELD: "Hannibal"},
         resolver,
     )

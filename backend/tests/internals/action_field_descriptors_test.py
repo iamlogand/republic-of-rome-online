@@ -55,17 +55,28 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
 def test_vote_call_faction_executes_and_marks_faction_called(basic_game: Game):
     # Arrange
     game = basic_game
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.save()
     factions = list(Faction.objects.filter(game=game))
     target_faction = factions[1]
+
+    presiding_magistrate = Senator.objects.filter(
+        game=game, faction=factions[0]
+    ).first()
+    assert presiding_magistrate
+    presiding_magistrate.add_title(Senator.Title.PRESIDING_MAGISTRATE)
+    presiding_magistrate.save()
+
     create_test_motion(game)
 
-    action = CallFactionToVoteAction
     selection = {"target_faction_id": str(target_faction.id)}
 
     # Act
-    result = action.execute(
+    result = GameEngine.execute_action(
         game.id,
         factions[0].id,
+        "Call faction to vote",
         selection,
         FakeRandomResolver(),
     )

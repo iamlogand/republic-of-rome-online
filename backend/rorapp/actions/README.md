@@ -97,7 +97,7 @@ Every action class implements three methods:
 
 Returns the `Faction` if the action is currently available to the player, `None` otherwise. This validates preconditions, not the player's specific input.
 
-The `game_state` parameter is a `GameStateSnapshot` — an object that loads all game data (senators, factions, wars, etc.) into memory once, so action methods can read state without repeated DB queries. It is created by `manage_actions()` in `meta/action_manager.py` and passed to both `is_allowed` and `get_schema` for every action and faction. `is_allowed` also accepts a `GameStateLive` (which queries the DB on each property access) for calls outside that flow; prefer the snapshot when available.
+The `game_state` parameter is a `GameStateSnapshot` — an object that loads all game data (senators, factions, wars, etc.) into memory once, so action methods can read state without repeated DB queries. It is passed to both `is_allowed` and `get_schema` for every action and faction.
 
 ### `get_schema()`
 
@@ -108,8 +108,10 @@ Called only when `is_allowed()` has already returned a `Faction`. Receives that 
 Full signature:
 
 ```python
-def execute(cls, game_id: int, faction_id: int, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
+def execute(cls, game_id: int, faction_id: int, snapshot: GameStateSnapshot, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
 ```
+
+`snapshot` is a fresh `GameStateSnapshot` created by the engine just before calling `execute()`. Use it instead of querying the DB directly when you need to read game state.
 
 `selection` keys match the `name` of each field descriptor (plus any `context` keys — see Context below). Re-validate inputs here — do not trust that the client submitted exactly what the field descriptors offered.
 

@@ -1,7 +1,7 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.special_major_prosecution import (
+from rorapp.helpers.cold.special_major_prosecution import (
     conclude_special_major_prosecution,
     log_prosecution_cancelled,
 )
@@ -26,7 +26,9 @@ class CancelSpecialMajorProsecutionEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
         trial = game.current_prosecution

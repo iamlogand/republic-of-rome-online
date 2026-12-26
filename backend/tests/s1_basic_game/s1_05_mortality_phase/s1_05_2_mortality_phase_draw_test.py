@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.models import EnemyLeader, Game, Senator, War
 from rorapp.engine import GameEngine
 

@@ -2,10 +2,10 @@ import pytest
 from rorapp.actions.appoint_dictator import AppointDictatorAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.dictator_appointment import appoint_dictator
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
-from rorapp.helpers.resume_interrupted_sub_phase import resume_interrupted_sub_phase
-from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
+from rorapp.helpers.cold.dictator_appointment import appoint_dictator
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
+from rorapp.helpers.cold.resume_interrupted_sub_phase import resume_interrupted_sub_phase
+from rorapp.helpers.cold.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Game, Log, Senator, War
 
 
@@ -182,8 +182,8 @@ def test_replacement_dictator_requires_agreement_after_suggested_candidate_dies(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction.execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.execute_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
     GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
@@ -219,8 +219,8 @@ def test_consul_agreement_survives_assassination_of_another_senator(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction.execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.execute_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
     GameEngine.tick(game.id, resolver)
     game.refresh_from_db()
@@ -436,8 +436,8 @@ def test_change_appointed_dictator_same_nominee_does_not_appoint(
     faction_1 = claudius.faction
     assert faction_0 is not None
     assert faction_1 is not None
-    AppointDictatorAction.execute(
-        game.id, faction_0.id, {"Dictator": valerius.id}, resolver
+    GameEngine.execute_action(
+        game.id, faction_0.id, "Appoint Dictator", {"Dictator": valerius.id}, resolver
     )
 
     # Act

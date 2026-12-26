@@ -3,7 +3,7 @@ from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import get_voting_motion
+from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
 
@@ -87,8 +87,8 @@ def test_cannot_buy_more_votes_than_talents(basic_game: Game, resolver: FakeRand
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        basic_game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.execute_action(
+        basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert

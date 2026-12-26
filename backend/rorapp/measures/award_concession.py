@@ -2,9 +2,9 @@ from typing import List, Tuple
 
 from rorapp.classes.concession import Concession
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.active_motion import has_unavailable_proposal
-from rorapp.helpers.proposal_available import awarding_concession_proposal_available
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
+from rorapp.helpers.cold.proposal_available import awarding_concession_proposal_available
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.models.game import GameEffect
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
@@ -36,7 +36,7 @@ class AwardConcessionMeasure(MeasureBase):
         for c in game.concessions:
             reasons = []
             if has_unavailable_proposal(
-                game, Measure.Type.AWARD_CONCESSION, {"concession": c}
+                projection.motions, game.turn, Measure.Type.AWARD_CONCESSION, {"concession": c}
             ):
                 reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
             if c == Concession.LAND_COMMISSIONER.value:
@@ -96,7 +96,7 @@ class AwardConcessionMeasure(MeasureBase):
             errors.append(V.INVALID_SENATOR)
 
         if concession and senator:
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.AWARD_CONCESSION, {"concession": concession, "senator": senator}
             ):
                 errors.append(V.PREVIOUSLY_REJECTED)

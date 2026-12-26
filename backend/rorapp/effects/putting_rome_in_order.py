@@ -3,10 +3,10 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.destroy_concession import destroy_concession
-from rorapp.helpers.enemy_leader_dies import resolve_enemy_leader_dies
-from rorapp.helpers.statesman import statesman_in_play
-from rorapp.helpers.text import format_list, possessive
+from rorapp.effects.helpers.cold.destroy_concession import destroy_concession
+from rorapp.helpers.cold.enemy_leader_dies import resolve_enemy_leader_dies
+from rorapp.helpers.hot.statesman import statesman_in_play
+from rorapp.helpers.hot.text import format_list, possessive
 from rorapp.models import EnemyLeader, Game, Log, Senator, War
 
 TAX_FARMERS_BY_ROLL = {
@@ -29,7 +29,9 @@ class PuttingRomeInOrderEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
 

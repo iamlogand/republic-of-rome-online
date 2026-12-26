@@ -1,7 +1,7 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.resolve_combat import resolve_combat
+from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Senator, War
 
 
@@ -21,7 +21,9 @@ class CombatResolutionEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         campaigns = Campaign.objects.filter(game=game.id, dissolved=False).order_by("id")
         wars = (

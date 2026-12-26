@@ -194,6 +194,11 @@ def test_pressure_knights_rejected_when_targeting_another_factions_senator(forum
     faction1.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
     faction1.save()
 
+    senator_from_faction1 = faction1.senators.first()
+    assert senator_from_faction1 is not None
+    senator_from_faction1.knights = 1
+    senator_from_faction1.save()
+
     senator_from_faction2 = faction2.senators.first()
     assert senator_from_faction2 is not None
     senator_from_faction2.knights = 1
@@ -202,9 +207,10 @@ def test_pressure_knights_rejected_when_targeting_another_factions_senator(forum
     GameEngine.tick(game.id)
 
     # Act
-    result = PressureKnightAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction1.id,
+        "Pressure knight",
         {"Pressures": {str(senator_from_faction2.id): 1}},
         resolver,
     )
@@ -232,9 +238,10 @@ def test_pressure_knights_rejected_when_pressures_is_not_a_dict(forum_game: Game
     GameEngine.tick(game.id)
 
     # Act
-    result = PressureKnightAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Pressure knight",
         {"Pressures": [1, 2, 3]},
         resolver,
     )
@@ -260,9 +267,10 @@ def test_pressure_knights_rejected_with_unrecognized_selection_key(forum_game: G
     GameEngine.tick(game.id)
 
     # Act
-    result = PressureKnightAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Pressure knight",
         {"wrong_key": {str(senator.id): 1}},
         resolver,
     )

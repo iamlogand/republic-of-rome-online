@@ -4,11 +4,11 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_voting_motion
-from rorapp.helpers.finish_prosecution import finish_prosecution
-from rorapp.helpers.kill_senator import kill_senator
-from rorapp.helpers.motion_result import log_motion_result
-from rorapp.helpers.text import format_list
+from rorapp.helpers.cold.active_motion import get_voting_motion
+from rorapp.helpers.cold.finish_prosecution import finish_prosecution
+from rorapp.helpers.cold.kill_senator import kill_senator
+from rorapp.effects.helpers.cold.motion_result import log_motion_result
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
@@ -48,7 +48,9 @@ class ResolveProsecutionEffect(EffectBase):
         return has_accused and has_prosecutor
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
         motion = get_voting_motion(game)

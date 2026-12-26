@@ -507,8 +507,8 @@ def test_cannot_release_wrong_number_of_units(revenue_game: Game):
     revenue_game.save()
 
     # Act
-    result = ReleaseRebelLegionsAction.execute(
-        revenue_game.id, faction.id, {"Legions": [legions[0].id]}, FakeRandomResolver()
+    result = GameEngine.execute_action(
+        revenue_game.id, faction.id, "Release rebel legions", {"Legions": [legions[0].id]}, FakeRandomResolver()
     )
 
     # Assert
@@ -522,9 +522,10 @@ def test_cannot_release_units_outside_rebel_campaign(revenue_game: Game):
     reserve_legion = Legion.objects.create(game=revenue_game, number=5)
 
     # Act
-    result = ReleaseRebelLegionsAction.execute(
+    result = GameEngine.execute_action(
         revenue_game.id,
         faction.id,
+        "Release rebel legions",
         {"Legions": [reserve_legion.id, legions[0].id]},
         FakeRandomResolver(),
     )

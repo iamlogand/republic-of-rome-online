@@ -5,7 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_active_proposal
 from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -97,7 +97,7 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
 
     # Assert
     game.refresh_from_db()
-    assert len(get_defeated_proposals(game)) > 0
+    assert len(get_defeated_measures(game)) > 0
 
 
 @pytest.mark.django_db

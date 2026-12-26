@@ -3,7 +3,8 @@ from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.consul_for_life import get_consul_for_life
+from rorapp.helpers.hot.campaign_properties import is_land_victory
+from rorapp.helpers.hot.consul_for_life import get_consul_for_life
 from rorapp.models import Game, Log, Senator
 
 
@@ -15,12 +16,14 @@ class GameOverConsulForLifeEffect(EffectBase):
         return (
             game_state.game.phase == Game.Phase.REVOLUTION
             and game_state.game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
-            and not any(c.land_victory for c in game_state.campaigns)
+            and not any(is_land_victory(c) for c in game_state.campaigns)
             and get_consul_for_life(game_state.senators) is not None
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         consul_for_life = get_consul_for_life(
             Senator.objects.filter(game=game_id, alive=True).select_related("faction")
         )

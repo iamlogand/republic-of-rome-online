@@ -1,5 +1,5 @@
 import pytest
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import Faction, Game, Senator
 
 

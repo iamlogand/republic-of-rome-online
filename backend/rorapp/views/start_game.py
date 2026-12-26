@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rorapp.classes.concession import Concession
 from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
-from rorapp.helpers.game_data import load_enemy_leaders, load_senators, load_statesmen
+from rorapp.helpers.hot.game_data import load_enemy_leaders, load_senators, load_statesmen
 from rorapp.models import Faction, Game, Legion, Log, Senator, War
 
 

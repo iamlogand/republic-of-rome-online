@@ -3,7 +3,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import has_unavailable_proposal
+from rorapp.helpers.cold.active_motion import has_unavailable_proposal
 from rorapp.models import Game, Measure, Senator
 from tests.helpers import create_test_motion
 

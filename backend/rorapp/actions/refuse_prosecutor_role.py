@@ -1,11 +1,10 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.helpers.clear_proposal_state import clear_proposal_state
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
 from rorapp.models import AvailableAction, Faction, Game, Motion, Senator, Log
 
 
@@ -15,7 +14,7 @@ class RefuseProsecutorRoleAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -23,13 +22,10 @@ class RefuseProsecutorRoleAction(ActionBase):
             faction
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and has_active_proposal(game_state.game)
+            and has_active_proposal(game_state.motions)
             and any(
-                s
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+                s for s in get_faction_senators(game_state.senators, faction.id)
+                if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
             )
         ):
             return faction
@@ -55,6 +51,7 @@ class RefuseProsecutorRoleAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

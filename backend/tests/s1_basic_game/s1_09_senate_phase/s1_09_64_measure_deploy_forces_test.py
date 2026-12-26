@@ -1,5 +1,5 @@
 import pytest
-from rorapp.measures.meta.manager import execute_motion
+from rorapp.engine import execute_motion
 from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 
 

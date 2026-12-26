@@ -1,12 +1,12 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.force_options import (
+from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.proposal_available import disbanding_forces_proposal_available
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -92,7 +92,7 @@ class DisbandForcesMeasure(MeasureBase):
 
         if not errors:
             from rorapp.models import Measure
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.DISBAND_FORCES,
                 {"legion_ids": legion_ids, "fleet_ids": fleet_ids},
             ):

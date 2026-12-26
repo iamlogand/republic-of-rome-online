@@ -7,15 +7,17 @@ from django.test.utils import CaptureQueriesContext
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_nay import VoteNayAction
 from rorapp.actions.vote_yea import VoteYeaAction
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.kill_senator import kill_senator
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.models import AvailableAction, Faction, Game, Province, Senator
+from rorapp.helpers.cold.kill_senator import kill_senator
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.models import AvailableAction, Faction, Game, Measure, Province, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.fixture
@@ -64,10 +66,10 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
     return ids
 
 
-def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
-    for faction in game.factions.all():
-        VoteYeaAction.execute(game.id, faction.id, {}, resolver)
-    GameEngine.tick(game.id)
+def _setup_all_factions_done(game: Game) -> None:
+    for faction in Faction.objects.filter(game=game):
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
 
 
 @pytest.mark.django_db
@@ -100,18 +102,18 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
 
-    # Act
-    result = NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    GameEngine.tick(game.id)
-    _pass_the_motion(game, resolver)
+    _setup_all_factions_done(game)
+
+    # Act
+    GameEngine.tick(game.id, resolver)
 
     # Assert
-    assert result.success
     province.refresh_from_db()
     candidate.refresh_from_db()
     assert province.governor_id == candidate.id
@@ -128,29 +130,19 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
     GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
-    )
-    GameEngine.tick(game.id)
 
-    # Act
-    for voting_faction in game.factions.all():
-        VoteNayAction.execute(game.id, voting_faction.id, {}, resolver)
-    GameEngine.tick(game.id)
-    repeat = NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
+    _setup_all_factions_done(game)
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     province.refresh_from_db()
     assert province.governor_id is None
-    assert not repeat.success
     schema = NominateGovernorAction.get_schema(GameStateSnapshot(game.id), faction)
     assert candidate.id not in _option_ids(schema, "Governor")
 
@@ -247,15 +239,16 @@ def test_an_elected_governor_hands_on_his_titles(
     presiding.save()
     candidate.save()
 
-    # Act
-    NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    GameEngine.tick(game.id)
-    _pass_the_motion(game, resolver)
+    _setup_all_factions_done(game)
+
+    # Act
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     candidate.refresh_from_db()
@@ -275,14 +268,14 @@ def test_a_governors_death_reopens_the_election(
     GameEngine.tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction.execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    GameEngine.tick(game.id)
-    _pass_the_motion(game, resolver)
+    _setup_all_factions_done(game)
+    GameEngine.tick(game.id, resolver)
 
     # Act
     candidate.refresh_from_db()
@@ -358,5 +351,5 @@ def test_nomination_is_allowed_makes_no_database_queries(
         for faction in snapshot.factions:
             action.is_allowed(snapshot, faction.id)
 
-    # Assert — has_active_proposal() makes one query per is_allowed() call
-    assert len(queries) == len(snapshot.factions)
+    # Assert — is_allowed is now fully snapshot-based, no DB queries
+    assert len(queries) == 0

@@ -22,16 +22,13 @@ def _collect_revenue(game: Game, droughts: int, popularity: int = 0) -> Senator:
 
 def _profiteer(senator: Senator, resolver: FakeRandomResolver) -> bool:
     assert senator.faction_id is not None
-    return (
-        ProfiteerFromFamineAction
-        .execute(
-            senator.game_id,
-            senator.faction_id,
-            {"Concession": Concession.SICILIAN_GRAIN.value},
-            resolver,
-        )
-        .success
-    )
+    return GameEngine.execute_action(
+        senator.game_id,
+        senator.faction_id,
+        "Profiteer from famine",
+        {"Concession": Concession.SICILIAN_GRAIN.value},
+        resolver,
+    ).success
 
 
 @pytest.mark.django_db

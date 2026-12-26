@@ -119,9 +119,7 @@ AT_LEAST_SOME_FORCES_OR_COMMANDER = (
 ALL_LEGIONS_MUST_BE_RECALLED = (
     "All legions must be recalled when recalling the commander"
 )
-ALL_FLEETS_MUST_BE_RECALLED = (
-    "All fleets must be recalled when recalling the commander"
-)
+ALL_FLEETS_MUST_BE_RECALLED = "All fleets must be recalled when recalling the commander"
 
 
 def legion_not_in_campaign(legion_id: int) -> str:

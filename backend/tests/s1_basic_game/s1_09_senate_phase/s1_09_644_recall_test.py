@@ -5,7 +5,9 @@ from rorapp.actions.propose_replacing_proconsul import ProposeReplacingProconsul
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import get_current_description, has_active_proposal
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import get_current_description, has_active_proposal
+from rorapp.helpers.hot.campaign_properties import get_campaign_display_name
 from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
 
@@ -97,15 +99,15 @@ def test_fleet_only_proconsul_cannot_be_left_without_fleets(
     faction = game.factions.get(position=1)
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeRecallingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Fleets": [str(fleet.id)],
             "Recall commander": False,
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -137,14 +139,14 @@ def test_empty_recall_selection_only_accepts_commander_without_units(
         unit_type.objects.create(game=game, number=1, campaign=campaign)
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeRecallingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Recall commander": recall_commander,
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -154,7 +156,7 @@ def test_empty_recall_selection_only_accepts_commander_without_units(
         desc = get_current_description(game)
         assert desc is not None
         assert desc == (
-            f"Recall {proconsul.display_name} from {campaign.display_name} in the {campaign.war.name}"
+            f"Recall {proconsul.display_name} from {get_campaign_display_name(campaign)} in the {campaign.war.name}"
         )
     else:
         assert result.message == "No legions or fleets selected."
@@ -272,15 +274,15 @@ def test_commanderless_land_force_can_be_partially_recalled(
     faction = game.factions.get(position=1)
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeRecallingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Legions": [str(legion.id)] if recall_legions else [],
             "Fleets": [] if recall_legions else [str(f.id) for f in fleets],
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -447,14 +449,14 @@ def test_replacement_rejects_missing_battle_units_or_fleet_support(
     assert faction is not None
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeReplacingProconsulAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Replacement commander": str(field_consul.id),
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert
@@ -511,14 +513,14 @@ def test_replacement_requests_consent_only_below_minimum_force(
     assert faction is not None
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeReplacingProconsulAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Replacement commander": str(commander.id),
         },
-        random_resolver=resolver,
+        resolver,
     )
     GameEngine.tick(game.id, resolver)
 
@@ -563,14 +565,14 @@ def test_defeated_risky_replacement_does_not_require_consent(
     assert faction is not None
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeReplacingProconsulAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Campaign": str(campaign.id),
             "Replacement commander": str(field_consul.id),
         },
-        random_resolver=resolver,
+        resolver,
     )
 
     # Assert

@@ -1,15 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals, has_defeated_proposal
-from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
-from rorapp.helpers.proposal_available import consular_election_proposal_available
-from rorapp.helpers.senate_proposal import log_proposal, senate_open_for_proposals
-from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.hot.consul_candidates import get_eligible_consul_pairs
+from rorapp.helpers.cold.proposal_available import consular_election_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator
 
 
 class NominateConsulsAction(ActionBase):
@@ -18,7 +19,7 @@ class NominateConsulsAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -26,27 +27,7 @@ class NominateConsulsAction(ActionBase):
             faction
             and senate_open_for_proposals(game_state, Game.SubPhase.CONSULAR_ELECTION)
             and consular_election_proposal_available(game_state)
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
-            )
-            and (
-                any(
-                    s
-                    for s in game_state.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                )
-                and not any(
-                    f
-                    for f in game_state.factions
-                    if f.id != faction.id
-                    and f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-                )
-                or faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            )
+            and faction_can_propose(game_state, faction)
         ):
             return faction
         return None
@@ -56,7 +37,7 @@ class NominateConsulsAction(ActionBase):
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
         pairs = get_eligible_consul_pairs(
-            snapshot.senators, get_defeated_proposals(snapshot.game)
+            snapshot.senators, snapshot.defeated_measures
         )
         candidate_senators = sorted(
             {s for pair in pairs for s in pair},
@@ -75,14 +56,7 @@ class NominateConsulsAction(ActionBase):
                         "name": "Consul 1",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                                "signals": {
-                                    "consul_1": s.id,
-                                },
-                            }
+                            senator_option(s, signals={"consul_1": s.id})
                             for s in candidate_senators
                         ],
                     },
@@ -91,18 +65,13 @@ class NominateConsulsAction(ActionBase):
                         "name": "Consul 2",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                                "conditions": [
-                                    {
-                                        "value1": "signal:consul_1",
-                                        "operation": "!=",
-                                        "value2": s.id,
-                                    },
-                                ],
-                            }
+                            senator_option(s, conditions=[
+                                {
+                                    "value1": "signal:consul_1",
+                                    "operation": "!=",
+                                    "value2": s.id,
+                                },
+                            ])
                             for s in candidate_senators
                         ],
                     },
@@ -116,6 +85,7 @@ class NominateConsulsAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -145,40 +115,24 @@ class NominateConsulsAction(ActionBase):
                 )
 
         # Check if these candidates were previously defeated
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.ELECT_CONSULS,
             {"consul_1": candidates[0].id, "consul_2": candidates[1].id},
         ):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "consul_1": candidates[0].id,
             "consul_2": candidates[1].id,
         }
         names = sorted([candidates[0].display_name, candidates[1].display_name])
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.ELECT_CONSULS,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=f"Elect consuls {names[0]} and {names[1]}",
+        create_voting_motion(
+            game, faction, Measure.Type.ELECT_CONSULS, params,
+            f"Elect consuls {names[0]} and {names[1]}",
+            named_senators=candidates,
         )
-
-        for candidate in candidates:
-            motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-            candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-            candidate.save()
-        motion.save(update_fields=["senator_roles"])
 
         log_proposal(game_id, faction, game)
 

@@ -1,7 +1,7 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import load_statesmen
+from rorapp.helpers.hot.game_data import load_statesmen
 from rorapp.models import Game, Log, Senator
 
 
@@ -15,7 +15,9 @@ class SenatePhaseStartEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
 

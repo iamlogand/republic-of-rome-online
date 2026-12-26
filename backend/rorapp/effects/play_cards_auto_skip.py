@@ -2,7 +2,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.get_next_faction_in_order import get_next_faction_in_order
+from rorapp.helpers.hot.get_next_faction_in_order import get_next_faction_in_order
 from rorapp.models import Faction, Game, Log
 
 
@@ -23,7 +23,9 @@ class PlayCardsAutoSkipEffect(EffectBase):
         return current_faction is not None and len(current_faction.cards) == 0
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         factions = Faction.objects.filter(game=game_id)
         current_faction = factions.get(status_items__contains=[FactionStatusItem.AWAITING_DECISION.value])
 

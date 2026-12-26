@@ -3,7 +3,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.resolve_combat import resolve_combat
+from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Faction, Game, Senator
 from rorapp.models.log import Log
 
@@ -30,7 +30,9 @@ class PreferredAttackerEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         imminent_campaigns = Campaign.objects.filter(game=game_id, dissolved=False, imminent=True)
         potential_attackers = [c.commander for c in imminent_campaigns]
         preferred_attackers = [

@@ -3,7 +3,7 @@ from django.db import IntegrityError
 
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.get_game_state import get_public_game_state
-from rorapp.helpers.provinces import province_static_fields
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.models import Game, Province
 from rorapp.serializers import ProvinceSerializer
 

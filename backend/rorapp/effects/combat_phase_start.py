@@ -14,7 +14,9 @@ class CombatPhaseStartEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         campaigns = (
             Campaign.objects.filter(game=game.id, dissolved=False)

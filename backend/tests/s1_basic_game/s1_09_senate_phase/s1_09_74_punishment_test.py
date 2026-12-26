@@ -4,12 +4,12 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import (
+from rorapp.helpers.cold.active_motion import (
     get_current_description,
     get_voting_motion,
     has_active_proposal,
 )
-from rorapp.helpers.special_major_prosecution import (
+from rorapp.helpers.cold.special_major_prosecution import (
     special_major_prosecution_proposal,
 )
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
@@ -714,9 +714,10 @@ def test_faction_already_targeted_cannot_be_targeted_again_during_a_trial(
     assert junius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         junius.faction_id,
+        "Attempt assassination",
         {"Assassin": junius.id, "Target": manlius.id, "Assassin cards": 0},
         resolver,
     )

@@ -1,12 +1,10 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.game_data import get_senator_codes, load_senators, load_statesmen
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.helpers.hot.game_data import get_senator_codes, load_senators, load_statesmen
 from rorapp.models import AvailableAction, Faction, Game, Legion, Log, Senator, War
 
 _STATESMAN_PREFIX = "statesman:"
@@ -18,7 +16,7 @@ class PlayStatesmanAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -102,6 +100,7 @@ class PlayStatesmanAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

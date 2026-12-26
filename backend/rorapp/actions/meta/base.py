@@ -1,10 +1,17 @@
 from typing import Any, ClassVar, Dict, List, Optional
 
-from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction
+
+
+class ExecutionResult:
+    success: bool
+    message: str
+
+    def __init__(self, success: bool = True, message: str = ""):
+        self.success = success
+        self.message = message
 
 
 class ActionBase:
@@ -33,7 +40,7 @@ class ActionBase:
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         """
         This validates whether the action should be available to the player,
@@ -61,6 +68,7 @@ class ActionBase:
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

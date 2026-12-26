@@ -17,7 +17,9 @@ class InitiativeFirstEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         # Passage of time: remove temporary event effects from the forum (§1.07.1)
         game = Game.objects.get(id=game_id)
         permanent_effects = {

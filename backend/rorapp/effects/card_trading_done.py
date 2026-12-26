@@ -16,7 +16,9 @@ class CardTradingDoneEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:
             faction.remove_status_item(FactionStatusItem.DONE)

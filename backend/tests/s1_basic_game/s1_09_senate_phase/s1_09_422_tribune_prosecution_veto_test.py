@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import has_active_proposal, get_defeated_proposals
+from rorapp.helpers.cold.active_motion import has_active_proposal, get_defeated_measures
 from rorapp.models import Faction, Game, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -76,7 +76,7 @@ def test_vetoed_prosecution_added_to_defeated_proposals(
     GameEngine.submit_action(game.id, non_censor_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
-    assert len(get_defeated_proposals(game)) > 0
+    assert len(get_defeated_measures(game)) > 0
 
 
 @pytest.mark.django_db

@@ -2,7 +2,7 @@ import pytest
 import threading
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.helpers.active_motion import get_voting_motion
+from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.models import AvailableAction, Faction, Game
 from rorapp.engine import GameEngine
 from rorapp.views.submit_action import SubmitActionViewSet

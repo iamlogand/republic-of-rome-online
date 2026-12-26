@@ -2,15 +2,13 @@ from typing import Any, Dict, List, Optional
 
 from django.utils.timezone import now
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import get_senator_codes
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senators
-from rorapp.helpers.text import format_list
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senators
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -110,7 +108,7 @@ class GiveSpeechAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         if not (
             game_state.game.phase == Game.Phase.POPULATION
@@ -152,6 +150,7 @@ class GiveSpeechAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

@@ -1,13 +1,17 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.proposal_available import awarding_concession_proposal_available
-from rorapp.helpers.senate_proposal import faction_can_propose, log_proposal, senate_open_for_proposals
-from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
+from rorapp.helpers.cold.game_properties import get_available_concessions
+from rorapp.helpers.hot.game_properties import get_available_concessions as get_available_concessions_hot
+from rorapp.helpers.cold.proposal_available import awarding_concession_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator
 
 
 class ProposeAwardingConcessionAction(ActionBase):
@@ -16,7 +20,7 @@ class ProposeAwardingConcessionAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -58,7 +62,7 @@ class ProposeAwardingConcessionAction(ActionBase):
                                 "value": c,
                                 "name": c,
                             }
-                            for c in snapshot.game.available_concessions
+                            for c in get_available_concessions_hot(snapshot.game, snapshot.defeated_measures)
                         ],
                     },
                     {
@@ -66,11 +70,7 @@ class ProposeAwardingConcessionAction(ActionBase):
                         "name": "Senator",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in senators
                         ],
                     },
@@ -84,6 +84,7 @@ class ProposeAwardingConcessionAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -98,7 +99,7 @@ class ProposeAwardingConcessionAction(ActionBase):
         except ValueError:
             return ExecutionResult(False, "Invalid concession.")
 
-        if concession_value not in game.available_concessions:
+        if concession_value not in get_available_concessions(game):
             return ExecutionResult(False, "Concession is not available.")
 
         # Get senator
@@ -107,27 +108,12 @@ class ProposeAwardingConcessionAction(ActionBase):
         )
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {"concession": concession.value, "senator": senator.id}
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.AWARD_CONCESSION,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=f"Award the {concession.value} concession to {senator.display_name}",
+        create_voting_motion(
+            game, faction, Measure.Type.AWARD_CONCESSION, params,
+            f"Award the {concession.value} concession to {senator.display_name}",
+            named_senators=[senator],
         )
-
-        motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-        motion.save(update_fields=["senator_roles"])
-        senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        senator.save()
 
         log_proposal(game_id, faction, game)
 

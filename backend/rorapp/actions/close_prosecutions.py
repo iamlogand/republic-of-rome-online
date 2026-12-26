@@ -1,12 +1,10 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.helpers.end_prosecutions import end_prosecutions
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.cold.end_prosecutions import end_prosecutions
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
 
@@ -16,7 +14,7 @@ class CloseProsecutionsAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -33,7 +31,7 @@ class CloseProsecutionsAction(ActionBase):
         if (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not has_active_proposal(game_state.game)
+            and not has_active_proposal(game_state.motions)
             and censor.has_title(Senator.Title.PRESIDING_MAGISTRATE)
             and censor.faction
             and censor.faction.id == faction.id
@@ -67,6 +65,7 @@ class CloseProsecutionsAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

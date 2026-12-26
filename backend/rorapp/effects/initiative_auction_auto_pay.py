@@ -2,6 +2,7 @@ from typing import List
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.base import EffectBase
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Log, Senator
 
@@ -34,12 +35,8 @@ class InitiativeAuctionAutoPayEffect(EffectBase):
                         bid_amount
                         and len(
                             [
-                                s
-                                for s in game_state.senators
-                                if s.faction
-                                and s.faction.id == faction.id
-                                and s.talents >= bid_amount
-                                and s.alive
+                                s for s in get_faction_senators(game_state.senators, faction.id)
+                                if s.talents >= bid_amount
                                 and not s.captive
                                 and s.location == "Rome"
                             ]
@@ -51,7 +48,9 @@ class InitiativeAuctionAutoPayEffect(EffectBase):
         return False
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:

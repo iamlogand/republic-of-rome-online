@@ -7,15 +7,17 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders, get_matching_wars
-from rorapp.helpers.game_data import (
+from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
+from rorapp.effects.helpers.cold.enemy_leaders import get_matching_wars
+from rorapp.helpers.hot.game_data import (
     load_enemy_leaders,
-    load_events,
     load_senators,
 )
-from rorapp.helpers.handle_event import handle_event
-from rorapp.helpers.statesman import statesman_in_play
-from rorapp.helpers.text import format_list, to_family_adjective
+from rorapp.effects.helpers.hot.game_data import load_events
+from rorapp.effects.helpers.cold.handle_event import handle_event
+from rorapp.helpers.hot.statesman import statesman_in_play
+from rorapp.helpers.hot.text import format_list
+from rorapp.effects.helpers.hot.text import to_family_adjective
 from rorapp.models import EnemyLeader, Faction, Game, Log, Senator, War
 
 
@@ -29,7 +31,9 @@ class InitiativeRollEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
 

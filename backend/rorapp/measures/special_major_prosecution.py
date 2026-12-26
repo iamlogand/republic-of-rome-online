@@ -1,9 +1,9 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.prosecution_eligible import has_major_prosecution_target
-from rorapp.helpers.senator_options import get_senator_options_with_availability
-from rorapp.helpers.text import pluralize, possessive
+from rorapp.helpers.hot.prosecution_eligible import has_major_prosecution_target
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
+from rorapp.helpers.hot.text import pluralize, possessive
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -30,7 +30,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
         if not censor:
             reasons.append(R.NO_CENSOR_IN_OFFICE)
         elif not has_major_prosecution_target(
-            projection.senators, projection.defeated_proposals, censor.id
+            projection.senators, projection.defeated_measures, censor.id
         ):
             reasons.append(R.NO_ELIGIBLE_SPECIAL_MAJOR_PROSECUTION)
 
@@ -55,9 +55,9 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
                 reasons.append(R.CANNOT_PROSECUTE_CENSOR)
             if not s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
                 reasons.append(R.NOT_CORRUPT_IN_OFFICE)
-            if projection.has_defeated_measure_match(
+            if projection.has_defeated_measure(
                 Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
-            ) or projection.has_defeated_measure_match(
+            ) or projection.has_defeated_measure(
                 Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
             ):
                 reasons.append(R.ALREADY_PROSECUTED_THIS_PHASE)

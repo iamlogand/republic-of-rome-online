@@ -3,9 +3,10 @@ from rorapp.actions.nominate_censor import NominateCensorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import get_voting_motion
-from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
-from rorapp.models import Faction, Game, Senator
+from rorapp.helpers.cold.active_motion import get_voting_motion
+from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
+from rorapp.models import Faction, Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 def _setup_all_factions_done(game: Game):
@@ -26,14 +27,12 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
     senators[2].add_status_item(Senator.StatusItem.MAJOR_CORRUPT)
     senators[2].save()
 
-    assert julius.faction_id is not None
-    faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
-
-    motion = get_voting_motion(game)
-    assert motion is not None
-    motion.vote_modifiers["popular_appeal_yea"] = 15
-    motion.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_CENSOR,
+        parameters={"senator": cornelius.id},
+    )
     _setup_all_factions_done(game)
 
     # Act
@@ -61,14 +60,12 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
     senators[2].add_title(Senator.Title.PRIOR_CONSUL)
     senators[2].save()
 
-    assert julius.faction_id is not None
-    faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction.execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
-
-    motion = get_voting_motion(game)
-    assert motion is not None
-    motion.vote_modifiers["accused_influence_nay"] = 15
-    motion.save()
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_CENSOR,
+        parameters={"senator": cornelius.id},
+    )
     _setup_all_factions_done(game)
 
     # Act

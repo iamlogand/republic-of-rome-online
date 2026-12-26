@@ -6,14 +6,13 @@ from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import (
+from rorapp.helpers.cold.active_motion import (
     get_current_description,
-    get_defeated_proposals,
+    get_defeated_measures,
     get_voting_motion,
     has_active_proposal,
 )
-from rorapp.measures.meta.manager import submit_motion_for_voting
-from rorapp.measures.meta.manager import run_pipeline
+from rorapp.engine import submit_motion_for_voting, run_measure_pipeline as run_pipeline
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -321,13 +320,13 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     motion.refresh_from_db()
     assert motion.status == Motion.Status.REJECTED
     game.refresh_from_db()
-    defeated = get_defeated_proposals(game)
+    defeated = get_defeated_measures(game)
     assert len(defeated) > 0
 
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
-    from rorapp.helpers.active_motion import has_single_measure_proposal
-    assert has_single_measure_proposal(
+    from rorapp.helpers.cold.active_motion import has_defeated_measure
+    assert has_defeated_measure(
         defeated,
         Measure.Type.ELECT_CONSULS,
         {"consul_1": min(fabius.id, julius.id), "consul_2": max(fabius.id, julius.id)},
@@ -378,4 +377,4 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
 
     # Assert
     game.refresh_from_db()
-    assert get_defeated_proposals(game) == []
+    assert get_defeated_measures(game) == []

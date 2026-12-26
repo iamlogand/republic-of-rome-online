@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion
+from rorapp.helpers.cold.active_motion import has_active_proposal, get_voting_motion
 from rorapp.models import AvailableAction, Faction, Game, Measure, Senator
 from tests.helpers import create_test_motion
 

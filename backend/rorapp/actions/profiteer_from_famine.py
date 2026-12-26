@@ -1,15 +1,15 @@
 from typing import Any, Dict, List, Optional, Tuple
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.helpers.cold.game_properties import get_famine_severity
+from rorapp.helpers.hot.game_properties import get_famine_severity as get_famine_severity_hot
 from rorapp.classes.concession import GRAIN_CONCESSION_REVENUE, Concession
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 def _unclaimed_grain_concessions(
-    game_state: GameStateLive | GameStateSnapshot, faction_id: int
+    game_state: GameStateSnapshot, faction_id: int
 ) -> List[Tuple[Senator, Concession]]:
     return [
         (s, c)
@@ -27,7 +27,7 @@ class ProfiteerFromFamineAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -36,7 +36,7 @@ class ProfiteerFromFamineAction(ActionBase):
             and game_state.game.phase == Game.Phase.REVENUE
             and game_state.game.sub_phase == Game.SubPhase.REDISTRIBUTION
             and _unclaimed_grain_concessions(game_state, faction.id)
-            and game_state.game.famine_severity > 0
+            and get_famine_severity_hot(game_state.wars, game_state.game) > 0
         ):
             return faction
         return None
@@ -45,7 +45,7 @@ class ProfiteerFromFamineAction(ActionBase):
     def get_schema(
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        severity = snapshot.game.famine_severity
+        severity = get_famine_severity_hot(snapshot.wars, snapshot.game)
         return [
             AvailableAction(
                 game=snapshot.game,
@@ -75,15 +75,15 @@ class ProfiteerFromFamineAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
 
-        game_state = GameStateLive(game_id)
         claim = next(
             (
                 (s, c)
-                for s, c in _unclaimed_grain_concessions(game_state, faction_id)
+                for s, c in _unclaimed_grain_concessions(snapshot, faction_id)
                 if c.value == selection["Concession"]
             ),
             None,
@@ -93,7 +93,7 @@ class ProfiteerFromFamineAction(ActionBase):
         senator, concession = claim
 
         # Revenue already paid the base income, so only the extra multiples are added (1.06.12)
-        severity = game_state.game.famine_severity
+        severity = get_famine_severity(snapshot.game)
         talents = GRAIN_CONCESSION_REVENUE[concession] * severity
         senator.talents += talents
         popularity_loss = -senator.change_popularity(-(severity + 1))

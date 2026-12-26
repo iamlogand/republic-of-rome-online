@@ -1,18 +1,15 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_defeated_proposal
-from rorapp.helpers.proposal_available import disbanding_forces_proposal_available
-from rorapp.helpers.senate_proposal import (
-    faction_can_propose,
-    log_proposal,
-    senate_open_for_proposals,
-)
-from rorapp.helpers.unit_lists import unit_list_to_string
-from rorapp.models import AvailableAction, Faction, Fleet, Game, Legion, Measure, Motion
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.cold.proposal_available import disbanding_forces_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
+from rorapp.models import AvailableAction, Faction, Fleet, Game, Legion, Measure
 
 
 class ProposeDisbandingForcesAction(ActionBase):
@@ -21,7 +18,7 @@ class ProposeDisbandingForcesAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -98,6 +95,7 @@ class ProposeDisbandingForcesAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -137,32 +135,21 @@ class ProposeDisbandingForcesAction(ActionBase):
             )
 
         # Validate proposal
-        if has_defeated_proposal(
-            game,
+        if has_defeated_measure(
+            get_defeated_measures(game),
             Measure.Type.DISBAND_FORCES,
             {"legion_ids": [l.id for l in legions], "fleet_ids": [f.id for f in fleets]},
         ):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
         # Create motion and measure
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
-        )
         params = {
             "legion_ids": [l.id for l in legions],
             "fleet_ids": [f.id for f in fleets],
         }
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.DISBAND_FORCES,
-            position=0,
-            parameters=params,
-            canonical_parameters=params,
-            description=f"Disband {unit_list_to_string(list(legions), list(fleets))}",
+        create_voting_motion(
+            game, faction, Measure.Type.DISBAND_FORCES, params,
+            f"Disband {unit_list_to_string(list(legions), list(fleets))}",
         )
 
         log_proposal(game_id, faction, game)

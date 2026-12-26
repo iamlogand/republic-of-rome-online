@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.concession import Concession
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import Game, Senator
 
 

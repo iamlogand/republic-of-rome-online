@@ -2,7 +2,7 @@ import random
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
+from rorapp.helpers.cold.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Game, Senator
 from rorapp.models.log import Log
 
@@ -29,7 +29,9 @@ class PreferredConsularOfficesEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         senators = Senator.objects.filter(game=game_id, alive=True)
 

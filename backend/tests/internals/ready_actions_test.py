@@ -70,7 +70,7 @@ def test_ready_actions_are_used_for_simultaneous_phases(
     assert ready_action.name == "Ready"
 
     # Act
-    result = ready_action_class().execute(game.id, faction.id, {}, FakeRandomResolver())
+    result = GameEngine.execute_action(game.id, faction.id, ready_action_class.NAME, {}, FakeRandomResolver())
     GameEngine.recompute_state(game.id)
 
     # Assert
@@ -90,8 +90,8 @@ def test_ready_actions_are_used_for_simultaneous_phases(
     assert not_ready_action.name == "Not ready"
 
     # Act
-    result = ready_not_action_class().execute(
-        game.id, faction.id, {}, FakeRandomResolver()
+    result = GameEngine.execute_action(
+        game.id, faction.id, ready_not_action_class.NAME, {}, FakeRandomResolver()
     )
 
     # Assert

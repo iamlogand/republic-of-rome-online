@@ -1,11 +1,9 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal, has_pm_submittable_motion
+from rorapp.helpers.hot.active_motion import has_active_proposal, has_pm_submittable_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
@@ -16,7 +14,7 @@ class CallFactionToVoteAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -53,10 +51,10 @@ class CallFactionToVoteAction(ActionBase):
         ):
             return None
 
-        has_proposal = has_active_proposal(game_state.game)
+        has_proposal = has_active_proposal(game_state.motions)
         if has_proposal:
             return faction
-        if has_pm_submittable_motion(game_state, faction_id):
+        if has_pm_submittable_motion(game_state.motions, faction_id):
             return faction
 
         return None
@@ -96,6 +94,7 @@ class CallFactionToVoteAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

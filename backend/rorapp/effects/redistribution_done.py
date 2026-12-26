@@ -2,8 +2,8 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.elect_governor import return_governor
-from rorapp.helpers.hrao import set_hrao
+from rorapp.effects.helpers.cold.elect_governor import return_governor
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.models import Faction, Game, Log, Province, Senator
 
 
@@ -18,7 +18,9 @@ class RedistributionDoneEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         # Remove done status
         factions = Faction.objects.filter(game=game_id)

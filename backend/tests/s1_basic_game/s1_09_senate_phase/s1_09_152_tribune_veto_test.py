@@ -5,7 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal, get_voting_motion, get_defeated_proposals
+from rorapp.helpers.cold.active_motion import has_active_proposal, get_voting_motion, get_defeated_measures
 from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Measure, Senator, War
 from tests.helpers import create_test_motion
 
@@ -182,7 +182,7 @@ def test_veto_adds_proposal_to_defeated_proposals(
 
     # Assert
     assert result.success
-    assert len(get_defeated_proposals(game)) > 0
+    assert len(get_defeated_measures(game)) > 0
 
 
 @pytest.mark.django_db
@@ -371,16 +371,16 @@ def test_faction_cannot_veto_while_commander_consent_is_pending(
     assert faction is not None
     faction.cards = ["tribune"]
     faction.save()
+    snapshot = GameStateSnapshot(game.id)
     ProposeDeployingForcesAction.execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
+        game.id, faction.id, snapshot,
+        {
             "Commander": str(field_consul.id),
             "Target war": str(war.id),
             "Legions": [str(l.id) for l in legions],
             "Fleets": [str(f.id) for f in fleets],
         },
-        random_resolver=resolver,
+        resolver,
     )
     snapshot = GameStateSnapshot(game.id)
 

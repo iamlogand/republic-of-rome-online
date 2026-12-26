@@ -9,9 +9,9 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.initiative_first import InitiativeFirstEffect
 from rorapp.engine import GameEngine
-from rorapp.game_state.game_state_live import GameStateLive
-from rorapp.helpers.active_motion import get_disbanded_numbers
-from rorapp.helpers.rhodian_alliance import RHODIAN_FLEETS
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import get_disbanded_numbers
+from rorapp.effects.helpers.cold.rhodian_alliance import RHODIAN_FLEETS
 from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
 from tests.helpers import create_test_motion
 
@@ -391,7 +391,7 @@ def test_senate_can_reject_the_rhodian_alliance_on_the_turn_it_appears(
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateSnapshot(game.id), faction.id)
 
     # Assert
     assert allowed is not None
@@ -413,7 +413,7 @@ def test_senate_cannot_reject_the_rhodian_alliance_on_a_later_turn(
     faction = _setup_senate(game)
 
     # Act
-    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id)
+    allowed = ProposeRejectingRhodianAllianceAction.is_allowed(GameStateSnapshot(game.id), faction.id)
 
     # Assert
     assert allowed is None
@@ -463,7 +463,7 @@ def test_rhodian_alliance_stays_when_the_senate_does_not_reject_it(
     game.refresh_from_db()
     assert len(_fleet_numbers(game)) == 10
     assert game.has_effect(GameEffect.RHODIAN_ALLIANCE)
-    assert ProposeRejectingRhodianAllianceAction.is_allowed(GameStateLive(game.id), faction.id) is None
+    assert ProposeRejectingRhodianAllianceAction.is_allowed(GameStateSnapshot(game.id), faction.id) is None
 
 
 @pytest.mark.django_db
@@ -499,7 +499,7 @@ def test_rhodian_alliance_outlasts_the_next_forum_phase(
     _setup_alliance(game, 1, war)
 
     # Act
-    InitiativeFirstEffect.execute(game.id, resolver)
+    InitiativeFirstEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
 
     # Assert
     game.refresh_from_db()

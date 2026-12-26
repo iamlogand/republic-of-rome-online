@@ -4,11 +4,12 @@ import pytest
 from rorapp.actions.accept_risky_command import AcceptRiskyCommandAction
 from rorapp.actions.nominate_governor import NominateGovernorAction
 from rorapp.actions.vote_yea import VoteYeaAction
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.helpers.cold.active_motion import get_defeated_measures, get_voting_motion, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 
 
@@ -59,9 +60,11 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
 
 def _nominate(game: Game, senator: Senator, resolver: FakeRandomResolver):
     faction = _presiding_faction(game)
+    snapshot = GameStateSnapshot(game.id)
     result = NominateGovernorAction.execute(
         game.id,
         faction.id,
+        snapshot,
         {"Province": _province(game).id, "Governor": senator.id},
         resolver,
     )
@@ -104,9 +107,16 @@ def test_accepting_lets_the_vote_go_ahead(
     result = GameEngine.submit_action(
         game.id, returned_governor.faction.id, "Accept governorship", {}, resolver
     )
+    # Set up passing votes on the existing motion and resolve
+    game.refresh_from_db()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.vote_modifiers["popular_appeal_yea"] = 15
+    motion.save()
     for faction in game.factions.all():
-        VoteYeaAction.execute(game.id, faction.id, {}, resolver)
-    GameEngine.tick(game.id)
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+    GameEngine.tick(game.id, resolver)
 
     # Assert
     assert result.success
@@ -135,7 +145,7 @@ def test_refusing_withdraws_the_motion(
     assert result.success
     game.refresh_from_db()
     assert not has_active_proposal(game)
-    assert get_defeated_proposals(game) == []
+    assert get_defeated_measures(game) == []
     assert _province(game).governor_id is None
     assert Log.objects.filter(
         game=game,

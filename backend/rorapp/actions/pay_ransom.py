@@ -1,16 +1,15 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.actions.helpers.hot.senator_options import senator_option
 from rorapp.models import AvailableAction, Faction, Log, Senator
 
 
 def ransomable_captives(
-    game_state: GameStateLive | GameStateSnapshot, faction: Faction
+    game_state: GameStateSnapshot, faction: Faction
 ) -> List[Senator]:
     """Captives whose own and faction treasuries can pay the ransom (1.10.71)."""
 
@@ -33,7 +32,7 @@ class PayRansomAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction or not ransomable_captives(game_state, faction):
@@ -55,18 +54,13 @@ class PayRansomAction(ActionBase):
                         "type": "select",
                         "name": "Captive",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                                "signals": {
-                                    "ransom": s.ransom,
-                                    "min_from_treasury": max(0, s.ransom - s.talents),
-                                    "max_from_treasury": min(
-                                        faction.treasury, s.ransom
-                                    ),
-                                },
-                            }
+                            senator_option(s, signals={
+                                "ransom": s.ransom,
+                                "min_from_treasury": max(0, s.ransom - s.talents),
+                                "max_from_treasury": min(
+                                    faction.treasury, s.ransom
+                                ),
+                            })
                             for s in ransomable_captives(snapshot, faction)
                         ],
                     },
@@ -93,6 +87,7 @@ class PayRansomAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

@@ -175,8 +175,8 @@ def test_captive_talents_are_left_out_of_redistribution(
     allocation = {f"senator:{captive.id}": 0, "faction_treasury": 7}
 
     # Act
-    result = RedistributeTalentsAction.execute(
-        game.id, captive.faction_id, {"Allocation": allocation}, resolver
+    result = GameEngine.execute_action(
+        game.id, captive.faction_id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -200,9 +200,10 @@ def test_paying_ransom_returns_the_captive_to_rome(
     faction.save()
 
     # Act
-    result = PayRansomAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Pay ransom",
         {"Captive": captive.id, "Talents from the faction treasury": 6},
         resolver,
     )
@@ -245,9 +246,10 @@ def test_ransom_is_paid_in_full_from_the_captive_and_faction_treasuries(
     faction.save()
 
     # Act
-    result = PayRansomAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Pay ransom",
         {"Captive": captive.id, "Talents from the faction treasury": from_treasury},
         resolver,
     )

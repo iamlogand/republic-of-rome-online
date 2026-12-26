@@ -3,8 +3,8 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.rebel_maintenance import pay_rebel_maintenance
-from rorapp.helpers.text import format_list, pluralize
+from rorapp.effects.helpers.cold.rebel_maintenance import pay_rebel_maintenance
+from rorapp.helpers.hot.text import format_list, pluralize
 from rorapp.models import Faction, Game, Log, Senator, War
 
 
@@ -18,7 +18,9 @@ class RevenueEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
 

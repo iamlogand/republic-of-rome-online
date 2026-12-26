@@ -1,7 +1,20 @@
 from typing import Dict, List, Tuple
 from django.utils.timezone import now
 
-from rorapp.models import Campaign, EnemyLeader, Faction, Fleet, Game, Legion, Log, Measure, Motion, Province, Senator, War
+from rorapp.models import (
+    Campaign,
+    EnemyLeader,
+    Faction,
+    Fleet,
+    Game,
+    Legion,
+    Log,
+    Measure,
+    Motion,
+    Province,
+    Senator,
+    War,
+)
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.pending_decision import PendingDecision
 from rorapp.serializers import (
@@ -52,7 +65,9 @@ def get_public_game_state(game_id: int) -> Tuple[Dict, List[int]]:
         Measure.objects.filter(motion__in=motions), many=True
     ).data
     motions_data = MotionSerializer(motions, many=True).data
-    pending_decisions_data = PendingDecisionSerializer(pending_decisions, many=True).data
+    pending_decisions_data = PendingDecisionSerializer(
+        pending_decisions, many=True
+    ).data
     provinces_data = ProvinceSerializer(provinces, many=True).data
     senators_data = SenatorSerializer(senators, many=True).data
     wars_data = WarSerializer(wars, many=True).data

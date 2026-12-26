@@ -3,8 +3,9 @@ from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal
+from rorapp.helpers.cold.active_motion import get_voting_motion, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
+from rorapp.serializers.helpers.cold.game_properties import get_votes_pending
 from tests.helpers import create_test_motion
 
 
@@ -119,8 +120,8 @@ def test_advanced_vote_rejects_abstention_during_land_bill_passage_vote(
     }
 
     # Act
-    result = AdvancedVoteAction.execute(
-        game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.execute_action(
+        game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -144,8 +145,8 @@ def test_advanced_vote_rejects_abstention_during_land_bill_repeal_vote(
     payload = {str(s.id): {"decision": "abstain", "bought_votes": 0} for s in senators}
 
     # Act
-    result = AdvancedVoteAction.execute(
-        game.id, faction.id, {"senator_votes": payload}, resolver
+    result = GameEngine.execute_action(
+        game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
     # Assert
@@ -214,12 +215,11 @@ def test_votes_pending_excludes_senators_away_from_rome(basic_game: Game):
     faction = _call_faction_to_vote(game, "Test proposal")
     abroad = faction.senators.filter(alive=True).first()
     assert abroad is not None
-    pending_with_abroad = game.votes_pending
+    pending_with_abroad = get_votes_pending(game)
 
     # Act
     abroad.location = "Sicilia"
     abroad.save()
 
     # Assert
-    game.refresh_from_db()
-    assert game.votes_pending == pending_with_abroad - abroad.votes
+    assert get_votes_pending(game) == pending_with_abroad - abroad.votes

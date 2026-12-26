@@ -1,15 +1,15 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.active_motion import has_unavailable_proposal
-from rorapp.helpers.game_data import load_land_bills
-from rorapp.helpers.proposal_available import (
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
+from rorapp.helpers.hot.game_data import load_land_bills
+from rorapp.helpers.cold.proposal_available import (
     LAND_BILL_EFFECT,
     LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED,
     LAND_BILL_TYPES,
-    land_bill_repeal_proposal_available,
 )
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.measures.helpers.cold.proposal_available import land_bill_repeal_proposal_available
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -33,7 +33,7 @@ class RepealLandBillMeasure(MeasureBase):
             if bill_type != "I"
             and game.count_effect(effect) > 0
             and not has_unavailable_proposal(
-                game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
+                projection.motions, game.turn, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
             )
         ]
 
@@ -77,7 +77,7 @@ class RepealLandBillMeasure(MeasureBase):
             if game.count_effect(effect) == 0:
                 reasons.append(R.NOT_CURRENTLY_IN_EFFECT)
             if has_unavailable_proposal(
-                game, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
+                projection.motions, game.turn, Measure.Type.REPEAL_LAND_BILL, {"bill_type": bill_type}
             ):
                 reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
             bill_type_options.append({
@@ -134,7 +134,7 @@ class RepealLandBillMeasure(MeasureBase):
 
         if bill_type and sponsor_id and not errors:
             from rorapp.models import Measure
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.REPEAL_LAND_BILL,
                 {"bill_type": bill_type, "sponsor": sponsor_id},
             ):

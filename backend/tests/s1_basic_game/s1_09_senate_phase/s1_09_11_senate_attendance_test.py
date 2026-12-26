@@ -9,8 +9,9 @@ from rorapp.actions.propose_minor_prosecution import ProposeMinorProsecutionActi
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
+from rorapp.helpers.cold.active_motion import has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.engine import GameEngine
 
 
 def _option_ids(
@@ -68,9 +69,10 @@ def test_senator_away_from_rome_may_not_be_elected_consul(
     abroad = _send_abroad(senators[0])
 
     # Act
-    result = NominateConsulsAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Nominate consuls",
         {"Consul 1": abroad.id, "Consul 2": senators[1].id},
         resolver,
     )

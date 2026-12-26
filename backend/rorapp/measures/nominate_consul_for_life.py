@@ -1,14 +1,14 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.consul_for_life import (
+from rorapp.helpers.hot.consul_for_life import (
     CONSUL_FOR_LIFE_PREFIX,
     ELECTION_INFLUENCE_REQUIRED,
     get_consul_for_life,
     get_eligible_consul_for_life_candidates,
 )
-from rorapp.helpers.proposal_available import consul_for_life_proposal_available
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.helpers.cold.proposal_available import consul_for_life_proposal_available
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -36,12 +36,11 @@ class NominateConsulForLifeMeasure(MeasureBase):
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
         defeated_senator_ids: set[int] = set()
-        for proposal in projection.defeated_proposals:
-            for measure_type, frozen_params in proposal:
-                if measure_type == Measure.Type.NOMINATE_CONSUL_FOR_LIFE:
-                    params = dict(frozen_params)
-                    if "senator" in params:
-                        defeated_senator_ids.add(params["senator"])
+        for m in projection.defeated_measures:
+            if m.type == Measure.Type.NOMINATE_CONSUL_FOR_LIFE:
+                senator_id = m.canonical_parameters.get("senator")
+                if senator_id is not None:
+                    defeated_senator_ids.add(senator_id)
 
         def ineligibility_reasons(s):
             reasons = []

@@ -4,6 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Measure, Senator
+from rorapp.engine import GameEngine
 from tests.helpers import create_test_motion
 
 
@@ -94,9 +95,10 @@ def test_attempt_assassination_transitions_to_assassination_resolution(
     assert faction_0 is not None
 
     # Act
-    AttemptAssassinationAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction_0.id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -119,9 +121,10 @@ def test_attempt_assassination_sets_senator_statuses(
     assert faction_0 is not None
 
     # Act
-    AttemptAssassinationAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction_0.id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -147,9 +150,10 @@ def test_attempt_assassination_sets_faction_statuses(
     assert faction_1 is not None
 
     # Act
-    AttemptAssassinationAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction_0.id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -175,9 +179,10 @@ def test_attempt_assassination_removes_played_assassin_cards(
     faction_0.save()
 
     # Act
-    AttemptAssassinationAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction_0.id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id, "Assassin cards": "2"},
         resolver,
     )
@@ -202,9 +207,10 @@ def test_attempt_assassination_sets_roll_modifier_from_cards_played(
     faction_0.save()
 
     # Act
-    AttemptAssassinationAction.execute(
+    GameEngine.execute_action(
         game.id,
         faction_0.id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id, "Assassin cards": "2"},
         resolver,
     )
@@ -229,9 +235,10 @@ def test_attempt_assassination_execute_rejects_already_targeted_faction(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         cornelius.faction_id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -253,9 +260,10 @@ def test_attempt_assassination_execute_rejects_consul_for_life_target(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         cornelius.faction_id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -282,9 +290,10 @@ def test_consul_for_life_nominee_is_still_a_valid_target(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         cornelius.faction_id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )
@@ -306,9 +315,10 @@ def test_attempt_assassination_execute_rejects_an_unaligned_target(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         cornelius.faction_id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": claudius.id},
         resolver,
     )

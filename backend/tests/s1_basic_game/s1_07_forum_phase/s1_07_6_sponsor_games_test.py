@@ -41,9 +41,10 @@ def test_captive_cannot_spend_frozen_talents_on_games(
     captive = _setup_captive_with_seven_talents(game)
 
     # Act
-    result = SponsorGamesAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         faction.id,
+        "Sponsor games",
         {"Sponsor": captive.id, "Type": "Slice and dice"},
         resolver,
     )

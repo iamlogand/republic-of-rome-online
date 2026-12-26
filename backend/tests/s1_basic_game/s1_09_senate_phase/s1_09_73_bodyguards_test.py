@@ -44,8 +44,8 @@ def test_bodyguard_subtracts_from_roll_result(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction.execute(
-        game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
+    GameEngine.execute_action(
+        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
     )
 
     # Assert
@@ -68,8 +68,8 @@ def test_bodyguard_subtraction_to_le_2_catches_assassin_immediately(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    PlaySecretBodyguardAction.execute(
-        game.id, target_faction.id, {"Secret bodyguards to play": "3"}, resolver
+    GameEngine.execute_action(
+        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "3"}, resolver
     )
 
     # Assert
@@ -95,8 +95,8 @@ def test_bodyguard_schedules_catch_rerolls_when_result_still_above_2(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    PlaySecretBodyguardAction.execute(
-        game.id, target_faction.id, {"Secret bodyguards to play": "2"}, resolver
+    GameEngine.execute_action(
+        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
     )
 
     # Assert

@@ -1,9 +1,10 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals, has_active_proposal
-from rorapp.helpers.consul_candidates import get_eligible_consul_pairs
-from rorapp.helpers.proposal_available import consular_election_proposal_available
+from rorapp.helpers.cold.active_motion import get_defeated_measures
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.consul_candidates import get_eligible_consul_pairs
+from rorapp.helpers.cold.proposal_available import consular_election_proposal_available
 from rorapp.models import Game, Senator
 from rorapp.models.log import Log
 
@@ -15,7 +16,7 @@ class AutoAppointConsulsEffect(EffectBase):
         return (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CONSULAR_ELECTION
-            and not has_active_proposal(game_state.game)
+            and not has_active_proposal(game_state.motions)
             and consular_election_proposal_available(game_state)
             and not any(
                 s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
@@ -23,18 +24,20 @@ class AutoAppointConsulsEffect(EffectBase):
             )
             and len(
                 get_eligible_consul_pairs(
-                    game_state.senators, get_defeated_proposals(game_state.game)
+                    game_state.senators, game_state.defeated_measures
                 )
             )
             == 1
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
-        pairs = get_eligible_consul_pairs(senators, get_defeated_proposals(game))
+        pairs = get_eligible_consul_pairs(senators, get_defeated_measures(game))
         if len(pairs) != 1:
             return False
 

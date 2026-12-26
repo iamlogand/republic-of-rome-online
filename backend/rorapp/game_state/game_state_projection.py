@@ -1,7 +1,9 @@
 import copy
 from typing import Any, List
 
+from rorapp.game_state.game_state_base import GameStateBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.active_motion import has_defeated_measure
 from rorapp.models import (
     Campaign,
     EnemyLeader,
@@ -9,6 +11,7 @@ from rorapp.models import (
     Fleet,
     Game,
     Legion,
+    Motion,
     Province,
     Senator,
     War,
@@ -23,16 +26,19 @@ def field_snapshot(obj: object) -> dict:
     }
 
 
-class GameStateProjection:
+class GameStateProjection(GameStateBase):
     """A mutable, in-memory copy of game state for simulating measure effects."""
 
     def __init__(self, snapshot: GameStateSnapshot):
         self.campaigns: List[Campaign] = [copy.deepcopy(c) for c in snapshot.campaigns]
-        self.enemy_leaders: List[EnemyLeader] = [copy.deepcopy(e) for e in snapshot.enemy_leaders]
+        self.enemy_leaders: List[EnemyLeader] = [
+            copy.deepcopy(e) for e in snapshot.enemy_leaders
+        ]
         self.factions: List[Faction] = [copy.deepcopy(f) for f in snapshot.factions]
         self.fleets: List[Fleet] = [copy.deepcopy(f) for f in snapshot.fleets]
         self.game: Game = copy.deepcopy(snapshot.game)
         self.legions: List[Legion] = [copy.deepcopy(l) for l in snapshot.legions]
+        self.motions: List[Motion] = [copy.deepcopy(m) for m in snapshot.motions]
         self.provinces: List[Province] = [copy.deepcopy(p) for p in snapshot.provinces]
         self.senators: List[Senator] = [copy.deepcopy(s) for s in snapshot.senators]
         self.wars: List[War] = [copy.deepcopy(w) for w in snapshot.wars]
@@ -42,8 +48,14 @@ class GameStateProjection:
         # Snapshot initial field values for dirty-checking in persist_projection
         self._initial_state: dict[int, dict] = {}
         all_lists: list[list[Any]] = [
-            self.campaigns, self.enemy_leaders, self.factions, self.fleets,
-            self.legions, self.provinces, self.senators, self.wars,
+            self.campaigns,
+            self.enemy_leaders,
+            self.factions,
+            self.fleets,
+            self.legions,
+            self.provinces,
+            self.senators,
+            self.wars,
         ]
         for obj_list in all_lists:
             for obj in obj_list:
@@ -63,36 +75,17 @@ class GameStateProjection:
         }
         self._initial_game_state: dict = field_snapshot(self.game)
 
-        # Pre-computed from Motion/Measure queries (not derivable in-memory)
-        from rorapp.helpers.active_motion import (
-            get_defeated_proposals,
-            get_disbanded_numbers,
-            is_consul_for_life_proposed,
+        # Copied from the snapshot (already computed hot from prefetched motions).
+        self.defeated_measures = list(snapshot.defeated_measures)
+        self.disbanded_legion_numbers: List[int] = list(
+            snapshot.disbanded_legion_numbers
         )
+        self.disbanded_fleet_numbers: List[int] = list(snapshot.disbanded_fleet_numbers)
+        self.consul_for_life_proposed: bool = snapshot.consul_for_life_proposed
 
-        self.defeated_proposals = get_defeated_proposals(snapshot.game)
-        disbanded_legions, disbanded_fleets = get_disbanded_numbers(snapshot.game)
-        self.disbanded_legion_numbers: List[int] = disbanded_legions
-        self.disbanded_fleet_numbers: List[int] = disbanded_fleets
-        self.consul_for_life_proposed: bool = is_consul_for_life_proposed(
-            snapshot.game
-        )
-
-    def has_defeated_proposal(self, measure_type: str, params: dict) -> bool:
-        from rorapp.helpers.active_motion import has_single_measure_proposal
-        return has_single_measure_proposal(self.defeated_proposals, measure_type, params)
-
-    def has_defeated_measure_match(self, measure_type: str, params_match: dict) -> bool:
-        """Check if any defeated proposal contains a measure of this type with
-        all given params matching (partial match — unlisted keys are ignored)."""
-        for sig in self.defeated_proposals:
-            for (mtype, frozen_params) in sig:
-                if mtype != measure_type:
-                    continue
-                params = dict(frozen_params)
-                if all(params.get(k) == v for k, v in params_match.items()):
-                    return True
-        return False
+    def has_defeated_measure(self, measure_type: str, params: dict) -> bool:
+        """Check if any defeated measure matches this type and all given params."""
+        return has_defeated_measure(self.defeated_measures, measure_type, params)
 
     def next_id(self) -> int:
         """Get a placeholder ID for objects not yet in the database."""

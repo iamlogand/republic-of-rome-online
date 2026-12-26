@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
-from rorapp.helpers.active_motion import (
+from rorapp.helpers.cold.active_motion import (
     get_current_description,
     has_active_proposal,
     has_unavailable_proposal,

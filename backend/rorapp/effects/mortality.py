@@ -2,10 +2,10 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.enemy_leaders import get_matching_enemy_leaders
-from rorapp.helpers.game_data import get_senator_codes
-from rorapp.helpers.kill_senator import kill_senators
-from rorapp.helpers.text import format_list
+from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.cold.kill_senator import kill_senators
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import Game, Senator, Log, War
 
 
@@ -19,7 +19,9 @@ class MortalityEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
 
         # Activate any imminent wars

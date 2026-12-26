@@ -1,10 +1,8 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.censor_candidates import (
-    get_censor_candidates_with_availability,
-    get_eligible_censor_candidates,
-)
+from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
+from rorapp.measures.helpers.hot.censor_candidates import get_censor_candidates_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -32,12 +30,11 @@ class ElectCensorMeasure(MeasureBase):
         from rorapp.models import Measure
 
         defeated_senator_ids = set()
-        for sig in projection.defeated_proposals:
-            for mtype, frozen_params in sig:
-                if mtype == Measure.Type.ELECT_CENSOR:
-                    sid = dict(frozen_params).get("senator")
-                    if sid is not None:
-                        defeated_senator_ids.add(sid)
+        for m in projection.defeated_measures:
+            if m.type == Measure.Type.ELECT_CENSOR:
+                sid = m.canonical_parameters.get("senator")
+                if sid is not None:
+                    defeated_senator_ids.add(sid)
         return {
             "senator": get_censor_candidates_with_availability(
                 projection.senators, defeated_senator_ids

@@ -1,12 +1,16 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_voting_motion, has_active_proposal, has_pm_submittable_motion
-from rorapp.helpers.senate_voting import faction_senators_attending_senate
+from rorapp.helpers.cold.active_motion import get_voting_motion as get_voting_motion_cold
+from rorapp.helpers.hot.active_motion import (
+    get_voting_motion,
+    has_active_proposal,
+    has_pm_submittable_motion,
+    motion_has_any_measure_type,
+)
+from rorapp.actions.helpers.cold.senate_voting import faction_senators_attending_senate
 from rorapp.models import AvailableAction, Faction, Game, Measure, Senator, Log
 
 
@@ -17,7 +21,7 @@ class AbstainAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -34,7 +38,7 @@ class AbstainAction(ActionBase):
         ):
             return None
 
-        has_proposal = has_active_proposal(game_state.game)
+        has_proposal = has_active_proposal(game_state.motions)
         is_pm = any(
             s
             for s in game_state.senators
@@ -51,10 +55,10 @@ class AbstainAction(ActionBase):
         # §1.09.14: abstaining is not allowed during the passage or repeal
         # of a land bill
         if has_proposal:
-            motion = get_voting_motion(game_state.game)
-            if motion and motion.measures.filter(
-                type__in=[Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL]
-            ).exists():
+            motion = get_voting_motion(game_state.motions)
+            if motion and motion_has_any_measure_type(
+                motion, [Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL]
+            ):
                 return None
 
         if has_proposal and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
@@ -73,7 +77,7 @@ class AbstainAction(ActionBase):
             and is_pm
             and not faction.has_status_item(FactionStatusItem.DONE)
             and no_one_called
-            and has_pm_submittable_motion(game_state, faction_id)
+            and has_pm_submittable_motion(game_state.motions, faction_id)
         ):
             return faction
 
@@ -100,6 +104,7 @@ class AbstainAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -110,7 +115,7 @@ class AbstainAction(ActionBase):
         faction.save()
 
         game = Game.objects.get(id=game_id)
-        motion = get_voting_motion(game)
+        motion = get_voting_motion_cold(game)
 
         senators = faction_senators_attending_senate(game_id, faction)
         for senator in senators:

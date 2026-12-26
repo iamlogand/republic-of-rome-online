@@ -9,12 +9,12 @@ from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from rorapp.helpers.analytics import capture_user_active
+from rorapp.views.helpers.hot.analytics import capture_user_active
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models import AvailableAction, Faction, Game
-from rorapp.helpers.resolver_cache import fake_resolver_from_cache
+from rorapp.views.helpers.hot.resolver_cache import fake_resolver_from_cache
 
 
 class SubmitActionViewSet(viewsets.ViewSet):

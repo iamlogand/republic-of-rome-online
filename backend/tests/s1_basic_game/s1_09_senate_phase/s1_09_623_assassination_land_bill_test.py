@@ -5,8 +5,8 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal, get_current_description
-from rorapp.helpers.suspended_proposal import suspend_proposal
+from rorapp.helpers.cold.active_motion import has_active_proposal, get_current_description
+from rorapp.helpers.cold.suspended_proposal import suspend_proposal
 from rorapp.models import Game, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -149,9 +149,10 @@ def test_third_party_faction_may_assassinate_the_sponsor(
     assert furius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         furius.faction_id,
+        "Attempt assassination",
         {"Assassin": furius.id, "Target": claudius.id},
         resolver,
     )
@@ -174,9 +175,10 @@ def test_sponsor_faction_may_assassinate_outside_the_land_bill(
     assert fulvius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         fulvius.faction_id,
+        "Attempt assassination",
         {"Assassin": fulvius.id, "Target": cornelius.id},
         resolver,
     )
@@ -227,9 +229,10 @@ def test_third_party_faction_may_assassinate_a_non_sponsor(
     assert cornelius.faction_id is not None
 
     # Act
-    result = AttemptAssassinationAction.execute(
+    result = GameEngine.execute_action(
         game.id,
         cornelius.faction_id,
+        "Attempt assassination",
         {"Assassin": cornelius.id, "Target": furius.id},
         resolver,
     )
@@ -352,7 +355,7 @@ def test_land_bill_pass_applies_after_sponsor_is_assassinated(
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=5)
     game.unrest = 5
     game.save()
-    from rorapp.helpers.active_motion import get_voting_motion
+    from rorapp.helpers.cold.active_motion import get_voting_motion
     motion = get_voting_motion(game)
     assert motion is not None
     motion.vote_modifiers = {"popular_appeal_yea": 15}
@@ -390,7 +393,7 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
     manlius.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     manlius.save()
     from rorapp.models import Motion
-    from rorapp.helpers.active_motion import get_voting_motion as _get_voting_motion
+    from rorapp.helpers.cold.active_motion import get_voting_motion as _get_voting_motion
     existing_motion = _get_voting_motion(game)
     if existing_motion:
         existing_motion.status = Motion.Status.INVALIDATED

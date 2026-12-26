@@ -5,7 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_current_description, get_disbanded_numbers, has_defeated_proposal, get_defeated_proposals
+from rorapp.helpers.cold.active_motion import get_current_description, get_disbanded_numbers, has_defeated_measure, get_defeated_measures
 from rorapp.models import Campaign, Faction, Fleet, Game, Legion, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -88,8 +88,8 @@ def test_forces_survive_when_proposal_is_defeated(senate_game: Game, resolver: F
     # Assert
     game.refresh_from_db()
     assert Legion.objects.filter(game=game).count() == 2
-    assert has_defeated_proposal(
-        game,
+    assert has_defeated_measure(
+        get_defeated_measures(game),
         Measure.Type.DISBAND_FORCES,
         {"legion_ids": legion_ids, "fleet_ids": []},
     )
@@ -133,8 +133,9 @@ def test_forces_raised_this_senate_phase_cannot_be_disbanded(senate_game: Game, 
     assert faction is not None
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeDisbandingForcesAction.execute(
-        game.id, faction.id, {"Legions": [legion.id], "Fleets": []}, resolver
+        game.id, faction.id, snapshot, {"Legions": [legion.id], "Fleets": []}, resolver
     )
 
     # Assert
@@ -153,8 +154,9 @@ def test_deployed_forces_cannot_be_disbanded(proconsul_campaign: Game, resolver:
     assert faction is not None
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = ProposeDisbandingForcesAction.execute(
-        game.id, faction.id, {"Legions": [legion.id], "Fleets": []}, resolver
+        game.id, faction.id, snapshot, {"Legions": [legion.id], "Fleets": []}, resolver
     )
 
     # Assert
@@ -171,9 +173,11 @@ def test_proposal_names_the_selected_forces(senate_game: Game, resolver: FakeRan
     faction = _presiding_magistrate_faction(game)
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     ProposeDisbandingForcesAction.execute(
         game.id,
         faction.id,
+        snapshot,
         {"Legions": [l.id for l in legions], "Fleets": [fleet.id]},
         resolver,
     )

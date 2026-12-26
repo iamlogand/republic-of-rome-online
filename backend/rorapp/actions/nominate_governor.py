@@ -1,13 +1,10 @@
-from typing import Any, Dict, FrozenSet, List, Optional
+from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_defeated_proposals, has_defeated_proposal
-from rorapp.helpers.governor_election import (
+from rorapp.helpers.cold.active_motion import get_defeated_measures, has_defeated_measure
+from rorapp.helpers.hot.governor_election import (
     format_governor_proposal,
     governor_candidates,
     is_defeated_governor_pairing,
@@ -15,8 +12,12 @@ from rorapp.helpers.governor_election import (
     remaining_candidates,
     requires_consent,
 )
-from rorapp.helpers.proposal_available import governor_election_proposal_available
-from rorapp.helpers.senate_proposal import log_proposal, senate_open_for_proposals
+from rorapp.helpers.cold.proposal_available import governor_election_proposal_available
+from rorapp.helpers.cold.senate_proposal import log_proposal
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.helpers.hot.senate_proposal import senate_open_for_proposals
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.helpers.cold.create_voting_motion import create_voting_motion
 from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Province, Senator
 
 
@@ -26,7 +27,7 @@ class NominateGovernorAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -37,25 +38,7 @@ class NominateGovernorAction(ActionBase):
                 Game.SubPhase.OTHER_BUSINESS,
             )
             and governor_election_proposal_available(game_state)
-            and not any(
-                s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
-                for s in game_state.senators
-            )
-            and (
-                any(
-                    s
-                    for s in game_state.senators
-                    if s.faction_id == faction.id
-                    and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                )
-                and not any(
-                    f
-                    for f in game_state.factions
-                    if f.id != faction.id
-                    and f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-                )
-                or faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            )
+            and faction_can_propose(game_state, faction)
         ):
             return faction
         return None
@@ -65,16 +48,16 @@ class NominateGovernorAction(ActionBase):
         cls,
         province: Province,
         candidates: List[Senator],
-        defeated_proposals: List[FrozenSet],
+        defeated_measures: List[Measure],
     ) -> List[dict]:
         return [
-            {"value": senator.id, "object_class": "senator", "id": senator.id}
+            senator_option(senator)
             for senator in candidates
             if not is_defeated_governor_pairing(
-                province.id, senator.id, defeated_proposals
+                province.id, senator.id, defeated_measures
             )
             and not cls._unaligned_without_consent(
-                senator, province, candidates, defeated_proposals
+                senator, province, candidates, defeated_measures
             )
         ]
 
@@ -84,21 +67,21 @@ class NominateGovernorAction(ActionBase):
         senator: Senator,
         province: Province,
         candidates: List[Senator],
-        defeated_proposals: List[FrozenSet],
+        defeated_measures: List[Measure],
     ) -> bool:
         # An unaligned senator has no player to consent on his behalf (1.09.51)
         return senator.faction_id is None and requires_consent(
-            senator, province, candidates, defeated_proposals
+            senator, province, candidates, defeated_measures
         )
 
     @classmethod
     def get_schema(
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        defeated_proposals = get_defeated_proposals(snapshot.game)
+        defeated_measures = snapshot.defeated_measures
         candidates = governor_candidates(snapshot.senators)
         contested = nominatable_provinces(
-            snapshot.provinces, candidates, defeated_proposals
+            snapshot.provinces, candidates, defeated_measures
         )
         if not contested:
             return []
@@ -121,7 +104,7 @@ class NominateGovernorAction(ActionBase):
                 "name": "Governor",
                 "group_by": "faction",
                 "options": cls._governor_options(
-                    contested[0], candidates, defeated_proposals
+                    contested[0], candidates, defeated_measures
                 ),
             },
         ]
@@ -143,15 +126,15 @@ class NominateGovernorAction(ActionBase):
         senator: Senator,
         nominatable: List[Province],
         candidates: List[Senator],
-        defeated_proposals,
+        defeated_measures,
     ) -> Optional[str]:
         if province.id not in {p.id for p in nominatable}:
             return f"{province.name} is not open to a vote."
-        eligible = remaining_candidates(province, candidates, defeated_proposals)
+        eligible = remaining_candidates(province, candidates, defeated_measures)
         if senator.id not in {s.id for s in eligible}:
             return f"{senator.display_name} is not eligible for {province.name}."
         if cls._unaligned_without_consent(
-            senator, province, candidates, defeated_proposals
+            senator, province, candidates, defeated_measures
         ):
             return f"{senator.display_name} cannot consent to govern again this turn."
         return None
@@ -162,6 +145,7 @@ class NominateGovernorAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -169,11 +153,11 @@ class NominateGovernorAction(ActionBase):
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game_id=game_id, alive=True))
         candidates = governor_candidates(senators)
-        defeated_proposals = get_defeated_proposals(game)
+        defeated_measures = get_defeated_measures(game)
         nominatable = nominatable_provinces(
             list(Province.objects.filter(game_id=game_id)),
             candidates,
-            defeated_proposals,
+            defeated_measures,
         )
         nominatable_by_id = {province.id: province for province in nominatable}
 
@@ -192,41 +176,28 @@ class NominateGovernorAction(ActionBase):
             return ExecutionResult(False, f"Select a governor for {province.name}.")
 
         error = cls._pairing_error(
-            province, senator, nominatable, candidates, defeated_proposals
+            province, senator, nominatable, candidates, defeated_measures
         )
         if error:
             return ExecutionResult(False, error)
 
         measure_params = {"province": province.id, "senator": senator.id}
-        if has_defeated_proposal(game, Measure.Type.ELECT_GOVERNOR, measure_params):
+        if has_defeated_measure(get_defeated_measures(game), Measure.Type.ELECT_GOVERNOR, measure_params):
             return ExecutionResult(False, "This proposal was previously rejected.")
 
-        motion = Motion.objects.create(
-            game=game,
-            status=Motion.Status.VOTING,
-            turn=game.turn,
-            owner=faction,
-            vote_modifiers={},
+        motion = create_voting_motion(
+            game, faction, Measure.Type.ELECT_GOVERNOR, measure_params,
+            format_governor_proposal(province, senator),
+            named_senators=[senator],
         )
-        Measure.objects.create(
-            motion=motion,
-            type=Measure.Type.ELECT_GOVERNOR,
-            position=0,
-            parameters=measure_params,
-            canonical_parameters=measure_params,
-            description=format_governor_proposal(province, senator),
-        )
-
-        motion.add_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
-        senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
 
         note = ""
-        if requires_consent(senator, province, candidates, defeated_proposals):
+        if requires_consent(senator, province, candidates, defeated_measures):
             motion.add_senator_role(senator.id, Motion.SenatorRole.CONSENT_REQUIRED)
             senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+            senator.save()
+            motion.save(update_fields=["senator_roles"])
             note = f" {senator.display_name} must consent to govern again this turn."
-        senator.save()
-        motion.save(update_fields=["senator_roles"])
 
         log_proposal(game.id, faction, game, note=note)
         return ExecutionResult(True)

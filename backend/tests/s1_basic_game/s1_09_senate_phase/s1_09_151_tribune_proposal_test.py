@@ -5,8 +5,9 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import has_active_proposal
-from rorapp.models import Faction, Game, Senator
+from rorapp.helpers.cold.active_motion import has_active_proposal
+from rorapp.models import Faction, Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -131,9 +132,11 @@ def test_tribune_active_cleared_after_making_proposal(
     ]
 
     # Act
+    snapshot = GameStateSnapshot(game.id)
     result = NominateConsulsAction.execute(
         game.id,
         other_faction.id,
+        snapshot,
         {"Consul 1": candidate_senators[0].id, "Consul 2": candidate_senators[1].id},
         resolver,
     )

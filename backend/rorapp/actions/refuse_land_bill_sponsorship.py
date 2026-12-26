@@ -1,12 +1,11 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.active_motion import get_voting_motion
-from rorapp.helpers.clear_proposal_state import clear_proposal_state
+from rorapp.helpers.hot.active_motion import get_voting_motion, motion_has_measure_type
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
@@ -16,10 +15,10 @@ class RefuseLandBillSponsorshipAction(ActionBase):
 
     @classmethod
     def is_allowed(
-        cls, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        motion = get_voting_motion(game_state.game)
-        has_land_bill = motion is not None and motion.measures.filter(type=Measure.Type.PASS_LAND_BILL).exists()
+        motion = get_voting_motion(game_state.motions)
+        has_land_bill = motion is not None and motion_has_measure_type(motion, Measure.Type.PASS_LAND_BILL)
         if (
             game_state.game.sub_phase != Game.SubPhase.OTHER_BUSINESS
             or not has_land_bill
@@ -27,11 +26,8 @@ class RefuseLandBillSponsorshipAction(ActionBase):
             return None
         faction = game_state.get_faction(faction_id)
         if faction and any(
-            s
-            for s in game_state.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+            s for s in get_faction_senators(game_state.senators, faction.id)
+            if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         ):
             return faction
         return None
@@ -56,6 +52,7 @@ class RefuseLandBillSponsorshipAction(ActionBase):
         cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

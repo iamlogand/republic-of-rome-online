@@ -1,14 +1,14 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.active_motion import has_unavailable_proposal
-from rorapp.helpers.game_data import load_land_bills
-from rorapp.helpers.proposal_available import (
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
+from rorapp.helpers.hot.game_data import load_land_bills
+from rorapp.helpers.cold.proposal_available import (
     LAND_BILL_EFFECT,
     LAND_BILL_TYPES,
     land_bill_proposal_available,
 )
-from rorapp.helpers.senator_options import get_senator_options_with_availability
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -30,7 +30,7 @@ class PassLandBillMeasure(MeasureBase):
         available = []
         for bill_type, effect, max_count in LAND_BILL_TYPES:
             already_proposed = has_unavailable_proposal(
-                game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
+                projection.motions, game.turn, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
             )
             at_cap = game.count_effect(effect) >= max_count
             if not already_proposed and not at_cap:
@@ -62,7 +62,7 @@ class PassLandBillMeasure(MeasureBase):
             if game.count_effect(effect) >= max_count:
                 reasons.append(R.MAXIMUM_ALREADY_IN_EFFECT)
             if has_unavailable_proposal(
-                game, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
+                projection.motions, game.turn, Measure.Type.PASS_LAND_BILL, {"bill_type": bill_type}
             ):
                 reasons.append(R.ALREADY_PROPOSED_THIS_TURN)
             bill_type_options.append({
@@ -124,7 +124,7 @@ class PassLandBillMeasure(MeasureBase):
 
         if bill_type and sponsor and cosponsor and not errors:
             from rorapp.models import Measure
-            if projection.has_defeated_proposal(
+            if projection.has_defeated_measure(
                 Measure.Type.PASS_LAND_BILL,
                 {"bill_type": bill_type, "sponsor": sponsor, "cosponsor": cosponsor},
             ):

@@ -2,17 +2,17 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.assassination_participants import (
+from rorapp.helpers.cold.assassination_participants import (
     get_assassination_participants,
     is_land_bill_assassination,
 )
-from rorapp.helpers.assassination_proposal_consequences import (
+from rorapp.helpers.cold.assassination_proposal_consequences import (
     apply_proposal_consequences,
     death_record,
 )
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
-from rorapp.helpers.resume_interrupted_sub_phase import resume_interrupted_sub_phase
-from rorapp.helpers.special_major_prosecution import punish_caught_assassin
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
+from rorapp.helpers.cold.resume_interrupted_sub_phase import resume_interrupted_sub_phase
+from rorapp.helpers.cold.special_major_prosecution import punish_caught_assassin
 from rorapp.models import Game, Log, Senator
 
 
@@ -33,7 +33,9 @@ class ResolveAssassinationEffect(EffectBase):
         )
 
     @classmethod
-    def execute(cls, game_id: int, random_resolver: RandomResolver) -> bool:
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> bool:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         assassin, target = get_assassination_participants(senators)
