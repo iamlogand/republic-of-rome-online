@@ -162,9 +162,7 @@ class GiveSpeechAction(ActionBase):
     ) -> ExecutionResult:
         game = Game.objects.get(id=game_id)
 
-        senators = list(
-            Senator.objects.filter(game=game_id, alive=True, faction__isnull=False)
-        )
+        senators = list(Senator.objects.filter(game=game_id, alive=True))
         hrao = next((s for s in senators if s.has_title(Senator.Title.HRAO)), None)
         if not hrao:
             return ExecutionResult(False, "No HRAO senator found")
