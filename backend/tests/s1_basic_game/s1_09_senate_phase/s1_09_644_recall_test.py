@@ -425,8 +425,10 @@ def test_replacement_requests_consent_only_below_minimum_force(
     )
 
     # Act
+    measure = motion.measures.first()
+    assert measure is not None
     RecallForcesMeasure.prepare_for_voting(
-        game, motion, motion.measures.first().parameters
+        game, motion, dict(measure.parameters)
     )
 
     # Assert
@@ -470,8 +472,10 @@ def test_recall_below_minimum_requests_consent(
     )
 
     # Act
+    measure = motion.measures.first()
+    assert measure is not None
     RecallForcesMeasure.prepare_for_voting(
-        game, motion, motion.measures.first().parameters
+        game, motion, dict(measure.parameters)
     )
 
     # Assert

@@ -69,7 +69,9 @@ def test_nominating_a_returned_governor_asks_his_faction_to_consent(
     )
     # Create a log entry for prepare_for_voting to append to
     Log.create_object(game.id, "Proposal submitted.")
-    ElectGovernorMeasure.prepare_for_voting(game, motion, motion.measures.first().parameters)
+    measure = motion.measures.first()
+    assert measure is not None
+    ElectGovernorMeasure.prepare_for_voting(game, motion, dict(measure.parameters))
 
     # Assert
     returned_governor.refresh_from_db()
@@ -166,7 +168,9 @@ def test_no_consent_needed_when_every_candidate_has_returned(
         type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": returned_governor.id},
     )
-    ElectGovernorMeasure.prepare_for_voting(game, motion, motion.measures.first().parameters)
+    measure = motion.measures.first()
+    assert measure is not None
+    ElectGovernorMeasure.prepare_for_voting(game, motion, dict(measure.parameters))
 
     # Assert
     returned_governor.refresh_from_db()
@@ -225,7 +229,9 @@ def test_a_governorship_is_not_a_risky_command(
     # The risky command accept action should NOT be available
     from rorapp.actions.accept_risky_command import AcceptRiskyCommandAction
 
+    faction = returned_governor.faction
+    assert faction is not None
     allowed = AcceptRiskyCommandAction.is_allowed(
-        GameStateSnapshot(game.id), returned_governor.faction.id
+        GameStateSnapshot(game.id), faction.id
     )
     assert allowed is None

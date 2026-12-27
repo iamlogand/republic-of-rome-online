@@ -53,8 +53,10 @@ def _create_land_bill_motion(game: Game, sponsor, cosponsor, pm_faction) -> Moti
     )
     # Create a log entry for prepare_for_voting to append to
     Log.create_object(game.id, "Proposal submitted.")
+    measure = motion.measures.first()
+    assert measure is not None
     PassLandBillMeasure.prepare_for_voting(
-        game, motion, motion.measures.first().parameters
+        game, motion, dict(measure.parameters)
     )
     return motion
 
@@ -85,8 +87,10 @@ def test_propose_land_bill_sets_description(senate_game: Game):
 
     # Act
     motion = _create_land_bill_motion(senate_game, sponsor, cosponsor, pm_faction)
+    measure = motion.measures.first()
+    assert measure is not None
     description = PassLandBillMeasure.get_description(
-        senate_game.id, motion.measures.first().parameters
+        senate_game.id, dict(measure.parameters)
     )
 
     # Assert
