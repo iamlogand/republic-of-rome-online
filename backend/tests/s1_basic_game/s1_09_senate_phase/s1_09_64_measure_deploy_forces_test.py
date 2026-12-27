@@ -1,5 +1,9 @@
 import pytest
 from rorapp.engine import execute_motion
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.deploy_forces import DeployForcesMeasure
+from rorapp.measures.disband_forces import DisbandForcesMeasure
 from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 
 
@@ -233,3 +237,137 @@ def test_presiding_magistrate_departure_closes_senate(senate_game: Game):
     )
     assert new_hrao is not None
     assert new_hrao.id != rome_consul.id
+
+
+
+
+
+@pytest.mark.django_db
+def test_forces_raised_this_senate_phase_cannot_be_disbanded(senate_game: Game):
+    # Arrange
+    game = senate_game
+    rome_consul, _, _, _, _ = _setup_deploy(game)
+    recently_raised = Legion.objects.filter(game=game).first()
+    assert recently_raised is not None
+    recently_raised.recently_raised = True
+    recently_raised.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = DisbandForcesMeasure.get_options(projection)
+    available_legion_ids = {
+        o["id"] for o in options.get("legion_ids", []) if o.get("available", True)
+    }
+
+    # Assert
+    assert recently_raised.id not in available_legion_ids
+
+
+@pytest.mark.django_db
+def test_deployed_forces_cannot_be_disbanded(senate_game: Game):
+    # Arrange
+    game = senate_game
+    _, field_consul, legions, fleets, war = _setup_deploy(game)
+    campaign = Campaign.objects.create(game=game, war=war, commander=field_consul)
+    deployed_legion = legions[0]
+    deployed_legion.campaign = campaign
+    deployed_legion.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = DisbandForcesMeasure.get_options(projection)
+    available_legion_ids = {
+        o["id"] for o in options.get("legion_ids", []) if o.get("available", True)
+    }
+
+    # Assert
+    assert deployed_legion.id not in available_legion_ids
+
+
+@pytest.mark.django_db
+def test_disband_proposal_names_the_selected_forces(senate_game: Game):
+    # Arrange
+    game = senate_game
+    _, _, legions, fleets, _ = _setup_deploy(game)
+
+    # Act
+    description = DisbandForcesMeasure.get_description(
+        game.id,
+        {"legion_ids": [legions[0].id], "fleet_ids": [fleets[0].id]},
+    )
+
+    # Assert
+    assert "Disband" in description
+    assert "Legion" in description or "legion" in description
+
+
+@pytest.mark.django_db
+def test_only_reserve_forces_are_offered_for_disbandment(senate_game: Game):
+    # Arrange
+    game = senate_game
+    _, field_consul, legions, fleets, war = _setup_deploy(game)
+    campaign = Campaign.objects.create(game=game, war=war, commander=field_consul)
+    # Deploy some but not all legions; mark all as not recently raised
+    for i, legion in enumerate(legions):
+        legion.recently_raised = False
+        if i < 3:
+            legion.campaign = campaign
+        legion.save()
+    for fleet in fleets:
+        fleet.recently_raised = False
+        fleet.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = DisbandForcesMeasure.get_options(projection)
+    available_legion_ids = {
+        o["id"] for o in options.get("legion_ids", []) if o.get("available", True)
+    }
+
+    # Assert — only the undeployed legions should be available
+    for legion in legions[:3]:
+        assert legion.id not in available_legion_ids
+    for legion in legions[3:]:
+        assert legion.id in available_legion_ids
+
+
+@pytest.mark.django_db
+def test_disbanding_forces_is_unavailable_without_reserve_forces(senate_game: Game):
+    # Arrange
+    game = senate_game
+    rome_consul = Senator.objects.get(game=game, family_name="Cornelius")
+    rome_consul.add_title(Senator.Title.ROME_CONSUL)
+    rome_consul.add_title(Senator.Title.PRESIDING_MAGISTRATE)
+    rome_consul.add_title(Senator.Title.HRAO)
+    rome_consul.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    available, reasons = DisbandForcesMeasure.is_available(projection)
+
+    # Assert
+    assert not available
+
+
+
+
+
+@pytest.mark.django_db
+def test_dictator_cannot_deploy_without_master_of_horse(senate_game: Game):
+    # Arrange
+    game = senate_game
+    _, _, legions, fleets, war = _setup_deploy(game)
+    dictator = Senator.objects.get(game=game, family_name="Fabius")
+    dictator.add_title(Senator.Title.DICTATOR)
+    dictator.save()
+    # No Master of Horse assigned
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = DeployForcesMeasure.get_options(projection)
+    available_commander_ids = {
+        o["id"] for o in options.get("commander", []) if o.get("available", True)
+    }
+
+    # Assert
+    assert dictator.id not in available_commander_ids

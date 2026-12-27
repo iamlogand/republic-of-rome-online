@@ -62,7 +62,7 @@ def test_speech_unrest_outcome(
 
 @pytest.mark.django_db
 def test_speech_adds_no_recruitment(population_game, resolver):
-    # Arrange — result 2 triggers NR (+5 unrest, no mob)
+    # Arrange
     resolver.dice_rolls = [2]  # result = 2 - 0 + 0 = 2
 
     # Act
@@ -76,7 +76,7 @@ def test_speech_adds_no_recruitment(population_game, resolver):
 
 @pytest.mark.django_db
 def test_speech_adds_manpower_shortage(population_game, resolver):
-    # Arrange — result 3 triggers MS (+5 unrest)
+    # Arrange
     resolver.dice_rolls = [3]  # result = 3 - 0 + 0 = 3
 
     # Act
@@ -90,7 +90,7 @@ def test_speech_adds_manpower_shortage(population_game, resolver):
 
 @pytest.mark.django_db
 def test_speech_mob_kills_senator_in_rome(population_game, resolver):
-    # Arrange — result 1 triggers mob (+5 unrest, NR)
+    # Arrange
     hrao = _get_hrao(population_game)
     target = (
         Senator.objects.filter(game=population_game, alive=True, faction__isnull=False)
@@ -112,7 +112,7 @@ def test_speech_mob_kills_senator_in_rome(population_game, resolver):
 
 @pytest.mark.django_db
 def test_speech_mob_spares_senator_not_in_rome(population_game, resolver):
-    # Arrange — result 1 triggers mob, but target senator is not in Rome
+    # Arrange
     hrao = _get_hrao(population_game)
     target = (
         Senator.objects.filter(game=population_game, alive=True, faction__isnull=False)
@@ -136,7 +136,7 @@ def test_speech_mob_spares_senator_not_in_rome(population_game, resolver):
 def test_mob_killing_the_hrao_and_his_successor_leaves_a_new_hrao(
     population_game, resolver
 ):
-    # Arrange — result 1 triggers mob (+5 unrest, NR)
+    # Arrange
     hrao = _get_hrao(population_game)
     successor = (
         Senator.objects.filter(

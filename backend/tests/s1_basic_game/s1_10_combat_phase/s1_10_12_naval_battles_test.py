@@ -88,7 +88,7 @@ def test_halting_after_naval_victory_leaves_war_intact(naval_campaign: Campaign)
 def test_naval_victory_without_surviving_fleet_support_does_not_offer_land_battle(
     naval_campaign: Campaign,
 ):
-    # Arrange — only 3 fleets against naval_strength=10; all fleets lost on a narrow victory
+    # Arrange
     game = naval_campaign.game
     commander = naval_campaign.commander
     assert commander is not None
@@ -111,7 +111,7 @@ def test_naval_victory_without_surviving_fleet_support_does_not_offer_land_battl
 def test_naval_victory_by_fleet_only_force_returns_fleets_to_the_reserve(
     naval_campaign: Campaign,
 ):
-    # Arrange — a fleet-only force, so there are no legions left to fight on
+    # Arrange
     game = naval_campaign.game
     commander = naval_campaign.commander
     assert commander is not None
@@ -160,7 +160,7 @@ def test_naval_victory_by_fleet_only_force_logs_the_return(naval_campaign: Campa
 def test_naval_victory_that_destroys_every_fleet_still_logs_the_return(
     naval_campaign: Campaign,
 ):
-    # Arrange — only 3 fleets against naval_strength=10, so a narrow victory
+    # Arrange
     # destroys all of them and there is nothing to return to the reserve
     game = naval_campaign.game
     commander = naval_campaign.commander

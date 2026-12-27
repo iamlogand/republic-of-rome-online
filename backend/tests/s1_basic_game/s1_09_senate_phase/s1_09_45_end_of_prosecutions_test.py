@@ -51,7 +51,7 @@ def test_prosecution_advances_past_governor_elections_when_no_provinces_exist(
     if game.sub_phase == Game.SubPhase.PROSECUTION:
         run_prosecution(fourth, senators[0], "corruption in office")
 
-    # Assert — no provinces exist, so AutoCloseGovernorElectionsEffect
+    # Assert
     # fires immediately after end_prosecutions, advancing to other business
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS

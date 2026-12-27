@@ -13,7 +13,10 @@ from rorapp.engine import submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.helpers.cold.provinces import province_static_fields
-from rorapp.models import AvailableAction, Faction, Game, Measure, Province, Senator
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.elect_governor import ElectGovernorMeasure
+from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Province, Senator
 from tests.helpers import create_test_motion
 
 
@@ -77,7 +80,7 @@ def test_pm_can_close_elections_when_no_vacant_provinces_remain(
     game = election_game
     faction = _presiding_faction(game)
 
-    # Act — no provinces at all, so vacancies are filled
+    # Act
     result = submit_action(
         game.id, faction.id, "Close governor elections", {}, resolver
     )
@@ -257,5 +260,183 @@ def test_a_governors_death_reopens_the_election(
     assert province.governor_id is None
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
+
+
+@pytest.mark.django_db
+def test_elections_open_when_a_province_is_vacant(
+    election_game: Game,
+):
+    # Arrange
+    game = election_game
+    _add_province(game, "Sicilia")
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    available, reasons = ElectGovernorMeasure.is_available(projection)
+
+    # Assert
+    assert available
+
+
+@pytest.mark.django_db
+def test_a_defeated_pairing_may_not_be_proposed_again(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+
+    # Defeat the motion
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    _setup_all_factions_done(game)
+    tick(game.id, resolver)
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    errors = ElectGovernorMeasure.validate(
+        projection,
+        {"province": province.id, "senator": candidate.id},
+    )
+
+    # Assert
+    assert len(errors) > 0
+
+
+@pytest.mark.django_db
+def test_a_major_office_holder_is_not_a_candidate(
+    election_game: Game,
+):
+    # Arrange
+    game = election_game
+    _add_province(game, "Sicilia")
+    faction = _presiding_faction(game)
+    candidates = _candidates(game, faction)
+    # Give a candidate a major office
+    office_holder = candidates[0]
+    office_holder.add_title(Senator.Title.FIELD_CONSUL)
+    office_holder.save()
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
+
+    # Assert
+    assert office_holder.id not in available_ids
+
+
+@pytest.mark.django_db
+def test_an_unaligned_senator_may_be_elected(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    unaligned = Senator.objects.create(
+        family_name="Testonius",
+        game=game,
+        code="TST",
+        military=1,
+        oratory=2,
+        loyalty=3,
+        influence=4,
+    )
+    tick(game.id)
+
+    # Create a motion to elect the unaligned senator
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": unaligned.id},
+    )
+    _setup_all_factions_done(game)
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    province.refresh_from_db()
+    unaligned.refresh_from_db()
+    assert province.governor_id == unaligned.id
+    assert unaligned.location == "Sicilia"
+
+
+@pytest.mark.django_db
+def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    _setup_all_factions_done(game)
+    tick(game.id, resolver)
+
+    province.refresh_from_db()
+    assert province.recently_elected
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_province_ids = {
+        o["id"] for o in options.get("province", []) if o.get("available", True)
+    }
+
+    # Assert
+    assert province.id not in available_province_ids
+
+
+@pytest.mark.django_db
+def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    _setup_all_factions_done(game)
+    tick(game.id, resolver)
+
+    # Make the province recallable (clear recently_elected)
+    province.refresh_from_db()
+    province.recently_elected = False
+    province.save()
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_senator_ids = {
+        o["id"] for o in options.get("senator", []) if o.get("available", True)
+    }
+
+    # Assert
+    candidate.refresh_from_db()
+    assert candidate.location != "Rome"
+    assert candidate.id not in available_senator_ids
 
 

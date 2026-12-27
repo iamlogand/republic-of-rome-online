@@ -72,7 +72,7 @@ def _simulate_all_factions_voted_nay(game: Game) -> None:
     motion.save()
 
 
-# --- Motion stays BUILDING until a voting action is taken ---
+
 
 
 @pytest.mark.django_db
@@ -83,10 +83,10 @@ def test_motion_stays_building_with_valid_measures(
     game = senate_consular_election_game
     motion = _build_consul_motion(game)
 
-    # Act — measures are valid but no voting action taken
+    # Act
     motion.refresh_from_db()
 
-    # Assert — motion remains BUILDING, not auto-submitted
+    # Assert
     assert motion.status == Motion.Status.BUILDING
     assert not has_active_proposal(game)
 
@@ -104,7 +104,7 @@ def test_voting_actions_available_with_building_motion(
     call_result = CallFactionToVoteAction.is_allowed(snapshot, motion.owner_id)
     vote_result = VoteYeaAction.is_allowed(snapshot, motion.owner_id)
 
-    # Assert — PM sees voting actions even though motion is still BUILDING
+    # Assert
     assert call_result is not None
     assert vote_result is not None
 
@@ -130,7 +130,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
         FakeRandomResolver(),
     )
 
-    # Assert — motion submitted and faction called
+    # Assert
     assert result.success
     motion.refresh_from_db()
     assert motion.status == Motion.Status.VOTING
@@ -138,7 +138,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     assert has_active_proposal(game)
 
 
-# --- PM motion flow (explicit submit via helper) ---
+
 
 
 @pytest.mark.django_db
@@ -188,11 +188,11 @@ def test_submit_action_not_allowed_for_pm_motion(
     # Act
     result = action.is_allowed(snapshot, motion.owner_id)
 
-    # Assert — PM motions should not use SubmitMotionAction
+    # Assert
     assert result is None
 
 
-# --- Tribune motion flow (explicit SubmitMotionAction) ---
+
 
 
 @pytest.mark.django_db
@@ -277,7 +277,7 @@ def test_submit_motion_not_allowed_without_motion(
     assert result is None
 
 
-# --- Resolve motion ---
+
 
 
 @pytest.mark.django_db
@@ -334,7 +334,7 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
 def test_defeated_proposal_blocks_resubmission(
     senate_consular_election_game: Game,
 ):
-    # Arrange — first submission and rejection
+    # Arrange
     game = senate_consular_election_game
     motion = _build_consul_motion(game)
     _submit_motion(game, motion)
@@ -342,7 +342,7 @@ def test_defeated_proposal_blocks_resubmission(
     _simulate_all_factions_voted_nay(game)
     tick(game.id, FakeRandomResolver())
 
-    # Arrange — second motion with same parameters
+    # Arrange
     game.refresh_from_db()
     motion2 = _build_consul_motion(game)
     faction = Faction.objects.get(id=motion2.owner_id)

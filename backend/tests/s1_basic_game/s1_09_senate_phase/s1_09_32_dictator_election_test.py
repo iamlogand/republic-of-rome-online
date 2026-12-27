@@ -3,8 +3,10 @@ from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_defeated_measures, has_active_proposal
+from rorapp.measures.elect_dictator import ElectDictatorMeasure
 from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -138,3 +140,41 @@ def test_tribune_raised_proposal_can_be_vetoed(basic_game: Game, resolver: FakeR
 
     # Assert
     assert allowed is not None
+
+
+@pytest.mark.django_db
+def test_presiding_magistrate_can_nominate_dictator(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game, cornelius, pm_faction = _setup_election_game(basic_game)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    available, reasons = ElectDictatorMeasure.is_available(projection)
+
+    # Assert
+    assert available
+
+
+@pytest.mark.django_db
+def test_tribune_can_propose_dictator_election(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game, cornelius, pm_faction = _setup_election_game(basic_game)
+    non_pm_faction = next(
+        f for f in Faction.objects.filter(game=game) if f.id != pm_faction.id
+    )
+    non_pm_faction.cards = ["tribune"]
+    non_pm_faction.save()
+
+    # Act
+    result = submit_action(
+        game.id, non_pm_faction.id, "Propose with tribune", {}, resolver
+    )
+
+    # Assert
+    assert result.success
+    non_pm_faction.refresh_from_db()
+    assert non_pm_faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)

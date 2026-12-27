@@ -56,7 +56,7 @@ def test_lowest_position_wins(basic_game: Game):
     # Act
     recompute_state(game.id)
 
-    # Assert — both "Change faction leader" (POSITION=0) and
+    # Assert
     # "Keep faction leader" (POSITION=1) are available, but only one
     # pending decision should exist for the faction
     decision = PendingDecision.objects.get(game=game, faction=faction)

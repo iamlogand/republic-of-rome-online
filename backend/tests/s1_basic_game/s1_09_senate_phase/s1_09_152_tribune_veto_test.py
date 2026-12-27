@@ -5,7 +5,7 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import has_active_proposal, get_voting_motion, get_defeated_measures
-from rorapp.models import Faction, Fleet, Game, Legion, Measure, Senator, War
+from rorapp.models import Faction, Fleet, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
 
 
@@ -331,5 +331,39 @@ def test_veto_with_free_tribune_removes_status_not_card(
     assert not free_tribune_senator.has_status_item(Senator.StatusItem.FREE_TRIBUNE)
     faction.refresh_from_db()
     assert "tribune" not in faction.cards
+
+
+@pytest.mark.django_db
+def test_faction_cannot_veto_while_commander_consent_is_pending(
+    senate_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = senate_game
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    commander = senators[1]
+    commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    commander.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.DEPLOY_FORCES,
+        senator_roles={str(commander.id): ["consent_required"]},
+    )
+    non_pm_faction = next(
+        f
+        for f in Faction.objects.filter(game=game)
+        if not any(
+            s.has_title(Senator.Title.PRESIDING_MAGISTRATE) for s in f.senators.all()
+        )
+    )
+    non_pm_faction.cards = ["tribune"]
+    non_pm_faction.save()
+
+    snapshot = GameStateSnapshot(game.id)
+
+    # Act
+    allowed = VetoWithTribuneAction.is_allowed(snapshot, non_pm_faction.id)
+
+    # Assert
+    assert allowed is None
 
 

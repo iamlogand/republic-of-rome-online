@@ -104,7 +104,7 @@ def test_dictator_moh_military_combined_in_land_battle(dictator_land_campaign: C
     # Act
     tick(game.id, resolver)
 
-    # Assert — stalemate (not defeat), so dictator survives
+    # Assert
     assert dictator is not None
     assert Senator.objects.filter(id=dictator.id).exists()
     dictator.refresh_from_db()
@@ -154,7 +154,7 @@ def test_dictator_moh_military_combined_in_naval_battle(basic_game: Game):
     # Act
     tick(game.id, resolver)
 
-    # Assert — stalemate (not defeat), so dictator survives
+    # Assert
     assert Senator.objects.filter(id=dictator.id).exists()
     dictator.refresh_from_db()
     assert dictator.alive
@@ -174,7 +174,7 @@ def test_dictator_victory_dictator_gains_influence_and_popularity(dictator_victo
     # Act
     tick(game.id, resolver)
 
-    # Assert — glory = (6+1)//2 = 3
+    # Assert
     dictator.refresh_from_db()
     assert dictator.influence == initial_influence + 3
     assert dictator.popularity == initial_popularity + 3
@@ -221,7 +221,7 @@ def test_moh_killed_on_defeat(dictator_land_campaign: Campaign):
     # Act
     tick(game.id, resolver)
 
-    # Assert — defeat kills both commander and MoH
+    # Assert
     moh = Senator.objects.get(id=moh_id)
     assert not moh.alive
 

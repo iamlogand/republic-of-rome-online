@@ -7,7 +7,13 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import has_active_proposal
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.measures.award_concession import AwardConcessionMeasure
+from rorapp.measures.elect_governor import ElectGovernorMeasure
+from rorapp.measures.minor_prosecution import MinorProsecutionMeasure
+from rorapp.models import AvailableAction, Faction, Game, Province, Senator
 from rorapp.engine import execute_action
 
 
@@ -105,3 +111,74 @@ def test_senator_away_from_rome_is_not_offered_a_knight(basic_game: Game):
 
     # Assert
     assert abroad.id not in _option_ids(schema, "Senator")
+
+
+@pytest.mark.django_db
+def test_senator_away_from_rome_is_not_a_consul_candidate(basic_game: Game):
+    # Arrange
+    game = basic_game
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.CONSULAR_ELECTION
+    game.save()
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    abroad = _send_abroad(senators[1])
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    from rorapp.measures.elect_consuls import ElectConsulsMeasure
+
+    options = ElectConsulsMeasure.get_options(projection)
+    available_ids = {o["id"] for o in options["consul_1"] if o.get("available", True)}
+
+    # Assert
+    assert abroad.id not in available_ids
+
+
+@pytest.mark.django_db
+def test_senator_away_from_rome_may_not_be_awarded_a_concession(
+    basic_game: Game,
+):
+    # Arrange
+    game = basic_game
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.save()
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    senators[0].add_title(Senator.Title.ROME_CONSUL)
+    senators[0].add_title(Senator.Title.PRESIDING_MAGISTRATE)
+    senators[0].add_title(Senator.Title.HRAO)
+    senators[0].save()
+    abroad = _send_abroad(senators[1])
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = AwardConcessionMeasure.get_options(projection)
+    available_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
+
+    # Assert
+    assert abroad.id not in available_ids
+
+
+@pytest.mark.django_db
+def test_senator_away_from_rome_may_not_be_prosecuted(basic_game: Game):
+    # Arrange
+    game = basic_game
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.PROSECUTION
+    game.prosecutions_remaining = 2
+    game.save()
+    senators = list(Senator.objects.filter(game=game, alive=True))
+    senators[0].add_title(Senator.Title.CENSOR)
+    senators[0].add_title(Senator.Title.PRESIDING_MAGISTRATE)
+    senators[0].save()
+    abroad = _send_abroad(senators[1])
+    abroad.add_status_item(Senator.StatusItem.CORRUPT)
+    abroad.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = MinorProsecutionMeasure.get_options(projection)
+    available_ids = {o["id"] for o in options.get("accused", []) if o.get("available", True)}
+
+    # Assert
+    assert abroad.id not in available_ids

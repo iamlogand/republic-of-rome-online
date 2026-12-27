@@ -9,6 +9,9 @@ from rorapp.engine import tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_disbanded_numbers
 from rorapp.effects.helpers.cold.rhodian_alliance import RHODIAN_FLEETS
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.reject_rhodian_alliance import RejectRhodianAllianceMeasure
 from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
 from tests.helpers import create_test_motion
 
@@ -459,3 +462,67 @@ def test_fleets_returned_by_a_rejection_cannot_be_raised_again_that_senate_phase
     game.refresh_from_db()
     _, fleet_nums = get_disbanded_numbers(game)
     assert sorted(fleet_nums) == list(range(1, 9))
+
+
+@pytest.mark.django_db
+def test_rejection_is_available_on_the_turn_the_alliance_appears(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    war = _create_war(game, "1st Punic War", fleet_support=5, naval_strength=10)
+    _setup_alliance(game, 1, war)
+    game.rhodian_alliance_rejectable = True
+    game.save()
+    _setup_senate(game)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    available, reasons = RejectRhodianAllianceMeasure.is_available(projection)
+
+    # Assert
+    assert available
+
+
+@pytest.mark.django_db
+def test_rejection_is_unavailable_when_alliance_is_not_rejectable(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    war = _create_war(game, "1st Punic War", fleet_support=5, naval_strength=10)
+    _setup_alliance(game, 1, war)
+    game.rhodian_alliance_rejectable = False
+    game.save()
+    _setup_senate(game)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    available, reasons = RejectRhodianAllianceMeasure.is_available(projection)
+
+    # Assert
+    assert not available
+
+
+@pytest.mark.django_db
+def test_failed_rejection_vote_keeps_the_alliance(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    war = _create_war(game, "1st Punic War", fleet_support=5, naval_strength=10)
+    _setup_alliance(game, 1, war)
+    game.rhodian_alliance_rejectable = True
+    game.save()
+    _setup_senate(game)
+    _create_fleets(game, list(range(1, 11)))
+
+    # Act
+    _vote_on_rejection(game, resolver, yea=0, nay=15)
+
+    # Assert
+    game.refresh_from_db()
+    war.refresh_from_db()
+    assert game.has_effect(GameEffect.RHODIAN_ALLIANCE)
+    assert war.rhodian_alliance
+    assert len(_fleet_numbers(game)) == 10

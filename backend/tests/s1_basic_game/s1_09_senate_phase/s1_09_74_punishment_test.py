@@ -412,7 +412,7 @@ def test_appeal_is_modified_by_the_popularity_of_the_target(
         resolver,
     )
 
-    # Assert — a roll of 6 against a target popularity of −3 gives a result of 9
+    # Assert
     motion.refresh_from_db()
     assert motion.votes_nay == votes_nay_before + 5
 
