@@ -2,6 +2,7 @@ from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
 from rorapp.models import Game, Log
 
 
@@ -27,9 +28,12 @@ class GameOverStateBankruptcyEffect(EffectBase):
         game.finished_on = now()
         game.save()
 
-        Log.create_object(
-            game.id,
-            "Game over! The State Treasury fell into bankruptcy. With no means to sustain her obligations, the Republic collapsed.",
-        )
+        text = "Game over! The State Treasury fell into bankruptcy. With no means to sustain her obligations, the Republic"
+        rebel = get_primary_rebel(game_id)
+        if rebel:
+            text += f" fell to {rebel.display_name}{describe_rebel_outcome(rebel)}"
+        else:
+            text += " collapsed."
+        Log.create_object(game.id, text)
 
         return True

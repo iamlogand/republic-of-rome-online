@@ -11,6 +11,7 @@ from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.game_data import get_senator_codes
 from rorapp.helpers.kill_senator import CauseOfDeath, kill_senators
+from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
 from rorapp.helpers.text import format_list
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
@@ -178,7 +179,15 @@ class GiveSpeechAction(ActionBase):
         if unrest_change is None:
             message = f"Game over! {hrao.display_name} gave {adjective} State of the Republic speech."
             message += _get_bridge(dice_result, 1, hrao.popularity)
-            message += " The people revolted, overthrowing the senatorial government, and the Republic collapsed."
+            message += (
+                " The people revolted, overthrowing the senatorial government, and"
+            )
+            rebel = get_primary_rebel(game_id)
+            if rebel:
+                message += f" {rebel.display_name} seized power"
+                message += describe_rebel_outcome(rebel)
+            else:
+                message += " the Republic collapsed."
             Log.create_object(game_id, message)
             game.finished_on = now()
             game.save()

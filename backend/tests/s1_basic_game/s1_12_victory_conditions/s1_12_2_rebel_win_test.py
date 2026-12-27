@@ -1,10 +1,12 @@
 from typing import Callable
 
 import pytest
+from rorapp.actions.give_speech import GiveSpeechAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.helpers.force_strength import force_strength
-from rorapp.models import Campaign, Game, Legion, Log, Senator, War
+from rorapp.helpers.kill_senator import kill_senator
+from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
 def _setup_combat(army: Campaign) -> Game:
@@ -35,6 +37,29 @@ def _add_wars(game: Game, count: int) -> None:
             location="Sicilia",
             status=War.Status.ACTIVE,
         )
+
+
+def _setup_bankruptcy(army: Campaign) -> Game:
+    game = Game.objects.get(id=army.game_id)
+    game.phase = Game.Phase.MORTALITY
+    game.sub_phase = Game.SubPhase.START
+    game.state_treasury = -1
+    game.save()
+    return game
+
+
+def _setup_people_revolt(army: Campaign, resolver: FakeRandomResolver) -> Faction:
+    game = Game.objects.get(id=army.game_id)
+    game.phase = Game.Phase.POPULATION
+    game.sub_phase = Game.SubPhase.STATE_OF_REPUBLIC_SPEECH
+    game.unrest = 5
+    game.save()
+    hrao = Senator.objects.get(game=game, family_name="Fulvius")
+    hrao.add_title(Senator.Title.HRAO)
+    hrao.save()
+    resolver.dice_rolls = [3]
+    assert hrao.faction is not None
+    return hrao.faction
 
 
 @pytest.mark.django_db
@@ -175,4 +200,119 @@ def test_four_other_active_wars_end_the_game_in_defeat_for_all(
         game=game,
         text="Game over! Cornelius' march on Rome went unopposed, but with 4 "
         "ongoing wars the Republic collapsed soon after.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_rebel_wins_when_the_state_goes_bankrupt(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5])
+    game = _setup_bankruptcy(army)
+    _add_wars(game, 3)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.finished_on is not None
+    assert Log.objects.filter(
+        game=game,
+        text="Game over! The State Treasury fell into bankruptcy. With no means to "
+        "sustain her obligations, the Republic fell to Cornelius, so Faction 1 wins.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_bankruptcy_with_four_other_active_wars_ends_the_game_in_defeat_for_all(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5])
+    game = _setup_bankruptcy(army)
+    _add_wars(game, 4)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.finished_on is not None
+    assert Log.objects.filter(
+        game=game,
+        text="Game over! The State Treasury fell into bankruptcy. With no means to "
+        "sustain her obligations, the Republic fell to Cornelius, but with 4 ongoing "
+        "wars the Republic collapsed soon after.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_bankruptcy_after_a_failed_revolt_ends_the_game_in_defeat_for_all(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5])
+    rebel = Senator.objects.get(game=army.game_id, family_name="Cornelius")
+    rebel.add_title(Senator.Title.FACTION_LEADER)
+    rebel.save()
+    kill_senator(rebel)
+    game = _setup_bankruptcy(army)
+
+    # Act
+    execute_effects_and_manage_actions(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.finished_on is not None
+    assert Log.objects.filter(
+        game=game,
+        text="Game over! The State Treasury fell into bankruptcy. With no means to "
+        "sustain her obligations, the Republic collapsed.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_rebel_wins_when_the_people_revolt(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5])
+    faction = _setup_people_revolt(army, resolver)
+
+    # Act
+    GiveSpeechAction().execute(faction.game_id, faction.id, {}, resolver)
+
+    # Assert
+    game = Game.objects.get(id=faction.game_id)
+    assert game.finished_on is not None
+    assert Log.objects.filter(
+        game=game,
+        text="Game over! Fulvius gave a disastrous State of the Republic speech. The "
+        "people revolted, overthrowing the senatorial government, and Cornelius "
+        "seized power, so Faction 1 wins.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_people_revolt_with_four_other_active_wars_ends_the_game_in_defeat_for_all(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(rebel_legions=[1, 2, 3, 4], senate_legions=[5])
+    faction = _setup_people_revolt(army, resolver)
+    _add_wars(army.game, 4)
+
+    # Act
+    GiveSpeechAction().execute(faction.game_id, faction.id, {}, resolver)
+
+    # Assert
+    game = Game.objects.get(id=faction.game_id)
+    assert game.finished_on is not None
+    assert Log.objects.filter(
+        game=game,
+        text="Game over! Fulvius gave a disastrous State of the Republic speech. The "
+        "people revolted, overthrowing the senatorial government, and Cornelius "
+        "seized power, but with 4 ongoing wars the Republic collapsed soon after.",
     ).exists()
