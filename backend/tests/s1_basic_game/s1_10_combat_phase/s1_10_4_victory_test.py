@@ -1,6 +1,8 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.helpers.cold.game_properties import get_famine_severity
+from rorapp.helpers.hot.campaign_properties import is_land_victory
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 from rorapp.engine import GameEngine
 from rorapp.game_state.get_game_state import get_public_game_state
@@ -97,7 +99,7 @@ def test_land_victor_keeps_his_army_in_the_field(land_campaign: Campaign):
 
     # Assert
     land_campaign.refresh_from_db()
-    assert land_campaign.land_victory == True
+    assert is_land_victory(land_campaign) == True
     assert Legion.objects.filter(game=game, campaign=land_campaign, destroyed=False).count() == 10
 
 
@@ -182,7 +184,7 @@ def test_land_victor_loses_a_master_of_horse_killed_in_the_battle(
     master_of_horse.refresh_from_db()
     assert master_of_horse.alive == False
     land_campaign.refresh_from_db()
-    assert land_campaign.land_victory == True
+    assert is_land_victory(land_campaign) == True
     assert land_campaign.master_of_horse is None
 
 
@@ -209,7 +211,7 @@ def test_defeated_war_is_kept_and_named_by_the_victors_campaign(
     assert war.unprosecuted == False
     land_campaign.refresh_from_db()
     assert land_campaign.war == war
-    assert land_campaign.land_victory == True
+    assert is_land_victory(land_campaign) == True
 
 
 @pytest.mark.django_db
@@ -235,7 +237,7 @@ def test_defeating_a_famine_war_lowers_famine_severity(land_campaign: Campaign):
     war = land_campaign.war
     war.famine = True
     war.save()
-    assert game.famine_severity == 1
+    assert get_famine_severity(game) == 1
     for i in range(1, 11):
         Legion.objects.create(game=game, number=i, campaign=land_campaign)
     resolver = FakeRandomResolver()
@@ -246,4 +248,4 @@ def test_defeating_a_famine_war_lowers_famine_severity(land_campaign: Campaign):
 
     # Assert
     game.refresh_from_db()
-    assert game.famine_severity == 0
+    assert get_famine_severity(game) == 0

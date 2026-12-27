@@ -3,6 +3,7 @@ from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import GameEngine
+from rorapp.helpers.cold.game_properties import get_available_concessions
 from rorapp.models import Campaign, Game, Log, Senator
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
@@ -36,8 +37,8 @@ def test_rebel_returns_his_concessions(
     # Assert
     assert rebel.get_concessions() == []
     game = Game.objects.get(id=rebel.game_id)
-    assert Concession.MINING.value in game.available_concessions
-    assert Concession.HARBOR_FEES.value in game.available_concessions
+    assert Concession.MINING.value in get_available_concessions(game)
+    assert Concession.HARBOR_FEES.value in get_available_concessions(game)
     assert Log.objects.filter(
         game=game,
         text="Cornelius forfeited the mining and harbor fees concessions.",

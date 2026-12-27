@@ -14,6 +14,7 @@ from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.engine import GameEngine
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.game_data import load_enemy_leaders
+from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
 from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.effects.helpers.cold.handle_event import handle_storm_at_sea
 from rorapp.models import (
@@ -2142,7 +2143,7 @@ def test_captives_of_a_war_that_sues_for_peace_are_killed(
     captive.captor = war
     captive.location = war.location
     captive.save()
-    captive_name = captive.display_name_with_faction
+    captive_name = get_display_name_with_faction(captive)
 
     # Act
     GameEngine.submit_action(
@@ -2392,7 +2393,7 @@ def test_new_alliance_kills_the_captives_of_the_war_it_ends(
     captive.captor = war
     captive.location = war.location
     captive.save()
-    captive_name = captive.display_name_with_faction
+    captive_name = get_display_name_with_faction(captive)
 
     # Act
     GameEngine.tick(game.id, resolver)

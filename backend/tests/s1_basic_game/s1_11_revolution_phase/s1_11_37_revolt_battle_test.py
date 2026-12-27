@@ -2,6 +2,7 @@ from typing import Callable
 
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.helpers.hot.campaign_properties import is_land_victory
 from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Legion, Log, Senator, War
@@ -116,7 +117,7 @@ def test_senate_victor_keeps_his_command_until_the_revolution_phase(
 
     # Assert
     army.refresh_from_db()
-    assert army.land_victory
+    assert is_land_victory(army)
 
 
 @pytest.mark.django_db
