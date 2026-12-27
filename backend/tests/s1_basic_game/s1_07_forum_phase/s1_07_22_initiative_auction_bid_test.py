@@ -1,8 +1,7 @@
 import pytest
-from rorapp.actions.initiative_auction_bid import InitiativeAuctionBidAction
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Faction, Game, Senator
+from rorapp.engine import recompute_state
+from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 @pytest.mark.django_db
@@ -31,12 +30,9 @@ def test_min_bid_is_higher_than_previous_highest_bid(basic_game: Game):
     senator.talents = 5
     senator.save()
 
-    snapshot = GameStateSnapshot(game.id)
-
     # Act
-    result = InitiativeAuctionBidAction.get_schema(snapshot, faction2)
+    recompute_state(game.id)
 
     # Assert
-    assert len(result) == 1
-    field_descriptors = result[0].field_descriptors
-    assert field_descriptors[0]["min"] == [3]
+    action = AvailableAction.objects.get(game=game, faction=faction2, base_name="Place bid")
+    assert action.field_descriptors[0]["min"] == [3]

@@ -1,11 +1,12 @@
 from typing import Callable
 
 import pytest
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
 from rorapp.helpers.hot.campaign_properties import is_land_victory
 from rorapp.helpers.hot.force_strength import force_strength
-from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
-from rorapp.models import Campaign, Game, Legion, Log, Senator, War
+from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
 def _roll_for(army: Campaign, modified_result: int) -> int:
@@ -20,7 +21,21 @@ def _roll_for(army: Campaign, modified_result: int) -> int:
 
 def _fight(army: Campaign, resolver: FakeRandomResolver, modified_result: int):
     resolver.dice_rolls = [_roll_for(army, modified_result)]
-    resolve_combat(army.game_id, army.id, resolver)
+    game = Game.objects.get(id=army.game_id)
+    game.sub_phase = Game.SubPhase.START
+    game.save()
+    tick(game.id, resolver)
+
+
+def _fight_multi(army: Campaign, resolver: FakeRandomResolver, modified_result: int):
+    """Like _fight, but sets up multi-army resolution via preferred attacker."""
+    assert army.commander is not None
+    army.commander.add_status_item(Senator.StatusItem.PREFERRED_ATTACKER)
+    army.commander.save()
+    for faction in Faction.objects.filter(game=army.game_id):
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+    _fight(army, resolver, modified_result)
 
 
 def _rebel(army: Campaign) -> Senator:
@@ -149,7 +164,7 @@ def test_senate_victory_sends_the_other_senate_armies_home(
     other_commander = Senator.objects.get(game=army.game_id, family_name="Fabius")
 
     # Act
-    _fight(army, resolver, 18)
+    _fight_multi(army, resolver, 18)
 
     # Assert
     other_commander.refresh_from_db()
@@ -183,7 +198,7 @@ def test_senate_defeat_sends_every_senate_army_to_the_reserve(
     other_commander = Senator.objects.get(game=army.game_id, family_name="Fabius")
 
     # Act
-    _fight(army, resolver, 6)
+    _fight_multi(army, resolver, 6)
 
     # Assert
     other_commander.refresh_from_db()

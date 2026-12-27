@@ -1,5 +1,6 @@
 import pytest
-from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
 from rorapp.models import Game, Senator
 
 
@@ -21,22 +22,34 @@ HRAO_ORDER = [
 )
 def test_hrao_follows_the_order_of_offices(
     basic_game: Game,
+    resolver: FakeRandomResolver,
     senior_title: Senator.Title,
     junior_title: Senator.Title | None,
 ):
     # Arrange
     game = basic_game
+    game.phase = Game.Phase.MORTALITY
+    game.sub_phase = Game.SubPhase.START
+    game.save()
+
     senior = Senator.objects.get(game=game, family_name="Aurelius")
     senior.add_title(senior_title)
     senior.save()
+
     junior = Senator.objects.get(game=game, family_name="Junius")
     if junior_title:
         junior.add_title(junior_title)
     junior.influence = 20
     junior.save()
 
+    # A sacrificial HRAO whose death triggers set_hrao
+    victim = Senator.objects.get(game=game, family_name="Fabius")
+    victim.add_title(Senator.Title.HRAO)
+    victim.save()
+    resolver.mortality_chits = [[victim.code]]
+
     # Act
-    set_hrao(game.id)
+    tick(game.id, resolver)
 
     # Assert
     senior.refresh_from_db()

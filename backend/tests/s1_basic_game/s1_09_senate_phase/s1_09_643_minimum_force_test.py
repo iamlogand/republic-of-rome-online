@@ -1,9 +1,62 @@
 import pytest
-from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.minimum_force import requires_force_consent
-from rorapp.measures.deploy_forces import DeployForcesMeasure
+from rorapp.engine import submit_motion_for_voting
 from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+
+
+def _build_deploy_motion(
+    game: Game,
+    commander: Senator,
+    war: War,
+    legion_ids: list,
+    fleet_ids: list,
+) -> tuple[Motion, "Faction"]:
+    faction = commander.faction
+    assert faction is not None
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=faction,
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.DEPLOY_FORCES,
+        parameters={
+            "commander": commander.id,
+            "war": war.id,
+            "legion_ids": legion_ids,
+            "fleet_ids": fleet_ids,
+        },
+    )
+    return motion, faction
+
+
+def _build_recall_motion(
+    game: Game,
+    campaign: Campaign,
+    legion_ids: list,
+    fleet_ids: list,
+) -> tuple[Motion, "Faction"]:
+    commander = campaign.commander
+    assert commander is not None
+    faction = commander.faction
+    assert faction is not None
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=faction,
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": legion_ids,
+            "fleet_ids": fleet_ids,
+        },
+    )
+    return motion, faction
 
 
 @pytest.mark.django_db
@@ -37,16 +90,17 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
         standoff_number=17,
         active=True,
     )
-
-    # Act
-    land_force = sum(l.strength for l in legions)
-    naval_force = len(fleets)
-    result = requires_force_consent(
-        game.id, war, land_force, naval_force, field_consul.military
+    motion, faction = _build_deploy_motion(
+        game, field_consul, war,
+        [l.id for l in legions], [f.id for f in fleets],
     )
 
+    # Act
+    submit_motion_for_voting(game.id, motion, faction)
+
     # Assert
-    assert result is True
+    field_consul.refresh_from_db()
+    assert field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
 
 
 @pytest.mark.django_db
@@ -64,15 +118,17 @@ def test_recall_below_minimum_sets_consent_required(
         for i in range(1, 6)
     ]
     proconsul = Senator.objects.get(game=game, family_name="Julius")
-
-    # Act
-    remaining_land_force = sum(l.strength for l in legions[2:])
-    result = requires_force_consent(
-        game.id, war, remaining_land_force, 0, proconsul.military
+    motion, faction = _build_recall_motion(
+        game, campaign,
+        [legions[0].id, legions[1].id], [],
     )
 
+    # Act
+    submit_motion_for_voting(game.id, motion, faction)
+
     # Assert
-    assert result is True
+    proconsul.refresh_from_db()
+    assert proconsul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
 
 
 @pytest.mark.django_db
@@ -106,30 +162,12 @@ def test_prepare_for_voting_sets_consent_on_risky_deployment(
         standoff_number=17,
         active=True,
     )
-    faction = field_consul.faction
-    assert faction is not None
-    motion = Motion.objects.create(
-        game=game,
-        status=Motion.Status.BUILDING,
-        turn=game.turn,
-        owner=faction,
-    )
-    Measure.objects.create(
-        motion=motion,
-        type=Measure.Type.DEPLOY_FORCES,
-        parameters={
-            "commander": field_consul.id,
-            "war": war.id,
-            "legion_ids": [legion.id],
-            "fleet_ids": [],
-        },
+    motion, faction = _build_deploy_motion(
+        game, field_consul, war, [legion.id], [],
     )
 
     # Act
-    Log.create_object(game.id, "Proposal submitted.")
-    DeployForcesMeasure.prepare_for_voting(
-        game, motion, motion.measures.first().parameters
-    )
+    submit_motion_for_voting(game.id, motion, faction)
 
     # Assert
     field_consul.refresh_from_db()
@@ -160,16 +198,17 @@ def test_adequate_force_does_not_require_consent(senate_game: Game):
         location="Asia Minor",
         status=War.Status.ACTIVE,
     )
-
-    # Act
-    land_force = sum(l.strength for l in legions)
-    naval_force = len(fleets)
-    result = requires_force_consent(
-        game.id, war, land_force, naval_force, field_consul.military
+    motion, faction = _build_deploy_motion(
+        game, field_consul, war,
+        [l.id for l in legions], [f.id for f in fleets],
     )
 
+    # Act
+    submit_motion_for_voting(game.id, motion, faction)
+
     # Assert
-    assert result is False
+    field_consul.refresh_from_db()
+    assert not field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
 
 
 @pytest.mark.django_db
@@ -194,29 +233,13 @@ def test_adequate_force_prepare_for_voting_does_not_set_consent(
         location="Asia Minor",
         status=War.Status.ACTIVE,
     )
-    faction = field_consul.faction
-    assert faction is not None
-    motion = Motion.objects.create(
-        game=game,
-        status=Motion.Status.BUILDING,
-        turn=game.turn,
-        owner=faction,
-    )
-    Measure.objects.create(
-        motion=motion,
-        type=Measure.Type.DEPLOY_FORCES,
-        parameters={
-            "commander": field_consul.id,
-            "war": war.id,
-            "legion_ids": [l.id for l in legions],
-            "fleet_ids": [f.id for f in fleets],
-        },
+    motion, faction = _build_deploy_motion(
+        game, field_consul, war,
+        [l.id for l in legions], [f.id for f in fleets],
     )
 
     # Act
-    DeployForcesMeasure.prepare_for_voting(
-        game, motion, motion.measures.first().parameters
-    )
+    submit_motion_for_voting(game.id, motion, faction)
 
     # Assert
     field_consul.refresh_from_db()
