@@ -1,7 +1,7 @@
 import pytest
 from rorapp.actions.play_influence_peddling import PlayInfluencePeddlingAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
 
@@ -21,7 +21,7 @@ def test_influence_peddling_transfers_card_from_target(
     target.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Play influence peddling",

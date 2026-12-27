@@ -2,7 +2,6 @@ from typing import List
 
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.helpers.hot.active_motion import has_defeated_measure
 from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.models.measure import Measure
 from rorapp.models.war import War

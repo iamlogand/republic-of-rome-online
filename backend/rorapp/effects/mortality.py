@@ -1,6 +1,6 @@
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
 from rorapp.helpers.hot.game_data import get_senator_codes
@@ -10,6 +10,7 @@ from rorapp.models import Game, Senator, Log, War
 
 
 class MortalityEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -21,7 +22,7 @@ class MortalityEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
 
         # Activate any imminent wars
@@ -64,4 +65,4 @@ class MortalityEffect(EffectBase):
         game.phase = Game.Phase.REVENUE
         game.sub_phase = Game.SubPhase.START
         game.save()
-        return True
+        return EffectResult()

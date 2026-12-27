@@ -3,7 +3,7 @@ from rorapp.actions.contribute import ContributeAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.actions.transfer_talents import TransferTalentsAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
@@ -42,7 +42,7 @@ def test_redistribute_talents_rebalances_senators_and_treasury(
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
@@ -72,7 +72,7 @@ def test_redistribute_talents_rejected_when_total_does_not_match(
     }
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
@@ -96,7 +96,7 @@ def test_redistribute_talents_rejected_when_value_is_negative(
     }
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
@@ -120,7 +120,7 @@ def test_transfer_talents_cross_faction_succeeds(
     assert other_senator is not None
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id,
         faction.id,
         "Transfer talents",
@@ -152,7 +152,7 @@ def test_transfer_talents_to_own_senator_rejected(
     snapshot = GameStateSnapshot(basic_game.id)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id,
         faction.id,
         "Transfer talents",
@@ -195,7 +195,7 @@ def test_redistribution_leaves_a_rebel_treasury_alone(
     allocation = {f"senator:{loyal.id}": 0, "faction_treasury": 5}
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
@@ -221,7 +221,7 @@ def test_rebel_may_not_transfer_talents(
     assert other_senator is not None
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id,
         faction.id,
         "Transfer talents",
@@ -251,7 +251,7 @@ def test_rebel_may_not_receive_talents(
     _make_rebel(rebel)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id,
         faction.id,
         "Transfer talents",
@@ -277,7 +277,7 @@ def test_rebel_may_not_contribute(basic_game: Game, resolver: FakeRandomResolver
     _make_rebel(rebel)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id, faction.id, "Contribute", {"Contributor": rebel.id, "Talents": 5}, resolver
     )
 

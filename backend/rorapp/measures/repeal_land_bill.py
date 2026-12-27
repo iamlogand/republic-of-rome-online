@@ -132,14 +132,6 @@ class RepealLandBillMeasure(MeasureBase):
             if sponsor and sponsor.popularity < min_pop:
                 errors.append(V.sponsor_needs_popularity(min_pop, bill_type))
 
-        if bill_type and sponsor_id and not errors:
-            from rorapp.models import Measure
-            if projection.has_defeated_measure(
-                Measure.Type.REPEAL_LAND_BILL,
-                {"bill_type": bill_type, "sponsor": sponsor_id},
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

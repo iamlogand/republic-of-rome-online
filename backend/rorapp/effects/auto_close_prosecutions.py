@@ -1,6 +1,6 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.helpers.cold.end_prosecutions import end_prosecutions
@@ -12,6 +12,7 @@ from rorapp.models import Game, Log, Senator
 
 
 class AutoCloseProsecutionsEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -55,7 +56,7 @@ class AutoCloseProsecutionsEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         censor = next((s for s in senators if s.has_title(Senator.Title.CENSOR)), None)
 
@@ -71,4 +72,4 @@ class AutoCloseProsecutionsEffect(EffectBase):
 
         Log.create_object(game_id=game_id, text=log_text)
         end_prosecutions(game_id)
-        return True
+        return EffectResult()

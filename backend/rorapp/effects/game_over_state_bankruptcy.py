@@ -1,11 +1,12 @@
 from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Game, Log
 
 
 class GameOverStateBankruptcyEffect(EffectBase):
+    PRIORITY = 0
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -25,7 +26,7 @@ class GameOverStateBankruptcyEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         game.finished_on = now()
@@ -36,4 +37,4 @@ class GameOverStateBankruptcyEffect(EffectBase):
             "Game over! The State Treasury fell into bankruptcy. With no means to sustain her obligations, the Republic collapsed.",
         )
 
-        return True
+        return EffectResult()

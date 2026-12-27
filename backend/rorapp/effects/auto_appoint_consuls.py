@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_defeated_measures
 from rorapp.helpers.hot.active_motion import has_active_proposal
@@ -10,6 +10,7 @@ from rorapp.models.log import Log
 
 
 class AutoAppointConsulsEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -33,13 +34,13 @@ class AutoAppointConsulsEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
         pairs = get_eligible_consul_pairs(senators, get_defeated_measures(game))
         if len(pairs) != 1:
-            return False
+            return EffectResult(executed=False)
 
         consuls = pairs[0]
         for consul in consuls:
@@ -52,4 +53,4 @@ class AutoAppointConsulsEffect(EffectBase):
         )
 
         game.save()
-        return True
+        return EffectResult()

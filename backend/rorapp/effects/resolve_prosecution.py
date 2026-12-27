@@ -2,7 +2,7 @@ import math
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.helpers.cold.finish_prosecution import finish_prosecution
@@ -13,6 +13,7 @@ from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
 class ResolveProsecutionEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -50,12 +51,12 @@ class ResolveProsecutionEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         motion = get_voting_motion(game)
         if not motion:
-            return False
+            return EffectResult(executed=False)
 
         measure = motion.measures.first()
         is_major = (
@@ -72,7 +73,7 @@ class ResolveProsecutionEffect(EffectBase):
         )
 
         if not accused or not prosecutor:
-            return False
+            return EffectResult(executed=False)
 
         accused_had_prior_consul = accused.has_title(Senator.Title.PRIOR_CONSUL)
         accused_influence_before = accused.influence
@@ -153,7 +154,7 @@ class ResolveProsecutionEffect(EffectBase):
             cls._update_motion_status(game_id, Motion.Status.ACCUSED_FREED)
             finish_prosecution(game_id, is_major, guilty=False)
 
-        return True
+        return EffectResult()
 
     @classmethod
     def _update_motion_status(cls, game_id: int, status: str) -> None:

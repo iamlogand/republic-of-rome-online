@@ -1,8 +1,7 @@
 import pytest
-from rorapp.actions.nominate_censor import NominateCensorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.effects.helpers.cold.unanimous_defeat import handle_unanimous_defeat
 from rorapp.models import Faction, Game, Measure, Senator
@@ -107,10 +106,10 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
     for faction in Faction.objects.filter(game=game):
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id, former_pm.faction_id, "Step down as presiding magistrate", {}, resolver
     )
 

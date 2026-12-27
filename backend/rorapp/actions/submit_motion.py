@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import auto_submit_building_motion
 from rorapp.helpers.hot.active_motion import _get_measures, has_active_proposal
 from rorapp.models import AvailableAction, Faction, Game, Motion
 
@@ -10,33 +11,6 @@ from rorapp.models import AvailableAction, Faction, Game, Motion
 class SubmitMotionAction(ActionBase):
     NAME = "Submit motion"
     POSITION = 0
-    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": True}
-
-    @classmethod
-    def _get_building_tribune_motion(
-        cls, game_state: GameStateSnapshot, faction_id: int
-    ) -> Optional[Motion]:
-        motion = next(
-            (
-                m
-                for m in game_state.motions
-                if m.status == Motion.Status.BUILDING
-                and m.owner_id == faction_id
-                and m.proposed_via_tribune
-            ),
-            None,
-        )
-        if not motion:
-            return None
-
-        measures = _get_measures(motion)
-        if not measures:
-            return None
-
-        if any(m.validation_errors for m in measures):
-            return None
-
-        return motion
 
     @classmethod
     def is_allowed(
@@ -59,7 +33,24 @@ class SubmitMotionAction(ActionBase):
         if has_active_proposal(game_state.motions):
             return None
 
-        if not cls._get_building_tribune_motion(game_state, faction_id):
+        motion = next(
+            (
+                m
+                for m in game_state.motions
+                if m.status == Motion.Status.BUILDING
+                and m.owner_id == faction_id
+                and m.proposed_via_tribune
+            ),
+            None,
+        )
+        if not motion:
+            return None
+
+        measures = _get_measures(motion)
+        if not measures:
+            return None
+
+        if any(m.validation_errors for m in measures):
             return None
 
         return faction
@@ -88,5 +79,9 @@ class SubmitMotionAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        # The engine handles motion submission via MOTION_SUBMIT_FILTER
+        success, error = auto_submit_building_motion(
+            game_id, faction_id, proposed_via_tribune=True
+        )
+        if not success:
+            return ExecutionResult(False, error)
         return ExecutionResult(True)

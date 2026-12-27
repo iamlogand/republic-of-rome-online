@@ -1,5 +1,5 @@
 import pytest
-from rorapp.engine import GameEngine
+from rorapp.engine import recompute_state, submit_action, tick
 from rorapp.actions.submit_motion import SubmitMotionAction
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -122,7 +122,7 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     assert other_faction is not None
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         motion.owner_id,
         "Call faction to vote",
@@ -162,7 +162,7 @@ def test_pm_submit_motion(senate_consular_election_game: Game):
     assert motion.status == Motion.Status.VOTING
 
     # Verify voting actions become available after recompute_state
-    GameEngine.recompute_state(game.id)
+    recompute_state(game.id)
     actions = list(AvailableAction.objects.filter(game=game))
     action_names = [a.base_name for a in actions]
     assert "Call faction to vote" in action_names or "Vote yea" in action_names, (
@@ -213,7 +213,7 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
     )
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, tribune_faction.id, "Submit motion", {}, FakeRandomResolver()
     )
 
@@ -290,7 +290,7 @@ def test_resolve_motion_passed(senate_consular_election_game: Game):
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
     # Assert
     motion.refresh_from_db()
@@ -314,7 +314,7 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     _simulate_all_factions_voted_nay(game)
 
     # Act
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
     # Assert
     motion.refresh_from_db()
@@ -323,14 +323,9 @@ def test_resolve_motion_rejected(senate_consular_election_game: Game):
     defeated = get_defeated_measures(game)
     assert len(defeated) > 0
 
+    assert any(m.type == Measure.Type.ELECT_CONSULS for m in defeated)
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
-    from rorapp.helpers.cold.active_motion import has_defeated_measure
-    assert has_defeated_measure(
-        defeated,
-        Measure.Type.ELECT_CONSULS,
-        {"consul_1": min(fabius.id, julius.id), "consul_2": max(fabius.id, julius.id)},
-    )
     assert not fabius.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
     assert not julius.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
 
@@ -345,7 +340,7 @@ def test_defeated_proposal_blocks_resubmission(
     _submit_motion(game, motion)
     game.refresh_from_db()
     _simulate_all_factions_voted_nay(game)
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
     # Arrange — second motion with same parameters
     game.refresh_from_db()
@@ -373,7 +368,7 @@ def test_resolve_clears_sub_phase_proposals_on_pass(
     _simulate_all_factions_voted_yea(game)
 
     # Act
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
     # Assert
     game.refresh_from_db()

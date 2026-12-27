@@ -67,14 +67,6 @@ class ElectConsulsMeasure(MeasureBase):
         if consul_1 and consul_2 and consul_1 == consul_2:
             errors.append(V.CONSULS_MUST_DIFFER)
 
-        if consul_1 and consul_2 and consul_1 != consul_2:
-            from rorapp.models import Measure
-
-            if projection.has_defeated_measure(
-                Measure.Type.ELECT_CONSULS, {"consul_1": consul_1, "consul_2": consul_2}
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -13,10 +13,10 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
     game = campaign.game
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    return GameEngine.submit_action(
+    return submit_action(
         game.id,
         commander.faction_id,
         "Sway the legions",
@@ -210,9 +210,9 @@ def test_a_victor_who_may_not_declare_may_not_sway_legions(
     stronger = add_land_victor("Cornelius", [1, 2, 3, 4, 5])
     weaker = add_land_victor("Manlius", [6, 7, 8, 9, 10])
     game = stronger.game
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     assert stronger.commander is not None and stronger.commander.faction_id
-    GameEngine.submit_action(
+    submit_action(
         game.id, stronger.commander.faction_id, "Declare revolt", {}, resolver
     )
     assert weaker.commander is not None and weaker.commander.faction_id
@@ -238,7 +238,7 @@ def test_a_commander_who_lays_down_command_may_sway_again_next_turn(
     _sway(land_victor, resolver)
 
     # Act
-    GameEngine.submit_action(game.id, commander.faction_id, "Lay down command", {}, resolver)
+    submit_action(game.id, commander.faction_id, "Lay down command", {}, resolver)
 
     # Assert
     game.refresh_from_db()

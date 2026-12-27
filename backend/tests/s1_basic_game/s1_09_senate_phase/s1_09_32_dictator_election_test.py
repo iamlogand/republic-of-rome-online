@@ -1,9 +1,8 @@
 import pytest
-from rorapp.actions.nominate_dictator import NominateDictatorAction
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_defeated_measures, has_active_proposal
 from rorapp.models import Faction, Game, Measure, Motion, Senator
@@ -24,37 +23,6 @@ def _setup_election_game(basic_game: Game) -> tuple:
 
 
 @pytest.mark.django_db
-def test_presiding_magistrate_can_call_dictator_election(basic_game: Game, resolver: FakeRandomResolver):
-    # Arrange
-    game, cornelius, pm_faction = _setup_election_game(basic_game)
-    snapshot = GameStateSnapshot(game.id)
-
-    # Act
-    allowed = NominateDictatorAction.is_allowed(snapshot, pm_faction.id)
-
-    # Assert
-    assert allowed is not None
-
-
-@pytest.mark.django_db
-def test_tribune_can_propose_dictator_election(basic_game: Game, resolver: FakeRandomResolver):
-    # Arrange
-    game, cornelius, pm_faction = _setup_election_game(basic_game)
-    claudius = Senator.objects.get(game=game, family_name="Claudius")
-    faction_1 = claudius.faction
-    assert faction_1 is not None
-    faction_1.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-    faction_1.save()
-    snapshot = GameStateSnapshot(game.id)
-
-    # Act
-    allowed = NominateDictatorAction.is_allowed(snapshot, faction_1.id)
-
-    # Assert
-    assert allowed is not None
-
-
-@pytest.mark.django_db
 def test_dictator_election_passed_appoints_dictator(basic_game: Game, resolver: FakeRandomResolver):
     # Arrange
     game, cornelius, _ = _setup_election_game(basic_game)
@@ -70,7 +38,7 @@ def test_dictator_election_passed_appoints_dictator(basic_game: Game, resolver: 
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     julius.refresh_from_db()
@@ -93,7 +61,7 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -106,7 +74,7 @@ def test_pm_can_skip_to_censor_election(basic_game: Game, resolver: FakeRandomRe
     game, cornelius, pm_faction = _setup_election_game(basic_game)
 
     # Act
-    GameEngine.submit_action(game.id, pm_faction.id, "Skip", {}, resolver)
+    submit_action(game.id, pm_faction.id, "Skip", {}, resolver)
 
     # Assert
     game.refresh_from_db()

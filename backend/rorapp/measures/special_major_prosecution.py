@@ -47,6 +47,12 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
 
         censor_id = censor.id
 
+        defeated_accused_ids = {
+            m.parameters.get("accused")
+            for m in projection.defeated_measures
+            if m.type in (Measure.Type.MAJOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION)
+        }
+
         def ineligibility(s):
             reasons = []
             if s.location != "Rome":
@@ -55,11 +61,7 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
                 reasons.append(R.CANNOT_PROSECUTE_CENSOR)
             if not s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
                 reasons.append(R.NOT_CORRUPT_IN_OFFICE)
-            if projection.has_defeated_measure(
-                Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
-            ) or projection.has_defeated_measure(
-                Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
-            ):
+            if s.id in defeated_accused_ids:
                 reasons.append(R.ALREADY_PROSECUTED_THIS_PHASE)
             return reasons
 
@@ -94,7 +96,8 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
         accused = Senator.objects.get(game_id=game_id, id=parameters["accused"])
-        return f"Prosecute {accused.display_name} for major corruption in office"
+        reason = parameters.get("reason", "major corruption in office")
+        return f"Prosecute {accused.display_name} for {reason}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:

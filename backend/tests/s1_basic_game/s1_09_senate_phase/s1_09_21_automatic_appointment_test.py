@@ -1,7 +1,7 @@
 from typing import List, Tuple
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -37,7 +37,7 @@ def test_consuls_appointed_when_one_pair_remains(
     _defeat(game, (first, third))
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     second.refresh_from_db()
@@ -58,7 +58,7 @@ def test_consuls_not_appointed_while_two_pairs_remain(
     _defeat(game, (first, second))
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     for senator in (first, second, third):

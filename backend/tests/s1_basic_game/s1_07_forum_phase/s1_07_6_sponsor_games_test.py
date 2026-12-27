@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.sponsor_games import SponsorGamesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.models import Game, Senator, War
 
 
@@ -41,7 +41,7 @@ def test_captive_cannot_spend_frozen_talents_on_games(
     captive = _setup_captive_with_seven_talents(game)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction.id,
         "Sponsor games",
@@ -69,7 +69,7 @@ def test_games_step_is_skipped_when_only_captive_has_seven_talents(
     _setup_captive_with_seven_talents(game)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

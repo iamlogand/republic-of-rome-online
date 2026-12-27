@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.repopulation import (
     SENATORS_REQUIRED_IN_ROME,
@@ -16,6 +16,7 @@ from rorapp.models import Faction, Game, Log, Senator
 
 
 class RepopulateRomeEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -52,14 +53,14 @@ class RepopulateRomeEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))
 
         faction = faction_to_receive_senator(factions, senators, random_resolver)
         if faction is None:
-            return False
+            return EffectResult(executed=False)
 
         awaiting_promotion = senators_awaiting_promotion(senators)
         if awaiting_promotion:
@@ -76,7 +77,7 @@ class RepopulateRomeEffect(EffectBase):
                 f"With fewer than {SENATORS_REQUIRED_IN_ROME} aligned senators in Rome, "
                 f"{previous_name} heir {senator.display_name} joined {faction.display_name}.",
             )
-            return True
+            return EffectResult()
 
         # The receiving player chooses which of the unaligned senators to take (1.09.81)
         faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
@@ -84,4 +85,4 @@ class RepopulateRomeEffect(EffectBase):
         game.interrupted_sub_phase = game.sub_phase or ""
         game.sub_phase = Game.SubPhase.REPOPULATION
         game.save()
-        return True
+        return EffectResult()

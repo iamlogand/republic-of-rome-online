@@ -1,10 +1,22 @@
+from dataclasses import dataclass, field
+from typing import ClassVar
+
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 
+@dataclass
+class EffectResult:
+    executed: bool = True
+    new_building_motion_ids: list[int] = field(default_factory=list)
+    new_passed_motion_ids: list[int] = field(default_factory=list)
+
+
 class EffectBase:
 
-    _required_overrides = frozenset({"validate", "execute"})
+    PRIORITY: ClassVar[int]
+
+    _required_overrides = frozenset({"PRIORITY", "validate", "execute"})
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -24,5 +36,5 @@ class EffectBase:
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
-        return False
+    ) -> EffectResult:
+        return EffectResult(executed=False)

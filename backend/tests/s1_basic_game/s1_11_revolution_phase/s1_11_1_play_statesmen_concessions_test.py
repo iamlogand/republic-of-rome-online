@@ -6,7 +6,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 
 
 def _setup_play_phase(game: Game, faction: Faction, cards: list):
@@ -29,7 +29,7 @@ def test_faction_with_no_cards_is_auto_skipped(basic_game: Game):
     faction2.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     faction1.refresh_from_db()
@@ -45,7 +45,7 @@ def test_revolution_start_enters_card_trading(revolution_game: Game):
     game = revolution_game
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -64,7 +64,7 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     assert senator is not None
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Play concession",
@@ -143,7 +143,7 @@ def test_play_statesman_upgrades_family_senator(basic_game: Game):
     original_id = family_senator.id
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
@@ -167,7 +167,7 @@ def test_play_statesman_removes_card_from_faction(basic_game: Game):
     _setup_play_phase(game, faction, ["statesman:1a"])
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
@@ -204,7 +204,7 @@ def test_play_statesman_independently_when_no_family_senator_exists(basic_game: 
     Senator.objects.filter(game=game, code="18").delete()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, faction.id, "Play statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
     )
 
@@ -255,7 +255,7 @@ def test_play_statesman_upgrades_unaligned_family_senator_in_forum(basic_game: G
     family_senator.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 

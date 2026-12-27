@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.play_secret_bodyguard import PlaySecretBodyguardAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action, tick
 from rorapp.models import Game, Senator
 
 
@@ -44,7 +44,7 @@ def test_bodyguard_subtracts_from_roll_result(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    GameEngine.execute_action(
+    execute_action(
         game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -68,7 +68,7 @@ def test_bodyguard_subtraction_to_le_2_catches_assassin_immediately(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    GameEngine.execute_action(
+    execute_action(
         game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "3"}, resolver
     )
 
@@ -95,7 +95,7 @@ def test_bodyguard_schedules_catch_rerolls_when_result_still_above_2(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=6)
 
     # Act
-    GameEngine.execute_action(
+    execute_action(
         game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
     )
 
@@ -126,7 +126,7 @@ def test_catch_reroll_le_2_catches_assassin(
     resolver.dice_rolls = [1]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -157,7 +157,7 @@ def test_catch_reroll_above_2_does_not_catch_assassin(
     resolver.dice_rolls = [4]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -188,7 +188,7 @@ def test_target_killed_and_assassin_caught_by_subsequent_reroll(
     resolver.dice_rolls = [2]  # catch reroll = 2 → Caught
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -210,7 +210,7 @@ def test_skip_action_removes_awaiting_decision(
     _setup_bodyguard_decision(game, cornelius, claudius, roll_result=5)
 
     # Act
-    GameEngine.submit_action(game.id, target_faction.id, "Skip", {}, resolver)
+    submit_action(game.id, target_faction.id, "Skip", {}, resolver)
 
     # Assert
     target_faction.refresh_from_db()

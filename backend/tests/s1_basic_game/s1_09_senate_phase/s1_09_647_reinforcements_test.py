@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -21,7 +21,7 @@ def _setup_pass_reinforce_proposal(game: Game, campaign_id: int, legion_ids: lis
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
 
 def _setup_pass_deploy_proposal(game: Game, commander_id: int, war_id: int, legion_ids: list, fleet_ids: list = []):
@@ -40,7 +40,7 @@ def _setup_pass_deploy_proposal(game: Game, commander_id: int, war_id: int, legi
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
 
 def _setup_pass_replace_proposal(game: Game, campaign_id: int, new_commander_id: int):
@@ -57,7 +57,7 @@ def _setup_pass_replace_proposal(game: Game, campaign_id: int, new_commander_id:
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, FakeRandomResolver())
+    tick(game.id, FakeRandomResolver())
 
 
 @pytest.mark.django_db

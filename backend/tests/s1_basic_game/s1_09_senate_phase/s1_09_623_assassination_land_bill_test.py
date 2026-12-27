@@ -3,7 +3,7 @@ from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import has_active_proposal, get_current_description
 from rorapp.helpers.cold.suspended_proposal import suspend_proposal
@@ -85,7 +85,7 @@ def test_caught_during_land_bill_only_kills_assassin(
     )
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -105,7 +105,7 @@ def test_land_bill_vote_continues_when_sponsor_killed(
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=5)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -125,7 +125,7 @@ def test_land_bill_vote_continues_after_no_effect_roll(
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=4)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -149,7 +149,7 @@ def test_third_party_faction_may_assassinate_the_sponsor(
     assert furius.faction_id is not None
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         furius.faction_id,
         "Attempt assassination",
@@ -175,7 +175,7 @@ def test_sponsor_faction_may_assassinate_outside_the_land_bill(
     assert fulvius.faction_id is not None
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         fulvius.faction_id,
         "Attempt assassination",
@@ -229,7 +229,7 @@ def test_third_party_faction_may_assassinate_a_non_sponsor(
     assert cornelius.faction_id is not None
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         cornelius.faction_id,
         "Attempt assassination",
@@ -260,7 +260,7 @@ def test_caught_during_land_bill_spares_the_faction_of_the_assassin(
     influence_before = valerius.influence
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -290,7 +290,7 @@ def test_caught_targeting_a_non_sponsor_punishes_the_faction_of_the_assassin(
     resolver.dice_rolls = [3, 3]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -333,7 +333,7 @@ def test_caught_during_a_suspended_land_bill_spares_the_faction_of_the_assassin(
     resolver.dice_rolls = [3, 3]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -366,7 +366,7 @@ def test_land_bill_pass_applies_after_sponsor_is_assassinated(
     popularity_before = manlius.popularity
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -417,7 +417,7 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

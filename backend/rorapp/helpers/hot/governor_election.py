@@ -14,12 +14,11 @@ def is_defeated_governor_pairing(
     province_id: int, senator_id: int, defeated_measures
 ) -> bool:
     """Check if a governor proposal for this province/senator was defeated."""
-    from rorapp.helpers.hot.active_motion import has_defeated_measure
-
-    return has_defeated_measure(
-        defeated_measures,
-        Measure.Type.ELECT_GOVERNOR,
-        {"province": province_id, "senator": senator_id},
+    return any(
+        m.type == Measure.Type.ELECT_GOVERNOR
+        and m.parameters.get("province") == province_id
+        and m.parameters.get("senator") == senator_id
+        for m in defeated_measures
     )
 
 

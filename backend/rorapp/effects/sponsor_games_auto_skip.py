@@ -1,12 +1,13 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Game
 
 
 class SponsorGamesAutoSkipEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -25,10 +26,10 @@ class SponsorGamesAutoSkipEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         # Progress game
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.FACTION_LEADER
         game.save()
-        return True
+        return EffectResult()

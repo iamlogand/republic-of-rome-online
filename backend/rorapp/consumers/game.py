@@ -5,7 +5,7 @@ from channels.db import database_sync_to_async
 from django.db import transaction
 from rest_framework import serializers
 
-from rorapp.engine import GameEngine
+from rorapp.engine import recompute_state, run_measure_pipeline
 from rorapp.helpers.hot.timestamps import websocket_timestamp
 from rorapp.game_state.get_game_state import get_public_game_state
 from rorapp.game_state.send_game_state import send_game_state
@@ -291,8 +291,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     parameters=entry.get("parameters", {}),
                 )
 
-            GameEngine.run_measure_pipeline(motion)
-            GameEngine.recompute_state(int(self.game_id))
+            run_measure_pipeline(motion)
+            recompute_state(int(self.game_id))
 
         send_game_state(int(self.game_id))
 

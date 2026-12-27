@@ -1,7 +1,7 @@
 import random
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Faction, Game, Senator
@@ -9,6 +9,7 @@ from rorapp.models.log import Log
 
 
 class PreferredAttackerEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -32,7 +33,7 @@ class PreferredAttackerEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         imminent_campaigns = Campaign.objects.filter(game=game_id, dissolved=False, imminent=True)
         potential_attackers = [c.commander for c in imminent_campaigns]
         preferred_attackers = [
@@ -41,11 +42,11 @@ class PreferredAttackerEffect(EffectBase):
             if c and c.has_status_item(Senator.StatusItem.PREFERRED_ATTACKER)
         ]
         if not imminent_campaigns.exists() or not preferred_attackers:
-            return False
+            return EffectResult(executed=False)
 
         war = imminent_campaigns[0].war
         if not war:
-            return False
+            return EffectResult(executed=False)
         if len(preferred_attackers) == 1:
             selected_attacker = preferred_attackers[0]
             Log.create_object(
@@ -83,4 +84,4 @@ class PreferredAttackerEffect(EffectBase):
                 campaign.imminent = False
             Campaign.objects.bulk_update(remaining_imminent_campaigns, ["imminent"])
 
-        return True
+        return EffectResult()

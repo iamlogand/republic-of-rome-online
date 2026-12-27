@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.assassination_participants import (
     get_assassination_participants,
@@ -17,6 +17,7 @@ from rorapp.models import Game, Log, Senator
 
 
 class ResolveAssassinationEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -35,14 +36,14 @@ class ResolveAssassinationEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         assassin, target = get_assassination_participants(senators)
 
         if assassin is None or target is None:
             cls._cleanup(game, senators)
-            return True
+            return EffectResult()
 
         is_caught = assassin.has_status_item(Senator.StatusItem.CAUGHT)
         roll_result = game.assassination_roll_result
@@ -100,7 +101,7 @@ class ResolveAssassinationEffect(EffectBase):
 
         resume_interrupted_sub_phase(game_id)
 
-        return True
+        return EffectResult()
 
     @classmethod
     def _cleanup(cls, game: Game, senators: list) -> None:

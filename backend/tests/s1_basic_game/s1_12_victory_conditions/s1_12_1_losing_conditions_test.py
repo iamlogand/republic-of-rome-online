@@ -1,6 +1,6 @@
 import pytest
 from rorapp.models import Game, War
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 
 
 @pytest.mark.django_db
@@ -13,7 +13,7 @@ def test_state_bankruptcy_ends_game(basic_game: Game):
     game.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -50,7 +50,7 @@ def test_military_overwhelmed_ends_game(basic_game: Game):
         )
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()

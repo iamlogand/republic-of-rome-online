@@ -6,9 +6,7 @@ from typing import List, Tuple, TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict
 
 from rorapp.game_state.game_state_projection import GameStateProjection
-
-if TYPE_CHECKING:
-    from rorapp.models import Game, Motion
+from rorapp.models import Game, Motion
 
 
 class GroupType(Enum):
@@ -41,9 +39,7 @@ class MeasureBase:
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        missing = {
-            name for name in cls._required_overrides if name not in cls.__dict__
-        }
+        missing = {name for name in cls._required_overrides if name not in cls.__dict__}
         if missing:
             raise TypeError(
                 f"{cls.__name__} must implement: {', '.join(sorted(missing))}"
@@ -101,5 +97,3 @@ class MeasureBase:
         for prosecution measures.
         """
         pass
-
-

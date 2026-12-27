@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Game
 
 
@@ -17,7 +17,7 @@ def test_drought_increases_unrest_in_population_phase(
     game.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -37,7 +37,7 @@ def test_multiple_drought_effects_each_increase_unrest(
     game.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

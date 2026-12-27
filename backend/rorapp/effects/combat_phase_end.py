@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import List
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
 from rorapp.helpers.cold.hrao import set_hrao
@@ -13,6 +13,7 @@ from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 
 
 class CombatPhaseEndEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -25,7 +26,7 @@ class CombatPhaseEndEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         wars = (
             War.objects.filter(game=game_id)
@@ -141,4 +142,4 @@ class CombatPhaseEndEffect(EffectBase):
         game.phase = Game.Phase.REVOLUTION
         game.sub_phase = Game.SubPhase.START
         game.save()
-        return True
+        return EffectResult()

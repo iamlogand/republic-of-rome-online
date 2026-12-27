@@ -1,7 +1,7 @@
 from rorapp.classes.concession import GRAIN_CONCESSION_REVENUE, Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.rebel_maintenance import pay_rebel_maintenance
 from rorapp.helpers.hot.text import format_list, pluralize
@@ -9,6 +9,7 @@ from rorapp.models import Faction, Game, Log, Senator, War
 
 
 class RevenueEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -20,7 +21,7 @@ class RevenueEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
 
@@ -137,4 +138,4 @@ class RevenueEffect(EffectBase):
 
         # Rebel forces are maintained by the rebel, not the State (§1.06.2)
         pay_rebel_maintenance(game_id, game)
-        return True
+        return EffectResult()

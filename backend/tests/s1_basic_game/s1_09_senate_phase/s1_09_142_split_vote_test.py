@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
 
@@ -29,7 +29,7 @@ def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: F
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -62,7 +62,7 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -92,7 +92,7 @@ def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeR
     }
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -130,7 +130,7 @@ def test_split_vote_with_bought_votes(basic_game: Game, resolver: FakeRandomReso
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 

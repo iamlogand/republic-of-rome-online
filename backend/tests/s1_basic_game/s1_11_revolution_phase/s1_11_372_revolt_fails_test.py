@@ -3,7 +3,7 @@ from typing import Callable
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import Campaign, Legion, Log, Senator, War
 
@@ -12,10 +12,10 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> War:
     game = campaign.game
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    GameEngine.execute_action(game.id, commander.faction_id, "Declare revolt", {}, resolver)
+    execute_action(game.id, commander.faction_id, "Declare revolt", {}, resolver)
     return War.objects.get(game=game, primary_rebel=commander)
 
 

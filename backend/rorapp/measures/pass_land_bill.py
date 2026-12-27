@@ -122,14 +122,6 @@ class PassLandBillMeasure(MeasureBase):
         if sponsor and cosponsor and sponsor == cosponsor:
             errors.append(V.SPONSOR_COSPONSOR_MUST_DIFFER)
 
-        if bill_type and sponsor and cosponsor and not errors:
-            from rorapp.models import Measure
-            if projection.has_defeated_measure(
-                Measure.Type.PASS_LAND_BILL,
-                {"bill_type": bill_type, "sponsor": sponsor, "cosponsor": cosponsor},
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

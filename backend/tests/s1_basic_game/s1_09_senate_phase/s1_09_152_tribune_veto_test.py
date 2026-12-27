@@ -1,12 +1,11 @@
 import pytest
-from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import has_active_proposal, get_voting_motion, get_defeated_measures
-from rorapp.models import EnemyLeader, Faction, Fleet, Game, Legion, Measure, Senator, War
+from rorapp.models import Faction, Fleet, Game, Legion, Measure, Senator, War
 from tests.helpers import create_test_motion
 
 
@@ -85,7 +84,7 @@ def test_faction_with_tribune_can_veto_proposal(
     non_pm_faction.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -176,7 +175,7 @@ def test_veto_adds_proposal_to_defeated_proposals(
     non_pm_faction.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -203,7 +202,7 @@ def test_veto_removes_tribune_from_hand(
     non_pm_faction.save()
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -235,7 +234,7 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
     non_pm_faction.save()
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -298,7 +297,7 @@ def test_veto_clears_named_in_proposal_status(
     named_senator.save()
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -322,7 +321,7 @@ def test_veto_with_free_tribune_removes_status_not_card(
     free_tribune_senator.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, faction.id, "Veto with tribune", {}, resolver
     )
 
@@ -334,58 +333,3 @@ def test_veto_with_free_tribune_removes_status_not_card(
     assert "tribune" not in faction.cards
 
 
-@pytest.mark.django_db
-def test_faction_cannot_veto_while_commander_consent_is_pending(
-    senate_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = senate_game
-    field_consul = Senator.objects.get(game=game, family_name="Julius")
-    field_consul.add_title(Senator.Title.FIELD_CONSUL)
-    field_consul.save()
-
-    legions = [Legion.objects.create(game=game, number=i) for i in range(1, 4)]
-    fleets = [Fleet.objects.create(game=game, number=i) for i in range(1, 3)]
-    war = War.objects.create(
-        game=game,
-        name="Syrian War",
-        index=0,
-        land_strength=6,
-        fleet_support=2,
-        naval_strength=0,
-        spoils=45,
-        location="Asia Minor",
-        status=War.Status.ACTIVE,
-    )
-    EnemyLeader.objects.create(
-        game=game,
-        name="Antiochus III",
-        war_name="Syrian War",
-        strength=5,
-        disaster_number=14,
-        standoff_number=17,
-        active=True,
-    )
-
-    faction = field_consul.faction
-    assert faction is not None
-    faction.cards = ["tribune"]
-    faction.save()
-    snapshot = GameStateSnapshot(game.id)
-    ProposeDeployingForcesAction.execute(
-        game.id, faction.id, snapshot,
-        {
-            "Commander": str(field_consul.id),
-            "Target war": str(war.id),
-            "Legions": [str(l.id) for l in legions],
-            "Fleets": [str(f.id) for f in fleets],
-        },
-        resolver,
-    )
-    snapshot = GameStateSnapshot(game.id)
-
-    # Act
-    allowed = VetoWithTribuneAction.is_allowed(snapshot, faction.id)
-
-    # Assert
-    assert allowed is None

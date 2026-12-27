@@ -3,6 +3,7 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import auto_submit_building_motion
 from rorapp.helpers.hot.active_motion import has_active_proposal, has_pm_submittable_motion
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
@@ -10,7 +11,6 @@ from rorapp.models import AvailableAction, Faction, Game, Senator
 class CallFactionToVoteAction(ActionBase):
     NAME = "Call faction to vote"
     POSITION = 0
-    MOTION_SUBMIT_FILTER = {"proposed_via_tribune": False}
 
     @classmethod
     def is_allowed(
@@ -98,6 +98,11 @@ class CallFactionToVoteAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
+        success, error = auto_submit_building_motion(
+            game_id, faction_id, proposed_via_tribune=False
+        )
+        if not success:
+            return ExecutionResult(False, error)
 
         # Get target faction from context
         target_faction_id = selection.get("target_faction_id")

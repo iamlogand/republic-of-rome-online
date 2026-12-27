@@ -4,7 +4,7 @@ import pytest
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
 
@@ -18,12 +18,12 @@ def lay_down(request, settings) -> LayDown:
 
     def run(campaign: Campaign, resolver: FakeRandomResolver) -> None:
         game_id = campaign.game.id
-        GameEngine.tick(game_id, resolver)
+        tick(game_id, resolver)
         if flagged:
             commander = campaign.commander
             assert commander is not None and commander.faction_id is not None
-            GameEngine.execute_action(game_id, commander.faction_id, "Lay down command", {}, resolver)
-            GameEngine.tick(game_id, resolver)
+            execute_action(game_id, commander.faction_id, "Lay down command", {}, resolver)
+            tick(game_id, resolver)
 
     return run
 
@@ -161,7 +161,7 @@ def test_revolution_ends_when_there_is_no_land_victor(
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

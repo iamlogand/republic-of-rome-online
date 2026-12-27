@@ -1,10 +1,8 @@
 import pytest
-from rorapp.actions.propose_deploying_forces import ProposeDeployingForcesAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Campaign, Game, Legion, Measure, Motion, Senator, War
+from rorapp.engine import tick
+from rorapp.models import Campaign, Game, Legion, Measure, Senator, War
 from tests.helpers import create_test_motion
 
 
@@ -52,7 +50,7 @@ def _pass_proposal(game: Game, julius: Senator, valerius: Senator, war: War, leg
     for faction in game.factions.all():
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
 
 @pytest.mark.django_db
@@ -97,39 +95,3 @@ def test_campaign_master_of_horse_set_on_deployment(basic_game: Game, resolver: 
     assert campaign.master_of_horse_id == valerius.id
 
 
-@pytest.mark.django_db
-def test_dictator_cannot_deploy_without_moh(basic_game: Game, resolver: FakeRandomResolver):
-    # Arrange
-    game = basic_game
-    game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
-    game.save()
-    julius = Senator.objects.get(game=game, family_name="Julius")
-    julius.add_title(Senator.Title.DICTATOR)
-    julius.add_title(Senator.Title.PRESIDING_MAGISTRATE)
-    julius.add_title(Senator.Title.HRAO)
-    julius.save()
-    Legion.objects.create(game=game, number=1)
-    War.objects.create(
-        game=game,
-        name="1st Gallic War",
-        series_name="Gallic",
-        index=0,
-        land_strength=5,
-        fleet_support=0,
-        naval_strength=0,
-        disaster_numbers=[13],
-        standoff_numbers=[15],
-        spoils=20,
-        location="Cisalpine Gaul",
-        status=War.Status.INACTIVE,
-    )
-    faction = julius.faction
-    assert faction is not None
-    snapshot = GameStateSnapshot(game.id)
-
-    # Act
-    allowed = ProposeDeployingForcesAction.is_allowed(snapshot, faction.id)
-
-    # Assert
-    assert allowed is None

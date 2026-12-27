@@ -4,7 +4,7 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.campaign_properties import get_campaign_display_name
 from rorapp.helpers.hot.text import to_sentence_case
@@ -24,6 +24,7 @@ from rorapp.models import (
 
 
 class SenatePhaseEndEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -36,7 +37,7 @@ class SenatePhaseEndEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         campaigns = (
             Campaign.objects.filter(game=game_id, dissolved=False)
@@ -165,4 +166,4 @@ class SenatePhaseEndEffect(EffectBase):
         game.sub_phase = Game.SubPhase.START
         game.save()
 
-        return True
+        return EffectResult()

@@ -1,11 +1,12 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Senator, War
 
 
 class CombatResolutionEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -23,7 +24,7 @@ class CombatResolutionEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         campaigns = Campaign.objects.filter(game=game.id, dissolved=False).order_by("id")
         wars = (
@@ -55,28 +56,28 @@ class CombatResolutionEffect(EffectBase):
             if len(pending_campaigns) == 1:
                 current_campaign = pending_campaigns.first()
                 if not current_campaign:
-                    return False
+                    return EffectResult(executed=False)
 
                 resolve_combat(game.id, current_campaign.id, random_resolver)
 
                 # A rebel's win is decided immediately after the battle (1.12.3)
                 game.refresh_from_db()
                 if game.rebel_defeated_senate:
-                    return True
+                    return EffectResult()
 
                 if any(
                     s.has_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
                     for s in Senator.objects.filter(game=game_id)
                 ):
-                    return True
+                    return EffectResult()
             else:
                 for campaign in pending_campaigns:
                     campaign.imminent = True
                 Campaign.objects.bulk_update(pending_campaigns, ["imminent"])
-                return True  # Exit so commanders can determine resolution order before progressing
+                return EffectResult()  # Exit so commanders can determine resolution order before progressing
 
         # Progress game
         game.refresh_from_db()
         game.sub_phase = Game.SubPhase.END
         game.save()
-        return True
+        return EffectResult()

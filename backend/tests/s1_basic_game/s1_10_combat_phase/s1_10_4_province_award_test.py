@@ -1,7 +1,7 @@
 import pytest
 
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Province, Senator, War
 
 
@@ -47,7 +47,7 @@ def test_land_victory_awards_province_created_by_war(land_campaign: Campaign):
         Legion.objects.create(game=game, number=i, campaign=land_campaign)
 
     # Act
-    GameEngine.tick(game.id, _victory_resolver())
+    tick(game.id, _victory_resolver())
 
     # Assert
     assert Province.objects.filter(game=game).count() == 1
@@ -70,7 +70,7 @@ def test_second_punic_land_victory_awards_both_hispania_provinces(basic_game: Ga
         Legion.objects.create(game=game, number=i, campaign=campaign)
 
     # Act
-    GameEngine.tick(game.id, _victory_resolver())
+    tick(game.id, _victory_resolver())
 
     # Assert
     assert {p.name for p in Province.objects.filter(game=game)} == {
@@ -109,7 +109,7 @@ def test_naval_only_war_end_does_not_award_provinces(basic_game: Game):
         Fleet.objects.create(game=game, number=i, campaign=campaign)
 
     # Act
-    GameEngine.tick(game.id, _victory_resolver())
+    tick(game.id, _victory_resolver())
 
     # Assert
     assert Province.objects.filter(game=game).count() == 0
@@ -124,7 +124,7 @@ def test_naval_victory_alone_does_not_award_provinces(naval_campaign: Campaign):
         Fleet.objects.create(game=game, number=i, campaign=naval_campaign)
 
     # Act
-    GameEngine.tick(game.id, _victory_resolver())
+    tick(game.id, _victory_resolver())
 
     # Assert
     assert Province.objects.filter(game=game).count() == 0
@@ -145,10 +145,10 @@ def test_full_punic_victory_awards_sicilia_and_sardinia(naval_campaign: Campaign
     resolver.dice_rolls = [18, 18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    GameEngine.submit_action(game.id, faction.id, "Fight land battle", {}, resolver)
+    submit_action(game.id, faction.id, "Fight land battle", {}, resolver)
 
     # Assert
     assert {p.name for p in Province.objects.filter(game=game)} == {
@@ -166,7 +166,7 @@ def test_stalemate_does_not_award_provinces(land_campaign: Campaign):
         Legion.objects.create(game=game, number=i, campaign=land_campaign)
 
     # Act
-    GameEngine.tick(game.id, _stalemate_resolver())
+    tick(game.id, _stalemate_resolver())
 
     # Assert
     assert Province.objects.filter(game=game).count() == 0
@@ -188,7 +188,7 @@ def test_province_award_skips_provinces_already_in_play(basic_game: Game):
         Legion.objects.create(game=game, number=i, campaign=campaign)
 
     # Act
-    GameEngine.tick(game.id, _victory_resolver())
+    tick(game.id, _victory_resolver())
 
     # Assert
     assert {p.name for p in Province.objects.filter(game=game)} == {

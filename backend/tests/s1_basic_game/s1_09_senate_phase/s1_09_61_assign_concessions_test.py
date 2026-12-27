@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Game, Measure, Senator
 from tests.helpers import create_test_motion
 
@@ -27,7 +27,7 @@ def test_award_concession_vote_passes(senate_game: Game, resolver: FakeRandomRes
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -56,7 +56,7 @@ def test_award_concession_vote_fails(senate_game: Game, resolver: FakeRandomReso
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

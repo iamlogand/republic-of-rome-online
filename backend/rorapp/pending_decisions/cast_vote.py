@@ -4,6 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.presiding_magistrate import find_presiding_magistrate_faction
 from rorapp.models import Game, Senator
 from rorapp.pending_decisions.meta.base import PendingDecisionBase
 
@@ -35,7 +36,7 @@ class CastVotePendingDecision(PendingDecisionBase):
                 return [(faction.id, PendingDecisionDescription.CAST_VOTE)]
 
         # Presiding magistrate casts the final vote when all others are done
-        pm_faction = cls._find_pm_faction(snapshot)
+        pm_faction = find_presiding_magistrate_faction(snapshot)
         if pm_faction and not pm_faction.has_status_item(FactionStatusItem.DONE):
             others_not_done = any(
                 f

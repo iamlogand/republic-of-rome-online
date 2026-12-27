@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_defeated_measures
 from rorapp.helpers.hot.active_motion import has_active_proposal
@@ -9,6 +9,7 @@ from rorapp.models.log import Log
 
 
 class AutoAppointCensorEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -33,7 +34,7 @@ class AutoAppointCensorEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
@@ -47,7 +48,7 @@ class AutoAppointCensorEffect(EffectBase):
         candidates = [c for c in candidates if c.id not in defeated_senator_ids]
 
         if is_fallback or len(candidates) != 1:
-            return False
+            return EffectResult(executed=False)
 
         censor = candidates[0]
 
@@ -80,4 +81,4 @@ class AutoAppointCensorEffect(EffectBase):
         game.sub_phase = Game.SubPhase.PROSECUTION
         game.prosecutions_remaining = 2
         game.save()
-        return True
+        return EffectResult()

@@ -1,6 +1,6 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.helpers.cold.dictator_appointment import appoint_dictator
@@ -8,6 +8,7 @@ from rorapp.models import Faction, Game, Log, Senator
 
 
 class DictatorAppointmentResolveEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -57,7 +58,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         senators = list(Senator.objects.filter(game=game_id, alive=True))
 
         consul_faction_ids = {
@@ -117,7 +118,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
                 None,
             )
             if not suggested:
-                return False
+                return EffectResult(executed=False)
 
             Log.create_object(
                 game_id,
@@ -133,4 +134,4 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
             appoint_dictator(game_id, suggested.id)
 
-        return True
+        return EffectResult()

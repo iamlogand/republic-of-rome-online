@@ -1,12 +1,13 @@
 from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.hot.revolt import rebel_unopposed
 from rorapp.models import Game, Log, War
 
 
 class GameOverMilitaryOverwhelmedEffect(EffectBase):
+    PRIORITY = 0
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -20,7 +21,7 @@ class GameOverMilitaryOverwhelmedEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         game.finished_on = now()
@@ -33,4 +34,4 @@ class GameOverMilitaryOverwhelmedEffect(EffectBase):
             f"Game over! The military was overwhelmed by {active_war_count} simultaneous wars, leading to the sack of Rome and the collapse of the Republic.",
         )
 
-        return True
+        return EffectResult()

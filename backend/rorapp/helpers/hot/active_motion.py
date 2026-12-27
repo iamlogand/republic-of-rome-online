@@ -1,21 +1,10 @@
 from typing import List, Optional
 
-from rorapp.helpers.hot.measure import canonical_parameters, measure_description
+from rorapp.helpers.hot.measure import measure_description
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
 from rorapp.models.measure import Measure
 from rorapp.models.motion import Motion
-
-
-def has_defeated_measure(
-    defeated_measures: List[Measure], measure_type: str, params: dict
-) -> bool:
-    """Check if any defeated measure matches this type and all given params."""
-    return any(
-        m.type == measure_type
-        and all(canonical_parameters(m).get(k) == v for k, v in params.items())
-        for m in defeated_measures
-    )
 
 
 def has_active_proposal(motions: List[Motion]) -> bool:

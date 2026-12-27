@@ -46,6 +46,11 @@ class MajorProsecutionMeasure(MeasureBase):
         if not censor:
             return {"accused": [], "prosecutor": []}
 
+        defeated_accused_ids = {
+            m.parameters.get("accused")
+            for m in projection.defeated_measures
+            if m.type in (Measure.Type.MAJOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION)
+        }
         eligible_accused = sorted(
             [
                 s
@@ -54,12 +59,7 @@ class MajorProsecutionMeasure(MeasureBase):
                 and s.location == "Rome"
                 and s.id != censor.id
                 and s.has_status_item(Senator.StatusItem.MAJOR_CORRUPT)
-                and not projection.has_defeated_measure(
-                    Measure.Type.MAJOR_PROSECUTION, {"accused": s.id}
-                )
-                and not projection.has_defeated_measure(
-                    Measure.Type.SPECIAL_MAJOR_PROSECUTION, {"accused": s.id}
-                )
+                and s.id not in defeated_accused_ids
             ],
             key=lambda s: s.family_name,
         )

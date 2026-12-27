@@ -102,14 +102,6 @@ class RaiseForcesMeasure(MeasureBase):
         if total_cost > projection.game.state_treasury:
             errors.append(V.STATE_CANNOT_AFFORD)
 
-        if not errors:
-            from rorapp.models import Measure
-            if projection.has_defeated_measure(
-                Measure.Type.RAISE_FORCES,
-                {"legion_count": legion_count, "fleet_count": fleet_count},
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -73,7 +73,7 @@ def test_vote_call_faction_executes_and_marks_faction_called(basic_game: Game):
     selection = {"target_faction_id": str(target_faction.id)}
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         factions[0].id,
         "Call faction to vote",
@@ -132,7 +132,7 @@ def test_vote_actions_available_when_faction_called_to_vote(basic_game: Game):
     faction.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     action_names = [a.name for a in AvailableAction.objects.filter(game=game)]

@@ -156,11 +156,6 @@ class ElectGovernorMeasure(MeasureBase):
         )
 
         if province and senator:
-            if is_defeated_governor_pairing(
-                province.id, senator.id, projection.defeated_measures
-            ):
-                errors.append(V.GOVERNOR_PROVINCE_PREVIOUSLY_REJECTED)
-
             candidates = governor_candidates(projection.senators)
             remaining = remaining_candidates(
                 province, candidates, projection.defeated_measures

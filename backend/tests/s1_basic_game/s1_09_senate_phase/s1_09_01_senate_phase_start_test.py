@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Game, Senator
 
 
@@ -21,7 +21,7 @@ def test_statesman_with_free_tribune_gets_status_at_senate_start(
     senator.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

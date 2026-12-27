@@ -1,12 +1,14 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
 
 
 class InitiativeAuctionAutoSkipEffect(EffectBase):
+    PRIORITY = 10
+
     """
     In the initiative auction, if the next faction can't afford to raise the bid, automatically skip that faction.
     """
@@ -40,11 +42,11 @@ class InitiativeAuctionAutoSkipEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:
             if faction.has_status_item(FactionStatusItem.CURRENT_BIDDER):
                 faction.add_status_item(FactionStatusItem.SKIPPED)
                 faction.save()
-                return True
-        return False
+                return EffectResult()
+        return EffectResult(executed=False)

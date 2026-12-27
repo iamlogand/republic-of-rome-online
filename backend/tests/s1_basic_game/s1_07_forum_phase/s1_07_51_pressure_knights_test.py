@@ -3,7 +3,7 @@ from rorapp.actions.pressure_knight import PressureKnightAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.models import AvailableAction, Faction, Game, Senator
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Log
 
@@ -23,7 +23,7 @@ def _setup_pressure_knight_scenario(
         senator.knights = knights
         senator.save()
 
-    GameEngine.tick(game.id)
+    tick(game.id)
 
 
 @pytest.mark.django_db
@@ -42,7 +42,7 @@ def test_pressure_one_knight_adds_roll_to_talents_and_removes_knight(forum_game:
     pre_knights = senator.knights
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -73,7 +73,7 @@ def test_pressure_multiple_knights_rolls_separate_dice_for_each(forum_game: Game
     pre_knights = senator.knights
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -113,7 +113,7 @@ def test_pressure_knights_from_two_senators_affects_each_correctly(forum_game: G
     pre_knights1 = senators[1].knights
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -159,7 +159,7 @@ def test_pressure_zero_knights_advances_subphase_without_log_or_senator_changes(
     resolver.dice_rolls = [99]
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -204,10 +204,10 @@ def test_pressure_knights_rejected_when_targeting_another_factions_senator(forum
     senator_from_faction2.knights = 1
     senator_from_faction2.save()
 
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction1.id,
         "Pressure knight",
@@ -235,10 +235,10 @@ def test_pressure_knights_rejected_when_pressures_is_not_a_dict(forum_game: Game
     senator.knights = 1
     senator.save()
 
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -264,10 +264,10 @@ def test_pressure_knights_rejected_with_unrecognized_selection_key(forum_game: G
     senator.knights = 1
     senator.save()
 
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction.id,
         "Pressure knight",
@@ -378,7 +378,7 @@ def test_pressure_knights_available_action_is_created_when_reaching_phase(forum_
     faction.save()
 
     # Act - drive through the normal effect executor
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert - custom form approach means field_descriptors is empty
     available_actions = AvailableAction.objects.filter(game=game, base_name="Pressure knight")

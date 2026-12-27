@@ -1,13 +1,15 @@
 from typing import List
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Log, Senator
 
 
 class InitiativeAuctionAutoPayEffect(EffectBase):
+    PRIORITY = 10
+
     """
     After the initiative auction has been won,
     if the winning faction has only one senator that can afford to pay,
@@ -50,7 +52,7 @@ class InitiativeAuctionAutoPayEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:
@@ -71,7 +73,7 @@ class InitiativeAuctionAutoPayEffect(EffectBase):
                         if s.talents >= bid_amount:
                             senators_that_can_pay.append(s)
                     if len(senators_that_can_pay) != 1:
-                        return False
+                        return EffectResult(executed=False)
                     senator = senators_that_can_pay[0]
 
                     senator.talents -= bid_amount
@@ -102,6 +104,6 @@ class InitiativeAuctionAutoPayEffect(EffectBase):
                                 game_id=game_id,
                                 text=f"{senator.display_name} paid {bid_amount}T for initiative {initiative_index}.",
                             )
-                        return True
+                        return EffectResult()
 
-        return False
+        return EffectResult(executed=False)

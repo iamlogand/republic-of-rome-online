@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.helpers.cold.game_properties import get_available_concessions
 from rorapp.models import Campaign, Game, Log, Senator
 
@@ -11,11 +11,11 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> Senator:
     game = campaign.game
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     rebel = campaign.commander
     assert rebel is not None and rebel.faction_id is not None
-    GameEngine.execute_action(game.id, rebel.faction_id, "Declare revolt", {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    execute_action(game.id, rebel.faction_id, "Declare revolt", {}, resolver)
+    tick(game.id, resolver)
     rebel.refresh_from_db()
     return rebel
 
@@ -76,7 +76,7 @@ def test_rebel_earns_no_personal_revenue(basic_game: Game):
     rebel.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     rebel.refresh_from_db()

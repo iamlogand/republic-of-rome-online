@@ -1,10 +1,11 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Game, Log, Senator
 
 
 class InstallCensorEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -20,7 +21,7 @@ class InstallCensorEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         senators = Senator.objects.filter(game=game_id, alive=True)
 
@@ -33,7 +34,7 @@ class InstallCensorEffect(EffectBase):
             None,
         )
         if not censor:
-            return False
+            return EffectResult(executed=False)
 
         # Remove presiding magistrate from current holder
         for senator in senators:
@@ -62,4 +63,4 @@ class InstallCensorEffect(EffectBase):
         game.prosecutions_remaining = 2
         game.save()
 
-        return True
+        return EffectResult()

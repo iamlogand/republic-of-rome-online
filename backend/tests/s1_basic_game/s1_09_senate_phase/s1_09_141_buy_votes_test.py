@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.advanced_vote import AdvancedVoteAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action
 from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
@@ -31,7 +31,7 @@ def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomR
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -63,7 +63,7 @@ def test_bought_votes_deducted_from_senator_talents(basic_game: Game, resolver: 
     }
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -87,7 +87,7 @@ def test_cannot_buy_more_votes_than_talents(basic_game: Game, resolver: FakeRand
     }
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 
@@ -118,7 +118,7 @@ def test_multiple_senators_buy_votes_independently(basic_game: Game, resolver: F
     }
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         basic_game.id, faction.id, "Advanced vote", {"senator_votes": payload}, resolver
     )
 

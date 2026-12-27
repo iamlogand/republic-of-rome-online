@@ -2,7 +2,7 @@ from typing import List, Union
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator, War
 from tests.helpers import create_test_motion
 
@@ -58,7 +58,7 @@ def _setup_pass_deploy_proposal(
         faction.save()
     resolver = FakeRandomResolver()
     resolver.dice_rolls = dice_rolls
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
 
 @pytest.mark.django_db

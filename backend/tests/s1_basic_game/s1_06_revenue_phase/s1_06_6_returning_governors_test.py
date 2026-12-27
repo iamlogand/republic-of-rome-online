@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.redistribution_done import RedistributionDoneEffect
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.helpers.cold.provinces import province_static_fields
@@ -122,7 +122,7 @@ def test_a_vacated_province_reopens_the_elections_next_senate(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()

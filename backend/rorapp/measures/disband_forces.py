@@ -90,14 +90,6 @@ class DisbandForcesMeasure(MeasureBase):
             if fid not in valid_fleet_ids:
                 errors.append(V.fleet_not_available(fid, "disbanding"))
 
-        if not errors:
-            from rorapp.models import Measure
-            if projection.has_defeated_measure(
-                Measure.Type.DISBAND_FORCES,
-                {"legion_ids": legion_ids, "fleet_ids": fleet_ids},
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

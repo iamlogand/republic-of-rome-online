@@ -1,7 +1,3 @@
-# Shared
-
-PREVIOUSLY_REJECTED = "This proposal was previously rejected"
-
 # Elect consuls
 
 FIRST_CONSUL_REQUIRED = "First consul is required"
@@ -25,9 +21,6 @@ INVALID_DICTATOR_CANDIDATE = "Invalid dictator candidate selected"
 PROVINCE_REQUIRED = "Province is required"
 INVALID_PROVINCE = "Invalid province selected"
 INVALID_GOVERNOR_CANDIDATE = "Invalid governor candidate selected"
-GOVERNOR_PROVINCE_PREVIOUSLY_REJECTED = (
-    "This governor-province pairing was previously rejected"
-)
 SENATOR_NOT_ELIGIBLE_FOR_PROVINCE = (
     "Senator is not an eligible candidate for this province"
 )

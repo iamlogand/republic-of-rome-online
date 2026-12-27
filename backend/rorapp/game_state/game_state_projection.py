@@ -3,7 +3,6 @@ from typing import Any, List
 
 from rorapp.game_state.game_state_base import GameStateBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import has_defeated_measure
 from rorapp.models import (
     Campaign,
     EnemyLeader,
@@ -82,10 +81,6 @@ class GameStateProjection(GameStateBase):
         )
         self.disbanded_fleet_numbers: List[int] = list(snapshot.disbanded_fleet_numbers)
         self.consul_for_life_proposed: bool = snapshot.consul_for_life_proposed
-
-    def has_defeated_measure(self, measure_type: str, params: dict) -> bool:
-        """Check if any defeated measure matches this type and all given params."""
-        return has_defeated_measure(self.defeated_measures, measure_type, params)
 
     def next_id(self) -> int:
         """Get a placeholder ID for objects not yet in the database."""

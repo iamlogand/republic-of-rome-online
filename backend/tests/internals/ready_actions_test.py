@@ -1,7 +1,7 @@
 import pytest
 
 from rorapp.actions.done import DoneAction
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, recompute_state
 from rorapp.actions.ready_card_trading import ReadyCardTradingAction
 from rorapp.actions.ready_not_card_trading import ReadyNotCardTradingAction
 from rorapp.actions.ready_not_redistribution import ReadyNotRedistributionAction
@@ -55,7 +55,7 @@ def test_ready_actions_are_used_for_simultaneous_phases(
     assert faction is not None
 
     # Act
-    GameEngine.recompute_state(game.id)
+    recompute_state(game.id)
 
     # Assert
     action_names = _action_names(game, faction.id)
@@ -70,8 +70,8 @@ def test_ready_actions_are_used_for_simultaneous_phases(
     assert ready_action.name == "Ready"
 
     # Act
-    result = GameEngine.execute_action(game.id, faction.id, ready_action_class.NAME, {}, FakeRandomResolver())
-    GameEngine.recompute_state(game.id)
+    result = execute_action(game.id, faction.id, ready_action_class.NAME, {}, FakeRandomResolver())
+    recompute_state(game.id)
 
     # Assert
     assert result.success
@@ -90,7 +90,7 @@ def test_ready_actions_are_used_for_simultaneous_phases(
     assert not_ready_action.name == "Not ready"
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id, faction.id, ready_not_action_class.NAME, {}, FakeRandomResolver()
     )
 
@@ -116,7 +116,7 @@ def test_done_action_is_reserved_for_sequential_play_cards(
     faction.save()
 
     # Act
-    GameEngine.recompute_state(game.id)
+    recompute_state(game.id)
 
     # Assert
     action_names = _action_names(game, faction.id)

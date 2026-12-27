@@ -3,7 +3,7 @@ from typing import Any, Dict, List
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.helpers.hot.faction_senators import get_faction_senators
@@ -27,6 +27,7 @@ from rorapp.models import Game, Log, Motion, Senator
 
 
 class SpecialMajorProsecutionAppealEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -72,7 +73,7 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         accused = next(
@@ -84,11 +85,11 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
             None,
         )
         if accused is None:
-            return False
+            return EffectResult(executed=False)
 
         trial = game.current_prosecution
         if trial is None:
-            return False
+            return EffectResult(executed=False)
         target_popularity = trial["target_popularity"]
 
         roll = random_resolver.roll_dice(1) + random_resolver.roll_dice(1)
@@ -106,7 +107,7 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         else:
             cls._modify_votes(game_id, accused, int(outcome))
 
-        return True
+        return EffectResult()
 
     @classmethod
     def _mob_kills_accused(

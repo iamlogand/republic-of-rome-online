@@ -5,7 +5,6 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
 from rorapp.helpers.hot.game_properties import get_available_concessions
 from rorapp.helpers.hot.active_motion import (
-    has_defeated_measure,
     has_unavailable_proposal,
 )
 from rorapp.helpers.hot.consul_for_life import (
@@ -204,6 +203,7 @@ def land_bill_proposal_available(game_state) -> bool:
 
 def rhodian_alliance_rejection_proposal_available(game_state) -> bool:
     game: Game = game_state.game
-    return game.rhodian_alliance_rejectable and not has_defeated_measure(
-        game_state.defeated_measures, Measure.Type.REJECT_RHODIAN_ALLIANCE, {}
+    return game.rhodian_alliance_rejectable and not any(
+        m.type == Measure.Type.REJECT_RHODIAN_ALLIANCE
+        for m in game_state.defeated_measures
     )

@@ -1,12 +1,14 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
 from rorapp.models import Faction, Game, Senator
 
 
 class PersuasionDecisionAutoResolveEffect(EffectBase):
+    PRIORITY = 10
+
     """Auto-resolve persuasion when the persuader has no meaningful decision to make.
 
     This is the case when nobody counter-bribed (so raising the bribe is not
@@ -42,7 +44,7 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         persuading_senator = next(
             (
                 s
@@ -60,7 +62,7 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
             None,
         )
         if not persuading_senator or not target:
-            return False
+            return EffectResult(executed=False)
 
         resolve_persuasion(game_id, persuading_senator, target, False, random_resolver)
-        return True
+        return EffectResult()

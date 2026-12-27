@@ -1,6 +1,5 @@
 from typing import List, Optional, Tuple
 
-from rorapp.helpers.hot.active_motion import has_defeated_measure  # noqa: F401 — re-exported
 from rorapp.helpers.hot.measure import measure_description
 from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
@@ -16,6 +15,34 @@ def get_suspended_motion(game: Game) -> Optional[Motion]:
 
 def has_active_proposal(game: Game) -> bool:
     return Motion.objects.filter(game=game, status=Motion.Status.VOTING).exists()
+
+
+def auto_submit_building_motion(
+    game_id: int, faction_id: int, proposed_via_tribune: bool
+) -> Tuple[bool, str]:
+    """Submit the faction's BUILDING motion for voting if no proposal is active.
+
+    Returns (success, error_message). If a proposal is already active,
+    returns (True, "") since no submission is needed.
+    """
+    from rorapp.engine import submit_motion_for_voting
+    from rorapp.models import Faction
+
+    game = Game.objects.get(id=game_id)
+    if has_active_proposal(game):
+        return True, ""
+
+    motion = Motion.objects.filter(
+        game=game,
+        status=Motion.Status.BUILDING,
+        owner_id=faction_id,
+        proposed_via_tribune=proposed_via_tribune,
+    ).first()
+    if not motion:
+        return False, "No proposal on the floor"
+
+    faction = Faction.objects.get(game=game_id, id=faction_id)
+    return submit_motion_for_voting(game_id, motion, faction)
 
 
 def get_current_description(game: Game) -> Optional[str]:

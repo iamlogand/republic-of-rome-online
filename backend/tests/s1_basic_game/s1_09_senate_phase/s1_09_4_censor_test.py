@@ -1,8 +1,7 @@
 import pytest
-from rorapp.actions.nominate_censor import NominateCensorAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
 from rorapp.models import Faction, Game, Measure, Senator
@@ -36,7 +35,7 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
     _setup_all_factions_done(game)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -69,7 +68,7 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
     _setup_all_factions_done(game)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -90,7 +89,7 @@ def test_censor_appointed_when_one_prior_consul_eligible(senate_censor_game: Gam
     senators[2].save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()

@@ -1,11 +1,13 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
 
 class PersuasionCounterBribeNextEffect(EffectBase):
+    PRIORITY = 10
+
     """Advance to the next counter-bidder, or end the round and move to persuasion decision."""
 
     @classmethod
@@ -26,7 +28,7 @@ class PersuasionCounterBribeNextEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))
 
         persuading_senator = next(
@@ -38,12 +40,12 @@ class PersuasionCounterBribeNextEffect(EffectBase):
             None,
         )
         if not persuading_senator:
-            return False
+            return EffectResult(executed=False)
         persuader = next(
             (f for f in factions if f.id == persuading_senator.faction_id), None
         )
         if not persuader:
-            return False
+            return EffectResult(executed=False)
 
         current = next(
             (
@@ -54,7 +56,7 @@ class PersuasionCounterBribeNextEffect(EffectBase):
             None,
         )
         if not current:
-            return False
+            return EffectResult(executed=False)
 
         current.remove_status_item(FactionStatusItem.CURRENT_COUNTER_BRIBER)
         current.save()
@@ -81,10 +83,10 @@ class PersuasionCounterBribeNextEffect(EffectBase):
                 if candidate in pending:
                     candidate.add_status_item(FactionStatusItem.CURRENT_COUNTER_BRIBER)
                     candidate.save()
-                    return True
+                    return EffectResult()
 
         # All non-persuader factions have acted — end of round
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.PERSUASION_DECISION
         game.save()
-        return True
+        return EffectResult()

@@ -1,6 +1,6 @@
 from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.hot.revolt import rebel_unopposed
 from rorapp.helpers.hot.text import possessive
@@ -8,6 +8,7 @@ from rorapp.models import Game, Log, War
 
 
 class GameOverRebelEffect(EffectBase):
+    PRIORITY = 0
 
     # A rebel who defeats the Senate, or whom it fails to attack, has won (1.12.2)
     @classmethod
@@ -17,14 +18,14 @@ class GameOverRebelEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         revolt = War.objects.select_related("primary_rebel__faction").get(
             game=game_id, primary_rebel__isnull=False, status=War.Status.ACTIVE
         )
         rebel = revolt.primary_rebel
         if rebel is None or rebel.faction is None:
-            return False
+            return EffectResult(executed=False)
 
         # His revolt stops being an Active War once he has won (1.11.3)
         active_wars = (
@@ -53,4 +54,4 @@ class GameOverRebelEffect(EffectBase):
             )
         Log.create_object(game_id, text)
 
-        return True
+        return EffectResult()

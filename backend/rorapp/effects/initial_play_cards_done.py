@@ -1,11 +1,12 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game
 
 
 class InitialPlayCardsDoneEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -20,7 +21,7 @@ class InitialPlayCardsDoneEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:
             faction.remove_status_item(FactionStatusItem.DONE)
@@ -31,4 +32,4 @@ class InitialPlayCardsDoneEffect(EffectBase):
         game.phase = Game.Phase.MORTALITY
         game.sub_phase = Game.SubPhase.START
         game.save()
-        return True
+        return EffectResult()

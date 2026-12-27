@@ -1,7 +1,7 @@
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.destroy_concession import destroy_concession
 from rorapp.helpers.cold.enemy_leader_dies import resolve_enemy_leader_dies
@@ -20,6 +20,7 @@ TAX_FARMERS_BY_ROLL = {
 
 
 class PuttingRomeInOrderEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -31,7 +32,7 @@ class PuttingRomeInOrderEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
 
@@ -114,7 +115,7 @@ class PuttingRomeInOrderEffect(EffectBase):
             game.phase = Game.Phase.POPULATION
             game.sub_phase = Game.SubPhase.START
         game.save()
-        return True
+        return EffectResult()
 
     @classmethod
     def _destroy_tax_farmers(cls, game: Game, random_resolver: RandomResolver) -> None:

@@ -5,7 +5,7 @@ from rorapp.actions.continue_persuasion import ContinuePersuasionAction
 from rorapp.actions.skip_counter_bribe import SkipCounterBribeAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.persuasion_counter_bribe_first import (
     PersuasionCounterBribeFirstEffect,
@@ -17,7 +17,7 @@ from rorapp.models import Faction, Game, Log, Senator
 # NOTE on execute_action: Many persuasion tests deliberately check intermediate
 # state between execute and tick (e.g. sub_phase right after execute, senator
 # status items before tick, bribe transfer before tick, counter-briber rotation
-# between individual skip actions). These use GameEngine.execute_action() /
+# between individual skip actions). These use execute_action() /
 # direct Effect.execute() calls to avoid submit_action's auto-tick disrupting
 # the intermediate assertions.
 
@@ -61,7 +61,7 @@ def _reach_persuasion_decision(
     target: Senator,
     resolver: FakeRandomResolver,
 ) -> None:
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -73,9 +73,9 @@ def _reach_persuasion_decision(
         resolver,
     )
     faction2: Faction = game.factions.get(position=2)
-    GameEngine.submit_action(game.id, faction2.id, "Skip", {}, resolver)
+    submit_action(game.id, faction2.id, "Skip", {}, resolver)
     faction3: Faction = game.factions.get(position=3)
-    GameEngine.submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
 
 
 @pytest.mark.django_db
@@ -87,7 +87,7 @@ def test_attempt_persuasion_transitions_to_counter_bribe(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -114,7 +114,7 @@ def test_attempt_persuasion_sets_senator_status_items(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -142,7 +142,7 @@ def test_attempt_persuasion_transfers_bribe_immediately(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -172,7 +172,7 @@ def test_first_counter_briber_assigned_clockwise_from_persuader(
     faction2.treasury = 5
     faction2.save()
 
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -199,7 +199,7 @@ def test_counter_bribe_rotation_advances_clockwise(
     # Arrange
     game = forum_game
     faction1, persuader, target = _setup_persuasion_attempt(game)
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -210,12 +210,12 @@ def test_counter_bribe_rotation_advances_clockwise(
         },
         resolver,
     )
-    GameEngine.tick(game.id)
+    tick(game.id)
     faction2: Faction = game.factions.get(position=2)
 
     # Act
-    GameEngine.execute_action(game.id, faction2.id, "Skip", {}, resolver)
-    GameEngine.tick(game.id)
+    execute_action(game.id, faction2.id, "Skip", {}, resolver)
+    tick(game.id)
 
     # Assert
     faction3: Faction = game.factions.get(position=3)
@@ -256,19 +256,19 @@ def test_counter_bribe_rotation_wraps_around_skipping_persuader(
         location="Rome",
     )
 
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction2.id,
         "Attempt persuasion",
         {"Persuader": str(persuader.id), "Target": str(target.id), "Talents": "0"},
         resolver,
     )
-    GameEngine.tick(game.id)
+    tick(game.id)
     faction3: Faction = game.factions.get(position=3)
 
     # Act
-    GameEngine.execute_action(game.id, faction3.id, "Skip", {}, resolver)
-    GameEngine.tick(game.id)
+    execute_action(game.id, faction3.id, "Skip", {}, resolver)
+    tick(game.id)
 
     # Assert
     faction1: Faction = game.factions.get(position=1)
@@ -283,7 +283,7 @@ def test_all_skip_counter_bribe_transitions_to_persuasion_decision(
     # Arrange
     game = forum_game
     faction1, persuader, target = _setup_persuasion_attempt(game)
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -295,12 +295,12 @@ def test_all_skip_counter_bribe_transitions_to_persuasion_decision(
         resolver,
     )
     faction2: Faction = game.factions.get(position=2)
-    GameEngine.submit_action(game.id, faction2.id, "Skip", {}, resolver)
+    submit_action(game.id, faction2.id, "Skip", {}, resolver)
 
     # Act
     faction3: Faction = game.factions.get(position=3)
     resolver.dice_rolls = [5, 5]
-    GameEngine.submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -317,7 +317,7 @@ def test_counter_bribe_transfers_money_immediately(
     # Arrange
     game = forum_game
     faction1, persuader, target = _setup_persuasion_attempt(game)
-    GameEngine.execute_action(
+    execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -328,14 +328,14 @@ def test_counter_bribe_transfers_money_immediately(
         },
         resolver,
     )
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     faction2: Faction = game.factions.get(position=2)
     faction2.treasury = 5
     faction2.save()
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id, faction2.id, "Counter-bribe", {"Talents": "3"}, resolver
     )
 
@@ -358,7 +358,7 @@ def test_additional_bribe_rejected_when_no_counter_bribe_made(
     _reach_persuasion_decision(game, faction1, persuader, target, resolver)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id, faction1.id, "Continue persuasion", {"Talents": "1"}, resolver
     )
 
@@ -463,7 +463,7 @@ def test_aligned_target_applies_seven_penalty_to_roll(
     aligned_target.location = "Rome"
     aligned_target.save()
 
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -475,12 +475,12 @@ def test_aligned_target_applies_seven_penalty_to_roll(
         resolver,
     )
     faction2_obj: Faction = game.factions.get(position=2)
-    GameEngine.submit_action(game.id, faction2_obj.id, "Skip", {}, resolver)
+    submit_action(game.id, faction2_obj.id, "Skip", {}, resolver)
     faction3: Faction = game.factions.get(position=3)
     resolver.dice_rolls = [3]
 
     # Act
-    GameEngine.submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
 
     # Assert
     aligned_target.refresh_from_db()
@@ -565,7 +565,7 @@ def test_seduction_resolves_immediately(forum_game: Game, resolver: FakeRandomRe
     resolver.dice_rolls = [1, 0]
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -594,7 +594,7 @@ def test_seduction_consumes_card(forum_game: Game, resolver: FakeRandomResolver)
     resolver.dice_rolls = [1, 0]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -622,7 +622,7 @@ def test_blackmail_resolves_immediately(forum_game: Game, resolver: FakeRandomRe
     resolver.dice_rolls = [1, 0]
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -651,7 +651,7 @@ def test_blackmail_consumes_card(forum_game: Game, resolver: FakeRandomResolver)
     resolver.dice_rolls = [1, 0]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -684,7 +684,7 @@ def test_blackmail_applies_penalty_on_failure(
     resolver.dice_rolls = [5, 5, 3, 2, 2, 1]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -719,7 +719,7 @@ def test_blackmail_no_penalty_on_success(
     resolver.dice_rolls = [1, 0]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -748,7 +748,7 @@ def test_seduction_rejected_without_card(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -775,7 +775,7 @@ def test_both_cards_rejected(forum_game: Game, resolver: FakeRandomResolver):
     faction1.save()
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -804,7 +804,7 @@ def test_additional_bribe_triggers_new_counter_bribe_round(
     faction2.treasury = 10
     faction2.save()
 
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -815,21 +815,21 @@ def test_additional_bribe_triggers_new_counter_bribe_round(
         },
         resolver,
     )
-    GameEngine.submit_action(game.id, faction2.id, "Counter-bribe", {"Talents": "2"}, resolver)
+    submit_action(game.id, faction2.id, "Counter-bribe", {"Talents": "2"}, resolver)
     faction3: Faction = game.factions.get(position=3)
-    GameEngine.submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
 
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id, faction1.id, "Continue persuasion", {"Talents": "3"}, resolver
     )
     assert result.success
     faction2.refresh_from_db()
-    GameEngine.submit_action(game.id, faction2.id, "Skip", {}, resolver)
+    submit_action(game.id, faction2.id, "Skip", {}, resolver)
     faction3.refresh_from_db()
     resolver.dice_rolls = [1, 1]
 
     # Act
-    GameEngine.submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
 
     # Assert
     target.refresh_from_db()
@@ -872,7 +872,7 @@ def test_persuasion_auto_skipped_when_no_success_possible(
     )
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -888,7 +888,7 @@ def test_persuasion_not_auto_skipped_when_success_possible(
     faction1, persuader, target = _setup_persuasion_attempt(game)
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -944,7 +944,7 @@ def test_evil_omens_counted_in_zero_chance_check(
     target.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -996,7 +996,7 @@ def test_persuasion_not_auto_skipped_when_evil_omens_give_a_chance(
     )
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -1018,7 +1018,7 @@ def test_blackmail_penalty_takes_popularity_below_zero(
     resolver.dice_rolls = [5, 3, 7]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -1051,7 +1051,7 @@ def test_blackmail_penalty_stops_at_minus_nine_popularity(
     resolver.dice_rolls = [5, 3, 7]
 
     # Act
-    GameEngine.submit_action(
+    submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -1083,7 +1083,7 @@ def test_zero_chance_attempt_rejected(forum_game: Game, resolver: FakeRandomReso
     target.save()
 
     # Act
-    result = GameEngine.execute_action(
+    result = execute_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -1117,7 +1117,7 @@ def test_zero_chance_attempt_allowed_with_blackmail(
     resolver.dice_rolls = [5, 3, 2]
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         faction1.id,
         "Attempt persuasion",
@@ -1173,7 +1173,7 @@ def test_persuasion_not_auto_skipped_when_faction_holds_a_card(
     )
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()

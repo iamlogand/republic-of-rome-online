@@ -5,7 +5,7 @@ from django.conf import settings
 
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
 from rorapp.effects.helpers.cold.enemy_leaders import get_matching_wars
@@ -22,6 +22,7 @@ from rorapp.models import EnemyLeader, Faction, Game, Log, Senator, War
 
 
 class InitiativeRollEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -33,7 +34,7 @@ class InitiativeRollEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
 
@@ -44,7 +45,7 @@ class InitiativeRollEffect(EffectBase):
                 current_faction = faction
 
         if not current_faction:
-            return False
+            return EffectResult(executed=False)
 
         initiative = random_resolver.roll_dice(count=2)
         if initiative == 7:
@@ -52,7 +53,7 @@ class InitiativeRollEffect(EffectBase):
             events = load_events()
             event_name = events["early_republic"].get(str(event_roll), "Unknown Event")
             if handle_event(game, current_faction, event_name, random_resolver):
-                return True
+                return EffectResult()
 
         next_card = game.draw_card()
         if next_card is not None:
@@ -247,4 +248,4 @@ class InitiativeRollEffect(EffectBase):
         game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
         game.save()
 
-        return True
+        return EffectResult()

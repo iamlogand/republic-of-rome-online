@@ -1,7 +1,7 @@
 import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.models import Game
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 
 
 @pytest.mark.django_db
@@ -12,7 +12,7 @@ def test_allied_enthusiasm_grants_50T_to_state(revenue_game: Game):
     game.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -28,7 +28,7 @@ def test_extreme_allied_enthusiasm_grants_75T_to_state(revenue_game: Game):
     game.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()
@@ -43,7 +43,7 @@ def test_allied_enthusiasm_effect_removed_after_revenue(revenue_game: Game):
     game.save()
 
     # Act
-    GameEngine.tick(game.id)
+    tick(game.id)
 
     # Assert
     game.refresh_from_db()

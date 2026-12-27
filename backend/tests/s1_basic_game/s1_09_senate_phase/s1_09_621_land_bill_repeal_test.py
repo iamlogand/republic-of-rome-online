@@ -2,7 +2,7 @@ import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import submit_action, tick
 from rorapp.helpers.cold.active_motion import has_unavailable_proposal
 from rorapp.models import Game, Measure, Senator
 from tests.helpers import create_test_motion
@@ -39,7 +39,7 @@ def test_land_bill_repeal_pass_removes_effect_marker(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -58,7 +58,7 @@ def test_land_bill_repeal_pass_increases_unrest(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -78,7 +78,7 @@ def test_land_bill_repeal_pass_reduces_sponsor_popularity(
     sponsor.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -98,7 +98,7 @@ def test_land_bill_repeal_pass_type_iii_sponsor_popularity(
     sponsor.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     sponsor.refresh_from_db()
@@ -131,7 +131,7 @@ def test_land_bill_repeal_pass_voted_yea_non_sponsor_loses_popularity(
     initial_pop = voter.popularity
 
     # Act
-    GameEngine.submit_action(game.id, faction.id, "Vote yea", {}, resolver)
+    submit_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
     voter.refresh_from_db()
@@ -150,7 +150,7 @@ def test_land_bill_repeal_pass_only_removes_one_marker(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -168,7 +168,7 @@ def test_land_bill_repeal_pass_blocks_second_repeal(
     _setup_repeal_vote(game, "II", 15, 0)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -186,7 +186,7 @@ def test_land_bill_repeal_fail_blocks_second_repeal(
     _setup_repeal_vote(game, "II", 0, 15)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -225,7 +225,7 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
     non_pm_faction.save()
 
     # Act
-    GameEngine.submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
+    submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -243,7 +243,7 @@ def test_land_bill_repeal_fail_keeps_effect_marker(
     _setup_repeal_vote(game, "II", 0, 15)
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

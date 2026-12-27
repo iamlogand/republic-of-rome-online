@@ -2,7 +2,7 @@ import pytest
 from rorapp.actions.fight_land_battle import FightLandBattleAction
 from rorapp.actions.halt_after_naval_victory import HaltAfterNavalVictoryAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, tick
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 
 
@@ -22,7 +22,7 @@ def test_naval_victory_with_legions_and_fleet_support_pauses_for_land_battle_dec
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -47,11 +47,11 @@ def test_attacking_land_forces_after_naval_victory_eliminates_war(
     resolver.dice_rolls = [18, 18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    GameEngine.execute_action(game.id, faction.id, "Fight land battle", {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    execute_action(game.id, faction.id, "Fight land battle", {}, resolver)
+    tick(game.id, resolver)
 
     # Assert
     assert not War.objects.filter(game=game).exclude(status=War.Status.DEFEATED).exists()
@@ -71,11 +71,11 @@ def test_halting_after_naval_victory_leaves_war_intact(naval_campaign: Campaign)
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
     faction = commander.faction
     assert faction is not None
-    GameEngine.execute_action(game.id, faction.id, "Halt", {}, resolver)
-    GameEngine.tick(game.id, resolver)
+    execute_action(game.id, faction.id, "Halt", {}, resolver)
+    tick(game.id, resolver)
 
     # Assert
     war = War.objects.filter(game=game).first()
@@ -100,7 +100,7 @@ def test_naval_victory_without_surviving_fleet_support_does_not_offer_land_battl
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -121,7 +121,7 @@ def test_naval_victory_by_fleet_only_force_returns_fleets_to_the_reserve(
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()
@@ -145,7 +145,7 @@ def test_naval_victory_by_fleet_only_force_logs_the_return(naval_campaign: Campa
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     log_texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
@@ -171,7 +171,7 @@ def test_naval_victory_that_destroys_every_fleet_still_logs_the_return(
     resolver.dice_rolls = [18]
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     commander.refresh_from_db()

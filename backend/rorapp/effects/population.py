@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.helpers.cold.game_properties import get_famine_severity
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.text import format_list
@@ -7,6 +7,7 @@ from rorapp.models import Game, Log, War
 
 
 class PopulationEffect(EffectBase):
+    PRIORITY = 10
 
     @classmethod
     def validate(cls, game_state: GameStateSnapshot) -> bool:
@@ -18,7 +19,7 @@ class PopulationEffect(EffectBase):
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
-    ) -> bool:
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
 
@@ -47,4 +48,4 @@ class PopulationEffect(EffectBase):
         # Progress game
         game.sub_phase = Game.SubPhase.STATE_OF_REPUBLIC_SPEECH
         game.save()
-        return True
+        return EffectResult()

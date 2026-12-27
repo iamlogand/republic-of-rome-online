@@ -95,12 +95,6 @@ class AwardConcessionMeasure(MeasureBase):
         elif senator not in valid_senator_ids:
             errors.append(V.INVALID_SENATOR)
 
-        if concession and senator:
-            if projection.has_defeated_measure(
-                Measure.Type.AWARD_CONCESSION, {"concession": concession, "senator": senator}
-            ):
-                errors.append(V.PREVIOUSLY_REJECTED)
-
         return errors
 
     @classmethod

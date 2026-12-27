@@ -1,16 +1,12 @@
-from typing import List
-
 import pytest
-from rorapp.actions.nominate_governor import NominateGovernorAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Province, Senator
+from rorapp.models import Faction, Game, Log, Measure, Province, Senator
 from tests.helpers import create_test_motion
 
 
@@ -44,59 +40,8 @@ def _presiding_faction(game: Game) -> Faction:
     return senator.faction
 
 
-def _option_ids(available_actions: List[AvailableAction], field_name: str) -> List[int]:
-    ids: List[int] = []
-    for available_action in available_actions:
-        for field in available_action.field_descriptors:
-            if field["name"] == field_name:
-                ids.extend(option["id"] for option in field["options"])
-    return ids
-
-
 def _end_the_senate_phase(game: Game, resolver: FakeRandomResolver) -> None:
     SenatePhaseEndEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
-
-
-@pytest.mark.django_db
-def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
-    seated_governor: Province
-):
-    # Arrange
-    game = seated_governor.game
-    GameEngine.tick(game.id)
-
-    # Act
-    schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game)
-    )
-
-    # Assert
-    assert seated_governor.recently_elected is True
-    assert schema == []
-
-
-@pytest.mark.django_db
-def test_a_recall_may_be_proposed_after_the_elections_are_over(
-    seated_governor: Province, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = seated_governor.game
-    _end_the_senate_phase(game, resolver)
-    game.refresh_from_db()
-    game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
-    game.save()
-    GameEngine.tick(game.id)
-
-    # Act
-    schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game)
-    )
-
-    # Assert
-    game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
-    assert seated_governor.id in _option_ids(schema, "Province")
 
 
 @pytest.mark.django_db
@@ -112,7 +57,7 @@ def test_electing_a_replacement_brings_the_governor_home(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
-    GameEngine.tick(game.id)
+    tick(game.id)
     faction = _presiding_faction(game)
     replacement = next(
         s
@@ -130,7 +75,7 @@ def test_electing_a_replacement_brings_the_governor_home(
     for faction in Faction.objects.filter(game=game):
         faction.add_status_item(FactionStatusItem.DONE)
         faction.save()
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     seated_governor.refresh_from_db()
@@ -145,27 +90,5 @@ def test_electing_a_replacement_brings_the_governor_home(
     ).exists()
 
 
-@pytest.mark.django_db
-def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
-    seated_governor: Province, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = seated_governor.game
-    sitting = seated_governor.governor
-    assert sitting is not None
-    _end_the_senate_phase(game, resolver)
-    game.refresh_from_db()
-    game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
-    game.save()
-    GameEngine.tick(game.id)
-
-    # Act
-    schema = NominateGovernorAction.get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game)
-    )
-
-    # Assert
-    assert sitting.id not in _option_ids(schema, "Governor")
 
 

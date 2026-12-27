@@ -4,7 +4,7 @@ from rorapp.actions.play_concession import PlayConcessionAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import GameEngine
+from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
@@ -37,7 +37,7 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
     hrao_faction.save()
 
     # Act
-    result = GameEngine.submit_action(
+    result = submit_action(
         game.id,
         hrao_faction.id,
         "Play concession",
@@ -84,7 +84,7 @@ def test_done_passes_awaiting_decision_to_next_faction(basic_game: Game):
     next_faction = other_factions[0]
 
     # Act
-    GameEngine.execute_action(game.id, hrao_faction.id, "Done", {}, FakeRandomResolver())
+    execute_action(game.id, hrao_faction.id, "Done", {}, FakeRandomResolver())
 
     # Assert
     hrao_faction.refresh_from_db()
@@ -104,7 +104,7 @@ def test_initial_play_cards_done_advances_to_mortality(basic_game: Game, resolve
         faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -134,7 +134,7 @@ def test_initial_phase_done_advances_to_play_cards(basic_game: Game, resolver: F
     hrao_faction.save()
 
     # Act
-    GameEngine.tick(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

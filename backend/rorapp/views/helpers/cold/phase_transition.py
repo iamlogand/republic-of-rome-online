@@ -1,4 +1,4 @@
-from rorapp.engine import GameEngine
+from rorapp.engine import tick
 from rorapp.game_state.send_game_state import send_game_state
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.game import Game
@@ -56,7 +56,7 @@ def advance_to_next_phase(game_id: int) -> tuple[Game, Game.Phase]:
     game.sub_phase = Game.SubPhase.START
     game.save()
 
-    GameEngine.tick(game_id)
+    tick(game_id)
     send_game_state(game_id)
 
     game.refresh_from_db()

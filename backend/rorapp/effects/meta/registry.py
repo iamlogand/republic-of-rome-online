@@ -4,14 +4,14 @@ from rorapp.effects.meta.base import EffectBase
 
 
 effect_registry: List[Type[EffectBase]] = [
-    # High priority
+    # PRIORITY = 0: game-ending conditions and consul-for-life appointment
     AppointConsulForLifeEffect,
     GameOverConsulForLifeEffect,
     GameOverEraEndsEffect,
     GameOverMilitaryOverwhelmedEffect,
     GameOverRebelEffect,
     GameOverStateBankruptcyEffect,
-    # Standard priority
+    # PRIORITY = 10: standard effects
     AutoAppointCensorEffect,
     AutoAppointConsulsEffect,
     AutoAppointGovernorEffect,
@@ -23,11 +23,11 @@ effect_registry: List[Type[EffectBase]] = [
     CombatPhaseEndEffect,
     CombatPhaseStartEffect,
     CombatResolutionEffect,
+    CreateMotionEffect,
     DictatorAppointmentResolveEffect,
     FactionLeaderAutoSkipEffect,
     GovernorElectionStartEffect,
     InitialPhaseDoneEffect,
-    InstallCensorEffect,
     InitialPlayCardsDoneEffect,
     InitiativeAuctionAutoPayEffect,
     InitiativeAuctionAutoSkipEffect,
@@ -36,10 +36,10 @@ effect_registry: List[Type[EffectBase]] = [
     InitiativeFirstEffect,
     InitiativeNextEffect,
     InitiativeRollEffect,
+    InstallCensorEffect,
     KnightAutoSkipEffect,
     LayDownCommandEffect,
     MortalityEffect,
-    CreateMotionEffect,
     NewAllianceEffect,
     PersuasionAutoSkipEffect,
     PersuasionCounterBribeFirstEffect,
@@ -50,12 +50,12 @@ effect_registry: List[Type[EffectBase]] = [
     PopulationEffect,
     PreferredAttackerEffect,
     PreferredConsularOfficesEffect,
-    ResolveProsecutionEffect,
-    ResolveMotionEffect,
     PuttingRomeInOrderEffect,
     RedistributionDoneEffect,
     RepopulateRomeEffect,
     ResolveAssassinationEffect,
+    ResolveMotionEffect,
+    ResolveProsecutionEffect,
     ResolveSpecialMajorProsecutionEffect,
     RevenueEffect,
     RevoltDeclarationNextEffect,
@@ -67,3 +67,5 @@ effect_registry: List[Type[EffectBase]] = [
     SpecialMajorProsecutionAppealEffect,
     SponsorGamesAutoSkipEffect,
 ]
+
+effect_registry.sort(key=lambda cls: cls.PRIORITY)
