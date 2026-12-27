@@ -4,6 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.helpers.cold.dictator_appointment import appoint_dictator
 from rorapp.actions.helpers.hot.senator_options import senator_option
@@ -47,7 +48,7 @@ class ChangeAppointedDictatorAction(ActionBase):
         defeated_senator_ids = set()
         for m in snapshot.defeated_measures:
             if m.type == Measure.Type.ELECT_DICTATOR:
-                sid = m.canonical_parameters.get("senator")
+                sid = canonical_parameters(m).get("senator")
                 if sid is not None:
                     defeated_senator_ids.add(sid)
 

@@ -218,7 +218,6 @@ class ProposeMinorProsecutionAction(ActionBase):
         }
         motion = create_voting_motion(
             game, faction, Measure.Type.MINOR_PROSECUTION, params,
-            f"Prosecute {accused.display_name} for {reason_str}",
             named_senators=[accused, prosecutor],
         )
 

@@ -59,7 +59,6 @@ class ProposeRejectingRhodianAllianceAction(ActionBase):
 
         create_voting_motion(
             game, faction, Measure.Type.REJECT_RHODIAN_ALLIANCE, {},
-            "Reject the Rhodian alliance",
         )
 
         log_proposal(game_id, faction, game)

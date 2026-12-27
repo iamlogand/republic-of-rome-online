@@ -10,7 +10,6 @@ def create_voting_motion(
     faction: Faction,
     measure_type: str,
     params: dict,
-    description: str,
     named_senators: List[Senator] | None = None,
 ) -> Motion:
     """Create a Motion in VOTING status with a single Measure.
@@ -30,8 +29,6 @@ def create_voting_motion(
         type=measure_type,
         position=0,
         parameters=params,
-        canonical_parameters=params,
-        description=description,
     )
     if named_senators:
         for senator in named_senators:

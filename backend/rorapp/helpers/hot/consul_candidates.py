@@ -1,6 +1,7 @@
 from itertools import combinations
 from typing import List, Tuple
 
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.models import Measure, Senator
 
 
@@ -26,8 +27,9 @@ def get_eligible_consul_pairs(
     defeated_consul_id_pairs = set()
     for m in defeated_measures:
         if m.type == Measure.Type.ELECT_CONSULS:
-            c1 = m.canonical_parameters.get("consul_1")
-            c2 = m.canonical_parameters.get("consul_2")
+            cp = canonical_parameters(m)
+            c1 = cp.get("consul_1")
+            c2 = cp.get("consul_2")
             if c1 is not None and c2 is not None:
                 defeated_consul_id_pairs.add(frozenset([c1, c2]))
     return [

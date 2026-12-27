@@ -1,6 +1,7 @@
 from typing import List, Optional, Tuple
 
 from rorapp.helpers.hot.active_motion import has_defeated_measure  # noqa: F401 — re-exported
+from rorapp.helpers.hot.measure import measure_description
 from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
 
@@ -26,7 +27,8 @@ def get_current_description(game: Game) -> Optional[str]:
 
 def compute_motion_description(motion: Motion) -> str:
     measures = list(motion.measures.order_by("position"))
-    return "; ".join(m.description for m in measures if m.description)
+    descriptions = [measure_description(m, motion.game_id) for m in measures]
+    return "; ".join(d for d in descriptions if d)
 
 
 DEFEATED_STATUSES = [

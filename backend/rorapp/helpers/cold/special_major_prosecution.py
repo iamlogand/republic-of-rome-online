@@ -281,10 +281,6 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
         type=Measure.Type.SPECIAL_MAJOR_PROSECUTION,
         position=0,
         parameters=params,
-        canonical_parameters=params,
-        description=special_major_prosecution_proposal(
-            accused.display_name, trial["target_name"]
-        ),
     )
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
     motion.save(update_fields=["senator_roles"])

@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
 from rorapp.measures.helpers.hot.censor_candidates import get_censor_candidates_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
@@ -32,7 +33,7 @@ class ElectCensorMeasure(MeasureBase):
         defeated_senator_ids = set()
         for m in projection.defeated_measures:
             if m.type == Measure.Type.ELECT_CENSOR:
-                sid = m.canonical_parameters.get("senator")
+                sid = canonical_parameters(m).get("senator")
                 if sid is not None:
                     defeated_senator_ids.add(sid)
         return {

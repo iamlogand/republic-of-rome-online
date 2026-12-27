@@ -111,7 +111,6 @@ class ProposeAwardingConcessionAction(ActionBase):
         params = {"concession": concession.value, "senator": senator.id}
         create_voting_motion(
             game, faction, Measure.Type.AWARD_CONCESSION, params,
-            f"Award the {concession.value} concession to {senator.display_name}",
             named_senators=[senator],
         )
 

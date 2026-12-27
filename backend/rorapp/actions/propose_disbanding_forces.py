@@ -149,7 +149,6 @@ class ProposeDisbandingForcesAction(ActionBase):
         }
         create_voting_motion(
             game, faction, Measure.Type.DISBAND_FORCES, params,
-            f"Disband {unit_list_to_string(list(legions), list(fleets))}",
         )
 
         log_proposal(game_id, faction, game)

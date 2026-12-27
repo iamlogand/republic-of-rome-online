@@ -250,7 +250,6 @@ class ProposeReinforcingProconsulAction(ActionBase):
         units_text = unit_list_to_string(list(legions), list(fleets))
         motion = create_voting_motion(
             game, faction, Measure.Type.REINFORCE_PROCONSUL, params,
-            f"Reinforce {get_campaign_display_name(campaign)} with {units_text} in the {war.name}",
         )
 
         if needs_consent:

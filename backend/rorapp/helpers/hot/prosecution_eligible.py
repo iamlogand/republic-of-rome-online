@@ -1,4 +1,5 @@
 from typing import List
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.models import Measure, Senator
 
 
@@ -17,8 +18,8 @@ def get_minor_prosecution_reasons(
     failed_reasons = set()
     for m in defeated_measures:
         if m.type == Measure.Type.MINOR_PROSECUTION:
-            if m.canonical_parameters.get("accused") == senator.id:
-                failed_reasons.add(m.canonical_parameters.get("reason", ""))
+            if canonical_parameters(m).get("accused") == senator.id:
+                failed_reasons.add(canonical_parameters(m).get("reason", ""))
 
     return [r for r in reasons if r not in failed_reasons]
 
@@ -47,7 +48,7 @@ def has_major_prosecution_target(
     defeated_accused_ids = set()
     for m in defeated_measures:
         if m.type in (Measure.Type.MAJOR_PROSECUTION, Measure.Type.SPECIAL_MAJOR_PROSECUTION):
-            accused = m.canonical_parameters.get("accused")
+            accused = canonical_parameters(m).get("accused")
             if accused is not None:
                 defeated_accused_ids.add(accused)
 

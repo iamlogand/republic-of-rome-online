@@ -1,6 +1,5 @@
 from typing import Any, Dict, Optional
 
-from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Faction, Game, Measure, Motion
 
 
@@ -39,21 +38,9 @@ def create_test_motion(
     )
     if measure_type:
         params = parameters or {}
-        measure_cls = measure_registry.get(measure_type)
-        canonical = params
-        description = ""
-        if measure_cls:
-            if hasattr(measure_cls, "canonical_params"):
-                canonical = measure_cls.canonical_params(params)
-            try:
-                description = measure_cls.get_description(game.id, params)
-            except Exception:
-                pass
         Measure.objects.create(
             motion=motion,
             type=measure_type,
             parameters=params,
-            canonical_parameters=canonical,
-            description=description,
         )
     return motion

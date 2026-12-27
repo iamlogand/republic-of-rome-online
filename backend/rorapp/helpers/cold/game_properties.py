@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, List
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.helpers.cold.active_motion import get_defeated_measures
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.models.measure import Measure
 from rorapp.models.war import War
 
@@ -26,7 +27,7 @@ def get_famine_severity(game: "Game") -> int:
 def get_available_concessions(game: "Game") -> List[str]:
     defeated = get_defeated_measures(game)
     awarded_concessions = {
-        m.canonical_parameters.get("concession")
+        canonical_parameters(m).get("concession")
         for m in defeated
         if m.type == Measure.Type.AWARD_CONCESSION
     }

@@ -10,6 +10,7 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
 from rorapp.helpers.cold.active_motion import has_active_proposal
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.cold.senate_proposal import log_proposal
 from rorapp.measures.meta.base import GroupType
 import rorapp.measures.meta.measure_available_reasons as R
@@ -97,20 +98,16 @@ def is_defeated_motion_duplicate(
     """
     from collections import Counter
 
-    def _canonicalize(measure_type: str, params: dict) -> Tuple[str, str]:
-        measure_cls = measure_registry.get(measure_type)
-        if measure_cls and hasattr(measure_cls, "canonical_params"):
-            params = measure_cls.canonical_params(params)
-        return (measure_type, _stable_json(params))
-
-    current_sig = Counter(_canonicalize(m.type, m.parameters) for m in measures)
+    current_sig = Counter(
+        (m.type, _stable_json(canonical_parameters(m))) for m in measures
+    )
 
     defeated_motions = Motion.objects.filter(
         game=game, turn=game.turn, status__in=DEFEATED_STATUSES
     ).prefetch_related("measures")
     for motion in defeated_motions:
         defeated_sig = Counter(
-            (m.type, _stable_json(m.canonical_parameters))
+            (m.type, _stable_json(canonical_parameters(m)))
             for m in motion.measures.all()
         )
         if current_sig == defeated_sig:
@@ -143,26 +140,6 @@ def submit_motion_for_voting(
 
     if is_defeated_motion_duplicate(game, measures):
         return False, "This proposal was previously rejected"
-
-    # Populate description and canonical_parameters on each measure
-    for measure in measures:
-        measure_cls = measure_registry.get(measure.type)
-        if measure_cls:
-            try:
-                measure.description = measure_cls.get_description(
-                    game_id, measure.parameters
-                )
-            except Exception:
-                measure.description = ""
-            if hasattr(measure_cls, "canonical_params"):
-                measure.canonical_parameters = measure_cls.canonical_params(
-                    measure.parameters
-                )
-            else:
-                measure.canonical_parameters = measure.parameters
-    Measure.objects.bulk_update(
-        measures, ["description", "canonical_parameters"]
-    )
 
     # Transition motion to voting
     motion.status = Motion.Status.VOTING

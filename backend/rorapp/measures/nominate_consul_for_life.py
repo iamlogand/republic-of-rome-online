@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.hot.consul_for_life import (
     CONSUL_FOR_LIFE_PREFIX,
     ELECTION_INFLUENCE_REQUIRED,
@@ -38,7 +39,7 @@ class NominateConsulForLifeMeasure(MeasureBase):
         defeated_senator_ids: set[int] = set()
         for m in projection.defeated_measures:
             if m.type == Measure.Type.NOMINATE_CONSUL_FOR_LIFE:
-                senator_id = m.canonical_parameters.get("senator")
+                senator_id = canonical_parameters(m).get("senator")
                 if senator_id is not None:
                     defeated_senator_ids.add(senator_id)
 

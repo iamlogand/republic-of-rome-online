@@ -3,6 +3,7 @@ from typing import List
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.helpers.hot.active_motion import has_defeated_measure
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.models.measure import Measure
 from rorapp.models.war import War
 
@@ -23,7 +24,7 @@ def get_available_concessions(
     Uses the pre-computed defeated_measures list instead of querying the DB.
     """
     awarded_concessions = {
-        m.canonical_parameters.get("concession")
+        canonical_parameters(m).get("concession")
         for m in defeated_measures
         if m.type == Measure.Type.AWARD_CONCESSION
     }

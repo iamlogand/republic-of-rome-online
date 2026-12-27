@@ -1,6 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.hot.dictator_candidates import get_eligible_dictator_candidates
 from rorapp.measures.helpers.hot.dictator_candidates import get_dictator_candidates_with_availability
 from rorapp.helpers.cold.proposal_available import dictator_election_proposal_available
@@ -40,7 +41,7 @@ class ElectDictatorMeasure(MeasureBase):
         defeated_senator_ids = set()
         for m in projection.defeated_measures:
             if m.type == Measure.Type.ELECT_DICTATOR:
-                sid = m.canonical_parameters.get("senator")
+                sid = canonical_parameters(m).get("senator")
                 if sid is not None:
                     defeated_senator_ids.add(sid)
         return {

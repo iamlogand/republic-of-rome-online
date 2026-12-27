@@ -1,5 +1,6 @@
 from typing import List, Optional
 
+from rorapp.helpers.hot.measure import canonical_parameters, measure_description
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
 from rorapp.models.measure import Measure
@@ -12,7 +13,7 @@ def has_defeated_measure(
     """Check if any defeated measure matches this type and all given params."""
     return any(
         m.type == measure_type
-        and all(m.canonical_parameters.get(k) == v for k, v in params.items())
+        and all(canonical_parameters(m).get(k) == v for k, v in params.items())
         for m in defeated_measures
     )
 
@@ -52,7 +53,8 @@ def _get_measures(motion: Motion) -> List[Measure]:
 def compute_motion_description(motion: Motion) -> str:
     """Join descriptions of all measures in the motion."""
     measures = _get_measures(motion)
-    return "; ".join(m.description for m in measures if m.description)
+    descriptions = [measure_description(m, motion.game_id) for m in measures]
+    return "; ".join(d for d in descriptions if d)
 
 
 def motion_has_measure_type(motion: Motion, measure_type: str) -> bool:

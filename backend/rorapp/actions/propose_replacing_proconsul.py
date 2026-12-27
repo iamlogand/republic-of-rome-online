@@ -264,7 +264,7 @@ class ProposeReplacingProconsulAction(ActionBase):
         if is_dictator and master_of_horse:
             named.append(master_of_horse)
         motion = create_voting_motion(
-            game, faction, Measure.Type.REPLACE_PROCONSUL, params, description,
+            game, faction, Measure.Type.REPLACE_PROCONSUL, params,
             named_senators=named,
         )
         if needs_consent:

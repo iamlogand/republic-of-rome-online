@@ -3,6 +3,7 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.dictator_candidates import get_eligible_dictator_candidates
+from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.cold.proposal_available import dictator_election_proposal_available
 from rorapp.helpers.cold.senate_proposal import log_proposal
 from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
@@ -37,7 +38,7 @@ class NominateDictatorAction(ActionBase):
         defeated_senator_ids = set()
         for m in snapshot.defeated_measures:
             if m.type == Measure.Type.ELECT_DICTATOR:
-                sid = m.canonical_parameters.get("senator")
+                sid = canonical_parameters(m).get("senator")
                 if sid is not None:
                     defeated_senator_ids.add(sid)
 
@@ -85,7 +86,6 @@ class NominateDictatorAction(ActionBase):
         params = {"senator": senator.id}
         create_voting_motion(
             game, faction, Measure.Type.ELECT_DICTATOR, params,
-            f"Elect Dictator {senator.display_name}",
             named_senators=[senator],
         )
 

@@ -292,7 +292,7 @@ class ProposeRecallingForcesAction(ActionBase):
             description += " the"
         description += f" {get_campaign_display_name(campaign)} in the {war.name}"
         motion = create_voting_motion(
-            game, faction, Measure.Type.RECALL_FORCES, params, description,
+            game, faction, Measure.Type.RECALL_FORCES, params,
         )
 
         if needs_consent and commander:

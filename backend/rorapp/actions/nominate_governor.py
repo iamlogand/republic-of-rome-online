@@ -187,7 +187,6 @@ class NominateGovernorAction(ActionBase):
 
         motion = create_voting_motion(
             game, faction, Measure.Type.ELECT_GOVERNOR, measure_params,
-            format_governor_proposal(province, senator),
             named_senators=[senator],
         )
 

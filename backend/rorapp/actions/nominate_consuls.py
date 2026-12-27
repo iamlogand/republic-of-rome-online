@@ -130,7 +130,6 @@ class NominateConsulsAction(ActionBase):
         names = sorted([candidates[0].display_name, candidates[1].display_name])
         create_voting_motion(
             game, faction, Measure.Type.ELECT_CONSULS, params,
-            f"Elect consuls {names[0]} and {names[1]}",
             named_senators=candidates,
         )
 

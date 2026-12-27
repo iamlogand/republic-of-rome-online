@@ -283,7 +283,7 @@ class ProposeDeployingForcesAction(ActionBase):
         if is_dictator and master_of_horse:
             named.append(master_of_horse)
         motion = create_voting_motion(
-            game, faction, Measure.Type.DEPLOY_FORCES, params, description,
+            game, faction, Measure.Type.DEPLOY_FORCES, params,
             named_senators=named,
         )
         if needs_consent:

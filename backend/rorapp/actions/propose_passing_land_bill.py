@@ -141,10 +141,6 @@ class ProposePassingLandBillAction(ActionBase):
         }
         motion = create_voting_motion(
             game, faction, Measure.Type.PASS_LAND_BILL, params,
-            (
-                f"Pass type {bill_type} land bill sponsored by "
-                f"{sponsor.display_name} and co-sponsored by {cosponsor.display_name}"
-            ),
             named_senators=[sponsor, cosponsor],
         )
 

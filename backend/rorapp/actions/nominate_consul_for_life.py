@@ -91,7 +91,6 @@ class NominateConsulForLifeAction(ActionBase):
         params = {"senator": senator.id}
         create_voting_motion(
             game, faction, Measure.Type.NOMINATE_CONSUL_FOR_LIFE, params,
-            f"{CONSUL_FOR_LIFE_PREFIX}{senator.display_name}",
             named_senators=[senator],
         )
 
