@@ -150,3 +150,25 @@ def test_the_revenue_phase_ends_normally_with_no_governors(
     assert valid is True
     game.refresh_from_db()
     assert game.phase == Game.Phase.FORUM
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("term", [1, 3])
+def test_a_rebel_governors_term_does_not_run_down(
+    governed_province: Province, resolver: FakeRandomResolver, term: int
+):
+    # Arrange
+    governor = governed_province.governor
+    assert governor is not None
+    governor.rebel = True
+    governor.save()
+    governed_province.term = term
+    governed_province.save()
+
+    # Act
+    _end_redistribution(governed_province.game, resolver)
+
+    # Assert
+    governed_province.refresh_from_db()
+    assert governed_province.term == term
+    assert governed_province.governor == governor

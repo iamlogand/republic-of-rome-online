@@ -25,7 +25,9 @@ class GameStateSnapshot:
         self.fleets: List[Fleet] = list(Fleet.objects.filter(game=game_id))
         self.game: Game = Game.objects.get(id=game_id)
         self.legions: List[Legion] = list(Legion.objects.filter(game=game_id))
-        self.provinces: List[Province] = list(Province.objects.filter(game=game_id))
+        self.provinces: List[Province] = list(
+            Province.objects.filter(game=game_id).select_related("governor")
+        )
         self.senators: List[Senator] = list(Senator.objects.filter(game=game_id))
         self.wars: List[War] = list(
             War.objects.filter(game=game_id).exclude(status=War.Status.DEFEATED)

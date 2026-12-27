@@ -36,7 +36,7 @@ class RedistributionDoneEffect(EffectBase):
         returned = False
         serving = []
         for province in Province.objects.filter(
-            game=game_id, governor__isnull=False
+            game=game_id, governor__isnull=False, governor__rebel=False
         ).select_related("governor").order_by("name"):
             governor = province.governor
             assert governor is not None and province.term is not None

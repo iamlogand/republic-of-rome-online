@@ -8,8 +8,10 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.elect_governor import assign_governor
 from rorapp.helpers.force_strength import force_strength
 from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.provinces import province_static_fields
 from rorapp.helpers.resolve_combat import resolve_combat
 from rorapp.models import (
     AvailableAction,
@@ -18,6 +20,7 @@ from rorapp.models import (
     Game,
     Legion,
     Log,
+    Province,
     Senator,
     War,
 )
@@ -41,6 +44,14 @@ def _add_war(game: Game) -> War:
         location="Sicilia",
         status=War.Status.ACTIVE,
     )
+
+
+def _govern_sicilia(game: Game, family_name: str) -> Province:
+    province = Province.objects.create(
+        game=game, name="Sicilia", developed=False, **province_static_fields("Sicilia")
+    )
+    assign_governor(province, _senator(game, family_name))
+    return province
 
 
 def _rebel_faction(campaign: Campaign) -> Faction:
@@ -493,3 +504,45 @@ def test_the_revolt_strengthens_when_the_master_of_horse_becomes_a_statesman(
         _senator(game, "Cornelius").military + _senator(game, "Fabius").military
     )
     assert _revolt_strength(game) == force_strength(12, combined_military)
+
+
+@pytest.mark.django_db
+def test_a_governor_who_joins_keeps_his_province_and_stays_there(
+    land_victor: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_victor.game
+    province = _govern_sicilia(game, "Fabius")
+    _declare(land_victor, resolver)
+
+    # Act
+    joined = _join(land_victor, resolver, "Fabius", "Julius")
+
+    # Assert
+    assert joined
+    governor = _senator(game, "Fabius")
+    province.refresh_from_db()
+    assert governor.rebel
+    assert governor.location == "Sicilia"
+    assert province.governor == governor
+    assert province.term == 3
+    assert _senator(game, "Julius").location == "Italia"
+
+
+@pytest.mark.django_db
+def test_a_rebel_governors_province_falls_vacant_when_the_revolt_fails(
+    land_victor: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_victor.game
+    province = _govern_sicilia(game, "Fabius")
+    _declare(land_victor, resolver)
+    _join(land_victor, resolver, "Fabius")
+
+    # Act
+    kill_senator(_senator(game, "Cornelius"))
+
+    # Assert
+    province.refresh_from_db()
+    assert province.governor is None
+    assert not _senator(game, "Fabius").alive

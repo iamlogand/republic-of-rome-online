@@ -211,7 +211,7 @@ class NominateGovernorAction(ActionBase):
         senators = list(Senator.objects.filter(game_id=game_id, alive=True))
         candidates = governor_candidates(senators)
         nominatable = nominatable_provinces(
-            list(Province.objects.filter(game_id=game_id)),
+            list(Province.objects.filter(game_id=game_id).select_related("governor")),
             candidates,
             game.defeated_proposals,
         )

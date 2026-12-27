@@ -168,3 +168,22 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
     assert sitting.id not in _option_ids(schema, "Governor")
 
 
+@pytest.mark.django_db
+def test_a_rebel_governor_may_not_be_recalled(seated_governor: Province):
+    # Arrange
+    game = seated_governor.game
+    seated_governor.recently_elected = False
+    seated_governor.save()
+    governor = seated_governor.governor
+    assert governor is not None
+    governor.rebel = True
+    governor.save()
+    execute_effects_and_manage_actions(game.id)
+
+    # Act
+    schema = NominateGovernorAction().get_schema(
+        GameStateSnapshot(game.id), _presiding_faction(game).id
+    )
+
+    # Assert
+    assert schema == []

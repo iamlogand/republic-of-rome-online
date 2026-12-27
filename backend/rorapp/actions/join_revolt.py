@@ -13,7 +13,15 @@ from rorapp.helpers.kill_senator import leave_campaigns
 from rorapp.helpers.revolt_strength import update_revolt_strength
 from rorapp.helpers.secondary_rebels import secondary_rebel_candidates
 from rorapp.helpers.text import format_list
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator, War
+from rorapp.models import (
+    AvailableAction,
+    Faction,
+    Game,
+    Log,
+    Province,
+    Senator,
+    War,
+)
 
 
 class JoinRevoltAction(ActionBase):
@@ -84,11 +92,15 @@ class JoinRevoltAction(ActionBase):
         if len(joining) != len(selected_ids):
             return ExecutionResult(False, "Invalid senator selected.")
 
+        governor_ids = set(
+            Province.objects.filter(game=game_id).values_list("governor_id", flat=True)
+        )
         for senator in joining:
             if not senator.has_title(Senator.Title.MASTER_OF_HORSE):
                 leave_campaigns(senator)
             senator.rebel = True
-            senator.location = REVOLT_LOCATION
+            if senator.id not in governor_ids:
+                senator.location = REVOLT_LOCATION
             senator.save()
 
         faction = Faction.objects.get(game=game_id, id=faction_id)

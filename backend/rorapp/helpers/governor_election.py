@@ -97,7 +97,9 @@ def recallable_provinces(provinces: Sequence[Province]) -> List[Province]:
         [
             province
             for province in provinces
-            if province.governor_id is not None and not province.recently_elected
+            if province.governor
+            and not province.governor.rebel
+            and not province.recently_elected
         ],
         key=lambda province: province.name,
     )
