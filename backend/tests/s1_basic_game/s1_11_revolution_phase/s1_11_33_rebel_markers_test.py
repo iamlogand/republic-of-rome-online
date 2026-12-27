@@ -1,27 +1,16 @@
+from typing import Callable
+
 import pytest
-from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.concession import Concession
-from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Game, Log, Senator
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 
-def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> Senator:
-    game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
-    rebel = campaign.commander
-    assert rebel is not None and rebel.faction_id is not None
-    DeclareRevoltAction().execute(game.id, rebel.faction_id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
-    rebel.refresh_from_db()
-    return rebel
-
-
 @pytest.mark.django_db
 def test_rebel_returns_his_concessions(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     commander = land_victor.commander
@@ -31,11 +20,12 @@ def test_rebel_returns_his_concessions(
     commander.save()
 
     # Act
-    rebel = _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
-    assert rebel.get_concessions() == []
-    game = Game.objects.get(id=rebel.game_id)
+    commander.refresh_from_db()
+    assert commander.get_concessions() == []
+    game = Game.objects.get(id=commander.game_id)
     assert Concession.MINING.value in game.available_concessions
     assert Concession.HARBOR_FEES.value in game.available_concessions
     assert Log.objects.filter(
@@ -45,7 +35,9 @@ def test_rebel_returns_his_concessions(
 
 
 @pytest.mark.django_db
-def test_rebel_loses_his_knights(land_victor: Campaign, resolver: FakeRandomResolver):
+def test_rebel_loses_his_knights(
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
+):
     # Arrange
     commander = land_victor.commander
     assert commander is not None
@@ -53,12 +45,13 @@ def test_rebel_loses_his_knights(land_victor: Campaign, resolver: FakeRandomReso
     commander.save()
 
     # Act
-    rebel = _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
-    assert rebel.knights == 0
+    commander.refresh_from_db()
+    assert commander.knights == 0
     assert Log.objects.filter(
-        game=rebel.game_id, text="Cornelius forfeited his 3 knights."
+        game=commander.game_id, text="Cornelius forfeited his 3 knights."
     ).exists()
 
 

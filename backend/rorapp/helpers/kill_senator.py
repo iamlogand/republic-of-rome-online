@@ -31,6 +31,7 @@ class CauseOfDeath(Enum):
     EXECUTION = "execution"
     ACCOMPLICE = "accomplice"
     CAPTIVITY = "captivity"
+    REVOLT = "revolt"
 
 
 def leave_campaigns(senator: Senator) -> None:
@@ -79,6 +80,12 @@ def kill_senators(
         senator.refresh_from_db()
         if senator.alive:
             kill_senator(senator, cause_of_death)
+
+
+def kill_secondary_rebels(game_id: int) -> None:
+    kill_senators(
+        Senator.objects.filter(game=game_id, rebel=True), CauseOfDeath.REVOLT
+    )
 
 
 def next_curia_position(game: Game) -> int:
@@ -188,6 +195,8 @@ def kill_senator(
         log_text += " was implicated in the assassination plot and executed."
     elif cause_of_death == CauseOfDeath.CAPTIVITY:
         log_text += " was killed in captivity."
+    elif cause_of_death == CauseOfDeath.REVOLT:
+        log_text += " was killed for joining the revolt."
     else:
         log_text += " died of natural causes."
 
@@ -228,6 +237,7 @@ def kill_senator(
 
     # A revolt fails when its Primary Rebel dies, however he dies (1.11.372)
     if revolt:
+        kill_secondary_rebels(game.id)
         fail_revolt(revolt, display_name)
         # Captives are killed if their War is defeated (1.10.71)
         kill_senators(Senator.objects.filter(captor=revolt), CauseOfDeath.CAPTIVITY)

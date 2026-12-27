@@ -11,6 +11,7 @@ class PendingDecisionDescription:
     CLOSE_PROSECUTIONS = "close prosecutions"
     CLOSE_SENATE = "close the Senate"
     DECIDE_WHETHER_TO_REVOLT = "decide whether to revolt"
+    DECIDE_WHO_JOINS_REVOLT = "decide who joins the revolt"
     DISBAND_RELEASED_LEGIONS = "disband released legions"
     CONTINUE_PERSUASION = "continue the persuasion attempt"
     COUNTER_BRIBE = "decide whether to counter-bribe"

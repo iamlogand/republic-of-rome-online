@@ -40,6 +40,7 @@ effect_registry: List[Type[EffectBase]] = [
     InitiativeFirstEffect,
     InitiativeNextEffect,
     InitiativeRollEffect,
+    JoinRevoltStartEffect,
     KnightAutoSkipEffect,
     LayDownCommandEffect,
     MortalityEffect,

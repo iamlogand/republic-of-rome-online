@@ -26,6 +26,7 @@ from .give_speech import GiveSpeechAction
 from .halt_after_naval_victory import HaltAfterNavalVictoryAction
 from .initiative_auction_bid import InitiativeAuctionBidAction
 from .initiative_auction_pay import InitiativeAuctionPayAction
+from .join_revolt import JoinRevoltAction
 from .lay_down_command import LayDownCommandAction
 from .lose_1_influence import Lose1Influence
 from .disband_released_legions import DisbandReleasedLegionsAction

@@ -32,6 +32,7 @@ from .initiative_auction_next import InitiativeAuctionNextEffect
 from .initiative_first import InitiativeFirstEffect
 from .initiative_next import InitiativeNextEffect
 from .initiative_roll import InitiativeRollEffect
+from .join_revolt_start import JoinRevoltStartEffect
 from .knight_auto_skip import KnightAutoSkipEffect
 from .lay_down_command import LayDownCommandEffect
 from .mortality import MortalityEffect

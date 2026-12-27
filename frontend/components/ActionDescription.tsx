@@ -55,6 +55,15 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
+  if (actionName === "Join revolt") {
+    return (
+      <p>
+        Select the senators who will join the revolt. They leave Rome, give up
+        their concessions, knights and offices, and die if the revolt fails.
+        Anyone you don&apos;t select stays loyal to the State.
+      </p>
+    )
+  }
   if (actionName === "Lay down command") {
     return (
       <p>
