@@ -33,12 +33,13 @@ class GameOverEraEndsEffect(EffectBase):
             )
             return True
 
-        # Only non-Captive senators count towards the win (1.12.2)
+        # Only non-rebel, non-Captive senators count towards the win (1.12.2)
         def counted_senators(faction):
             return Senator.objects.filter(
                 game=game_id,
                 faction=faction,
                 alive=True,
+                rebel=False,
                 captor__isnull=True,
             )
 
