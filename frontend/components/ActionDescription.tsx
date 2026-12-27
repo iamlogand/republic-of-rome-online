@@ -55,6 +55,20 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
+  if (actionName === "Attack war") {
+    return (
+      <>
+        <p>
+          Select a war to attack with your whole army. You win once fewer than 4
+          wars are ongoing.
+        </p>
+        <p className="text-sm">
+          Everyone loses if you fail to win a battle, or run out of wars you
+          have the forces to attack.
+        </p>
+      </>
+    )
+  }
   if (actionName === "Join revolt") {
     return (
       <p>

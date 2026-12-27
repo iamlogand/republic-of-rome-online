@@ -151,3 +151,11 @@ The implementation follows 1.12.2: the rebel wins at the end of any Combat Phase
 Each other senator in the Primary Rebel's faction must declare his loyalty or join the revolt (1.11.32). The rule only mentions Captives when saying which Military ratings count, so it is unclear whether one may join.
 
 The implementation treats a Captive as loyal. A Secondary Rebel leaves Rome to share the Primary Rebel's fate, and a Captive is not free to go anywhere until his ransom is paid.
+
+## Victory conditions
+
+### A naval victory keeps the Rebel End Game going (rule 1.12.3)
+
+The rebel attacks Active Wars "one at a time", and must "gain a Victory" in each battle before he attacks again (1.12.3). The rules do not say what happens to a war with a Naval Strength, which takes a naval battle and then a land battle to defeat.
+
+The implementation counts a naval victory as a Victory. The war stays active without its Naval Strength, and the rebel may fight its land battle next or attack another war first. The alternative would force the land battle at once, which could lose the game for everyone when he has enough fleets to win at sea but not to support his legions on land.

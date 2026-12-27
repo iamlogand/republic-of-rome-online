@@ -69,8 +69,9 @@ def leave_campaigns(senator: Senator) -> None:
         master_of_horse_campaign: Campaign = master_of_horse_campaigns[0]
         master_of_horse_campaign.master_of_horse = None
         master_of_horse_campaign.save()
-        if master_of_horse_campaign.rebel_army:
-            update_revolt_strength(master_of_horse_campaign.war)
+        war = master_of_horse_campaign.war
+        if master_of_horse_campaign.rebel_army and war.primary_rebel_id:
+            update_revolt_strength(war)
 
 
 def kill_senators(

@@ -1,11 +1,10 @@
-from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.effect_base import EffectBase
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
+from rorapp.helpers.rebel_victory import get_primary_rebel, resolve_rebel_victory
 from rorapp.helpers.revolt import rebel_unopposed
 from rorapp.helpers.text import possessive
-from rorapp.models import Game, Log
+from rorapp.models import Game
 
 
 class GameOverRebelEffect(EffectBase):
@@ -20,16 +19,10 @@ class GameOverRebelEffect(EffectBase):
         if rebel is None:
             return False
 
-        game.finished_on = now()
-        game.save()
-
-        if game.rebel_defeated_senate:
-            text = f"Game over! {possessive(rebel.display_name)} coup succeeded"
-        else:
-            text = (
-                f"Game over! {possessive(rebel.display_name)} march on Rome went "
-                "unopposed"
-            )
-        Log.create_object(game_id, text + describe_rebel_outcome(rebel))
-
+        account = possessive(rebel.display_name) + (
+            " coup succeeded"
+            if game.rebel_defeated_senate
+            else " march on Rome went unopposed"
+        )
+        resolve_rebel_victory(game, rebel, account, coup=True)
         return True

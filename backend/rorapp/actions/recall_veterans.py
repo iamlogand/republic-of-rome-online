@@ -22,7 +22,10 @@ class RecallVeteransAction(ActionBase):
     def is_allowed(
         self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        if game_state.game.sub_phase == Game.SubPhase.REBEL_LEGIONS_RELEASE:
+        if game_state.game.sub_phase in (
+            Game.SubPhase.REBEL_END_GAME,
+            Game.SubPhase.REBEL_LEGIONS_RELEASE,
+        ):
             return None
         faction = game_state.get_faction(faction_id)
         if not faction or not loyal_veterans_in_rebel_army(game_state, faction_id):
