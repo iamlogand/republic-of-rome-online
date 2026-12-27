@@ -4,6 +4,7 @@ import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
+from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -86,6 +87,59 @@ def test_a_bribed_legion_follows_on_a_four(
         "agreed to follow him while 1 legion (II) refused and returned to the "
         "reserve forces.",
     ).exists()
+
+
+@pytest.mark.django_db
+def test_evil_omens_make_legions_less_likely_to_follow(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = add_land_victor("Cornelius", [1, 2, 3])
+    game = campaign.game
+    game.add_effect(GameEffect.EVIL_OMENS)
+    game.save()
+    commander = campaign.commander
+    assert commander is not None
+    commander.talents = 1
+    commander.save()
+    resolver.dice_rolls = [5, 6, 5]
+
+    # Act
+    _sway(campaign, resolver, bribed=Legion.objects.filter(game=game, number=1))
+
+    # Assert
+    remaining = Legion.objects.filter(game=game, campaign=campaign)
+    assert sorted(l.number for l in remaining) == [1, 2]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "omens, chance, chance_bribed", [(0, 33, 50), (1, 17, 33), (3, 0, 0)]
+)
+def test_the_offered_chances_account_for_evil_omens(
+    land_victor: Campaign,
+    resolver: FakeRandomResolver,
+    omens: int,
+    chance: int,
+    chance_bribed: int,
+):
+    # Arrange
+    game = land_victor.game
+    for _ in range(omens):
+        game.add_effect(GameEffect.EVIL_OMENS)
+    game.save()
+    execute_effects_and_manage_actions(game.id, resolver)
+    commander = land_victor.commander
+    assert commander is not None and commander.faction_id is not None
+
+    # Act
+    schema = SwayTheLegionsAction().get_schema(
+        GameStateSnapshot(game.id), commander.faction_id
+    )
+
+    # Assert
+    assert schema[0].context["chance"] == chance
+    assert schema[0].context["chance_bribed"] == chance_bribed
 
 
 @pytest.mark.django_db

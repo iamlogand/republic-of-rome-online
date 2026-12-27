@@ -2,6 +2,7 @@ from typing import Any, Dict, List, Optional
 
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -63,8 +64,9 @@ class SwayTheLegionsAction(ActionBase):
 
         legions = legions_to_sway(snapshot, campaign)
         talents = sum(s.talents for s in _paymasters(snapshot, campaign))
-        chance = round((7 - FOLLOW_TARGET) / 6 * 100)
-        chance_bribed = round((7 - FOLLOW_TARGET + 1) / 6 * 100)
+        target = FOLLOW_TARGET + snapshot.game.count_effect(GameEffect.EVIL_OMENS)
+        chance = round(max(0, 7 - target) / 6 * 100)
+        chance_bribed = round(max(0, 8 - target) / 6 * 100)
         return [
             AvailableAction.objects.create(
                 game=snapshot.game,
@@ -122,9 +124,10 @@ class SwayTheLegionsAction(ActionBase):
             paymaster.save()
             owed -= payment
 
+        evil_omens_level = game_state.game.count_effect(GameEffect.EVIL_OMENS)
         deserters: List[Legion] = []
         for legion in legions:
-            modifier = 1 if legion in bribed else 0
+            modifier = (1 if legion in bribed else 0) - evil_omens_level
             if random_resolver.roll_dice(1) + modifier < FOLLOW_TARGET:
                 deserters.append(legion)
 
