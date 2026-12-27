@@ -152,6 +152,12 @@ Each other senator in the Primary Rebel's faction must declare his loyalty or jo
 
 The implementation treats a Captive as loyal. A Secondary Rebel leaves Rome to share the Primary Rebel's fate, and a Captive is not free to go anywhere until his ransom is paid.
 
+### A rebel cannot be given a concession (rules 1.07.32, 1.11.33)
+
+A player may assign a concession card to any of his senators during the Revolution Phase (1.07.32), and the rules do not exclude a senator already in revolt. But each rebel returns his concessions to the Forum, and forfeits all future Personal Revenue (1.11.33).
+
+The implementation does not let a rebel take a concession. The alternative would let him keep one that earns him nothing out of the Senate's reach, or be paid by the State for arming the legions sent against him.
+
 ## Victory conditions
 
 ### A naval victory keeps the Rebel End Game going (rule 1.12.3)

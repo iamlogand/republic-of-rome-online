@@ -64,10 +64,15 @@ class PlayConcessionAction(ActionBase):
                 [
                     s
                     for s in snapshot.senators
-                    if s.faction and s.faction.id == faction.id and s.alive
+                    if s.faction
+                    and s.faction.id == faction.id
+                    and s.alive
+                    and not s.rebel
                 ],
                 key=lambda s: s.family_name,
             )
+            if not senators:
+                return []
 
             return [
                 AvailableAction.objects.create(
@@ -116,6 +121,8 @@ class PlayConcessionAction(ActionBase):
         senator = Senator.objects.get(
             game=game_id, faction=faction_id, id=selection["Senator"], alive=True
         )
+        if senator.rebel:
+            return ExecutionResult(False, "A rebel can't hold a concession.")
 
         # Parse concession
         concession_card = selection["Concession"]
