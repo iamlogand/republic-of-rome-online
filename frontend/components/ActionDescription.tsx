@@ -290,6 +290,15 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </>
     )
   }
+  if (actionName === "Recall veterans") {
+    return (
+      <p>
+        Order veterans who owe allegiance to your loyal senators to desert the
+        rebel army. They can join a Senate army facing the revolt or return to
+        the reserve forces.
+      </p>
+    )
+  }
   if (actionName === "Release rebel legions") {
     return (
       <p>

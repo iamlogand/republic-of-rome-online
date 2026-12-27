@@ -66,6 +66,7 @@ action_registry: List[Type[ActionBase]] = [
     ReadyNotCardTradingAction,
     ReadyNotRedistributionAction,
     ReadyRedistributionAction,
+    RecallVeteransAction,
     RedistributeTalentsAction,
     RefuseGovernorshipAction,
     RefuseLandBillSponsorshipAction,

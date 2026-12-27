@@ -61,6 +61,7 @@ from .ready_redistribution import ReadyRedistributionAction
 from .ready_card_trading import ReadyCardTradingAction
 from .ready_not_redistribution import ReadyNotRedistributionAction
 from .ready_not_card_trading import ReadyNotCardTradingAction
+from .recall_veterans import RecallVeteransAction
 from .redistribute_talents import RedistributeTalentsAction
 from .refuse_land_bill_sponsorship import RefuseLandBillSponsorshipAction
 from .refuse_prosecutor_role import RefuseProsecutorRoleAction
