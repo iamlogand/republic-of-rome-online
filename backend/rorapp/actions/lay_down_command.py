@@ -1,7 +1,5 @@
 from typing import Any, Dict, List, Optional
 
-from django.conf import settings
-
 from rorapp.actions.meta.action_base import ActionBase
 from rorapp.actions.meta.execution_result import ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
@@ -22,8 +20,6 @@ class LayDownCommandAction(ActionBase):
     def is_allowed(
         self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        if not settings.FEATURE_FLAGS.get("civil_war"):
-            return None
         if not declaring_campaign(game_state, faction_id):
             return None
         return game_state.get_faction(faction_id)

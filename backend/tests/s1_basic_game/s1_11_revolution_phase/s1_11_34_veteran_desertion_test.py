@@ -19,8 +19,6 @@ from rorapp.models import (
     War,
 )
 
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
-
 
 def _add_veterans(
     game: Game,

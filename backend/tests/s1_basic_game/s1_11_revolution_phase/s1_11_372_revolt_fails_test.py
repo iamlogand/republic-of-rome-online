@@ -7,8 +7,6 @@ from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actio
 from rorapp.helpers.kill_senator import kill_senator
 from rorapp.models import Campaign, Legion, Log, Senator, War
 
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
-
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> War:
     game = campaign.game

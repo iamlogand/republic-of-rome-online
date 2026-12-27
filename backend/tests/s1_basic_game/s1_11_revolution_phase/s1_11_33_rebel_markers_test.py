@@ -5,8 +5,6 @@ from rorapp.classes.concession import Concession
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.models import Campaign, Game, Log, Senator
 
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
-
 
 @pytest.mark.django_db
 def test_rebel_returns_his_concessions(

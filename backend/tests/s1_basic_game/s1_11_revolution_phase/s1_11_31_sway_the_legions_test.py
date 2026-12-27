@@ -4,13 +4,10 @@ import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.actions.sway_the_legions import SwayTheLegionsAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Game, Legion, Log, Senator
-
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 
 def _sway(campaign: Campaign, resolver: FakeRandomResolver, bribed=()):
@@ -269,26 +266,3 @@ def test_refusing_legions_are_logged(
         "follow him while 2 legions (I and II) refused and returned to the "
         "reserve forces.",
     ).exists()
-
-
-@pytest.mark.django_db
-def test_swaying_is_not_offered_with_the_flag_off(
-    land_victor: Campaign, settings
-):
-    # Arrange
-    game = land_victor.game
-    game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
-    game.save()
-    commander = land_victor.commander
-    assert commander is not None and commander.faction is not None
-    commander.faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
-    commander.faction.save()
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
-
-    # Act
-    faction = SwayTheLegionsAction().is_allowed(
-        GameStateSnapshot(game.id), commander.faction.id
-    )
-
-    # Assert
-    assert faction is None
