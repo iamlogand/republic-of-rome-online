@@ -94,6 +94,7 @@ action_registry: List[Type[ActionBase]] = [
     StepDownAsPresidingMagistrateAction,
     SwayTheLegionsAction,
     TradeCardAction,
+    TransferRebelTalentsAction,
     TransferTalentsAction,
     VetoWithTribuneAction,
     VoteNayAction,

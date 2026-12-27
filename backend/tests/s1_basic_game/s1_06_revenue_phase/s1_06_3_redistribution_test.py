@@ -1,10 +1,14 @@
+from typing import Tuple
+
 import pytest
 from rorapp.actions.contribute import ContributeAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
+from rorapp.actions.transfer_rebel_talents import TransferRebelTalentsAction
 from rorapp.actions.transfer_talents import TransferTalentsAction
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Faction, Game, Senator
+from rorapp.models import Faction, Game, Senator, War
 
 
 def _setup_redistribution(game: Game) -> Faction:
@@ -280,3 +284,141 @@ def test_rebel_may_not_contribute(basic_game: Game, resolver: FakeRandomResolver
     assert not result.success
     rebel.refresh_from_db()
     assert rebel.talents == 5
+
+
+def _setup_two_rebels(game: Game) -> Tuple[Faction, Senator, Senator]:
+    faction = _setup_redistribution(game)
+    rich = Senator.objects.get(game=game, faction=faction, talents=5)
+    poor = Senator.objects.get(game=game, faction=faction, talents=2)
+    _make_rebel(rich)
+    _make_rebel(poor)
+    return faction, rich, poor
+
+
+@pytest.mark.django_db
+def test_rebels_may_transfer_talents_to_each_other(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    faction, rich, poor = _setup_two_rebels(basic_game)
+
+    # Act
+    result = TransferRebelTalentsAction().execute(
+        basic_game.id,
+        faction.id,
+        {"Sender": str(rich.id), "Recipient": str(poor.id), "Talents": "3"},
+        resolver,
+    )
+
+    # Assert
+    assert result.success
+    rich.refresh_from_db()
+    poor.refresh_from_db()
+    faction.refresh_from_db()
+    assert rich.talents == 2
+    assert poor.talents == 5
+    assert faction.treasury == 3
+
+
+@pytest.mark.django_db
+def test_only_rebels_with_talents_may_send_them(basic_game: Game):
+    # Arrange
+    faction, rich, poor = _setup_two_rebels(basic_game)
+    poor.talents = 0
+    poor.save()
+
+    # Act
+    schema = TransferRebelTalentsAction().get_schema(
+        GameStateSnapshot(basic_game.id), faction.id
+    )
+
+    # Assert
+    sender_field, recipient_field, _ = schema[0].field_descriptors
+    assert [o["id"] for o in sender_field["options"]] == [rich.id]
+    assert {o["id"] for o in recipient_field["options"]} == {rich.id, poor.id}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("talents", ["0", "-1", "6", "many"])
+def test_rebels_may_not_transfer_an_invalid_number_of_talents(
+    basic_game: Game, resolver: FakeRandomResolver, talents: str
+):
+    # Arrange
+    faction, rich, poor = _setup_two_rebels(basic_game)
+
+    # Act
+    result = TransferRebelTalentsAction().execute(
+        basic_game.id,
+        faction.id,
+        {"Sender": str(rich.id), "Recipient": str(poor.id), "Talents": talents},
+        resolver,
+    )
+
+    # Assert
+    assert not result.success
+    rich.refresh_from_db()
+    assert rich.talents == 5
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rebel_sends", [True, False])
+def test_rebels_may_not_share_talents_with_a_loyal_senator(
+    basic_game: Game, resolver: FakeRandomResolver, rebel_sends: bool
+):
+    # Arrange
+    faction, rich, loyal = _setup_two_rebels(basic_game)
+    loyal.rebel = False
+    loyal.save()
+    sender, recipient = (rich, loyal) if rebel_sends else (loyal, rich)
+
+    # Act
+    result = TransferRebelTalentsAction().execute(
+        basic_game.id,
+        faction.id,
+        {"Sender": str(sender.id), "Recipient": str(recipient.id), "Talents": "1"},
+        resolver,
+    )
+
+    # Assert
+    assert not result.success
+    sender.refresh_from_db()
+    recipient.refresh_from_db()
+    assert {sender.talents, recipient.talents} == {5, 2}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("reason", ["done", "one rebel", "captive", "no talents"])
+def test_the_transfer_is_not_offered_when_rebels_cannot_share(
+    basic_game: Game, reason: str
+):
+    # Arrange
+    faction, rich, poor = _setup_two_rebels(basic_game)
+    if reason == "done":
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+    elif reason == "one rebel":
+        poor.rebel = False
+    elif reason == "captive":
+        poor.captor = War.objects.create(
+            game=basic_game,
+            name="1st Punic War",
+            index=0,
+            land_strength=10,
+            fleet_support=0,
+            naval_strength=0,
+            spoils=10,
+            location="Sicilia",
+            status=War.Status.ACTIVE,
+        )
+    else:
+        rich.talents = poor.talents = 0
+    rich.save()
+    poor.save()
+
+    # Act
+    allowed = TransferRebelTalentsAction().is_allowed(
+        GameStateSnapshot(basic_game.id), faction.id
+    )
+
+    # Assert
+    assert allowed is None
