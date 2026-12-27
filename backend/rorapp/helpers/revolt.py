@@ -4,6 +4,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.force_strength import force_strength
+from rorapp.helpers.hrao import highest_ranking_senator
 from rorapp.models import Campaign, Game, Legion, Senator, War
 
 
@@ -25,11 +26,11 @@ def rebel_unopposed(game_state: GameStateLive | GameStateSnapshot) -> bool:
 def land_victors_in_declaration_order(
     game_state: GameStateLive | GameStateSnapshot,
 ) -> List[Campaign]:
-    """Land victors starting with the HRAO's faction and proceeding clockwise (1.11.3)."""
+    """Land victors clockwise from whoever would be HRAO with every senator in Rome (1.11.3)."""
 
     positions = {f.id: f.position for f in game_state.factions}
-    hrao = next(
-        (s for s in game_state.senators if s.has_title(Senator.Title.HRAO)), None
+    hrao = highest_ranking_senator(
+        [s for s in game_state.senators if s.faction_id and s.alive]
     )
     start = positions[hrao.faction_id] if hrao and hrao.faction_id else 0
 
