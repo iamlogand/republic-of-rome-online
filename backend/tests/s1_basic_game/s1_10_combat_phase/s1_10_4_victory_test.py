@@ -5,7 +5,7 @@ from rorapp.helpers.cold.game_properties import get_famine_severity
 from rorapp.helpers.hot.campaign_properties import is_land_victory
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 from rorapp.engine import tick
-from rorapp.game_state.get_game_state import get_public_game_state
+from rorapp.delivery.get_game_state import get_public_game_state
 
 
 @pytest.mark.django_db

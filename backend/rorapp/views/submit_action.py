@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rorapp.views.helpers.hot.analytics import capture_user_active
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
 from rorapp.engine import submit_action as engine_submit_action
-from rorapp.game_state.send_game_state import send_game_state
+from rorapp.delivery.send_game_state import send_game_state
 from rorapp.models import AvailableAction, Faction, Game
 from rorapp.views.helpers.hot.resolver_cache import fake_resolver_from_cache
 

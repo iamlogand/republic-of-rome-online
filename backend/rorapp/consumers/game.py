@@ -7,8 +7,8 @@ from rest_framework import serializers
 
 from rorapp.engine import recompute_state, run_measure_pipeline
 from rorapp.helpers.hot.timestamps import websocket_timestamp
-from rorapp.game_state.get_game_state import get_public_game_state
-from rorapp.game_state.send_game_state import send_game_state
+from rorapp.delivery.get_game_state import get_public_game_state
+from rorapp.delivery.send_game_state import send_game_state
 from rorapp.models import Game, CombatCalculation, Faction, Measure, Motion, War, Senator
 from rorapp.serializers import CombatCalculationSerializer, MeasureSerializer
 

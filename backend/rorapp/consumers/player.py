@@ -2,7 +2,7 @@ import json
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
-from rorapp.game_state.get_game_state import get_private_game_state
+from rorapp.delivery.get_game_state import get_private_game_state
 from rorapp.helpers.hot.timestamps import websocket_timestamp
 from rorapp.models import Faction
 

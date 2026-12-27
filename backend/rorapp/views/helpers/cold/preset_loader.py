@@ -6,7 +6,7 @@ from django.utils.timezone import now
 
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.engine import tick
-from rorapp.game_state.send_game_state import send_game_state
+from rorapp.delivery.send_game_state import send_game_state
 from rorapp.classes.concession import Concession
 from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.helpers.cold.provinces import province_static_fields

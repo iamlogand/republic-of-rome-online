@@ -1,5 +1,5 @@
 from rorapp.engine import tick
-from rorapp.game_state.send_game_state import send_game_state
+from rorapp.delivery.send_game_state import send_game_state
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.game import Game
 
