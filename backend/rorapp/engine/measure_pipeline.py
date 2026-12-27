@@ -57,6 +57,7 @@ def execute_motion(motion: Motion) -> None:
         if not measure_cls:
             continue
         measure_cls.project(projection, measure.parameters)
+        measure.save(update_fields=["parameters"])
 
     persist_projection(projection)
 

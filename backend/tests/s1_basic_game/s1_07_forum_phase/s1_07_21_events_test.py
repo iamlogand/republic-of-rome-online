@@ -23,10 +23,12 @@ from rorapp.models import (
     Game,
     Legion,
     Log,
+    Measure,
     Province,
     Senator,
     War,
 )
+from tests.helpers import create_test_motion
 
 
 def _setup_initiative_roll(game: Game, faction: Faction) -> None:
@@ -644,24 +646,15 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    proposal_result = execute_action(
-        game.id,
-        hrao_faction.id,
-        "Propose reinforcing proconsul",
-        {
-            "Campaign": campaign.id,
-            "Fleets": [reserve_fleet.id],
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REINFORCE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "fleet_ids": [reserve_fleet.id],
         },
-        resolver,
     )
-    assert proposal_result.success
-
-    game.refresh_from_db()
-    from rorapp.helpers.cold.active_motion import get_voting_motion
-    motion = get_voting_motion(game)
-    assert motion is not None
-    motion.vote_modifiers = {"popular_appeal_yea": 15}
-    motion.save()
     factions = list(game.factions.all())
     for voting_faction in factions:
         voting_faction.add_status_item(FactionStatusItem.DONE)
