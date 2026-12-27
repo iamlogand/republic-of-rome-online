@@ -525,7 +525,10 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_a_named_senator(
     _, valerius, _, _ = _setup_special_prosecution(game, resolver, target_popularity=9)
     valerius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     valerius.save()
-    create_test_motion(game)
+    create_test_motion(
+        game,
+        senator_roles={str(valerius.id): ["named_in_proposal"]},
+    )
     resolver.dice_rolls = [1, 1]
     tick(game.id, resolver)
     presiding_faction = _presiding_faction(game)
@@ -556,7 +559,10 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_the_censor(
     )
     furius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     furius.save()
-    create_test_motion(game)
+    create_test_motion(
+        game,
+        senator_roles={str(furius.id): ["named_in_proposal"]},
+    )
     resolver.dice_rolls = [2, 1]
     resolver.mortality_chits = [[furius.code]]
     tick(game.id, resolver)
@@ -862,7 +868,10 @@ def test_suspended_proposal_is_cancelled_when_an_assassination_kills_a_named_sen
     julius = Senator.objects.get(game=game, family_name="Julius")
     julius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     julius.save()
-    create_test_motion(game)
+    create_test_motion(
+        game,
+        senator_roles={str(julius.id): ["named_in_proposal"]},
+    )
     _trial_from_attempt(game, resolver)
     junius = Senator.objects.get(game=game, family_name="Junius")
     _attempt_assassination(game, resolver, junius, julius, roll=5)

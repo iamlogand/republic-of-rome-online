@@ -87,6 +87,13 @@ def submit_motion_for_voting(
         [s for s in senators if s.id in named_ids], ["status_items"]
     )
 
+    # Record named senators on the motion itself so that the death-voids-motion
+    # logic can consult the motion directly, independent of senator status items.
+    for senator_id in named_ids:
+        motion.add_senator_role(senator_id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    if named_ids:
+        motion.save(update_fields=["senator_roles"])
+
     # Consume tribune status and log the proposal
     is_tribune_proposal = _consume_tribune_status(faction)
     _log_proposal(game_id, faction, game, is_tribune_proposal)

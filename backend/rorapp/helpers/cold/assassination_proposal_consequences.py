@@ -8,35 +8,34 @@ from rorapp.models import Game, Measure, Motion, Senator
 
 def death_record(senator: Senator) -> Dict[str, Any]:
     """
-    Capture the role a senator holds in the proposal before he dies. While a
-    proposal is suspended his role is the one stashed with it (1.09.74).
+    Capture the role a senator holds in the proposal before he dies.
 
-    Must be called BEFORE kill_senator(), which clears all status items.
+    Consults the motion's senator_roles rather than the senator's status items,
+    so that Senator.StatusItem.NAMED_IN_PROPOSAL can be applied freely for
+    display without affecting whether a death voids the motion (#797).
+
+    During a suspension the SUSPENDED motion retains the original senator_roles,
+    so we check only that motion — the VOTING motion belongs to the interrupting
+    prosecution and must not influence the suspended proposal's outcome.
     """
 
     game = Game.objects.get(id=senator.game_id)
     stash = game.suspended_proposal or {}
-    stashed_items = stash.get("senators", {}).get(str(senator.id), [])
 
-    if stash:
-        # During a suspension, the senator's current status items belong to
-        # the prosecution context. Only the stashed items reflect the original
-        # proposal (1.09.74).
-        named = Senator.StatusItem.NAMED_IN_PROPOSAL.value in stashed_items
-    else:
-        named = senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+    # During a suspension, deaths are stashed and settled when the suspended
+    # motion is restored.  Check only the SUSPENDED motion so that senators
+    # named in the prosecution don't appear named in the original proposal.
+    target_status = Motion.Status.SUSPENDED if stash else Motion.Status.VOTING
 
-    # Check both VOTING and SUSPENDED motions for senator roles
-    if not named:
-        for motion in Motion.objects.filter(
-            game_id=senator.game_id,
-            status__in=[Motion.Status.VOTING, Motion.Status.SUSPENDED],
+    named = False
+    for motion in Motion.objects.filter(
+        game_id=senator.game_id, status=target_status
+    ):
+        if motion.has_senator_role(
+            senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL
         ):
-            if motion.has_senator_role(
-                senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL
-            ):
-                named = True
-                break
+            named = True
+            break
 
     return {
         "senator_id": senator.id,

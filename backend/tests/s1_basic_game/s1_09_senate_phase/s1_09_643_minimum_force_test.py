@@ -1,6 +1,6 @@
 import pytest
 from rorapp.engine import submit_motion_for_voting
-from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+from rorapp.models import Campaign, EnemyLeader, Faction, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
 
 
 def _build_deploy_motion(
@@ -9,7 +9,7 @@ def _build_deploy_motion(
     war: War,
     legion_ids: list,
     fleet_ids: list,
-) -> tuple[Motion, "Faction"]:
+) -> tuple[Motion, Faction]:
     faction = commander.faction
     assert faction is not None
     motion = Motion.objects.create(
@@ -36,7 +36,7 @@ def _build_recall_motion(
     campaign: Campaign,
     legion_ids: list,
     fleet_ids: list,
-) -> tuple[Motion, "Faction"]:
+) -> tuple[Motion, Faction]:
     commander = campaign.commander
     assert commander is not None
     faction = commander.faction

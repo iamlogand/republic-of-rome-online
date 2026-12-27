@@ -88,11 +88,14 @@ def test_killing_consul_nominee_clears_proposal(
 ):
     # Arrange
     game = senate_game
-    create_test_motion(game)
-    game.interrupted_sub_phase = Game.SubPhase.CONSULAR_ELECTION
-    game.save()
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
+    create_test_motion(
+        game,
+        senator_roles={str(claudius.id): ["named_in_proposal"]},
+    )
+    game.interrupted_sub_phase = Game.SubPhase.CONSULAR_ELECTION
+    game.save()
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
     _setup_resolve(
@@ -121,9 +124,12 @@ def test_killing_prosecutor_clears_proposal_and_decrements_count(
     game.prosecutions_remaining = 2
     game.interrupted_sub_phase = Game.SubPhase.PROSECUTION
     game.save()
-    create_test_motion(game)
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
+    create_test_motion(
+        game,
+        senator_roles={str(claudius.id): ["named_in_proposal"]},
+    )
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
     fabius = Senator.objects.get(game=game, family_name="Fabius")
@@ -161,6 +167,7 @@ def test_killing_concession_recipient_clears_proposal_and_blocks_reproposal(
         game,
         measure_type=Measure.Type.AWARD_CONCESSION,
         parameters={"concession": "Grain Concession", "senator": claudius.id},
+        senator_roles={str(claudius.id): ["named_in_proposal"]},
     )
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()
@@ -193,6 +200,7 @@ def test_land_bill_proposal_not_cleared_when_sponsor_killed(
     create_test_motion(
         game,
         measure_type=Measure.Type.PASS_LAND_BILL,
+        senator_roles={str(claudius.id): ["named_in_proposal"]},
     )
     claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     claudius.save()

@@ -407,7 +407,7 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
             "bill_type": "II",
             "sponsor": claudius.id,
         },
-        senator_roles={"named": [claudius.id]},
+        senator_roles={str(claudius.id): ["named_in_proposal"]},
     )
     game.add_effect(GameEffect.LAND_BILL_2)
     game.unrest = 1
