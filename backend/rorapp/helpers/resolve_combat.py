@@ -366,10 +366,16 @@ def resolve_combat(
         master_of_horse_killed = master_of_horse in drawn and master_of_horse != captive
     commander_captured = commander == captive
     rebel_killed = bool(rebel and get_senator_codes(rebel.code)[0] in codes)
+    rebel_master_of_horse = rebel_campaign.master_of_horse if rebel_campaign else None
     if commander_killed:
         kill_senator(commander, CauseOfDeath.BATTLE)
     if master_of_horse and master_of_horse_killed:
         kill_senator(master_of_horse, CauseOfDeath.BATTLE)
+    if (
+        rebel_master_of_horse
+        and get_senator_codes(rebel_master_of_horse.code)[0] in codes
+    ):
+        kill_senator(rebel_master_of_horse, CauseOfDeath.BATTLE)
     if captive:
         captive.captor = war
         captive.save()

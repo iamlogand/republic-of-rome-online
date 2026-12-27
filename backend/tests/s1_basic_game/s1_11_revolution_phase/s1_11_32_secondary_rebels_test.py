@@ -1,13 +1,16 @@
-from typing import Callable
+from typing import Callable, Sequence
 
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.join_revolt import JoinRevoltAction
+from rorapp.actions.play_statesman import PlayStatesmanAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.force_strength import force_strength
 from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.resolve_combat import resolve_combat
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -64,6 +67,25 @@ def _join(
     )
     execute_effects_and_manage_actions(game.id, resolver)
     return result.success
+
+
+def _lead_with_master_of_horse(
+    add_land_victor: Callable[..., Campaign], legion_numbers: Sequence[int]
+) -> Campaign:
+    campaign = add_land_victor(
+        "Cornelius", legion_numbers, master_of_horse_name="Fabius"
+    )
+    assert campaign.commander is not None
+    campaign.commander.add_title(Senator.Title.DICTATOR)
+    campaign.commander.save()
+    faction = _rebel_faction(campaign)
+    faction.treasury = 100
+    faction.save()
+    return campaign
+
+
+def _revolt_strength(game: Game) -> int:
+    return War.objects.get(game=game, primary_rebel__isnull=False).land_strength
 
 
 def _eligible_names(campaign: Campaign) -> set[str]:
@@ -326,3 +348,148 @@ def test_everyone_who_joined_dies_in_a_senate_victory(
     # Assert
     follower.refresh_from_db()
     assert not follower.alive
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("legion_count", [5, 12])
+def test_a_rebel_dictators_master_of_horse_adds_his_military_rating(
+    add_land_victor: Callable[..., Campaign],
+    resolver: FakeRandomResolver,
+    legion_count: int,
+):
+    # Arrange
+    campaign = _lead_with_master_of_horse(
+        add_land_victor, list(range(1, legion_count + 1))
+    )
+    game = campaign.game
+    _declare(campaign, resolver)
+
+    # Act
+    _join(campaign, resolver, "Fabius")
+
+    # Assert
+    master_of_horse = _senator(game, "Fabius")
+    combined_military = _senator(game, "Cornelius").military + master_of_horse.military
+    assert _revolt_strength(game) == force_strength(legion_count, combined_military)
+    campaign.refresh_from_db()
+    assert campaign.master_of_horse == master_of_horse
+    assert master_of_horse.location == "Italia"
+    assert not master_of_horse.has_title(Senator.Title.MASTER_OF_HORSE)
+
+
+@pytest.mark.django_db
+def test_a_master_of_horse_may_not_join_a_rebel_who_is_not_dictator(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = add_land_victor("Cornelius", [1, 2], master_of_horse_name="Fabius")
+
+    # Act
+    _declare(campaign, resolver)
+
+    # Assert
+    assert _eligible_names(campaign) == {"Valerius", "Julius"}
+
+
+@pytest.mark.django_db
+def test_the_revolt_weakens_when_the_rebel_master_of_horse_dies(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = _lead_with_master_of_horse(add_land_victor, list(range(1, 13)))
+    game = campaign.game
+    _declare(campaign, resolver)
+    _join(campaign, resolver, "Fabius")
+
+    # Act
+    kill_senator(_senator(game, "Fabius"))
+
+    # Assert
+    rebel = _senator(game, "Cornelius")
+    assert rebel.rebel
+    assert _revolt_strength(game) == force_strength(12, rebel.military)
+
+
+@pytest.mark.django_db
+def test_the_rebel_master_of_horse_never_returns_to_rome_when_the_revolt_fails(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = _lead_with_master_of_horse(add_land_victor, [1, 2, 3])
+    game = campaign.game
+    _declare(campaign, resolver)
+    _join(campaign, resolver, "Fabius")
+
+    # Act
+    kill_senator(_senator(game, "Cornelius"))
+
+    # Assert
+    assert not _senator(game, "Fabius").alive
+    assert not Log.objects.filter(
+        game=game, text__contains="Fabius returned to Rome"
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_a_mortality_chit_can_kill_the_rebel_master_of_horse_in_battle(
+    revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    army = revolt_battle(
+        rebel_legions=[1, 2, 3, 4], senate_legions=[5, 6, 7, 8, 9, 10]
+    )
+    game = Game.objects.get(id=army.game_id)
+    master_of_horse = _senator(game, "Fabius")
+    master_of_horse.rebel = True
+    master_of_horse.location = "Italia"
+    master_of_horse.save()
+    Campaign.objects.filter(commander__rebel=True).update(
+        master_of_horse=master_of_horse
+    )
+    assert army.war is not None and army.commander is not None
+    senate_strength = force_strength(6, army.commander.military)
+    resolver.dice_rolls = [12 - senate_strength + army.war.land_strength]
+    resolver.mortality_chits = [[master_of_horse.code]]
+
+    # Act
+    resolve_combat(game.id, army.id, resolver)
+
+    # Assert
+    master_of_horse.refresh_from_db()
+    assert not master_of_horse.alive
+    rebel = _senator(game, "Cornelius")
+    surviving_legions = Legion.objects.filter(campaign__commander=rebel)
+    assert _revolt_strength(game) == force_strength(
+        sum(l.strength for l in surviving_legions), rebel.military
+    )
+
+
+@pytest.mark.django_db
+def test_the_revolt_strengthens_when_the_master_of_horse_becomes_a_statesman(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    campaign = _lead_with_master_of_horse(add_land_victor, list(range(1, 13)))
+    game = campaign.game
+    _declare(campaign, resolver)
+    _join(campaign, resolver, "Fabius")
+    game.refresh_from_db()
+    game.phase = Game.Phase.REVOLUTION
+    game.sub_phase = Game.SubPhase.PLAY_STATESMEN_CONCESSIONS
+    game.save()
+    faction = Faction.objects.get(id=_rebel_faction(campaign).id)
+    faction.cards = ["statesman:2a"]
+    faction.status_items = []
+    faction.save()
+
+    # Act
+    result = PlayStatesmanAction().execute(
+        game.id, faction.id, {"Statesman": "statesman:2a"}, resolver
+    )
+
+    # Assert
+    assert result.success
+    combined_military = (
+        _senator(game, "Cornelius").military + _senator(game, "Fabius").military
+    )
+    assert _revolt_strength(game) == force_strength(12, combined_military)
