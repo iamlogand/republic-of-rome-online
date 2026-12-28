@@ -7,9 +7,8 @@ def prepare_prosecution_for_voting(
 ) -> None:
     """Shared setup for major and minor prosecution measures before voting.
 
-    Sets ACCUSED status on the accused senator, CONSENT_REQUIRED on the
-    prosecutor, adds senator roles to the motion, sets the accused's
-    influence as nay vote modifier, and logs appropriately.
+    Sets ACCUSED status on the accused senator, adds senator roles to
+    the motion, and sets the accused's influence as nay vote modifier.
     """
     senators = list(Senator.objects.filter(game=game, alive=True))
     accused_id = parameters.get("accused")
@@ -23,22 +22,12 @@ def prepare_prosecution_for_voting(
     accused.add_status_item(Senator.StatusItem.ACCUSED)
     accused.save()
 
-    prosecutor.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-    prosecutor.save()
-
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
-    motion.add_senator_role(prosecutor.id, Motion.SenatorRole.CONSENT_REQUIRED)
+    motion.add_senator_role(prosecutor.id, Motion.SenatorRole.PROSECUTOR)
     motion.save(update_fields=["senator_roles"])
 
     motion.vote_modifiers["accused_influence_nay"] = accused.influence
     motion.save(update_fields=["vote_modifiers"])
-
-    last_log = Log.objects.filter(game=game).order_by("-id").first()
-    if last_log:
-        last_log.text += (
-            f" {prosecutor.display_name} must consent to serve as prosecutor."
-        )
-        last_log.save()
 
     if accused.influence > 0:
         Log.create_object(

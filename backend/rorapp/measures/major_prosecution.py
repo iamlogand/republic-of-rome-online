@@ -130,6 +130,19 @@ class MajorProsecutionMeasure(MeasureBase):
         return ids
 
     @classmethod
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
+        prosecutor_id = parameters.get("prosecutor")
+        if not prosecutor_id:
+            return []
+        prosecutor = next((s for s in projection.senators if s.id == prosecutor_id), None)
+        if not prosecutor:
+            return []
+        # Prosecutor always requires consent
+        return [prosecutor.id]
+
+    @classmethod
     def prepare_for_voting(
         cls, game: Game, motion: Motion, parameters: dict
     ) -> None:

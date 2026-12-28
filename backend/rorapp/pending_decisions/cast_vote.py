@@ -5,7 +5,7 @@ from rorapp.classes.pending_decision_description import PendingDecisionDescripti
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.helpers.hot.presiding_magistrate import find_presiding_magistrate_faction
-from rorapp.models import Game, Senator
+from rorapp.models import Game
 from rorapp.pending_decisions.meta.base import PendingDecisionBase
 
 
@@ -22,12 +22,6 @@ class CastVotePendingDecision(PendingDecisionBase):
         if game.sub_phase == Game.SubPhase.ASSASSINATION_RESOLUTION:
             return []
         if not has_active_proposal(snapshot.motions):
-            return []
-
-        if any(
-            s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            for s in snapshot.senators
-        ):
             return []
 
         # Called faction votes

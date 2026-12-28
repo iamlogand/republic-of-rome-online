@@ -17,7 +17,6 @@ class Senator(models.Model):
         ACCUSED = "accused"
         APPEALED_TO_PEOPLE = "appealed to people"
         CONTRIBUTED = "contributed"
-        CONSENT_REQUIRED = "consent required"
         CORRUPT = "corrupt"
         MAJOR_CORRUPT = "major corrupt"
         PROSECUTOR = "prosecutor"

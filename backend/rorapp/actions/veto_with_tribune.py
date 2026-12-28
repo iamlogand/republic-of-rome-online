@@ -38,11 +38,6 @@ class VetoWithTribuneAction(ActionBase):
             and game_state.game.sub_phase
             != Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
             and has_active_proposal(game_state.motions)
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            )
             and faction_has_tribune(faction, game_state.senators)
             and not faction.has_status_item(FactionStatusItem.DONE)
         ):

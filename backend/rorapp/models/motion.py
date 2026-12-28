@@ -31,7 +31,6 @@ class Motion(models.Model):
         ACCUSED = "accused"
         PROSECUTOR = "prosecutor"
         APPEALED_TO_PEOPLE = "appealed_to_people"
-        CONSENT_REQUIRED = "consent_required"
 
     game = models.ForeignKey(Game, related_name="motions", on_delete=models.CASCADE)
     status = models.CharField(max_length=25, choices=Status.choices)

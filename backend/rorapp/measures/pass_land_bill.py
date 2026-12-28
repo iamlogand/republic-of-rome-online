@@ -144,42 +144,26 @@ class PassLandBillMeasure(MeasureBase):
         return ids
 
     @classmethod
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
+        sponsor_id = parameters.get("sponsor")
+        cosponsor_id = parameters.get("cosponsor")
+        if not sponsor_id or not cosponsor_id:
+            return []
+
+        ids = []
+        for senator_id in (sponsor_id, cosponsor_id):
+            senator = next((s for s in projection.senators if s.id == senator_id), None)
+            if senator and senator.faction_id != motion_owner_id:
+                ids.append(senator.id)
+        return ids
+
+    @classmethod
     def prepare_for_voting(
         cls, game: Game, motion: Motion, parameters: dict
     ) -> None:
-        bill_type = parameters.get("bill_type")
-        sponsor_id = parameters.get("sponsor")
-        cosponsor_id = parameters.get("cosponsor")
-        if not bill_type or not sponsor_id or not cosponsor_id:
-            return
-
-        senators = list(Senator.objects.filter(game=game, alive=True))
-        sponsor = next((s for s in senators if s.id == sponsor_id), None)
-        cosponsor = next((s for s in senators if s.id == cosponsor_id), None)
-        if not sponsor or not cosponsor:
-            return
-
-        # Consent is needed if the senator is outside the proposing faction
-        proposing_faction_id = motion.owner_id
-
-        consent_names = []
-        for senator in (sponsor, cosponsor):
-            if senator.faction_id != proposing_faction_id:
-                senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-                senator.save()
-                motion.add_senator_role(
-                    senator.id, Motion.SenatorRole.CONSENT_REQUIRED
-                )
-                consent_names.append(senator.display_name)
-
-        if consent_names:
-            motion.save(update_fields=["senator_roles"])
-            last_log = Log.objects.filter(game=game).order_by("-id").first()
-            if last_log:
-                last_log.text += (
-                    f" {' and '.join(consent_names)} must consent to sponsor the land bill."
-                )
-                last_log.save()
+        pass
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

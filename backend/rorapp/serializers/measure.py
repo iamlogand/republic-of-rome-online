@@ -14,4 +14,8 @@ class MeasureSerializer(serializers.ModelSerializer):
             "parameters",
             "parameter_options",
             "validation_errors",
+            "consent_required",
+            "consent_requested",
+            "consent_granted",
+            "consent_senator",
         ]

@@ -3,7 +3,8 @@ from typing import List, Tuple
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
 from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
-from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error
+from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
 from rorapp.helpers.cold.proposal_available import replacing_proconsul_proposal_available
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
@@ -203,54 +204,50 @@ class ReplaceProconsulMeasure(MeasureBase):
         return ids
 
     @classmethod
-    def prepare_for_voting(
-        cls, game: Game, motion: Motion, parameters: dict
-    ) -> None:
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
         campaign_id = parameters.get("campaign")
         new_commander_id = parameters.get("new_commander")
         if not campaign_id or not new_commander_id:
-            return
+            return []
 
-        campaign = Campaign.objects.get(game=game, id=campaign_id)
-        if not campaign.war_id:
-            return
+        campaign = next((c for c in projection.campaigns if c.id == campaign_id), None)
+        if not campaign or not campaign.war_id:
+            return []
 
-        new_commander = Senator.objects.get(game=game, id=new_commander_id)
-        war = War.objects.get(game=game, id=campaign.war_id)
+        new_commander = next((s for s in projection.senators if s.id == new_commander_id), None)
+        war = next((w for w in projection.wars if w.id == campaign.war_id), None)
+        if not new_commander or not war:
+            return []
 
         # Calculate forces
-        campaign_legions = list(Legion.objects.filter(campaign=campaign, destroyed=False))
+        campaign_legions = [l for l in projection.legions if l.campaign_id == campaign_id and not l.destroyed]
+        campaign_fleets = [f for f in projection.fleets if f.campaign_id == campaign_id and not f.destroyed]
         land_force = sum(l.strength for l in campaign_legions)
-        naval_force = campaign.fleets.filter(destroyed=False).count()
+        naval_force = len(campaign_fleets)
 
         master_of_horse = None
         if new_commander.has_title(Senator.Title.DICTATOR):
-            master_of_horse = Senator.objects.filter(
-                game=game,
-                alive=True,
-                titles__contains=[Senator.Title.MASTER_OF_HORSE.value],
-            ).first()
+            master_of_horse = next(
+                (s for s in projection.senators if s.has_title(Senator.Title.MASTER_OF_HORSE)),
+                None,
+            )
         combined_military = new_commander.military + (
             master_of_horse.military if master_of_horse else 0
         )
 
-        if requires_force_consent(
-            game.id, war, land_force, naval_force, combined_military
+        if requires_force_consent_projected(
+            projection, war, land_force, naval_force, combined_military
         ):
-            new_commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            new_commander.save()
+            return [new_commander.id]
+        return []
 
-            motion.add_senator_role(
-                new_commander.id, Motion.SenatorRole.CONSENT_REQUIRED
-            )
-            motion.save(update_fields=["senator_roles"])
-
-            last_log = Log.objects.filter(game=game).order_by("-id").first()
-            if last_log:
-                last_log.text += (
-                    f" {new_commander.display_name} must consent to the risky command."
-                )
-                last_log.save()
+    @classmethod
+    def prepare_for_voting(
+        cls, game: Game, motion: Motion, parameters: dict
+    ) -> None:
+        pass
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

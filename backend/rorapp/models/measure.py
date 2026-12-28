@@ -43,3 +43,11 @@ class Measure(models.Model):
     parameters = models.JSONField(default=dict, blank=True)
     parameter_options = models.JSONField(default=dict, blank=True)
     validation_errors = models.JSONField(default=list, blank=True)
+    consent_required = models.BooleanField(default=False)
+    consent_requested = models.BooleanField(default=False)
+    consent_granted = models.BooleanField(default=False)
+    consent_senator = models.ForeignKey(
+        "Senator", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="consent_measures",
+    )
+    consented_senator_ids = models.JSONField(default=list, blank=True)

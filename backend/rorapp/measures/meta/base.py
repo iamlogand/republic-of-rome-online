@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Tuple, TYPE_CHECKING
+from typing import List, Optional, Tuple, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
@@ -87,13 +87,25 @@ class MeasureBase:
         return []
 
     @classmethod
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
+        """Return senator IDs that must consent for this measure.
+
+        Called during the measure pipeline to determine whether consent is
+        required. Most measures return an empty list. Override for measures
+        where a senator may need to agree (e.g. risky command, prosecution,
+        land-bill sponsorship, governor re-election).
+        """
+        return []
+
+    @classmethod
     def prepare_for_voting(
         cls, game: "Game", motion: "Motion", parameters: dict
     ) -> None:
         """Called after a motion is submitted for voting.
 
         Override this to set up measure-specific state at submission time,
-        such as marking senators with ACCUSED or CONSENT_REQUIRED status
-        for prosecution measures.
+        such as marking senators with ACCUSED status for prosecution measures.
         """
         pass

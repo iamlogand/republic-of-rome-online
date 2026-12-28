@@ -59,12 +59,17 @@ const MeasureItem = (props: MeasureItemProps) => {
   const Component = MEASURE_COMPONENTS[props.measure.type] ?? DefaultMeasure
   const isValid = props.measure.validationErrors.length === 0
   const showValidation = props.showValidation ?? false
+  const { consentRequired, consentGranted } = props.measure
+  const consentPending = consentRequired && !consentGranted
   const typeLabel =
     props.measure.type.charAt(0).toUpperCase() + props.measure.type.slice(1)
+
+  // Box is green only when valid AND consent is not blocking
+  const isGreen = showValidation && isValid && !consentPending
   return (
     <div
       className={`flex flex-col items-start gap-2 rounded-md border px-4 py-3 ${
-        showValidation && isValid
+        isGreen
           ? "border-green-300 bg-green-50"
           : "border-neutral-200 bg-neutral-50"
       }`}
@@ -82,6 +87,15 @@ const MeasureItem = (props: MeasureItemProps) => {
                 Invalid
               </span>
             </Tooltip>
+          ))}
+          {consentRequired && (consentGranted ? (
+            <span className="rounded-full bg-green-100 px-2 text-sm text-green-600">
+              Consent granted
+            </span>
+          ) : (
+            <span className="rounded-full bg-neutral-200 px-2 text-sm text-neutral-600">
+              Consent required
+            </span>
           ))}
         </div>
         <button

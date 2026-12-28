@@ -4,11 +4,8 @@ from rorapp.pending_decisions import *
 from rorapp.pending_decisions.meta.base import PendingDecisionBase
 
 pending_decision_registry: List[Type[PendingDecisionBase]] = [
-    # Senate consent (PRIORITY 0) — ordered to match _determine_consent_type precedence
-    GovernorshipConsentPendingDecision,
-    ProsecutorRoleConsentPendingDecision,
-    LandBillSponsorshipConsentPendingDecision,
-    RiskyCommandConsentPendingDecision,
+    # Senate consent (PRIORITY 0)
+    MeasureConsentPendingDecision,
     # Senate — unanimous defeat (PRIORITY 1)
     ResolveUnanimousDefeatPendingDecision,
     # Senate — installation (PRIORITY 5)

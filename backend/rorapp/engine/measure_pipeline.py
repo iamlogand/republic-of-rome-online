@@ -6,7 +6,7 @@ from rorapp.game_state.persist_projection import persist_projection
 from rorapp.measures.meta.base import GroupType
 import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.measures.meta.registry import measure_registry
-from rorapp.models import Measure, Motion
+from rorapp.models import Measure, Motion, Senator
 
 
 def run_measure_pipeline(motion: Motion) -> None:
@@ -30,8 +30,44 @@ def run_measure_pipeline(motion: Motion) -> None:
 
         errors = measure_cls.validate(projection, sanitized)
         measure.validation_errors = errors
+
+        # Compute consent requirements
+        if not errors:
+            consent_ids = measure_cls.get_consent_senator_ids(
+                projection, sanitized, motion.owner_id
+            )
+            pending_ids = [
+                sid for sid in consent_ids
+                if sid not in measure.consented_senator_ids
+            ]
+            measure.consent_required = len(pending_ids) > 0
+            if pending_ids:
+                measure.consent_senator_id = pending_ids[0]
+            else:
+                measure.consent_senator_id = None
+            # If consent is no longer required, clear consent state
+            if not consent_ids:
+                measure.consent_required = False
+                measure.consent_requested = False
+                measure.consent_granted = False
+                measure.consent_senator_id = None
+                measure.consented_senator_ids = []
+            # If all required senators have consented
+            elif not pending_ids:
+                measure.consent_granted = True
+        else:
+            measure.consent_required = False
+            measure.consent_requested = False
+            measure.consent_granted = False
+            measure.consent_senator_id = None
+            measure.consented_senator_ids = []
+
         measure.save(
-            update_fields=["parameter_options", "parameters", "validation_errors"]
+            update_fields=[
+                "parameter_options", "parameters", "validation_errors",
+                "consent_required", "consent_requested", "consent_granted",
+                "consent_senator_id", "consented_senator_ids",
+            ]
         )
 
         if not errors:

@@ -20,6 +20,8 @@ class PendingDecisionDescription:
     FINISH_REDISTRIBUTION = "finish redistribution"
     GOVERNORSHIP = "accept or refuse the governorship"
     LAY_DOWN_COMMAND = "lay down command"
+    MEASURE_CONSENT = "accept or refuse consent"
+    REQUEST_CONSENT = "request consent"
     LAND_BILL_SPONSORSHIP = "accept or refuse the land bill sponsorship"
     NOMINATE_CENSOR = "nominate a Censor"
     NOMINATE_CONSUL_FOR_LIFE = "nominate a Consul for Life"

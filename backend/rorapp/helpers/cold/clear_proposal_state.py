@@ -20,7 +20,6 @@ def clear_proposal_state(game_id: int):
     for senator in senators:
         senator.remove_status_item(Senator.StatusItem.ACCUSED)
         senator.remove_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
-        senator.remove_status_item(Senator.StatusItem.CONSENT_REQUIRED)
         senator.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.remove_status_item(Senator.StatusItem.PROSECUTOR)
         senator.remove_status_item(Senator.StatusItem.VOTED_NAY)

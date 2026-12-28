@@ -3,7 +3,7 @@ from typing import List
 import pytest
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import tick
+from rorapp.engine import run_measure_pipeline, tick
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.measures.recall_forces import RecallForcesMeasure
@@ -425,15 +425,12 @@ def test_replacement_requests_consent_only_below_minimum_force(
     )
 
     # Act
-    measure = motion.measures.first()
-    assert measure is not None
-    RecallForcesMeasure.prepare_for_voting(
-        game, motion, dict(measure.parameters)
-    )
+    run_measure_pipeline(motion)
 
     # Assert
-    proconsul = Senator.objects.get(game=game, family_name="Julius")
-    assert not proconsul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    measure = motion.measures.first()
+    assert measure is not None
+    assert not measure.consent_required
 
 
 @pytest.mark.django_db
@@ -472,15 +469,14 @@ def test_recall_below_minimum_requests_consent(
     )
 
     # Act
-    measure = motion.measures.first()
-    assert measure is not None
-    RecallForcesMeasure.prepare_for_voting(
-        game, motion, dict(measure.parameters)
-    )
+    run_measure_pipeline(motion)
 
     # Assert
+    measure = motion.measures.first()
+    assert measure is not None
+    assert measure.consent_required
     proconsul = Senator.objects.get(game=game, family_name="Julius")
-    assert proconsul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    assert measure.consent_senator_id == proconsul.id
 
 
 @pytest.mark.django_db

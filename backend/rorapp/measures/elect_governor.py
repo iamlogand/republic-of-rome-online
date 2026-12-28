@@ -181,38 +181,29 @@ class ElectGovernorMeasure(MeasureBase):
         return [senator_id] if senator_id else []
 
     @classmethod
-    def prepare_for_voting(
-        cls, game: Game, motion: Motion, parameters: dict
-    ) -> None:
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
         province_id = parameters.get("province")
         senator_id = parameters.get("senator")
         if not province_id or not senator_id:
-            return
+            return []
 
-        senators = list(Senator.objects.filter(game=game, alive=True))
-        candidates = governor_candidates(senators)
+        province = next((p for p in projection.provinces if p.id == province_id), None)
+        senator = next((s for s in projection.senators if s.id == senator_id), None)
+        if not province or not senator:
+            return []
 
-        province = Province.objects.get(game=game, id=province_id)
-        senator = next((s for s in senators if s.id == senator_id), None)
-        if not senator:
-            return
+        candidates = governor_candidates(projection.senators)
+        if requires_consent(senator, province, candidates, projection.defeated_measures):
+            return [senator.id]
+        return []
 
-        if requires_consent(
-            senator, province, candidates, get_defeated_measures(game)
-        ):
-            senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            senator.save()
-
-            motion.add_senator_role(
-                senator.id, Motion.SenatorRole.CONSENT_REQUIRED
-            )
-            motion.save(update_fields=["senator_roles"])
-            last_log = Log.objects.filter(game=game).order_by("-id").first()
-            if last_log:
-                last_log.text += (
-                    f" {senator.display_name} must consent to govern again this turn."
-                )
-                last_log.save()
+    @classmethod
+    def prepare_for_voting(
+        cls, game: Game, motion: Motion, parameters: dict
+    ) -> None:
+        pass
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

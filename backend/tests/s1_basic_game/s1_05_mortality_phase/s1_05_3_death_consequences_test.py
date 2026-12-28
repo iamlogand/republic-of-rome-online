@@ -36,7 +36,7 @@ def test_faction_leader_death_clears_status_items(
     game = mortality_game
     senator = Senator.objects.get(game=game, family_name="Cornelius")
     senator.add_title(Senator.Title.FACTION_LEADER)
-    senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    senator.add_status_item(Senator.StatusItem.CONTRIBUTED)
     senator.save()
     resolver.mortality_chits = [[senator.code]]
 

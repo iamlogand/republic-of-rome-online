@@ -5,7 +5,8 @@ from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error
+from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.helpers.hot.commander_eligibility import commander_ineligibility_reasons
 from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
@@ -227,20 +228,68 @@ class DeployForcesMeasure(MeasureBase):
         return ids
 
     @classmethod
-    def prepare_for_voting(
-        cls, game: Game, motion: Motion, parameters: dict
-    ) -> None:
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
         commander_id = parameters.get("commander")
         war_id = parameters.get("war")
         legion_ids = parameters.get("legion_ids") or []
         fleet_ids = parameters.get("fleet_ids") or []
 
-        senators = list(Senator.objects.filter(game=game, alive=True))
-        commander = next((s for s in senators if s.id == commander_id), None)
-        if not commander or war_id is None:
+        commander = next((s for s in projection.senators if s.id == commander_id), None)
+        war = next((w for w in projection.wars if w.id == war_id), None)
+        if not commander or not war:
+            return []
+
+        is_dictator = commander.has_title(Senator.Title.DICTATOR)
+        master_of_horse = None
+        if is_dictator:
+            master_of_horse = next(
+                (s for s in projection.senators if s.has_title(Senator.Title.MASTER_OF_HORSE)),
+                None,
+            )
+
+        # Compute total force including existing campaign units
+        selected_legions = [l for l in projection.legions if l.id in legion_ids]
+        land_force = sum(l.strength for l in selected_legions)
+        naval_force = len(fleet_ids)
+
+        existing_campaign = next(
+            (c for c in projection.campaigns if c.war_id == war_id and c.commander_id is None),
+            None,
+        )
+        if existing_campaign:
+            land_force += sum(
+                l.strength for l in projection.legions
+                if l.campaign_id == existing_campaign.id
+            )
+            naval_force += sum(
+                1 for f in projection.fleets
+                if f.campaign_id == existing_campaign.id
+            )
+
+        combined_military = commander.military + (
+            master_of_horse.military if master_of_horse else 0
+        )
+        if requires_force_consent_projected(
+            projection, war, land_force, naval_force, combined_military
+        ):
+            return [commander.id]
+        return []
+
+    @classmethod
+    def prepare_for_voting(
+        cls, game: Game, motion: Motion, parameters: dict
+    ) -> None:
+        commander_id = parameters.get("commander")
+        if not commander_id:
             return
 
-        war = War.objects.get(game=game, id=war_id)
+        senators = list(Senator.objects.filter(game=game, alive=True))
+        commander = next((s for s in senators if s.id == commander_id), None)
+        if not commander:
+            return
+
         is_dictator = commander.has_title(Senator.Title.DICTATOR)
 
         # Mark Master of Horse as named in proposal
@@ -258,46 +307,6 @@ class DeployForcesMeasure(MeasureBase):
                     Senator.StatusItem.NAMED_IN_PROPOSAL
                 )
                 master_of_horse.save()
-        else:
-            master_of_horse = None
-
-        # Compute total force including existing campaign units
-        legions = list(Legion.objects.filter(game=game, id__in=legion_ids))
-        fleets = list(Fleet.objects.filter(game=game, id__in=fleet_ids))
-        land_force = sum(l.strength for l in legions)
-        naval_force = len(fleets)
-
-        existing_campaign = Campaign.objects.filter(
-            war=war, dissolved=False, commander__isnull=True
-        ).first()
-        if existing_campaign:
-            land_force += sum(
-                l.strength for l in existing_campaign.legions.filter(destroyed=False)
-            )
-            naval_force += existing_campaign.fleets.filter(destroyed=False).count()
-
-        # Check if force consent is required
-        combined_military = commander.military + (
-            master_of_horse.military if master_of_horse else 0
-        )
-        if requires_force_consent(
-            game.id, war, land_force, naval_force, combined_military
-        ):
-            commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            commander.save()
-
-            motion.add_senator_role(
-                commander.id, Motion.SenatorRole.CONSENT_REQUIRED
-            )
-            motion.save(update_fields=["senator_roles"])
-
-            last_log = Log.objects.filter(game=game).order_by("-id").first()
-            if last_log:
-                last_log.text += (
-                    f" {commander.display_name} must consent to"
-                    f" the risky command."
-                )
-                last_log.save()
 
     @classmethod
     def project(cls, state: GameStateProjection, parameters: dict) -> None:

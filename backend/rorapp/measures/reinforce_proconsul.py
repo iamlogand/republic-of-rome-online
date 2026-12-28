@@ -7,7 +7,8 @@ from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.cold.minimum_force import get_minimum_force_error, requires_force_consent
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error
+from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
 from rorapp.helpers.cold.proposal_available import reinforcing_proconsul_proposal_available
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
@@ -185,39 +186,44 @@ class ReinforceProconsulMeasure(MeasureBase):
         return []
 
     @classmethod
-    def prepare_for_voting(
-        cls, game: Game, motion: Motion, parameters: dict
-    ) -> None:
+    def get_consent_senator_ids(
+        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+    ) -> List[int]:
         campaign_id = parameters.get("campaign")
-        legion_ids = parameters.get("legion_ids") or []
-        fleet_ids = parameters.get("fleet_ids") or []
+        legion_ids = set(parameters.get("legion_ids") or [])
+        fleet_ids = set(parameters.get("fleet_ids") or [])
         if not campaign_id:
-            return
+            return []
 
-        campaign = Campaign.objects.get(game=game, id=campaign_id)
-        if not campaign.commander_id or not campaign.war_id:
-            return
+        campaign = next((c for c in projection.campaigns if c.id == campaign_id), None)
+        if not campaign or not campaign.commander_id or not campaign.war_id:
+            return []
 
-        commander = Senator.objects.get(game=game, id=campaign.commander_id)
-        war = War.objects.get(game=game, id=campaign.war_id)
+        commander = next((s for s in projection.senators if s.id == campaign.commander_id), None)
+        war = next((w for w in projection.wars if w.id == campaign.war_id), None)
+        if not commander or not war:
+            return []
 
         # Calculate total forces after reinforcement
-        existing_legions = list(Legion.objects.filter(campaign=campaign, destroyed=False))
-        existing_fleets = list(Fleet.objects.filter(campaign=campaign, destroyed=False))
-        new_legions = list(Legion.objects.filter(game=game, id__in=legion_ids))
+        existing_legions = [l for l in projection.legions if l.campaign_id == campaign_id and not l.destroyed]
+        existing_fleets = [f for f in projection.fleets if f.campaign_id == campaign_id and not f.destroyed]
+        new_legions = [l for l in projection.legions if l.id in legion_ids]
         land_force = sum(l.strength for l in existing_legions) + sum(
             l.strength for l in new_legions
         )
         naval_force = len(existing_fleets) + len(fleet_ids)
 
-        if requires_force_consent(
-            game.id, war, land_force, naval_force, commander.military
+        if requires_force_consent_projected(
+            projection, war, land_force, naval_force, commander.military
         ):
-            commander.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            commander.save()
+            return [commander.id]
+        return []
 
-            motion.add_senator_role(commander.id, Motion.SenatorRole.CONSENT_REQUIRED)
-            motion.save(update_fields=["senator_roles"])
+    @classmethod
+    def prepare_for_voting(
+        cls, game: Game, motion: Motion, parameters: dict
+    ) -> None:
+        pass
 
     @classmethod
     def project(cls, projection: GameStateProjection, parameters: dict) -> None:

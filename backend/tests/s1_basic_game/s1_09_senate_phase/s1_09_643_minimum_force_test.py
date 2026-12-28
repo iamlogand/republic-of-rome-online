@@ -1,6 +1,6 @@
 import pytest
-from rorapp.engine import submit_motion_for_voting
-from rorapp.models import Campaign, EnemyLeader, Faction, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+from rorapp.engine import run_measure_pipeline, submit_motion_for_voting
+from rorapp.models import Campaign, EnemyLeader, Faction, Fleet, Game, Legion, Measure, Motion, Senator, War
 
 
 def _build_deploy_motion(
@@ -28,6 +28,7 @@ def _build_deploy_motion(
             "fleet_ids": fleet_ids,
         },
     )
+    run_measure_pipeline(motion)
     return motion, faction
 
 
@@ -56,6 +57,7 @@ def _build_recall_motion(
             "fleet_ids": fleet_ids,
         },
     )
+    run_measure_pipeline(motion)
     return motion, faction
 
 
@@ -90,17 +92,17 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
         standoff_number=17,
         active=True,
     )
+
+    # Act
     motion, faction = _build_deploy_motion(
         game, field_consul, war,
         [l.id for l in legions], [f.id for f in fleets],
     )
 
-    # Act
-    submit_motion_for_voting(game.id, motion, faction)
-
-    # Assert
-    field_consul.refresh_from_db()
-    assert field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    # Assert - consent required is set on the measure during pipeline
+    measure = Measure.objects.get(motion=motion)
+    assert measure.consent_required
+    assert measure.consent_senator_id == field_consul.id
 
 
 @pytest.mark.django_db
@@ -118,21 +120,21 @@ def test_recall_below_minimum_sets_consent_required(
         for i in range(1, 6)
     ]
     proconsul = Senator.objects.get(game=game, family_name="Julius")
+
+    # Act
     motion, faction = _build_recall_motion(
         game, campaign,
         [legions[0].id, legions[1].id], [],
     )
 
-    # Act
-    submit_motion_for_voting(game.id, motion, faction)
-
-    # Assert
-    proconsul.refresh_from_db()
-    assert proconsul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    # Assert - consent required is set on the measure during pipeline
+    measure = Measure.objects.get(motion=motion)
+    assert measure.consent_required
+    assert measure.consent_senator_id == proconsul.id
 
 
 @pytest.mark.django_db
-def test_prepare_for_voting_sets_consent_on_risky_deployment(
+def test_pipeline_sets_consent_on_risky_deployment(
     senate_game: Game,
 ):
     # Arrange
@@ -141,7 +143,6 @@ def test_prepare_for_voting_sets_consent_on_risky_deployment(
     field_consul.add_title(Senator.Title.FIELD_CONSUL)
     field_consul.save()
     legion = Legion.objects.create(game=game, number=1)
-    fleet = Fleet.objects.create(game=game, number=1)
     war = War.objects.create(
         game=game,
         name="Syrian War",
@@ -162,20 +163,16 @@ def test_prepare_for_voting_sets_consent_on_risky_deployment(
         standoff_number=17,
         active=True,
     )
+
+    # Act
     motion, faction = _build_deploy_motion(
         game, field_consul, war, [legion.id], [],
     )
 
-    # Act
-    submit_motion_for_voting(game.id, motion, faction)
-
     # Assert
-    field_consul.refresh_from_db()
-    assert field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-    assert Log.objects.filter(
-        game=game,
-        text__contains="must consent to the risky command",
-    ).exists()
+    measure = Measure.objects.get(motion=motion)
+    assert measure.consent_required
+    assert measure.consent_senator_id == field_consul.id
 
 
 @pytest.mark.django_db
@@ -198,23 +195,20 @@ def test_adequate_force_does_not_require_consent(senate_game: Game):
         location="Asia Minor",
         status=War.Status.ACTIVE,
     )
+
+    # Act
     motion, faction = _build_deploy_motion(
         game, field_consul, war,
         [l.id for l in legions], [f.id for f in fleets],
     )
 
-    # Act
-    submit_motion_for_voting(game.id, motion, faction)
-
     # Assert
-    field_consul.refresh_from_db()
-    assert not field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    measure = Measure.objects.get(motion=motion)
+    assert not measure.consent_required
 
 
 @pytest.mark.django_db
-def test_adequate_force_prepare_for_voting_does_not_set_consent(
-    senate_game: Game,
-):
+def test_submission_blocked_without_consent(senate_game: Game):
     # Arrange
     game = senate_game
     field_consul = Senator.objects.get(game=game, family_name="Julius")
@@ -233,14 +227,27 @@ def test_adequate_force_prepare_for_voting_does_not_set_consent(
         location="Asia Minor",
         status=War.Status.ACTIVE,
     )
+    EnemyLeader.objects.create(
+        game=game,
+        name="Antiochus III",
+        war_name="Syrian War",
+        strength=10,
+        disaster_number=14,
+        standoff_number=17,
+        active=True,
+    )
     motion, faction = _build_deploy_motion(
         game, field_consul, war,
         [l.id for l in legions], [f.id for f in fleets],
     )
 
-    # Act
-    submit_motion_for_voting(game.id, motion, faction)
+    # Verify consent is required
+    measure = Measure.objects.get(motion=motion)
+    assert measure.consent_required
 
-    # Assert
-    field_consul.refresh_from_db()
-    assert not field_consul.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    # Act - try to submit without consent
+    success, error = submit_motion_for_voting(game.id, motion, faction)
+
+    # Assert - submission should be blocked
+    assert not success
+    assert "consent" in error.lower()

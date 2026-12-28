@@ -36,13 +36,6 @@ class AdvancedVoteAction(ActionBase):
             return None
         if game_state.game.sub_phase == Game.SubPhase.ASSASSINATION_RESOLUTION:
             return None
-        if any(
-            s
-            for s in game_state.senators
-            if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-        ):
-            return None
-
         has_proposal = has_active_proposal(game_state.motions)
         is_pm = any(
             s

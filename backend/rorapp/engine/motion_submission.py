@@ -60,6 +60,9 @@ def submit_motion_for_voting(
     if any(m.validation_errors for m in measures):
         return False, "Motion has invalid measures"
 
+    if any(m.consent_required and not m.consent_granted for m in measures):
+        return False, "Not all required consents have been granted"
+
     # Validate measure types and check if this exact motion was previously defeated
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
