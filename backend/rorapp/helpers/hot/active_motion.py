@@ -107,7 +107,11 @@ def has_pm_submittable_motion(motions: List[Motion], faction_id: int) -> bool:
     if not motion:
         return False
     measures = _get_measures(motion)
-    return bool(measures) and not any(m.validation_errors for m in measures)
+    return (
+        bool(measures)
+        and not any(m.validation_errors for m in measures)
+        and not any(m.consent_required and not m.consent_granted for m in measures)
+    )
 
 
 _DEFEATED_STATUSES = frozenset(

@@ -27,7 +27,14 @@ def compute_pending_decisions(
                         description=description,
                     )
 
-    return results
+    if not priorities:
+        return results
+
+    # Only keep decisions at the global highest-priority (lowest number) tier.
+    min_priority = min(priorities.values())
+    return {
+        fid: pd for fid, pd in results.items() if priorities[fid] == min_priority
+    }
 
 
 def recompute_state(game_id: int) -> None:

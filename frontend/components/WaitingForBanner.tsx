@@ -16,35 +16,36 @@ const WaitingForBanner = ({ publicGameState, myFactionId }: WaitingForBannerProp
     return { ...acc, [pd.description]: [...(acc[pd.description] ?? []), name] }
   }, {})
 
-  if (Object.keys(groups).length === 0) return null
+  const entries = Object.entries(groups)
+  if (entries.length === 0) return null
 
   const waitingForMe =
     myFactionId !== undefined &&
     publicGameState.pendingDecisions.some((pd) => pd.factionId === myFactionId)
 
+  const dimClass = waitingForMe ? "text-neutral-300" : "text-neutral-600"
+
   return (
     <div
-      className={`flex shrink-0 items-center gap-4 border-t border-neutral-300 px-4 py-2 ${
+      className={`flex shrink-0 items-center border-t border-neutral-300 px-4 py-2 ${
         waitingForMe ? "bg-neutral-800 text-white" : "bg-neutral-100"
       }`}
     >
-      {Object.entries(groups).map(([description, factionNames]) => (
-        <span key={description}>
-          <span
-            className={waitingForMe ? "text-neutral-300" : "text-neutral-600"}
-          >
-            Waiting for{" "}
+      <span>
+        <span className={dimClass}>Waiting for </span>
+        {entries.map(([description, factionNames], i) => (
+          <span key={description}>
+            {i > 0 && (
+              <span className={dimClass}>
+                {i === entries.length - 1 ? ", and for " : ", "}
+              </span>
+            )}
+            <span className="font-medium">{formatList(factionNames)}</span>
+            <span className={dimClass}> to </span>
+            {description}
           </span>
-          <span className="font-medium">{formatList(factionNames)}</span>
-          <span
-            className={waitingForMe ? "text-neutral-300" : "text-neutral-600"}
-          >
-            {" "}
-            to{" "}
-          </span>
-          {description}
-        </span>
-      ))}
+        ))}
+      </span>
     </div>
   )
 }
