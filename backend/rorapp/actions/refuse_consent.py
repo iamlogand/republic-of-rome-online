@@ -2,6 +2,7 @@ from typing import Any, Dict, List, Optional
 
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.actions.accept_consent import _get_pending_consent_measure
+from rorapp.actions.helpers.hot.consent_log_text import consent_refuse_text
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
@@ -78,7 +79,7 @@ class RefuseConsentAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{senator.display_name} refused consent.",
+            consent_refuse_text(senator.display_name, measure.type),
         )
 
         return ExecutionResult(True)

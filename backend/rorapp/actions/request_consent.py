@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Optional
 
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.actions.helpers.hot.consent_log_text import consent_request_text
 from rorapp.actions.helpers.hot.senator_options import senator_option
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -135,7 +136,7 @@ class RequestConsentAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{senator.display_name} has been asked to consent.",
+            consent_request_text(senator.display_name, measure.type),
         )
 
         return ExecutionResult(True)
