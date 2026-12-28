@@ -1,11 +1,17 @@
 from typing import Any, Dict, List, Optional
+
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import auto_submit_building_motion
-from rorapp.helpers.hot.active_motion import has_active_proposal, has_pm_submittable_motion
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_done_voting,
+    has_active_proposal,
+    has_pm_submittable_motion,
+)
 from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.models.motion import Motion
 
 
 class CallFactionToVoteAction(ActionBase):
@@ -32,16 +38,13 @@ class CallFactionToVoteAction(ActionBase):
             and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
         ):
             return None
-        if any(
-            f
-            for f in game_state.factions
-            if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        ):
+        if any_faction_called_to_vote(game_state.motions):
             return None
         if not any(
             f
             for f in game_state.factions
-            if f.id != faction.id and not f.has_status_item(FactionStatusItem.DONE)
+            if f.id != faction.id
+            and not faction_is_done_voting(game_state.motions, f.id)
         ):
             return None
 
@@ -61,7 +64,8 @@ class CallFactionToVoteAction(ActionBase):
             [
                 f
                 for f in snapshot.factions
-                if f.id != faction.id and not f.has_status_item(FactionStatusItem.DONE)
+                if f.id != faction.id
+                and not faction_is_done_voting(snapshot.motions, f.id)
             ],
             key=lambda f: f.position,
         )
@@ -81,7 +85,6 @@ class CallFactionToVoteAction(ActionBase):
             actions.append(action)
 
         return actions
-
 
     @classmethod
     def execute(
@@ -104,8 +107,14 @@ class CallFactionToVoteAction(ActionBase):
             return ExecutionResult(False, "No target faction specified")
 
         # Call faction to vote
-        selected_faction = Faction.objects.get(game=game_id, id=target_faction_id)
-        selected_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        selected_faction.save()
+        try:
+            target_faction_id = int(target_faction_id)
+        except (TypeError, ValueError):
+            return ExecutionResult(False, "Invalid target faction")
+        if not snapshot.get_faction(target_faction_id):
+            return ExecutionResult(False, "Unknown faction")
+        motion = Motion.objects.get(game_id=game_id, status=Motion.Status.VOTING)
+        motion.call_faction_to_vote(target_faction_id)
+        motion.save(update_fields=["faction_voting_states"])
 
         return ExecutionResult(True)

@@ -1,17 +1,23 @@
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, List, Optional
+
+from rorapp.actions.helpers.cold.senate_voting import faction_senators_attending_senate
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import auto_submit_building_motion, get_voting_motion as get_voting_motion_cold
+from rorapp.helpers.cold.active_motion import auto_submit_building_motion
+from rorapp.helpers.cold.active_motion import (
+    get_voting_motion as get_voting_motion_cold,
+)
 from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_called_to_vote,
+    faction_is_done_voting,
     get_voting_motion,
     has_active_proposal,
     has_pm_submittable_motion,
     motion_has_any_measure_type,
 )
-from rorapp.actions.helpers.cold.senate_voting import faction_senators_attending_senate
-from rorapp.models import AvailableAction, Faction, Game, Measure, Senator, Log
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
 class AbstainAction(ActionBase):
@@ -38,11 +44,7 @@ class AbstainAction(ActionBase):
             and s.faction.id == faction.id
             and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
         )
-        no_one_called = not any(
-            f
-            for f in game_state.factions
-            if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        )
+        no_one_called = not any_faction_called_to_vote(game_state.motions)
 
         # §1.09.14: abstaining is not allowed during the passage or repeal
         # of a land bill
@@ -53,13 +55,13 @@ class AbstainAction(ActionBase):
             ):
                 return None
 
-        if has_proposal and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
+        if has_proposal and faction_is_called_to_vote(game_state.motions, faction.id):
             return faction
 
         if (
             has_proposal
             and is_pm
-            and not faction.has_status_item(FactionStatusItem.DONE)
+            and not faction_is_done_voting(game_state.motions, faction.id)
             and no_one_called
         ):
             return faction
@@ -67,7 +69,7 @@ class AbstainAction(ActionBase):
         if (
             not has_proposal
             and is_pm
-            and not faction.has_status_item(FactionStatusItem.DONE)
+            and not faction_is_done_voting(game_state.motions, faction.id)
             and no_one_called
             and has_pm_submittable_motion(game_state.motions, faction_id)
         ):
@@ -90,7 +92,6 @@ class AbstainAction(ActionBase):
             )
         ]
 
-
     @classmethod
     def execute(
         cls,
@@ -107,17 +108,11 @@ class AbstainAction(ActionBase):
             return ExecutionResult(False, error)
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        faction.remove_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
 
         game = Game.objects.get(id=game_id)
         motion = get_voting_motion_cold(game)
 
         senators = faction_senators_attending_senate(game_id, faction)
-        for senator in senators:
-            senator.add_status_item(Senator.StatusItem.ABSTAINED)
-        Senator.objects.bulk_update(senators, ["status_items"])
 
         if motion:
             motion.faction_abstain(faction.id, [s.id for s in senators])

@@ -1,13 +1,13 @@
 import pytest
+
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import tick
-from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.elect_governor import assign_governor
+from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.provinces import province_static_fields
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.models import Faction, Game, Log, Measure, Province, Senator
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.fixture
@@ -72,9 +72,7 @@ def test_electing_a_replacement_brings_the_governor_home(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": seated_governor.id, "senator": replacement.id},
     )
-    for faction in Faction.objects.filter(game=game):
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, resolver)
 
     # Assert
@@ -88,7 +86,3 @@ def test_electing_a_replacement_brings_the_governor_home(
         game=game,
         text=f"{sitting.display_name} was recalled from Sicilia and returned to Rome.",
     ).exists()
-
-
-
-

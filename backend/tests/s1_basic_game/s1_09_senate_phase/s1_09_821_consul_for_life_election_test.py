@@ -1,4 +1,5 @@
 import pytest
+
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -11,9 +12,9 @@ from rorapp.helpers.cold.active_motion import (
 )
 from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.measures.nominate_consul_for_life import NominateConsulForLifeMeasure
-from rorapp.models import Faction, Game, Log, Measure, Motion, Senator
+from rorapp.models import Game, Log, Measure, Motion, Senator
 from rorapp.serializers.helpers.cold.game_properties import get_votes_pending
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _presiding_magistrate(game: Game) -> Senator:
@@ -49,9 +50,7 @@ def test_passed_vote_grants_consul_for_life(
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -76,9 +75,7 @@ def test_consul_for_life_gains_no_influence_and_no_offices(
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -106,9 +103,7 @@ def test_failed_vote_does_not_grant_consul_for_life(
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -127,15 +122,14 @@ def test_nominee_adds_his_influence_to_his_vote_total(
     candidate = _make_candidate(game)
     faction = candidate.faction
     assert faction is not None
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    candidate.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
     base_votes = sum(
         s.votes for s in Senator.objects.filter(game=game, faction=faction)
     )
@@ -158,15 +152,14 @@ def test_nominee_adds_his_influence_when_voting_nay_by_advanced_vote(
     candidate = _make_candidate(game)
     faction = candidate.faction
     assert faction is not None
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    candidate.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
     faction_senators = list(Senator.objects.filter(game=game, faction=faction))
     selection = {
         "senator_votes": {
@@ -245,14 +238,14 @@ def test_pending_vote_count_includes_the_nominee_influence(senate_game: Game):
     # Arrange
     game = senate_game
     candidate = _make_candidate(game)
-    base_pending = get_votes_pending(game)
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    candidate.save()
+    base_pending = get_votes_pending(game)
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
 
     # Act
     pending = get_votes_pending(game)
@@ -270,15 +263,14 @@ def test_nominee_influence_bonus_is_logged_when_he_votes(
     candidate = _make_candidate(game)
     faction = candidate.faction
     assert faction is not None
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    candidate.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
 
     # Act
     execute_action(game.id, faction.id, "Vote yea", {}, resolver)
@@ -301,15 +293,14 @@ def test_nominee_influence_bonus_is_not_logged_when_he_abstains(
     candidate = _make_candidate(game)
     faction = candidate.faction
     assert faction is not None
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    candidate.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
     faction_senators = list(Senator.objects.filter(game=game, faction=faction))
     selection = {
         "senator_votes": {
@@ -324,9 +315,6 @@ def test_nominee_influence_bonus_is_not_logged_when_he_abstains(
     # Assert
     logs = Log.objects.filter(game=game)
     assert not any("Consul for Life nominee" in log.text for log in logs)
-
-
-
 
 
 def _get_cfl_projection(game: Game) -> GameStateProjection:
@@ -455,9 +443,7 @@ def test_nomination_unavailable_for_rest_of_turn_after_proposing(
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, resolver)
 
     # Act

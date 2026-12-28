@@ -1,30 +1,30 @@
 from typing import List, Tuple
 
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.cold.active_motion import get_defeated_measures
+from rorapp.helpers.cold.proposal_available import governor_election_proposal_available
+from rorapp.helpers.hot.active_motion import senator_is_named_in_active_motion
 from rorapp.helpers.hot.governor_election import (
     format_governor_proposal,
     governor_candidates,
     holds_major_office,
-    is_defeated_governor_pairing,
     is_sole_candidate,
     nominatable_provinces,
     remaining_candidates,
     requires_consent,
     vacant_provinces,
 )
-from rorapp.helpers.cold.proposal_available import governor_election_proposal_available
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
-from rorapp.measures.meta.base import MeasureBase, ParameterSchema
-import rorapp.measures.meta.measure_available_reasons as R
-import rorapp.measures.meta.measure_validate_reasons as V
+from rorapp.measures.helpers.cold.presiding_magistrate_departure import (
+    close_senate_for_departure,
+)
 from rorapp.measures.helpers.hot.hrao import recompute_hrao
-from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
-from rorapp.models import Game, Log, Motion, Province, Senator
+from rorapp.measures.meta.base import MeasureBase, ParameterSchema
+from rorapp.models import Game, Motion, Province, Senator
 
 
 class ElectGovernorMeasure(MeasureBase):
-
     class PARAMETER_SCHEMA(ParameterSchema):
         province: int | None = None
         senator: int | None = None
@@ -54,7 +54,7 @@ class ElectGovernorMeasure(MeasureBase):
 
     @classmethod
     def get_options(cls, projection: GameStateProjection) -> dict:
-        candidates = governor_candidates(projection.senators)
+        candidates = governor_candidates(projection.senators, projection.motions)
         nominatable = nominatable_provinces(
             projection.provinces,
             candidates,
@@ -90,7 +90,7 @@ class ElectGovernorMeasure(MeasureBase):
                 reasons.append(R.NOT_IN_ROME)
             if holds_major_office(s):
                 reasons.append(R.HOLDS_MAJOR_OFFICE)
-            if s.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL):
+            if senator_is_named_in_active_motion(projection.motions, s.id):
                 reasons.append(R.ALREADY_NAMED_IN_PROPOSAL)
             if not reasons and any(
                 cls._unaligned_without_consent(
@@ -102,7 +102,7 @@ class ElectGovernorMeasure(MeasureBase):
             return reasons
 
         senator_options = get_senator_options_with_availability(
-            projection.senators, ineligibility
+            projection.senators, ineligibility, include_unaligned=True
         )
 
         return {
@@ -156,7 +156,7 @@ class ElectGovernorMeasure(MeasureBase):
         )
 
         if province and senator:
-            candidates = governor_candidates(projection.senators)
+            candidates = governor_candidates(projection.senators, projection.motions)
             remaining = remaining_candidates(
                 province, candidates, projection.defeated_measures
             )
@@ -194,8 +194,10 @@ class ElectGovernorMeasure(MeasureBase):
         if not province or not senator:
             return []
 
-        candidates = governor_candidates(projection.senators)
-        if requires_consent(senator, province, candidates, projection.defeated_measures):
+        candidates = governor_candidates(projection.senators, projection.motions)
+        if requires_consent(
+            senator, province, candidates, projection.defeated_measures
+        ):
             return [senator.id]
         return []
 
@@ -245,7 +247,6 @@ class ElectGovernorMeasure(MeasureBase):
         province.recently_elected = True
 
         senator.location = province.name
-        senator.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
         senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
 
         projection.log_messages.append(

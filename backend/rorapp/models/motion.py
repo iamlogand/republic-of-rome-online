@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, List, Optional
 
 from django.db import models
 from django.utils.timezone import now
@@ -9,7 +9,6 @@ from rorapp.models.game import Game
 
 
 class Motion(models.Model):
-
     class Status(models.TextChoices):
         BUILDING = "building", "building"
         VOTING = "voting", "voting"
@@ -137,3 +136,23 @@ class Motion(models.Model):
 
     def clear_senator_roles(self) -> None:
         self.senator_roles = {}
+
+    def get_senator_id_with_role(self, role: SenatorRole) -> Optional[int]:
+        for senator_id_str, roles in self.senator_roles.items():
+            if role.value in roles:
+                return int(senator_id_str)
+        return None
+
+    def is_faction_done_voting(self, faction_id: int) -> bool:
+        state = self.faction_voting_states.get(str(faction_id), {})
+        return state.get("done", False)
+
+    def is_faction_called_to_vote(self, faction_id: int) -> bool:
+        state = self.faction_voting_states.get(str(faction_id), {})
+        return state.get("called_to_vote", False)
+
+    def any_faction_called_to_vote(self) -> bool:
+        return any(
+            state.get("called_to_vote", False)
+            for state in self.faction_voting_states.values()
+        )

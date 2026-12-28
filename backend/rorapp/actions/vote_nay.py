@@ -1,13 +1,22 @@
-from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase, ExecutionResult
-from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import auto_submit_building_motion, get_voting_motion
-from rorapp.helpers.hot.active_motion import has_active_proposal, has_pm_submittable_motion
+from typing import Any, Dict, List, Optional
+
 from rorapp.actions.helpers.cold.senate_voting import (
     faction_senators_attending_senate,
     record_faction_vote,
+)
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.random_resolver import RandomResolver
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import (
+    auto_submit_building_motion,
+    get_voting_motion,
+)
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_called_to_vote,
+    faction_is_done_voting,
+    has_active_proposal,
+    has_pm_submittable_motion,
 )
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
@@ -36,19 +45,15 @@ class VoteNayAction(ActionBase):
             and s.faction.id == faction.id
             and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
         )
-        no_one_called = not any(
-            f
-            for f in game_state.factions
-            if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        )
+        no_one_called = not any_faction_called_to_vote(game_state.motions)
 
-        if has_proposal and faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
+        if has_proposal and faction_is_called_to_vote(game_state.motions, faction.id):
             return faction
 
         if (
             has_proposal
             and is_pm
-            and not faction.has_status_item(FactionStatusItem.DONE)
+            and not faction_is_done_voting(game_state.motions, faction.id)
             and no_one_called
         ):
             return faction
@@ -56,7 +61,7 @@ class VoteNayAction(ActionBase):
         if (
             not has_proposal
             and is_pm
-            and not faction.has_status_item(FactionStatusItem.DONE)
+            and not faction_is_done_voting(game_state.motions, faction.id)
             and no_one_called
             and has_pm_submittable_motion(game_state.motions, faction_id)
         ):
@@ -78,7 +83,6 @@ class VoteNayAction(ActionBase):
             )
         ]
 
-
     @classmethod
     def execute(
         cls,
@@ -95,9 +99,6 @@ class VoteNayAction(ActionBase):
             return ExecutionResult(False, error)
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        faction.remove_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
 
         game = Game.objects.get(id=game_id)
         motion = get_voting_motion(game)

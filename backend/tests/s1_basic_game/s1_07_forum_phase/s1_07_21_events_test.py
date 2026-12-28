@@ -1,19 +1,20 @@
 import pytest
+
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
+from rorapp.actions.resolve_new_alliance import ResolveNewAllianceAction
 from rorapp.actions.resolve_storm_at_sea import ResolveStormAtSeaAction
 from rorapp.actions.select_enemy_leader_to_die import SelectEnemyLeaderToDieAction
-from rorapp.actions.resolve_new_alliance import ResolveNewAllianceAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.effects.helpers.cold.handle_event import handle_storm_at_sea
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.hot.game_data import load_enemy_leaders
 from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
-from rorapp.helpers.cold.hrao import set_hrao
-from rorapp.effects.helpers.cold.handle_event import handle_storm_at_sea
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -646,7 +647,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     game.phase = Game.Phase.SENATE
     game.sub_phase = Game.SubPhase.OTHER_BUSINESS
     game.save()
-    create_test_motion(
+    motion = create_test_motion(
         game,
         votes_yea=15,
         measure_type=Measure.Type.REINFORCE_PROCONSUL,
@@ -657,8 +658,8 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     )
     factions = list(game.factions.all())
     for voting_faction in factions:
-        voting_faction.add_status_item(FactionStatusItem.DONE)
-    Faction.objects.bulk_update(factions, ["status_items"])
+        motion.faction_abstain(voting_faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
     tick(game.id, resolver)
 
     reserve_fleet.refresh_from_db()
@@ -743,7 +744,6 @@ def test_evil_omens_second_draw_does_not_cost_additional_20T(
     # Assert
     game.refresh_from_db()
     assert game.state_treasury == 100
-
 
 
 @pytest.mark.django_db
@@ -923,8 +923,6 @@ def test_epidemic_does_not_kill_senators_away_from_rome(
     # Assert
     commander.refresh_from_db()
     assert commander.alive == True
-
-
 
 
 @pytest.mark.django_db
@@ -2113,7 +2111,6 @@ def test_leaders_withdraw_when_peace_ends_their_last_active_war(
     assert game.logs.filter(text="Hamilcar withdrew following the peace.").exists()
 
 
-
 @pytest.mark.django_db
 def test_captives_of_a_war_that_sues_for_peace_are_killed(
     basic_game: Game, resolver: FakeRandomResolver
@@ -2364,7 +2361,6 @@ def test_new_alliance_ignores_a_war_without_a_card(
     civil_war.refresh_from_db()
     assert War.objects.get(id=punic_war.id).status == War.Status.DEFEATED
     assert civil_war.status == War.Status.ACTIVE
-
 
 
 @pytest.mark.django_db

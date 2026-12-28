@@ -1,7 +1,8 @@
-from typing import List, Optional, Sequence
+from typing import List, Sequence
 
+from rorapp.helpers.hot.active_motion import senator_is_named_in_active_motion
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
-from rorapp.models import Measure, Province, Senator
+from rorapp.models import Measure, Motion, Province, Senator
 
 PROPOSAL_PREFIX = "Elect governor of "
 
@@ -26,7 +27,9 @@ def holds_major_office(senator: Senator) -> bool:
     return any(senator.has_title(title) for title in MAJOR_OFFICES)
 
 
-def governor_candidates(senators: Sequence[Senator]) -> List[Senator]:
+def governor_candidates(
+    senators: Sequence[Senator], motions: List[Motion]
+) -> List[Senator]:
     # The Senate fills a governorship from its membership in Rome, and the holder
     # of a Major Office may not be proposed as a Governor (1.09.5)
     return sorted(
@@ -36,7 +39,7 @@ def governor_candidates(senators: Sequence[Senator]) -> List[Senator]:
             if senator.alive
             and senator.location == "Rome"
             and not holds_major_office(senator)
-            and not senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+            and not senator_is_named_in_active_motion(motions, senator.id)
         ],
         key=lambda senator: senator.family_name,
     )
@@ -120,7 +123,6 @@ def requires_consent(
     )
 
 
-
 def is_sole_candidate(
     province: Province,
     vacant: Sequence[Province],
@@ -154,5 +156,3 @@ def needs_election_vote(
     if not remaining:
         return False
     return not is_sole_candidate(province, vacant, candidates, defeated_measures)
-
-

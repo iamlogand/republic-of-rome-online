@@ -1,11 +1,15 @@
 from typing import Any, Dict, List
+
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
-from rorapp.helpers.cold.active_motion import get_disbanded_numbers, get_defeated_measures
-from rorapp.models import Faction, Fleet, Game, Legion, Measure, Senator
-from tests.helpers import create_test_motion
+from rorapp.helpers.cold.active_motion import (
+    get_defeated_measures,
+    get_disbanded_numbers,
+)
+from rorapp.models import Fleet, Game, Legion, Measure
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _pass_motion(
@@ -24,9 +28,7 @@ def _pass_motion(
         measure_type=measure_type,
         parameters=parameters,
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, resolver)
 
 

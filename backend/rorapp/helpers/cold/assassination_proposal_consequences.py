@@ -10,10 +10,6 @@ def death_record(senator: Senator) -> Dict[str, Any]:
     """
     Capture the role a senator holds in the proposal before he dies.
 
-    Consults the motion's senator_roles rather than the senator's status items,
-    so that Senator.StatusItem.NAMED_IN_PROPOSAL can be applied freely for
-    display without affecting whether a death voids the motion (#797).
-
     During a suspension the SUSPENDED motion retains the original senator_roles,
     so we check only that motion — the VOTING motion belongs to the interrupting
     prosecution and must not influence the suspended proposal's outcome.

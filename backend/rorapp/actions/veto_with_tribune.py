@@ -1,22 +1,27 @@
 from typing import Any, Dict, List, Optional
+
+from rorapp.actions.helpers.cold.tribune import faction_has_tribune, spend_tribune
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import (
     compute_motion_description as compute_motion_description_cold,
+)
+from rorapp.helpers.cold.active_motion import (
     get_voting_motion as get_voting_motion_cold,
+)
+from rorapp.helpers.cold.active_motion import (
     has_active_proposal as has_active_proposal_cold,
 )
+from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
+from rorapp.helpers.cold.end_prosecutions import end_prosecutions
 from rorapp.helpers.hot.active_motion import (
-    compute_motion_description,
+    faction_is_done_voting,
     get_voting_motion,
     has_active_proposal,
     motion_has_measure_type,
 )
-from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
-from rorapp.helpers.cold.end_prosecutions import end_prosecutions
-from rorapp.actions.helpers.cold.tribune import faction_has_tribune, spend_tribune
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 
 
@@ -39,7 +44,7 @@ class VetoWithTribuneAction(ActionBase):
             != Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
             and has_active_proposal(game_state.motions)
             and faction_has_tribune(faction, game_state.senators)
-            and not faction.has_status_item(FactionStatusItem.DONE)
+            and not faction_is_done_voting(game_state.motions, faction.id)
         ):
             return None
 

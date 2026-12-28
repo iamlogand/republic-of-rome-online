@@ -19,7 +19,6 @@ def assign_governor(province: Province, senator: Senator) -> None:
     # An elected Governor leaves Rome immediately without participating in any
     # remaining Senate votes (1.09.5)
     senator.location = province.name
-    senator.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
     senator.remove_title(Senator.Title.HRAO)
     senator.remove_title(Senator.Title.PRESIDING_MAGISTRATE)

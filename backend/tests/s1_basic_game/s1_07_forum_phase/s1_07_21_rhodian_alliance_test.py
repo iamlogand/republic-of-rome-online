@@ -1,19 +1,19 @@
 from typing import List
 
 import pytest
+
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.effects.helpers.cold.rhodian_alliance import RHODIAN_FLEETS
 from rorapp.effects.initiative_first import InitiativeFirstEffect
 from rorapp.engine import tick
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import get_disbanded_numbers
-from rorapp.effects.helpers.cold.rhodian_alliance import RHODIAN_FLEETS
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import get_disbanded_numbers
 from rorapp.measures.reject_rhodian_alliance import RejectRhodianAllianceMeasure
 from rorapp.models import Campaign, Faction, Fleet, Game, Measure, Senator, War
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_initiative_roll(game: Game) -> None:
@@ -48,9 +48,7 @@ def _vote_on_rejection(game: Game, resolver: FakeRandomResolver, yea: int, nay: 
         votes_nay=nay,
         measure_type=Measure.Type.REJECT_RHODIAN_ALLIANCE,
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, resolver)
 
 

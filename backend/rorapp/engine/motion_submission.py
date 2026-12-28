@@ -77,21 +77,11 @@ def submit_motion_for_voting(
     motion.save(update_fields=["status"])
 
     # Mark named senators
-    senators = list(Senator.objects.filter(game=game, alive=True))
     named_ids: set[int] = set()
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
         if measure_cls:
             named_ids.update(measure_cls.get_named_senator_ids(measure.parameters))
-    for senator in senators:
-        if senator.id in named_ids:
-            senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    Senator.objects.bulk_update(
-        [s for s in senators if s.id in named_ids], ["status_items"]
-    )
-
-    # Record named senators on the motion itself so that the death-voids-motion
-    # logic can consult the motion directly, independent of senator status items.
     for senator_id in named_ids:
         motion.add_senator_role(senator_id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
     if named_ids:

@@ -1,11 +1,12 @@
 import pytest
+
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import get_defeated_measures, has_active_proposal
+from rorapp.helpers.cold.active_motion import get_defeated_measures
 from rorapp.measures.elect_dictator import ElectDictatorMeasure
 from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
@@ -35,9 +36,10 @@ def test_dictator_election_passed_appoints_dictator(basic_game: Game, resolver: 
         measure_type=Measure.Type.ELECT_DICTATOR,
         parameters={"senator": julius.id},
     )
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
     for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+        motion.faction_abstain(faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
 
     # Act
     tick(game.id, resolver)
@@ -58,9 +60,10 @@ def test_dictator_election_failed_adds_to_defeated_proposals(basic_game: Game, r
         measure_type=Measure.Type.ELECT_DICTATOR,
         parameters={"senator": julius.id},
     )
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
     for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+        motion.faction_abstain(faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
 
     # Act
     tick(game.id, resolver)

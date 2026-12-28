@@ -5,7 +5,8 @@ from rorapp.helpers.cold.special_major_prosecution import (
     conclude_special_major_prosecution,
     log_prosecution_cancelled,
 )
-from rorapp.models import Game, Senator
+from rorapp.helpers.hot.active_motion import get_senator_with_role
+from rorapp.models import Game, Motion
 
 
 class CancelSpecialMajorProsecutionEffect(EffectBase):
@@ -15,14 +16,18 @@ class CancelSpecialMajorProsecutionEffect(EffectBase):
     def validate(cls, game_state: GameStateSnapshot) -> bool:
         # An assassination may be attempted during a trial (1.09.7), so the
         # accused can be killed before the senate reaches a verdict
+        trial = game_state.game.current_prosecution
+        accused = get_senator_with_role(
+            game_state.senators, game_state.motions, Motion.SenatorRole.ACCUSED
+        )
         return (
             game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase
-            == Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
-            and bool(game_state.game.special_major_prosecutions)
-            and not any(
-                s.has_status_item(Senator.StatusItem.ACCUSED)
-                for s in game_state.senators
+            and game_state.game.sub_phase == Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
+            and trial is not None
+            and (
+                accused is None
+                or not accused.alive
+                or accused.generation != trial["accused_generation"]
             )
         )
 

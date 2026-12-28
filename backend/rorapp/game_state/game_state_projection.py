@@ -37,6 +37,7 @@ class GameStateProjection(GameStateBase):
         self.fleets: List[Fleet] = [copy.deepcopy(f) for f in snapshot.fleets]
         self.game: Game = copy.deepcopy(snapshot.game)
         self.legions: List[Legion] = [copy.deepcopy(l) for l in snapshot.legions]
+        self.executing_motion: Motion | None = None
         self.motions: List[Motion] = [copy.deepcopy(m) for m in snapshot.motions]
         self.provinces: List[Province] = [copy.deepcopy(p) for p in snapshot.provinces]
         self.senators: List[Senator] = [copy.deepcopy(s) for s in snapshot.senators]
@@ -45,7 +46,7 @@ class GameStateProjection(GameStateBase):
         self._next_id = -1
 
         # Snapshot initial field values for dirty-checking in persist_projection
-        self._initial_state: dict[int, dict] = {}
+        self._initial_state: dict[tuple[type, int], dict] = {}
         all_lists: list[list[Any]] = [
             self.campaigns,
             self.enemy_leaders,
@@ -59,7 +60,7 @@ class GameStateProjection(GameStateBase):
         for obj_list in all_lists:
             for obj in obj_list:
                 if obj.id is not None and obj.id > 0:
-                    self._initial_state[obj.id] = field_snapshot(obj)
+                    self._initial_state[type(obj), obj.id] = field_snapshot(obj)
 
         # Track initial IDs per list for deletion detection in persist_projection
         self._initial_ids: dict[str, set[int]] = {

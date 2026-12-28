@@ -1,25 +1,26 @@
 from typing import List, Tuple
 
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.hot.active_motion import has_unavailable_proposal
-from rorapp.helpers.hot.game_data import load_land_bills
 from rorapp.helpers.cold.proposal_available import (
     LAND_BILL_EFFECT,
     LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED,
     LAND_BILL_TYPES,
 )
-from rorapp.measures.helpers.cold.proposal_available import land_bill_repeal_proposal_available
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
+from rorapp.helpers.hot.game_data import load_land_bills
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
+from rorapp.measures.helpers.cold.proposal_available import (
+    land_bill_repeal_proposal_available,
+)
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
-import rorapp.measures.meta.measure_available_reasons as R
-import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
 
 
 class RepealLandBillMeasure(MeasureBase):
-
     class PARAMETER_SCHEMA(ParameterSchema):
         bill_type: str | None = None
         sponsor: int | None = None
@@ -40,8 +41,9 @@ class RepealLandBillMeasure(MeasureBase):
     @classmethod
     def _sponsor_options(cls, projection: GameStateProjection) -> list:
         bill_types = cls._repealable_bill_types(projection)
-        min_pops = [LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bt, 0) for bt in bill_types]
-        min_pop_any = min(min_pops) if min_pops else 0
+        min_pops = [
+            LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bt, 0) for bt in bill_types
+        ]
         min_pop_all = max(min_pops) if min_pops else 0
 
         def ineligibility_reasons(s):
@@ -112,6 +114,16 @@ class RepealLandBillMeasure(MeasureBase):
         valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
         valid_sponsor_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
 
+        # A land bill remains on the floor if a named sponsor dies during voting.
+        motion = projection.executing_motion
+        if motion:
+            valid_sponsor_ids.update(
+                s.id
+                for s in projection.senators
+                if not s.alive
+                and motion.has_senator_role(s.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+            )
+
         bill_type = parameters.get("bill_type")
         sponsor_id = parameters.get("sponsor")
 
@@ -126,10 +138,8 @@ class RepealLandBillMeasure(MeasureBase):
             errors.append(V.INVALID_SPONSOR)
         elif bill_type:
             min_pop = LAND_BILL_REPEAL_SPONSOR_POP_REQUIRED.get(bill_type, 0)
-            sponsor = next(
-                (s for s in projection.senators if s.id == sponsor_id), None
-            )
-            if sponsor and sponsor.popularity < min_pop:
+            sponsor = next((s for s in projection.senators if s.id == sponsor_id), None)
+            if sponsor and sponsor.alive and sponsor.popularity < min_pop:
                 errors.append(V.sponsor_needs_popularity(min_pop, bill_type))
 
         return errors
@@ -175,10 +185,8 @@ class RepealLandBillMeasure(MeasureBase):
             )
 
         # Apply sponsor popularity loss
-        sponsor = next(
-            (s for s in projection.senators if s.id == sponsor_id), None
-        )
-        if sponsor:
+        sponsor = next((s for s in projection.senators if s.id == sponsor_id), None)
+        if sponsor and sponsor.alive:
             sponsor_pop_loss = bill["repeal_sponsor_popularity_loss"]
             pop_change = sponsor.change_popularity(-sponsor_pop_loss)
             if pop_change != 0:

@@ -2,6 +2,7 @@ from typing import Iterable, List, Optional
 
 from rorapp.helpers.hot.text import pluralize
 from rorapp.models import Senator
+from rorapp.models.motion import Motion
 
 CONSUL_FOR_LIFE_PREFIX = "Elect Consul for Life "
 
@@ -34,18 +35,21 @@ def get_consul_for_life(senators) -> Optional[Senator]:
 
 # The nominee adds his influence to his own vote total (1.09.821)
 def consul_for_life_vote_bonus(
-    senator: Senator, is_consul_for_life_vote: bool
+    senator: Senator, is_consul_for_life_vote: bool, motion: Optional[Motion] = None
 ) -> int:
     if (
         is_consul_for_life_vote
-        and senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+        and motion is not None
+        and motion.has_senator_role(senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
     ):
         return senator.influence
     return 0
 
 
 def consul_for_life_vote_bonus_message(
-    voting_senators: Iterable[Senator], is_consul_for_life_vote: bool
+    voting_senators: Iterable[Senator],
+    is_consul_for_life_vote: bool,
+    motion: Optional[Motion] = None,
 ) -> str:
     """Describe the influence the nominee added to his own vote total (1.09.821).
 
@@ -54,7 +58,7 @@ def consul_for_life_vote_bonus_message(
     """
 
     for senator in voting_senators:
-        bonus = consul_for_life_vote_bonus(senator, is_consul_for_life_vote)
+        bonus = consul_for_life_vote_bonus(senator, is_consul_for_life_vote, motion)
         if bonus > 0:
             return (
                 f"{senator.display_name} added {pluralize(bonus, 'vote')} to his "

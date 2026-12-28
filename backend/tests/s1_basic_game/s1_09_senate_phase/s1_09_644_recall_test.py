@@ -1,15 +1,27 @@
 from typing import List
 
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import run_measure_pipeline, tick
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.meta.measure_validate_reasons import INVALID_CAMPAIGN
 from rorapp.measures.recall_forces import RecallForcesMeasure
 from rorapp.measures.replace_proconsul import ReplaceProconsulMeasure
-from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
-from tests.helpers import create_test_motion
+from rorapp.models import (
+    AvailableAction,
+    Campaign,
+    Fleet,
+    Game,
+    Legion,
+    Log,
+    Measure,
+    Motion,
+    Senator,
+    War,
+)
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_pass_recall_proposal(game: Game, proconsul: Senator, campaign: Campaign, war: War, legions: List[Legion]):
@@ -25,9 +37,7 @@ def _setup_pass_recall_proposal(game: Game, proconsul: Senator, campaign: Campai
             "recall_commander": True,
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, FakeRandomResolver())
 
 
@@ -59,14 +69,23 @@ def _setup_replace(game: Game):
     return proconsul, field_consul, war
 
 
-def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: Senator, war: War, recently_deployed: bool = False, recently_reinforced: bool = False) -> Campaign:
+def _setup_campaign_forces(game: Game, campaign: Campaign):
+    for number in range(1, 11):
+        Legion.objects.create(game=game, number=number, campaign=campaign)
+    for number in range(1, 6):
+        Fleet.objects.create(game=game, number=number, campaign=campaign)
+
+
+def _setup_pass_replace_proposal(
+    game: Game, proconsul: Senator, field_consul: Senator, war: War
+) -> Campaign:
     campaign = Campaign.objects.create(
         game=game,
         commander=proconsul,
         war=war,
-        recently_deployed=recently_deployed,
-        recently_reinforced=recently_reinforced,
+        recently_deployed=False,
     )
+    _setup_campaign_forces(game, campaign)
     game.refresh_from_db()
     create_test_motion(
         game,
@@ -77,9 +96,7 @@ def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: S
             "new_commander": field_consul.id,
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     resolver = FakeRandomResolver()
     tick(game.id, resolver)
     return campaign
@@ -104,9 +121,7 @@ def test_voted_recall_returns_proconsul_without_units_to_rome(
             "recall_commander": True,
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -190,6 +205,7 @@ def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_camp
     proconsul.add_title(Senator.Title.PRIOR_CONSUL)
     proconsul.save()
     presiding_magistrate = Senator.objects.get(game=game, family_name="Cornelius")
+    _setup_campaign_forces(game, campaign)
     create_test_motion(
         game,
         votes_yea=15,
@@ -199,12 +215,12 @@ def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_camp
             "new_commander": presiding_magistrate.id,
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
+    resolver = FakeRandomResolver()
+    resolver.dice_rolls = [18]
 
     # Act
-    tick(game.id, FakeRandomResolver())
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -234,10 +250,19 @@ def test_recently_deployed_proconsul_cannot_be_replaced(senate_game: Game):
     game = senate_game
     proconsul, field_consul, war = _setup_replace(game)
 
+    campaign = Campaign.objects.create(
+        game=game, commander=proconsul, war=war, recently_deployed=True
+    )
+    _setup_campaign_forces(game, campaign)
+
     # Act
-    campaign = _setup_pass_replace_proposal(game, proconsul, field_consul, war, recently_deployed=True)
+    errors = ReplaceProconsulMeasure.validate(
+        GameStateProjection(GameStateSnapshot(game.id)),
+        {"campaign": campaign.id, "new_commander": field_consul.id},
+    )
 
     # Assert
+    assert INVALID_CAMPAIGN in errors
     campaign.refresh_from_db()
     assert campaign.commander_id == proconsul.id
 
@@ -248,10 +273,23 @@ def test_recently_reinforced_proconsul_cannot_be_replaced(senate_game: Game):
     game = senate_game
     proconsul, field_consul, war = _setup_replace(game)
 
+    campaign = Campaign.objects.create(
+        game=game,
+        commander=proconsul,
+        war=war,
+        recently_deployed=False,
+        recently_reinforced=True,
+    )
+    _setup_campaign_forces(game, campaign)
+
     # Act
-    campaign = _setup_pass_replace_proposal(game, proconsul, field_consul, war, recently_reinforced=True)
+    errors = ReplaceProconsulMeasure.validate(
+        GameStateProjection(GameStateSnapshot(game.id)),
+        {"campaign": campaign.id, "new_commander": field_consul.id},
+    )
 
     # Assert
+    assert INVALID_CAMPAIGN in errors
     campaign.refresh_from_db()
     assert campaign.commander_id == proconsul.id
 
@@ -506,5 +544,3 @@ def test_replacement_rejects_missing_fleet_support(proconsul_campaign: Game):
 
     # Assert
     assert len(errors) > 0
-
-

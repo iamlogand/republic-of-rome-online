@@ -1,11 +1,20 @@
 import pytest
+
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import has_active_proposal, get_voting_motion, get_defeated_measures
-from rorapp.models import Faction, Fleet, Game, Legion, Measure, Motion, Senator, War
+from rorapp.helpers.cold.active_motion import (
+    get_defeated_measures,
+    get_voting_motion,
+    has_active_proposal,
+)
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_done_voting,
+    senator_is_named_in_active_motion,
+)
+from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -25,8 +34,6 @@ def test_proposer_faction_can_veto_own_proposal(
     )
     pm_faction.cards = ["tribune"]
     pm_faction.save()
-
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
 
@@ -54,8 +61,6 @@ def test_pm_faction_can_veto_tribune_proposal(
     )
     pm_faction.cards = ["tribune"]
     pm_faction.save()
-
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
 
@@ -112,8 +117,6 @@ def test_faction_without_tribune_cannot_veto(
     non_pm_faction.cards = []
     non_pm_faction.save()
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-
     snapshot = GameStateSnapshot(game.id)
 
     # Act
@@ -138,10 +141,10 @@ def test_faction_that_is_done_cannot_veto(
         )
     )
     non_pm_faction.cards = ["tribune"]
-    non_pm_faction.add_status_item(FactionStatusItem.DONE)
     non_pm_faction.save()
-
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
+    motion.faction_abstain(non_pm_faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
 
     snapshot = GameStateSnapshot(game.id)
 
@@ -226,12 +229,13 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
             s.has_title(Senator.Title.PRESIDING_MAGISTRATE) for s in f.senators.all()
         )
     )
-    pm_faction.add_status_item(FactionStatusItem.DONE)
-    pm_faction.save()
     non_pm_faction = next(f for f in factions if f.id != pm_faction.id)
     non_pm_faction.cards = ["tribune"]
-    non_pm_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
     non_pm_faction.save()
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
+    motion.faction_abstain(pm_faction.id, [])
+    motion.call_faction_to_vote(non_pm_faction.id)
+    motion.save(update_fields=["faction_voting_states"])
 
     # Act
     submit_action(
@@ -239,10 +243,10 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
     )
 
     # Assert
-    pm_faction.refresh_from_db()
-    non_pm_faction.refresh_from_db()
-    assert not pm_faction.has_status_item(FactionStatusItem.DONE)
-    assert not non_pm_faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
+    motion.refresh_from_db()
+    assert motion.status == Motion.Status.VETOED
+    assert not faction_is_done_voting([motion], pm_faction.id)
+    assert not any_faction_called_to_vote([motion])
 
 
 @pytest.mark.django_db
@@ -251,7 +255,7 @@ def test_faction_can_veto_while_called_to_vote(
 ):
     # Arrange
     game = senate_game
-    create_test_motion(game)
+    motion = create_test_motion(game)
     non_pm_faction = next(
         f
         for f in Faction.objects.filter(game=game)
@@ -260,10 +264,9 @@ def test_faction_can_veto_while_called_to_vote(
         )
     )
     non_pm_faction.cards = ["tribune"]
-    non_pm_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
     non_pm_faction.save()
-
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+    motion.call_faction_to_vote(non_pm_faction.id)
+    motion.save(update_fields=["faction_voting_states"])
 
     snapshot = GameStateSnapshot(game.id)
 
@@ -293,8 +296,9 @@ def test_veto_clears_named_in_proposal_status(
     non_pm_faction.save()
     named_senator = Senator.objects.filter(game=game).first()
     assert named_senator is not None
-    named_senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    named_senator.save()
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
+    motion.add_senator_role(named_senator.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
 
     # Act
     submit_action(
@@ -302,8 +306,9 @@ def test_veto_clears_named_in_proposal_status(
     )
 
     # Assert
-    named_senator.refresh_from_db()
-    assert not named_senator.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+    motion.refresh_from_db()
+    assert motion.status == Motion.Status.VETOED
+    assert not senator_is_named_in_active_motion([motion], named_senator.id)
 
 
 @pytest.mark.django_db
@@ -331,5 +336,3 @@ def test_veto_with_free_tribune_removes_status_not_card(
     assert not free_tribune_senator.has_status_item(Senator.StatusItem.FREE_TRIBUNE)
     faction.refresh_from_db()
     assert "tribune" not in faction.cards
-
-

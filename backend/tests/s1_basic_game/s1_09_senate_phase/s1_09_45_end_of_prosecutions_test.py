@@ -1,17 +1,11 @@
 import pytest
+
 from rorapp.classes.concession import Concession
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
 from rorapp.helpers.cold.end_prosecutions import end_prosecutions
-from rorapp.models import Faction, Game, Senator
-
-
-def _setup_all_factions_done(game: Game):
-    for f in Faction.objects.filter(game=game):
-        f.remove_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        f.add_status_item(FactionStatusItem.DONE)
-        f.save()
+from rorapp.models import Faction, Game, Measure, Motion, Senator
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.mark.django_db
@@ -23,20 +17,17 @@ def test_prosecution_advances_past_governor_elections_when_no_provinces_exist(
     senators = list(Senator.objects.filter(game=game, alive=True))
 
     def run_prosecution(accused, prosecutor, proposal_suffix):
-        game_fresh = Game.objects.get(id=game.id)
-        game_fresh.current_proposal = (
-            f"Prosecute {accused.display_name} for {proposal_suffix}"
+        motion = create_test_motion(
+            Game.objects.get(id=game.id),
+            votes_yea=20,
+            votes_nay=0,
+            measure_type=Measure.Type.MINOR_PROSECUTION,
+            parameters={"accused": accused.id, "prosecutor": prosecutor.id},
         )
-        game_fresh.votes_yea = 20
-        game_fresh.votes_nay = 0
-        game_fresh.save()
-        accused_db = Senator.objects.get(id=accused.id)
-        accused_db.add_status_item(Senator.StatusItem.ACCUSED)
-        accused_db.save()
-        prosecutor_db = Senator.objects.get(id=prosecutor.id)
-        prosecutor_db.add_status_item(Senator.StatusItem.PROSECUTOR)
-        prosecutor_db.save()
-        _setup_all_factions_done(game)
+        motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
+        motion.add_senator_role(prosecutor.id, Motion.SenatorRole.PROSECUTOR)
+        motion.save(update_fields=["senator_roles"])
+        complete_voting(game)
         tick(game.id, resolver)
 
     # Act

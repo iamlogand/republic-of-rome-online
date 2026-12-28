@@ -1,12 +1,15 @@
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, List, Optional
+
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import has_active_proposal
-from rorapp.helpers.hot.governor_election import governor_candidates, open_governorships
 from rorapp.helpers.cold.senate_proposal import get_presiding_magistrate
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    has_active_proposal,
+)
+from rorapp.helpers.hot.governor_election import governor_candidates, open_governorships
+from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class CloseGovernorElectionsAction(ActionBase):
@@ -26,10 +29,7 @@ class CloseGovernorElectionsAction(ActionBase):
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
             and not has_active_proposal(game_state.motions)
-            and not any(
-                f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-                for f in game_state.factions
-            )
+            and not any_faction_called_to_vote(game_state.motions)
         ):
             return None
 
@@ -46,7 +46,7 @@ class CloseGovernorElectionsAction(ActionBase):
         # May only close once all vacant provinces are filled or exhausted (1.09.5)
         if open_governorships(
             game_state.provinces,
-            governor_candidates(game_state.senators),
+            governor_candidates(game_state.senators, game_state.motions),
             game_state.defeated_measures,
         ):
             return None
@@ -67,7 +67,6 @@ class CloseGovernorElectionsAction(ActionBase):
                 field_descriptors=[],
             )
         ]
-
 
     @classmethod
     def execute(

@@ -1,10 +1,10 @@
 import pytest
+
 from rorapp.classes.concession import Concession
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.models import Game, Measure, Senator, War
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.mark.django_db
@@ -26,9 +26,7 @@ def test_armaments_earns_revenue_when_legions_raised(senate_game: Game, resolver
         parameters={"legion_count": 5, "fleet_count": 0},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -57,9 +55,7 @@ def test_ship_building_earns_revenue_when_fleets_raised(senate_game: Game, resol
         parameters={"legion_count": 0, "fleet_count": 4},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -87,9 +83,7 @@ def test_armaments_reveals_corrupt_bar_when_forces_raised(senate_game: Game, res
         parameters={"legion_count": 2, "fleet_count": 0},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -134,9 +128,7 @@ def test_captive_armaments_holder_does_not_earn_revenue_when_legions_raised(
         parameters={"legion_count": 5, "fleet_count": 0},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)

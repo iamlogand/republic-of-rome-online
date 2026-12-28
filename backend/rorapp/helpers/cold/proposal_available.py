@@ -1,17 +1,17 @@
 from typing import List, Tuple
 
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
-from rorapp.helpers.hot.game_properties import get_available_concessions
 from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
     has_unavailable_proposal,
 )
+from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
 from rorapp.helpers.hot.consul_for_life import (
     get_consul_for_life,
     get_eligible_consul_for_life_candidates,
 )
 from rorapp.helpers.hot.game_data import load_land_bills
+from rorapp.helpers.hot.game_properties import get_available_concessions
 from rorapp.helpers.hot.governor_election import (
     governor_candidates,
     nominatable_provinces,
@@ -34,6 +34,7 @@ def _consul_for_life_proposed(game_state) -> bool:
     """Check if consul for life was proposed."""
     return game_state.consul_for_life_proposed
 
+
 _LAND_BILLS = load_land_bills()
 
 
@@ -45,9 +46,7 @@ def consular_election_proposal_available(game_state) -> bool:
 
 
 def censor_election_proposal_available(game_state) -> bool:
-    return not any(
-        f.has_status_item(FactionStatusItem.CALLED_TO_VOTE) for f in game_state.factions
-    )
+    return not any_faction_called_to_vote(game_state.motions)
 
 
 def dictator_election_proposal_available(game_state) -> bool:
@@ -59,23 +58,18 @@ def consul_for_life_proposal_available(game_state) -> bool:
         return False
     if get_consul_for_life(game_state.senators) is not None:
         return False
-    if any(
-        f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        for f in game_state.factions
-    ):
+    if any_faction_called_to_vote(game_state.motions):
         return False
     return bool(get_eligible_consul_for_life_candidates(game_state.senators))
 
 
 def governor_election_proposal_available(game_state) -> bool:
-    if any(
-        f.has_status_item(FactionStatusItem.CALLED_TO_VOTE) for f in game_state.factions
-    ):
+    if any_faction_called_to_vote(game_state.motions):
         return False
     return bool(
         nominatable_provinces(
             game_state.provinces,
-            governor_candidates(game_state.senators),
+            governor_candidates(game_state.senators, game_state.motions),
             _defeated_measures(game_state),
         )
     )

@@ -1,10 +1,22 @@
 import pytest
+
 from rorapp.engine import execute_motion
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.measures.deploy_forces import DeployForcesMeasure
 from rorapp.measures.disband_forces import DisbandForcesMeasure
-from rorapp.models import Campaign, EnemyLeader, Fleet, Game, Legion, Log, Measure, Motion, Senator, War
+from rorapp.models import (
+    Campaign,
+    EnemyLeader,
+    Fleet,
+    Game,
+    Legion,
+    Log,
+    Measure,
+    Motion,
+    Senator,
+    War,
+)
 
 
 def _execute_deploy(game: Game, parameters: dict) -> None:
@@ -100,7 +112,7 @@ def test_join_existing_campaign(senate_game: Game):
         "commander": field_consul.id,
         "war": war.id,
         "legion_ids": [legions[0].id],
-        "fleet_ids": [],
+        "fleet_ids": [f.id for f in fleets],
     }
 
     # Act
@@ -127,7 +139,7 @@ def test_dictator_with_master_of_horse(senate_game: Game):
         "commander": dictator.id,
         "war": war.id,
         "legion_ids": [legions[0].id],
-        "fleet_ids": [],
+        "fleet_ids": [f.id for f in fleets],
     }
 
     # Act
@@ -181,7 +193,7 @@ def test_imminent_war_activation(senate_game: Game):
         "commander": field_consul.id,
         "war": war.id,
         "legion_ids": [legions[0].id],
-        "fleet_ids": [],
+        "fleet_ids": [f.id for f in fleets],
     }
 
     # Act
@@ -210,7 +222,7 @@ def test_presiding_magistrate_departure_closes_senate(senate_game: Game):
         "commander": rome_consul.id,
         "war": war.id,
         "legion_ids": [legions[0].id],
-        "fleet_ids": [],
+        "fleet_ids": [f.id for f in fleets],
     }
 
     # Act
@@ -237,9 +249,6 @@ def test_presiding_magistrate_departure_closes_senate(senate_game: Game):
     )
     assert new_hrao is not None
     assert new_hrao.id != rome_consul.id
-
-
-
 
 
 @pytest.mark.django_db
@@ -347,9 +356,6 @@ def test_disbanding_forces_is_unavailable_without_reserve_forces(senate_game: Ga
 
     # Assert
     assert not available
-
-
-
 
 
 @pytest.mark.django_db

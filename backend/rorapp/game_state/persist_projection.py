@@ -34,7 +34,8 @@ def persist_projection(projection: GameStateProjection) -> None:
 
     # First pass: save new objects (placeholder negative IDs) to get real IDs
     id_map: dict[int, int] = {}
-    newly_created: set[int] = set()
+    # Primary keys are unique only within a model.
+    newly_created: set[tuple[type, int]] = set()
     for _key, _model_cls, obj_list in ordered_lists:
         for obj in obj_list:
             if obj.id is not None and obj.id < 0:
@@ -43,15 +44,16 @@ def persist_projection(projection: GameStateProjection) -> None:
                 obj.id = None
                 obj.save()
                 id_map[placeholder_id] = obj.id
-                newly_created.add(obj.id)
+                newly_created.add((type(obj), obj.id))
 
     # Second pass: remap any references to placeholder IDs, then save only changed objects
     for _key, _model_cls, obj_list in ordered_lists:
         for obj in obj_list:
-            if obj.id in newly_created:
+            key = (type(obj), obj.id)
+            if key in newly_created:
                 continue
             _remap_foreign_keys(obj, id_map)
-            initial = projection._initial_state.get(obj.id)
+            initial = projection._initial_state.get(key)
             if initial is None or field_snapshot(obj) != initial:
                 obj.save()
 

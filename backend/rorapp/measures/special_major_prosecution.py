@@ -1,17 +1,16 @@
 from typing import List, Tuple
 
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.hot.prosecution_eligible import has_major_prosecution_target
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.helpers.hot.text import pluralize, possessive
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
-import rorapp.measures.meta.measure_available_reasons as R
-import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
 class SpecialMajorProsecutionMeasure(MeasureBase):
-
     class PARAMETER_SCHEMA(ParameterSchema):
         accused: int | None = None
 
@@ -115,14 +114,9 @@ class SpecialMajorProsecutionMeasure(MeasureBase):
             return
 
         accused = Senator.objects.get(game=game, id=accused_id)
-        accused.add_status_item(Senator.StatusItem.ACCUSED)
-        accused.save()
-
         motion.add_senator_role(accused_id, Motion.SenatorRole.ACCUSED)
-        motion.save(update_fields=["senator_roles"])
-
         motion.vote_modifiers["accused_influence_nay"] = accused.influence
-        motion.save(update_fields=["vote_modifiers"])
+        motion.save(update_fields=["senator_roles", "vote_modifiers"])
 
         if accused.influence > 0:
             Log.create_object(

@@ -1,9 +1,7 @@
 import pytest
-from rorapp.actions.advanced_vote import AdvancedVoteAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action
-from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.models import Faction, Game, Senator
 from tests.helpers import create_test_motion
 
@@ -15,8 +13,8 @@ def test_bought_votes_added_to_yea_count(basic_game: Game, resolver: FakeRandomR
     basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     target = senators[0]
     bought = 2
@@ -46,10 +44,10 @@ def test_bought_votes_deducted_from_senator_talents(basic_game: Game, resolver: 
     # Arrange
     basic_game.phase = Game.Phase.SENATE
     basic_game.save()
-    create_test_motion(basic_game)
+    motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     target = senators[0]
     initial_talents = 5
@@ -102,8 +100,8 @@ def test_multiple_senators_buy_votes_independently(basic_game: Game, resolver: F
     basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     bought_0, bought_1 = 2, 4
     senators[0].talents = 3

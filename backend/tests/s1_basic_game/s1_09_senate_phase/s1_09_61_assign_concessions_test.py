@@ -1,10 +1,10 @@
 import pytest
+
 from rorapp.classes.concession import Concession
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.models import Game, Measure, Senator
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.mark.django_db
@@ -22,9 +22,7 @@ def test_award_concession_vote_passes(senate_game: Game, resolver: FakeRandomRes
         parameters={"concession": Concession.MINING.value, "senator": senator.id},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -51,9 +49,7 @@ def test_award_concession_vote_fails(senate_game: Game, resolver: FakeRandomReso
         parameters={"concession": Concession.MINING.value, "senator": senator.id},
     )
 
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)

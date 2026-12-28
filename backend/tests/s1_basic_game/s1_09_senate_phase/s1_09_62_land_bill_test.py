@@ -1,5 +1,5 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
@@ -8,7 +8,7 @@ from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import has_unavailable_proposal
 from rorapp.measures.pass_land_bill import PassLandBillMeasure
 from rorapp.models import Game, Measure, Senator
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_land_bill_vote(game: Game, bill_type: str, yea: int, nay: int) -> tuple:
@@ -25,11 +25,9 @@ def _setup_land_bill_vote(game: Game, bill_type: str, yea: int, nay: int) -> tup
             "sponsor": sponsor.id,
             "cosponsor": cosponsor.id,
         },
-        senator_roles={"named": [sponsor.id, cosponsor.id]},
+        named_senator_ids=[sponsor.id, cosponsor.id],
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     return sponsor, cosponsor
 
 
@@ -163,7 +161,7 @@ def test_land_bill_pass_voted_nay_reduces_popularity(
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
     cosponsor = senators[1]
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.PASS_LAND_BILL,
         parameters={
@@ -171,12 +169,12 @@ def test_land_bill_pass_voted_nay_reduces_popularity(
             "sponsor": sponsor.id,
             "cosponsor": cosponsor.id,
         },
-        senator_roles={"named": [sponsor.id, cosponsor.id]},
+        named_senator_ids=[sponsor.id, cosponsor.id],
     )
     faction = game.factions.first()
     assert faction is not None
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     voter = faction.senators.first()
     assert voter is not None
     initial_pop = voter.popularity
@@ -298,7 +296,7 @@ def test_land_bill_veto_blocks_same_type_reproposal(
             "sponsor": sponsor.id,
             "cosponsor": cosponsor.id,
         },
-        senator_roles={"named": [sponsor.id, cosponsor.id]},
+        named_senator_ids=[sponsor.id, cosponsor.id],
     )
     non_pm_faction = next(
         f

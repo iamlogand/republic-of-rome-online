@@ -6,18 +6,20 @@ from rorapp.helpers.cold.assassination_proposal_consequences import (
     death_record,
 )
 from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
-from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator, kill_senators
-from rorapp.helpers.cold.resume_interrupted_sub_phase import resume_interrupted_sub_phase
+from rorapp.helpers.cold.resume_interrupted_sub_phase import (
+    resume_interrupted_sub_phase,
+)
 from rorapp.helpers.cold.suspended_proposal import (
     resume_proposal,
     suspend_proposal,
     suspended_deaths,
 )
-from rorapp.helpers.hot.text import pluralize, possessive
 from rorapp.helpers.cold.transfer_presiding_magistrate import (
     transfer_presiding_magistrate_to_hrao,
 )
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.hot.text import pluralize, possessive
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
 PROSECUTION_REASON = "the attempted assassination of"
@@ -284,10 +286,6 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
     )
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
     motion.save(update_fields=["senator_roles"])
-
-    accused.refresh_from_db()
-    accused.add_status_item(Senator.StatusItem.ACCUSED)
-    accused.save()
 
     Log.create_object(
         game_id,

@@ -1,24 +1,23 @@
 from typing import List, Tuple
 
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.helpers.hot.active_motion import has_unavailable_proposal
-from rorapp.helpers.hot.game_data import load_land_bills
 from rorapp.helpers.cold.proposal_available import (
     LAND_BILL_EFFECT,
     LAND_BILL_TYPES,
     land_bill_proposal_available,
 )
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
+from rorapp.helpers.hot.game_data import load_land_bills
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
-import rorapp.measures.meta.measure_available_reasons as R
-import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.models import Game, Log, Measure, Motion, Senator
+from rorapp.models import Game, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
 
 
 class PassLandBillMeasure(MeasureBase):
-
     class PARAMETER_SCHEMA(ParameterSchema):
         bill_type: str | None = None
         sponsor: int | None = None
@@ -97,8 +96,22 @@ class PassLandBillMeasure(MeasureBase):
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
         errors = []
         options = cls.get_options(projection)
-        valid_bill_types = {o["id"] for o in options.get("bill_type", []) if o.get("available", True)}
-        valid_senator_ids = {o["id"] for o in options.get("sponsor", []) if o.get("available", True)}
+        valid_bill_types = {
+            o["id"] for o in options.get("bill_type", []) if o.get("available", True)
+        }
+        valid_senator_ids = {
+            o["id"] for o in options.get("sponsor", []) if o.get("available", True)
+        }
+
+        # A land bill remains on the floor if a named sponsor dies during voting.
+        motion = projection.executing_motion
+        if motion:
+            valid_senator_ids.update(
+                s.id
+                for s in projection.senators
+                if not s.alive
+                and motion.has_senator_role(s.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+            )
 
         bill_type = parameters.get("bill_type")
         sponsor = parameters.get("sponsor")
@@ -189,10 +202,8 @@ class PassLandBillMeasure(MeasureBase):
             (sponsor_id, bill["pass_sponsor_popularity"]),
             (cosponsor_id, bill["pass_cosponsor_popularity"]),
         ):
-            senator = next(
-                (s for s in projection.senators if s.id == senator_id), None
-            )
-            if senator:
+            senator = next((s for s in projection.senators if s.id == senator_id), None)
+            if senator and senator.alive:
                 pop_change = senator.change_popularity(pop_amount)
                 popularity_changes.append(
                     f"{senator.display_name} gained {pop_change} popularity"

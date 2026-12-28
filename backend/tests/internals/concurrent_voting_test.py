@@ -1,10 +1,10 @@
-import pytest
 import threading
+
+import pytest
 from rest_framework.test import APIRequestFactory, force_authenticate
-from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.helpers.cold.active_motion import get_voting_motion
-from rorapp.models import AvailableAction, Faction, Game
+
 from rorapp.engine import tick
+from rorapp.models import AvailableAction, Faction, Game
 from rorapp.views.submit_action import SubmitActionViewSet
 from tests.helpers import create_test_motion
 
@@ -18,8 +18,8 @@ def test_concurrent_vote_submissions_only_one_succeeds(basic_game: Game):
     motion = create_test_motion(game)
     initial_votes_yea = motion.votes_yea
     faction: Faction = game.factions.get(position=1)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
 
     tick(game.id)
 

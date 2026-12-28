@@ -1,6 +1,6 @@
 import pytest
+
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -12,7 +12,7 @@ from rorapp.helpers.cold.active_motion import (
 from rorapp.helpers.cold.special_major_prosecution import (
     special_major_prosecution_proposal,
 )
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -257,7 +257,9 @@ def test_faction_leader_in_rome_is_put_on_trial(
         f"Prosecute {valerius.display_name} for the attempted assassination of "
         f"{claudius.display_name}"
     )
-    assert valerius.has_status_item(Senator.StatusItem.ACCUSED)
+    motion = get_voting_motion(game)
+    assert motion is not None
+    assert motion.has_senator_role(valerius.id, Motion.SenatorRole.ACCUSED)
 
 
 @pytest.mark.django_db
@@ -523,12 +525,9 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_a_named_senator(
     # Arrange
     game = senate_game
     _, valerius, _, _ = _setup_special_prosecution(game, resolver, target_popularity=9)
-    valerius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    valerius.save()
-    create_test_motion(
-        game,
-        senator_roles={str(valerius.id): ["named_in_proposal"]},
-    )
+    motion = create_test_motion(game)
+    motion.add_senator_role(valerius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
     resolver.dice_rolls = [1, 1]
     tick(game.id, resolver)
     presiding_faction = _presiding_faction(game)
@@ -557,12 +556,9 @@ def test_suspended_proposal_is_cancelled_when_the_mob_kills_the_censor(
     _, valerius, _, furius = _setup_special_prosecution(
         game, resolver, target_popularity=-9
     )
-    furius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    furius.save()
-    create_test_motion(
-        game,
-        senator_roles={str(furius.id): ["named_in_proposal"]},
-    )
+    motion = create_test_motion(game)
+    motion.add_senator_role(furius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
     resolver.dice_rolls = [2, 1]
     resolver.mortality_chits = [[furius.code]]
     tick(game.id, resolver)
@@ -596,8 +592,10 @@ def test_conviction_does_not_cancel_a_proposal_that_did_not_name_the_accused(
     create_test_motion(game)
     tick(game.id, resolver)
     valerius.refresh_from_db()
-    valerius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    valerius.save()
+    motion = get_voting_motion(game)
+    assert motion is not None
+    motion.add_senator_role(valerius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
 
     # Act
     _vote(game, resolver, yea_positions=[2, 3])
@@ -866,12 +864,9 @@ def test_suspended_proposal_is_cancelled_when_an_assassination_kills_a_named_sen
     # Arrange
     game = senate_game
     julius = Senator.objects.get(game=game, family_name="Julius")
-    julius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    julius.save()
-    create_test_motion(
-        game,
-        senator_roles={str(julius.id): ["named_in_proposal"]},
-    )
+    motion = create_test_motion(game)
+    motion.add_senator_role(julius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
     _trial_from_attempt(game, resolver)
     junius = Senator.objects.get(game=game, family_name="Junius")
     _attempt_assassination(game, resolver, junius, julius, roll=5)
@@ -923,7 +918,6 @@ def test_next_trial_opens_with_nobody_still_called_to_vote(
     assert get_current_description(game) == special_major_prosecution_proposal(
         aurelius.display_name, julius.display_name
     )
-    assert not any(
-        f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        for f in Faction.objects.filter(game=game)
-    )
+    motion = get_voting_motion(game)
+    assert motion is not None
+    assert not motion.any_faction_called_to_vote()

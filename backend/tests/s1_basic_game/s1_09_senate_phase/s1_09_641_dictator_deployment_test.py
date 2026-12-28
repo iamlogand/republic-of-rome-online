@@ -1,9 +1,9 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.models import Campaign, Game, Legion, Measure, Senator, War
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_dictator_deploy(game: Game) -> tuple:
@@ -47,9 +47,7 @@ def _pass_proposal(game: Game, julius: Senator, valerius: Senator, war: War, leg
             "fleet_ids": [],
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     tick(game.id, resolver)
 
 
@@ -93,5 +91,3 @@ def test_campaign_master_of_horse_set_on_deployment(basic_game: Game, resolver: 
     # Assert
     campaign = Campaign.objects.get(game=game, commander=julius)
     assert campaign.master_of_horse_id == valerius.id
-
-

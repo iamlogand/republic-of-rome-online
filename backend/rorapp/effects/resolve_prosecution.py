@@ -1,13 +1,19 @@
 import math
+
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.effects.helpers.cold.motion_result import log_motion_result
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.helpers.cold.finish_prosecution import finish_prosecution
 from rorapp.helpers.cold.kill_senator import kill_senator
-from rorapp.effects.helpers.cold.motion_result import log_motion_result
+from rorapp.helpers.hot.active_motion import (
+    all_factions_done_voting,
+    get_senator_with_role,
+    motion_has_any_measure_type,
+)
+from rorapp.helpers.hot.active_motion import get_voting_motion as snapshot_voting_motion
 from rorapp.helpers.hot.text import format_list
 from rorapp.models import Game, Log, Measure, Motion, Senator
 
@@ -20,33 +26,20 @@ class ResolveProsecutionEffect(EffectBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and all(
-                f.has_status_item(FactionStatusItem.DONE) for f in game_state.factions
-            )
+            and all_factions_done_voting(game_state.motions, game_state.factions)
         ):
             return False
-        motion = Motion.objects.filter(
-            game=game_state.game, status=Motion.Status.VOTING
-        ).first()
-        if not motion:
-            return False
-        if not motion.measures.filter(
-            type__in=[
-                Measure.Type.MAJOR_PROSECUTION,
-                Measure.Type.MINOR_PROSECUTION,
-            ]
-        ).exists():
+        motion = snapshot_voting_motion(game_state.motions)
+        if not motion or not motion_has_any_measure_type(
+            motion, [Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION]
+        ):
             return False
 
-        has_accused = any(
-            s.has_status_item(Senator.StatusItem.ACCUSED)
-            for s in game_state.senators
+        return all(
+            get_senator_with_role(game_state.senators, game_state.motions, role)
+            is not None
+            for role in (Motion.SenatorRole.ACCUSED, Motion.SenatorRole.PROSECUTOR)
         )
-        has_prosecutor = any(
-            s.has_status_item(Senator.StatusItem.PROSECUTOR)
-            for s in game_state.senators
-        )
-        return has_accused and has_prosecutor
 
     @classmethod
     def execute(
@@ -64,13 +57,12 @@ class ResolveProsecutionEffect(EffectBase):
             and measure.type == Measure.Type.MAJOR_PROSECUTION
         )
         senators = Senator.objects.filter(game=game_id)
-        accused = next(
-            (s for s in senators if s.has_status_item(Senator.StatusItem.ACCUSED)), None
-        )
-        prosecutor = next(
-            (s for s in senators if s.has_status_item(Senator.StatusItem.PROSECUTOR)),
-            None,
-        )
+        accused = senators.filter(
+            id=motion.get_senator_id_with_role(Motion.SenatorRole.ACCUSED)
+        ).first()
+        prosecutor = senators.filter(
+            id=motion.get_senator_id_with_role(Motion.SenatorRole.PROSECUTOR)
+        ).first()
 
         if not accused or not prosecutor:
             return EffectResult(executed=False)
@@ -164,4 +156,3 @@ class ResolveProsecutionEffect(EffectBase):
         if motion:
             motion.status = status
             motion.save(update_fields=["status"])
-

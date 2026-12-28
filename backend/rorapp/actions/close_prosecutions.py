@@ -1,11 +1,14 @@
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, List, Optional
+
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import has_active_proposal
 from rorapp.helpers.cold.end_prosecutions import end_prosecutions
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    has_active_proposal,
+)
+from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class CloseProsecutionsAction(ActionBase):
@@ -35,11 +38,7 @@ class CloseProsecutionsAction(ActionBase):
             and censor.has_title(Senator.Title.PRESIDING_MAGISTRATE)
             and censor.faction
             and censor.faction.id == faction.id
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-            )
+            and not any_faction_called_to_vote(game_state.motions)
         ):
             return faction
         return None
@@ -58,7 +57,6 @@ class CloseProsecutionsAction(ActionBase):
                 field_descriptors=[],
             )
         ]
-
 
     @classmethod
     def execute(

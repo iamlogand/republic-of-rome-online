@@ -1,6 +1,8 @@
-def get_senator_options_with_availability(senators, ineligibility_reasons) -> list:
+def get_senator_options_with_availability(
+    senators, ineligibility_reasons, *, include_unaligned=False
+) -> list:
     """
-    Returns option refs for all living faction senators.
+    Returns option refs for living faction senators and optionally unaligned senators.
 
     ineligibility_reasons: callable(senator) -> list[str]
       Returns a list of reasons why the senator is ineligible.
@@ -8,7 +10,7 @@ def get_senator_options_with_availability(senators, ineligibility_reasons) -> li
     """
     result = []
     for s in sorted(
-        (s for s in senators if s.alive and s.faction_id),
+        (s for s in senators if s.alive and (include_unaligned or s.faction_id)),
         key=lambda s: s.family_name,
     ):
         reasons = ineligibility_reasons(s)

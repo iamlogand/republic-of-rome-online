@@ -1,28 +1,34 @@
 from typing import Any, Dict, List
 
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import has_active_proposal
-from rorapp.helpers.hot.faction_senators import get_faction_senators
-from rorapp.helpers.hot.game_data import get_senator_codes
-from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
-from rorapp.helpers.hot.popular_appeal import (
-    ACCUSED_FREED,
-    ACCUSED_KILLED,
-    popular_appeal_outcome,
-)
+from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.helpers.cold.assassination_proposal_consequences import death_record
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
 from rorapp.helpers.cold.special_major_prosecution import (
     censor_in_rome,
     conclude_special_major_prosecution,
     implicate_faction_members,
     log_no_heir,
 )
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_called_to_vote,
+    faction_is_done_voting,
+    get_senator_with_role,
+    has_active_proposal,
+    senator_has_role_in_voting_motion,
+)
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.hot.popular_appeal import (
+    ACCUSED_FREED,
+    ACCUSED_KILLED,
+    popular_appeal_outcome,
+)
 from rorapp.helpers.hot.text import pluralize
-from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.models import Game, Log, Motion, Senator
 
 
@@ -39,20 +45,21 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         ):
             return False
 
-        accused = next(
-            (
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.ACCUSED)
-                and not s.has_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
-            ),
-            None,
+        accused = get_senator_with_role(
+            game_state.senators, game_state.motions, Motion.SenatorRole.ACCUSED
         )
-        if accused is None or accused.faction is None:
+        if (
+            accused is None
+            or not accused.alive
+            or accused.faction is None
+            or senator_has_role_in_voting_motion(
+                game_state.motions, accused.id, Motion.SenatorRole.APPEALED_TO_PEOPLE
+            )
+        ):
             return False
 
         faction = accused.faction
-        if faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
+        if faction_is_called_to_vote(game_state.motions, faction.id):
             return True
 
         # The presiding magistrate's own faction votes without being called
@@ -62,12 +69,8 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         )
         return (
             holds_presiding_magistrate
-            and not faction.has_status_item(FactionStatusItem.DONE)
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-            )
+            and not faction_is_done_voting(game_state.motions, faction.id)
+            and not any_faction_called_to_vote(game_state.motions)
         )
 
     @classmethod
@@ -76,13 +79,8 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
     ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
-        accused = next(
-            (
-                s
-                for s in Senator.objects.filter(game=game_id)
-                if s.has_status_item(Senator.StatusItem.ACCUSED)
-            ),
-            None,
+        accused = get_senator_with_role(
+            snapshot.senators, snapshot.motions, Motion.SenatorRole.ACCUSED
         )
         if accused is None:
             return EffectResult(executed=False)
@@ -196,10 +194,8 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
                 motion.vote_modifiers["popular_appeal_nay"] = (
                     motion.vote_modifiers.get("popular_appeal_nay", 0) + votes
                 )
-            motion.save(update_fields=["vote_modifiers"])
-
-        accused.add_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
-        accused.save()
+            motion.add_senator_role(accused.id, Motion.SenatorRole.APPEALED_TO_PEOPLE)
+            motion.save(update_fields=["vote_modifiers", "senator_roles"])
 
         Log.create_object(
             game_id,

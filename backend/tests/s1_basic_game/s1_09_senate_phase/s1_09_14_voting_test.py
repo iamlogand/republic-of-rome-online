@@ -1,10 +1,9 @@
 import pytest
-from rorapp.actions.advanced_vote import AdvancedVoteAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action, tick
-from rorapp.helpers.cold.active_motion import get_voting_motion, has_active_proposal
-from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Senator
+from rorapp.helpers.cold.active_motion import get_voting_motion
+from rorapp.models import AvailableAction, Faction, Game, Measure, Senator
 from rorapp.serializers.helpers.cold.game_properties import get_votes_pending
 from tests.helpers import create_test_motion
 
@@ -13,14 +12,14 @@ def _call_faction_to_vote(game: Game, proposal: str) -> Faction:
     game.phase = Game.Phase.SENATE
     game.save()
     if "Pass type" in proposal and "land bill" in proposal:
-        create_test_motion(game, measure_type=Measure.Type.PASS_LAND_BILL)
+        motion = create_test_motion(game, measure_type=Measure.Type.PASS_LAND_BILL)
     elif "Repeal type" in proposal and "land bill" in proposal:
-        create_test_motion(game, measure_type=Measure.Type.REPEAL_LAND_BILL)
+        motion = create_test_motion(game, measure_type=Measure.Type.REPEAL_LAND_BILL)
     else:
-        create_test_motion(game)
+        motion = create_test_motion(game)
     faction: Faction = game.factions.get(position=1)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     return faction
 
 
@@ -46,8 +45,8 @@ def test_faction_votes_added_on_yea_vote(basic_game: Game, resolver: FakeRandomR
     game.save()
     motion = create_test_motion(game)
     faction: Faction = game.factions.get(position=1)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     initial_votes_yea = motion.votes_yea
     faction_votes = sum(s.votes for s in faction.senators.all())
 
@@ -129,9 +128,8 @@ def test_advanced_vote_rejects_abstention_during_land_bill_passage_vote(
     motion = get_voting_motion(game)
     assert motion is not None
     assert motion.votes_yea == 0
-    assert not faction.has_status_item(FactionStatusItem.DONE)
-    senators[0].refresh_from_db()
-    assert not senators[0].has_status_item(Senator.StatusItem.ABSTAINED)
+    assert not motion.is_faction_done_voting(faction.id)
+    assert str(senators[0].id) not in motion.senator_votes
 
 
 @pytest.mark.django_db
@@ -204,8 +202,7 @@ def test_faction_vote_excludes_senators_away_from_rome(
     motion = get_voting_motion(game)
     assert motion is not None
     assert motion.votes_yea == votes_in_rome
-    abroad.refresh_from_db()
-    assert not abroad.has_status_item(Senator.StatusItem.VOTED_YEA)
+    assert str(abroad.id) not in motion.senator_votes
 
 
 @pytest.mark.django_db
@@ -223,3 +220,12 @@ def test_votes_pending_excludes_senators_away_from_rome(basic_game: Game):
 
     # Assert
     assert get_votes_pending(game) == pending_with_abroad - abroad.votes
+
+
+@pytest.mark.django_db
+def test_no_votes_pending_without_a_voting_motion(basic_game: Game):
+    # Act
+    pending = get_votes_pending(basic_game)
+
+    # Assert
+    assert pending == 0

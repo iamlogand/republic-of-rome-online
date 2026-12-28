@@ -2,22 +2,25 @@ from typing import List
 
 import pytest
 
-from rorapp.actions.vote_nay import VoteNayAction
-from rorapp.actions.vote_yea import VoteYeaAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
 from rorapp.engine import submit_action, tick
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.helpers.cold.provinces import province_static_fields
-from rorapp.game_state.game_state_projection import GameStateProjection
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.measures.elect_governor import ElectGovernorMeasure
-from rorapp.models import AvailableAction, Faction, Game, Measure, Motion, Province, Senator
-from tests.helpers import create_test_motion
+from rorapp.models import (
+    AvailableAction,
+    Faction,
+    Game,
+    Measure,
+    Province,
+    Senator,
+)
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.fixture
@@ -66,12 +69,6 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
     return ids
 
 
-def _setup_all_factions_done(game: Game) -> None:
-    for faction in Faction.objects.filter(game=game):
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
-
-
 @pytest.mark.django_db
 def test_pm_can_close_elections_when_no_vacant_provinces_remain(
     election_game: Game, resolver: FakeRandomResolver
@@ -108,7 +105,7 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -218,7 +215,7 @@ def test_an_elected_governor_hands_on_his_titles(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -247,7 +244,7 @@ def test_a_governors_death_reopens_the_election(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
     tick(game.id, resolver)
 
     # Act
@@ -296,7 +293,7 @@ def test_a_defeated_pairing_may_not_be_proposed_again(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
     tick(game.id, resolver)
 
     # Act
@@ -358,7 +355,7 @@ def test_an_unaligned_senator_may_be_elected(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": unaligned.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -386,7 +383,7 @@ def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
     tick(game.id, resolver)
 
     province.refresh_from_db()
@@ -419,7 +416,7 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
         measure_type=Measure.Type.ELECT_GOVERNOR,
         parameters={"province": province.id, "senator": candidate.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
     tick(game.id, resolver)
 
     # Make the province recallable (clear recently_elected)
@@ -438,5 +435,3 @@ def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
     candidate.refresh_from_db()
     assert candidate.location != "Rome"
     assert candidate.id not in available_senator_ids
-
-

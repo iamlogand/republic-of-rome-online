@@ -1,9 +1,9 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.models import Faction, Game, Measure, Senator, War
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _senators(game: Game) -> list:
@@ -280,6 +280,8 @@ def test_election_does_not_override_appointment_made_in_the_same_turn(
     game.consul_for_life_appointed = True
     game.save()
     candidate = senators[1]
+    candidate.influence = 21
+    candidate.save()
     create_test_motion(
         game,
         votes_yea=20,
@@ -287,9 +289,7 @@ def test_election_does_not_override_appointment_made_in_the_same_turn(
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"senator": candidate.id},
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)

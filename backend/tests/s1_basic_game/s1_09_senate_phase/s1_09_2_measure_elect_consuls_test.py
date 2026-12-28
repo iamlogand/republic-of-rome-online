@@ -1,9 +1,9 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.measures.elect_consuls import ElectConsulsMeasure
-from rorapp.models import Game, Log, Measure, Senator
+from rorapp.models import Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -20,9 +20,10 @@ def test_basic_consul_election(senate_consular_election_game: Game, resolver: Fa
         measure_type=Measure.Type.ELECT_CONSULS,
         parameters=parameters,
     )
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
     for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+        motion.faction_abstain(faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
 
     # Act
     tick(game.id, resolver)
@@ -48,8 +49,8 @@ def test_current_consul_in_options_but_unavailable(senate_consular_election_game
     assert cornelius.has_title(Senator.Title.ROME_CONSUL)
 
     # Act
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -71,8 +72,8 @@ def test_proconsul_in_options_but_unavailable(senate_consular_election_game: Gam
     fabius.save()
 
     # Act
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -91,8 +92,8 @@ def test_validate_same_senator_both_slots(senate_consular_election_game: Game):
     game = senate_consular_election_game
     fabius = Senator.objects.get(game=game, family_name="Fabius")
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -111,8 +112,8 @@ def test_validate_missing_consul(senate_consular_election_game: Game):
     game = senate_consular_election_game
     fabius = Senator.objects.get(game=game, family_name="Fabius")
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -130,8 +131,8 @@ def test_sanitize_removes_invalid_senator(senate_consular_election_game: Game):
     game = senate_consular_election_game
     fabius = Senator.objects.get(game=game, family_name="Fabius")
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -151,8 +152,8 @@ def test_is_available(senate_consular_election_game: Game):
     # Arrange
     game = senate_consular_election_game
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)
@@ -180,8 +181,8 @@ def test_not_available_when_too_few_candidates(senate_consular_election_game: Ga
     fabius.alive = True
     fabius.save()
 
-    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
     from rorapp.game_state.game_state_projection import GameStateProjection
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
     snapshot = GameStateSnapshot(game.id)
     projection = GameStateProjection(snapshot)

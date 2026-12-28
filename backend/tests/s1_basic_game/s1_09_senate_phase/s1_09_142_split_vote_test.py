@@ -1,8 +1,8 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action
-from rorapp.models import Faction, Game, Senator
+from rorapp.models import Faction, Game
 from tests.helpers import create_test_motion
 
 
@@ -13,8 +13,8 @@ def test_split_vote_yea_and_nay_tallied_separately(basic_game: Game, resolver: F
     basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=1)  # 4 senators
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     yea_senators = senators[:2]
     nay_senators = senators[2:]
@@ -47,8 +47,8 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
     basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # 3 senators
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     yea_senator = senators[0]
     abstain_senators = senators[1:]
@@ -74,14 +74,16 @@ def test_abstaining_senator_adds_no_votes_to_either_tally(basic_game: Game, reso
 
 
 @pytest.mark.django_db
-def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeRandomResolver):
+def test_senator_votes_recorded_per_decision(
+    basic_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
     basic_game.phase = Game.Phase.SENATE
     basic_game.save()
-    create_test_motion(basic_game)
+    motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # exactly 3 senators
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     yea_senator, nay_senator, abstain_senator = senators
 
@@ -97,12 +99,10 @@ def test_senator_status_items_set_per_decision(basic_game: Game, resolver: FakeR
     )
 
     # Assert
-    yea_senator.refresh_from_db()
-    nay_senator.refresh_from_db()
-    abstain_senator.refresh_from_db()
-    assert yea_senator.has_status_item(Senator.StatusItem.VOTED_YEA)
-    assert nay_senator.has_status_item(Senator.StatusItem.VOTED_NAY)
-    assert abstain_senator.has_status_item(Senator.StatusItem.ABSTAINED)
+    motion.refresh_from_db()
+    assert motion.senator_votes[str(yea_senator.id)]["choice"] == "yea"
+    assert motion.senator_votes[str(nay_senator.id)]["choice"] == "nay"
+    assert motion.senator_votes[str(abstain_senator.id)]["choice"] == "abstain"
 
 
 @pytest.mark.django_db
@@ -112,8 +112,8 @@ def test_split_vote_with_bought_votes(basic_game: Game, resolver: FakeRandomReso
     basic_game.save()
     motion = create_test_motion(basic_game)
     faction: Faction = basic_game.factions.get(position=2)  # 3 senators
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     senators = list(faction.senators.filter(alive=True).order_by("id"))
     yea_senator, nay_senator, abstain_senator = senators
     initial_talents = 5

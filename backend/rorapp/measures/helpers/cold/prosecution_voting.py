@@ -7,8 +7,7 @@ def prepare_prosecution_for_voting(
 ) -> None:
     """Shared setup for major and minor prosecution measures before voting.
 
-    Sets ACCUSED status on the accused senator, adds senator roles to
-    the motion, and sets the accused's influence as nay vote modifier.
+    Record both roles and the accused's influence on the motion.
     """
     senators = list(Senator.objects.filter(game=game, alive=True))
     accused_id = parameters.get("accused")
@@ -19,15 +18,10 @@ def prepare_prosecution_for_voting(
     if not accused or not prosecutor:
         return
 
-    accused.add_status_item(Senator.StatusItem.ACCUSED)
-    accused.save()
-
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
     motion.add_senator_role(prosecutor.id, Motion.SenatorRole.PROSECUTOR)
-    motion.save(update_fields=["senator_roles"])
-
     motion.vote_modifiers["accused_influence_nay"] = accused.influence
-    motion.save(update_fields=["vote_modifiers"])
+    motion.save(update_fields=["senator_roles", "vote_modifiers"])
 
     if accused.influence > 0:
         Log.create_object(

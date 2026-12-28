@@ -1,8 +1,8 @@
 import pytest
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
 from rorapp.helpers.cold.active_motion import (
-    get_current_description,
     has_active_proposal,
     has_unavailable_proposal,
 )
@@ -92,12 +92,10 @@ def test_killing_consul_nominee_clears_proposal(
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     create_test_motion(
         game,
-        senator_roles={str(claudius.id): ["named_in_proposal"]},
+        named_senator_ids=[claudius.id],
     )
     game.interrupted_sub_phase = Game.SubPhase.CONSULAR_ELECTION
     game.save()
-    claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    claudius.save()
     _setup_resolve(
         game,
         cornelius,
@@ -128,10 +126,8 @@ def test_killing_prosecutor_clears_proposal_and_decrements_count(
     claudius = Senator.objects.get(game=game, family_name="Claudius")
     create_test_motion(
         game,
-        senator_roles={str(claudius.id): ["named_in_proposal"]},
+        named_senator_ids=[claudius.id],
     )
-    claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    claudius.save()
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     fabius.add_title(Senator.Title.CENSOR)
     fabius.save()
@@ -167,10 +163,8 @@ def test_killing_concession_recipient_clears_proposal_and_blocks_reproposal(
         game,
         measure_type=Measure.Type.AWARD_CONCESSION,
         parameters={"concession": "Grain Concession", "senator": claudius.id},
-        senator_roles={str(claudius.id): ["named_in_proposal"]},
+        named_senator_ids=[claudius.id],
     )
-    claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    claudius.save()
     _setup_resolve(
         game,
         cornelius,
@@ -200,10 +194,8 @@ def test_land_bill_proposal_not_cleared_when_sponsor_killed(
     create_test_motion(
         game,
         measure_type=Measure.Type.PASS_LAND_BILL,
-        senator_roles={str(claudius.id): ["named_in_proposal"]},
+        named_senator_ids=[claudius.id],
     )
-    claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    claudius.save()
     _setup_resolve(
         game,
         cornelius,

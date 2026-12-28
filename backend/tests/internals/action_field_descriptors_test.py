@@ -1,10 +1,10 @@
 import pytest
+
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.models import AvailableAction, Faction, Game, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -21,9 +21,6 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
     callable_faction_1 = factions[1]
     callable_faction_2 = factions[2]
 
-    callable_faction_2.add_status_item(FactionStatusItem.DONE)
-    callable_faction_2.save()
-
     presiding_magistrate = Senator.objects.filter(
         game=game, faction=presiding_faction
     ).first()
@@ -31,7 +28,9 @@ def test_vote_call_faction_creates_action_for_each_uncalled_faction(basic_game: 
     presiding_magistrate.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     presiding_magistrate.save()
 
-    create_test_motion(game)
+    motion = create_test_motion(game)
+    motion.faction_abstain(callable_faction_2.id, [])
+    motion.save(update_fields=["faction_voting_states"])
     snapshot = GameStateSnapshot(game.id)
     action = CallFactionToVoteAction
 
@@ -83,8 +82,8 @@ def test_vote_call_faction_executes_and_marks_faction_called(basic_game: Game):
 
     # Assert
     assert result.success
-    target_faction.refresh_from_db()
-    assert target_faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
+    motion = Motion.objects.get(game=game, status=Motion.Status.VOTING)
+    assert motion.is_faction_called_to_vote(target_faction.id)
 
 
 @pytest.mark.django_db
@@ -98,10 +97,6 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
     factions = list(Faction.objects.filter(game=game))
     presiding_faction = factions[0]
 
-    for faction in factions[1:]:
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
-
     presiding_magistrate = Senator.objects.filter(
         game=game, faction=presiding_faction
     ).first()
@@ -109,7 +104,10 @@ def test_vote_call_faction_returns_no_actions_when_all_factions_done(basic_game:
     presiding_magistrate.add_title(Senator.Title.PRESIDING_MAGISTRATE)
     presiding_magistrate.save()
 
-    create_test_motion(game)
+    motion = create_test_motion(game)
+    for faction in factions[1:]:
+        motion.faction_abstain(faction.id, [])
+    motion.save(update_fields=["faction_voting_states"])
     snapshot = GameStateSnapshot(game.id)
     action = CallFactionToVoteAction
 
@@ -126,11 +124,11 @@ def test_vote_actions_available_when_faction_called_to_vote(basic_game: Game):
     game = basic_game
     game.phase = Game.Phase.SENATE
     game.save()
-    create_test_motion(game)
+    motion = create_test_motion(game)
     faction: Faction = game.factions.get(position=1)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
 
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     # Act
     tick(game.id)
 

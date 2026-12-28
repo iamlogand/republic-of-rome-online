@@ -1,10 +1,12 @@
 import pytest
-from rorapp.engine import recompute_state, submit_action, tick
+
 from rorapp.actions.submit_motion import SubmitMotionAction
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import recompute_state, submit_action, submit_motion_for_voting, tick
+from rorapp.engine import run_measure_pipeline as run_pipeline
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import (
     get_current_description,
@@ -12,7 +14,6 @@ from rorapp.helpers.cold.active_motion import (
     get_voting_motion,
     has_active_proposal,
 )
-from rorapp.engine import submit_motion_for_voting, run_measure_pipeline as run_pipeline
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
@@ -51,28 +52,21 @@ def _submit_motion(game: Game, motion: Motion) -> None:
 
 
 def _simulate_all_factions_voted_yea(game: Game) -> None:
-    factions = list(Faction.objects.filter(game=game))
-    for faction in factions:
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
     motion = get_voting_motion(game)
     assert motion is not None
+    for faction in Faction.objects.filter(game=game):
+        motion.faction_abstain(faction.id, [])
     motion.vote_modifiers["popular_appeal_yea"] = 10
     motion.save()
 
 
 def _simulate_all_factions_voted_nay(game: Game) -> None:
-    factions = list(Faction.objects.filter(game=game))
-    for faction in factions:
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
     motion = get_voting_motion(game)
     assert motion is not None
+    for faction in Faction.objects.filter(game=game):
+        motion.faction_abstain(faction.id, [])
     motion.vote_modifiers["accused_influence_nay"] = 10
     motion.save()
-
-
-
 
 
 @pytest.mark.django_db
@@ -138,9 +132,6 @@ def test_call_faction_to_vote_auto_submits_building_motion(
     assert has_active_proposal(game)
 
 
-
-
-
 @pytest.mark.django_db
 def test_pm_submit_motion(senate_consular_election_game: Game):
     # Arrange
@@ -171,8 +162,9 @@ def test_pm_submit_motion(senate_consular_election_game: Game):
 
     fabius = Senator.objects.get(game=game, family_name="Fabius")
     julius = Senator.objects.get(game=game, family_name="Julius")
-    assert fabius.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    assert julius.has_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
+    motion.refresh_from_db()
+    assert motion.has_senator_role(fabius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    assert motion.has_senator_role(julius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
 
 
 @pytest.mark.django_db
@@ -190,9 +182,6 @@ def test_submit_action_not_allowed_for_pm_motion(
 
     # Assert
     assert result is None
-
-
-
 
 
 @pytest.mark.django_db
@@ -246,9 +235,7 @@ def test_submit_tribune_motion_is_allowed(senate_consular_election_game: Game):
         Faction.objects.filter(game=game).exclude(id=pm_faction.id).first()
     )
     assert tribune_faction is not None
-    motion = _build_consul_motion(
-        game, proposed_via_tribune=True, owner_id=tribune_faction.id
-    )
+    _build_consul_motion(game, proposed_via_tribune=True, owner_id=tribune_faction.id)
     snapshot = GameStateSnapshot(game.id)
     action = SubmitMotionAction
 
@@ -275,9 +262,6 @@ def test_submit_motion_not_allowed_without_motion(
 
     # Assert
     assert result is None
-
-
-
 
 
 @pytest.mark.django_db

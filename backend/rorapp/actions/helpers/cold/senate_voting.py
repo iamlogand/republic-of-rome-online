@@ -14,14 +14,12 @@ _LAND_BILL_VOTE_CONFIG = {
     "yea": {
         "measure_type": Measure.Type.REPEAL_LAND_BILL,
         "pop_key": "repeal_voting_for_popularity_loss",
-        "status_item": Senator.StatusItem.VOTED_YEA,
         "motion_method": "faction_vote_yea",
         "log_reason": "voting to repeal the land bill",
     },
     "nay": {
         "measure_type": Measure.Type.PASS_LAND_BILL,
         "pop_key": "pass_against_popularity",
-        "status_item": Senator.StatusItem.VOTED_NAY,
         "motion_method": "faction_vote_nay",
         "log_reason": "voting against the land bill",
     },
@@ -66,29 +64,18 @@ def record_faction_vote(
         ).exists()
     )
 
-    vote_count = 0
-    for senator in senators:
-        senator.add_status_item(config["status_item"])
-        vote_count += senator.votes + consul_for_life_vote_bonus(
-            senator, is_consul_for_life_vote
-        )
-        if land_bill_pop is not None:
-            senator.change_popularity(land_bill_pop)
-
-    update_fields = ["status_items"]
+    senator_vote_counts = {
+        s.id: s.votes + consul_for_life_vote_bonus(s, is_consul_for_life_vote, motion)
+        for s in senators
+    }
+    vote_count = sum(senator_vote_counts.values())
     if land_bill_pop is not None:
-        update_fields.append("popularity")
-    Senator.objects.bulk_update(senators, update_fields)
+        for senator in senators:
+            senator.change_popularity(land_bill_pop)
+        Senator.objects.bulk_update(senators, ["popularity"])
 
     if motion:
-        senator_vote_counts = {
-            s.id: s.votes
-            + consul_for_life_vote_bonus(s, is_consul_for_life_vote)
-            for s in senators
-        }
-        getattr(motion, config["motion_method"])(
-            faction.id, senator_vote_counts
-        )
+        getattr(motion, config["motion_method"])(faction.id, senator_vote_counts)
         motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
     log_message = (
@@ -96,7 +83,7 @@ def record_faction_vote(
         f"{pluralize(vote_count, 'vote')}."
     )
     bonus_message = consul_for_life_vote_bonus_message(
-        senators, is_consul_for_life_vote
+        senators, is_consul_for_life_vote, motion
     )
     if bonus_message:
         log_message += f" {bonus_message}"

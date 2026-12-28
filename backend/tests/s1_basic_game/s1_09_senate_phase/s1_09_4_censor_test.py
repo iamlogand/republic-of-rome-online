@@ -1,17 +1,10 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
-from rorapp.helpers.cold.active_motion import get_voting_motion
 from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
-from rorapp.models import Faction, Game, Measure, Senator
-from tests.helpers import create_test_motion
-
-
-def _setup_all_factions_done(game: Game):
-    for f in Faction.objects.filter(game=game):
-        f.add_status_item(FactionStatusItem.DONE)
-        f.save()
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.mark.django_db
@@ -32,7 +25,7 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
         measure_type=Measure.Type.ELECT_CENSOR,
         parameters={"senator": cornelius.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -52,7 +45,6 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
     # Arrange
     game = senate_censor_game
     senators = list(Senator.objects.filter(game=game, alive=True))
-    julius = senators[0]
     cornelius = senators[1]
     cornelius.add_title(Senator.Title.PRIOR_CONSUL)
     cornelius.save()
@@ -65,7 +57,7 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
         measure_type=Measure.Type.ELECT_CENSOR,
         parameters={"senator": cornelius.id},
     )
-    _setup_all_factions_done(game)
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)
@@ -129,5 +121,3 @@ def test_prior_consul_excluded_if_holding_major_office(senate_censor_game: Game)
     # Assert
     assert is_fallback
     assert rome_consul in candidates
-
-

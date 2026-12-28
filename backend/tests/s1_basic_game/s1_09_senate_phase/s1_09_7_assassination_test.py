@@ -1,10 +1,11 @@
 import pytest
+
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Faction, Game, Measure, Senator
 from rorapp.engine import execute_action
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -280,13 +281,13 @@ def test_consul_for_life_nominee_is_still_a_valid_target(
     game = senate_game
     cornelius = Senator.objects.get(game=game, family_name="Cornelius")
     claudius = Senator.objects.get(game=game, family_name="Claudius")
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
         parameters={"candidate": claudius.id},
     )
-    claudius.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    claudius.save()
+    motion.add_senator_role(claudius.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.save(update_fields=["senator_roles"])
     assert cornelius.faction_id is not None
 
     # Act

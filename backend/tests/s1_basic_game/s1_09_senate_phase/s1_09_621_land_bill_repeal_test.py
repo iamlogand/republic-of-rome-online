@@ -1,16 +1,18 @@
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import submit_action, tick
 from rorapp.helpers.cold.active_motion import has_unavailable_proposal
 from rorapp.models import Game, Measure, Senator
-from tests.helpers import create_test_motion
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_repeal_vote(game: Game, bill_type: str, yea: int, nay: int) -> Senator:
     senator = Senator.objects.filter(game=game, alive=True).first()
     assert senator is not None
+    senator.popularity = 5
+    senator.save()
     create_test_motion(
         game,
         votes_yea=yea,
@@ -20,11 +22,9 @@ def _setup_repeal_vote(game: Game, bill_type: str, yea: int, nay: int) -> Senato
             "bill_type": bill_type,
             "sponsor": senator.id,
         },
-        senator_roles={"named": [senator.id]},
+        named_senator_ids=[senator.id],
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     return senator
 
 
@@ -113,19 +113,19 @@ def test_land_bill_repeal_pass_voted_yea_non_sponsor_loses_popularity(
     game = senate_game
     senators = list(Senator.objects.filter(game=game, alive=True))
     sponsor = senators[0]
-    create_test_motion(
+    motion = create_test_motion(
         game,
         measure_type=Measure.Type.REPEAL_LAND_BILL,
         parameters={
             "bill_type": "II",
             "sponsor": sponsor.id,
         },
-        senator_roles={"named": [sponsor.id]},
+        named_senator_ids=[sponsor.id],
     )
     faction = game.factions.first()
     assert faction is not None
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
     voter = faction.senators.first()
     assert voter is not None
     initial_pop = voter.popularity
@@ -212,7 +212,7 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
             "bill_type": "II",
             "sponsor": sponsor.id,
         },
-        senator_roles={"named": [sponsor.id]},
+        named_senator_ids=[sponsor.id],
     )
     non_pm_faction = next(
         f

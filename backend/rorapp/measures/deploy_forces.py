@@ -1,21 +1,25 @@
 from typing import List, Tuple
 
+import rorapp.measures.meta.measure_available_reasons as R
+import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.helpers.cold.minimum_force import get_minimum_force_error
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
+from rorapp.helpers.hot.text import format_list
+from rorapp.measures.helpers.cold.presiding_magistrate_departure import (
+    close_senate_for_departure,
+)
+from rorapp.measures.helpers.hot.commander_eligibility import (
+    commander_ineligibility_reasons,
+)
+from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
 from rorapp.measures.helpers.hot.force_options import (
     get_force_options_with_availability,
     get_war_name_for_campaign,
 )
-from rorapp.helpers.cold.minimum_force import get_minimum_force_error
-from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
-from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
-from rorapp.measures.helpers.hot.commander_eligibility import commander_ineligibility_reasons
-from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
-from rorapp.helpers.hot.text import format_list
-from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
-import rorapp.measures.meta.measure_available_reasons as R
-import rorapp.measures.meta.measure_validate_reasons as V
-from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, War
+from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
 
 
 class DeployForcesMeasure(MeasureBase):
@@ -303,10 +307,10 @@ class DeployForcesMeasure(MeasureBase):
                 None,
             )
             if master_of_horse:
-                master_of_horse.add_status_item(
-                    Senator.StatusItem.NAMED_IN_PROPOSAL
+                motion.add_senator_role(
+                    master_of_horse.id, Motion.SenatorRole.NAMED_IN_PROPOSAL
                 )
-                master_of_horse.save()
+                motion.save(update_fields=["senator_roles"])
 
     @classmethod
     def project(cls, state: GameStateProjection, parameters: dict) -> None:

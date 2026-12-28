@@ -1,10 +1,12 @@
 from typing import List, Optional
 
 from rorapp.helpers.hot.measure import measure_description
+from rorapp.models.faction import Faction
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
 from rorapp.models.measure import Measure
 from rorapp.models.motion import Motion
+from rorapp.models.senator import Senator
 
 
 def has_active_proposal(motions: List[Motion]) -> bool:
@@ -173,3 +175,61 @@ def get_disbanded_numbers(
     legion_numbers = sorted(l.number for l in legions if l.id in legion_id_set)
     fleet_numbers = sorted(f.number for f in fleets if f.id in fleet_id_set)
     return legion_numbers, fleet_numbers
+
+
+def faction_is_done_voting(motions: List[Motion], faction_id: int) -> bool:
+    motion = get_voting_motion(motions)
+    return motion is not None and motion.is_faction_done_voting(faction_id)
+
+
+def all_factions_done_voting(motions: List[Motion], factions: List[Faction]) -> bool:
+    motion = get_voting_motion(motions)
+    if not motion:
+        return False
+    return all(motion.is_faction_done_voting(f.id) for f in factions)
+
+
+def any_faction_called_to_vote(motions: List[Motion]) -> bool:
+    motion = get_voting_motion(motions)
+    return motion is not None and motion.any_faction_called_to_vote()
+
+
+def faction_is_called_to_vote(motions: List[Motion], faction_id: int) -> bool:
+    motion = get_voting_motion(motions)
+    return motion is not None and motion.is_faction_called_to_vote(faction_id)
+
+
+def get_senator_with_role(
+    senators: List[Senator], motions: List[Motion], role: Motion.SenatorRole
+) -> Optional[Senator]:
+    motion = get_voting_motion(motions)
+    if not motion:
+        return None
+    senator_id = motion.get_senator_id_with_role(role)
+    if senator_id is None:
+        return None
+    return next((s for s in senators if s.id == senator_id), None)
+
+
+def senator_has_role_in_voting_motion(
+    motions: List[Motion], senator_id: int, role: Motion.SenatorRole
+) -> bool:
+    motion = get_voting_motion(motions)
+    return motion is not None and motion.has_senator_role(senator_id, role)
+
+
+def senator_is_named_in_active_motion(motions: List[Motion], senator_id: int) -> bool:
+    """Check BUILDING or VOTING motions for NAMED_IN_PROPOSAL role."""
+    for m in motions:
+        if m.status in (Motion.Status.BUILDING, Motion.Status.VOTING):
+            if m.has_senator_role(senator_id, Motion.SenatorRole.NAMED_IN_PROPOSAL):
+                return True
+    return False
+
+
+def senator_voted_nay(motions: List[Motion], senator_id: int) -> bool:
+    motion = get_voting_motion(motions)
+    if not motion:
+        return False
+    vote = motion.senator_votes.get(str(senator_id), {})
+    return vote.get("choice") == Motion.VoteChoice.NAY.value

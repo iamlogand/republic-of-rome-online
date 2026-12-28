@@ -1,8 +1,8 @@
+from enum import Enum
 from typing import List, Optional
 
 import roman
-from enum import Enum
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from rorapp.classes.concession import Concession
@@ -11,20 +11,13 @@ from rorapp.models.game import Game
 
 
 class Senator(models.Model):
-
     class StatusItem(Enum):
-        ABSTAINED = "abstained"
-        ACCUSED = "accused"
-        APPEALED_TO_PEOPLE = "appealed to people"
         CONTRIBUTED = "contributed"
         CORRUPT = "corrupt"
         MAJOR_CORRUPT = "major corrupt"
-        PROSECUTOR = "prosecutor"
         SUGGESTED_DICTATOR = "suggested dictator"
         UNANIMOUSLY_DEFEATED = "unanimously defeated"
         STEPPED_DOWN = "stepped down"
-        VOTED_NAY = "voted nay"
-        VOTED_YEA = "voted yea"
         INCOMING_CENSOR = "incoming censor"
         INCOMING_CONSUL = "incoming consul"
         PREFERS_FIELD_CONSUL = "prefers Field Consul"
@@ -36,7 +29,6 @@ class Senator(models.Model):
         PERSUASION_TARGET = "persuasion target"
         ASSASSIN = "assassin"
         ASSASSINATION_TARGET = "assassination target"
-        NAMED_IN_PROPOSAL = "named in proposal"
         RETURNED_GOVERNOR = "returned governor"
         CAUGHT = "caught"
         DECLARED_REVOLT = "declared revolt"

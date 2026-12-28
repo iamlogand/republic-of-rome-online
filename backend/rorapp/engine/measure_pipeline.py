@@ -1,12 +1,12 @@
 from typing import Dict, List, Optional
 
+import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
 from rorapp.measures.meta.base import GroupType
-import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.measures.meta.registry import measure_registry
-from rorapp.models import Measure, Motion, Senator
+from rorapp.models import Measure, Motion
 
 
 def run_measure_pipeline(motion: Motion) -> None:
@@ -92,6 +92,9 @@ def execute_motion(motion: Motion) -> None:
 
     snapshot = GameStateSnapshot(motion.game_id)
     projection = GameStateProjection(snapshot)
+    # A passed motion must not block itself as a previously decided proposal.
+    projection.motions = [m for m in projection.motions if m.id != motion.id]
+    projection.executing_motion = motion
 
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)

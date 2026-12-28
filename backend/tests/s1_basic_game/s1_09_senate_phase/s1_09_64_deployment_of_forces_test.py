@@ -1,10 +1,11 @@
 from typing import List, Union
+
 import pytest
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import tick
-from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Motion, Senator, War
-from tests.helpers import create_test_motion
+from rorapp.models import Campaign, Fleet, Game, Legion, Measure, Senator, War
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_deploy(game: Game):
@@ -53,9 +54,7 @@ def _setup_pass_deploy_proposal(
             "fleet_ids": fleet_ids,
         },
     )
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     resolver = FakeRandomResolver()
     resolver.dice_rolls = dice_rolls
     tick(game.id, resolver)

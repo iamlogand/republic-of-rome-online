@@ -1,14 +1,18 @@
 import pytest
+
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.active_motion import has_active_proposal, get_current_description
+from rorapp.helpers.cold.active_motion import (
+    get_current_description,
+    has_active_proposal,
+)
 from rorapp.helpers.cold.suspended_proposal import suspend_proposal
-from rorapp.models import Game, Measure, Senator
-from tests.helpers import create_test_motion
+from rorapp.models import Game, Measure, Motion, Senator
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_land_bill_assassination(
@@ -36,10 +40,7 @@ def _setup_land_bill_assassination(
             "sponsor": sponsor.id,
             "cosponsor": cosponsor.id,
         },
-        senator_roles={
-            str(sponsor.id): ["named_in_proposal"],
-            str(cosponsor.id): ["named_in_proposal"],
-        },
+        named_senator_ids=[sponsor.id, cosponsor.id],
     )
     assassin.add_status_item(Senator.StatusItem.ASSASSIN)
     if caught:
@@ -47,10 +48,6 @@ def _setup_land_bill_assassination(
     assassin.save()
     target.add_status_item(Senator.StatusItem.ASSASSINATION_TARGET)
     target.save()
-    sponsor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    sponsor.save()
-    cosponsor.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    cosponsor.save()
 
 
 def _propose_land_bill(game: Game, sponsor: Senator, cosponsor: Senator) -> None:
@@ -62,14 +59,8 @@ def _propose_land_bill(game: Game, sponsor: Senator, cosponsor: Senator) -> None
             "sponsor": sponsor.id,
             "cosponsor": cosponsor.id,
         },
-        senator_roles={
-            str(sponsor.id): ["named_in_proposal"],
-            str(cosponsor.id): ["named_in_proposal"],
-        },
+        named_senator_ids=[sponsor.id, cosponsor.id],
     )
-    for senator in (sponsor, cosponsor):
-        senator.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-        senator.save()
 
 
 @pytest.mark.django_db
@@ -266,7 +257,12 @@ def test_caught_during_land_bill_spares_the_faction_of_the_assassin(
     game.refresh_from_db()
     valerius.refresh_from_db()
     assert valerius.influence == influence_before
-    assert not valerius.has_status_item(Senator.StatusItem.ACCUSED)
+    voting_motion = Motion.objects.filter(
+        game=game, status=Motion.Status.VOTING
+    ).first()
+    assert voting_motion is None or not voting_motion.has_senator_role(
+        valerius.id, Motion.SenatorRole.ACCUSED
+    )
     assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 
 
@@ -340,7 +336,12 @@ def test_caught_during_a_suspended_land_bill_spares_the_faction_of_the_assassin(
     valerius.refresh_from_db()
     assert not cornelius.alive
     assert valerius.influence == influence_before
-    assert not valerius.has_status_item(Senator.StatusItem.ACCUSED)
+    voting_motion = Motion.objects.filter(
+        game=game, status=Motion.Status.VOTING
+    ).first()
+    assert voting_motion is None or not voting_motion.has_senator_role(
+        valerius.id, Motion.SenatorRole.ACCUSED
+    )
 
 
 @pytest.mark.django_db
@@ -356,13 +357,12 @@ def test_land_bill_pass_applies_after_sponsor_is_assassinated(
     game.unrest = 5
     game.save()
     from rorapp.helpers.cold.active_motion import get_voting_motion
+
     motion = get_voting_motion(game)
     assert motion is not None
     motion.vote_modifiers = {"popular_appeal_yea": 15}
     motion.save()
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
     popularity_before = manlius.popularity
 
     # Act
@@ -389,11 +389,10 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
     claudius.popularity = 3
     claudius.save()
     _setup_land_bill_assassination(game, cornelius, claudius, roll_result=5)
-    manlius = Senator.objects.get(game=game, family_name="Manlius")
-    manlius.remove_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
-    manlius.save()
-    from rorapp.models import Motion
-    from rorapp.helpers.cold.active_motion import get_voting_motion as _get_voting_motion
+    from rorapp.helpers.cold.active_motion import (
+        get_voting_motion as _get_voting_motion,
+    )
+
     existing_motion = _get_voting_motion(game)
     if existing_motion:
         existing_motion.status = Motion.Status.INVALIDATED
@@ -407,14 +406,12 @@ def test_land_bill_repeal_applies_after_sponsor_is_assassinated(
             "bill_type": "II",
             "sponsor": claudius.id,
         },
-        senator_roles={str(claudius.id): ["named_in_proposal"]},
+        named_senator_ids=[claudius.id],
     )
     game.add_effect(GameEffect.LAND_BILL_2)
     game.unrest = 1
     game.save()
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
 
     # Act
     tick(game.id, resolver)

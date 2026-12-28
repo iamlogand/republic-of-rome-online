@@ -1,10 +1,10 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.helpers.cold.senate_proposal import get_presiding_magistrate
 from rorapp.helpers.cold.unanimous_defeat import do_step_down
-from rorapp.models import Faction, Log, Senator
+from rorapp.models import Faction, Log, Motion, Senator
 
 
-def handle_unanimous_defeat(game_id: int) -> None:
+def handle_unanimous_defeat(game_id: int, motion: Motion) -> None:
     factions = list(Faction.objects.filter(game=game_id))
 
     if any(f.has_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE) for f in factions):
@@ -29,7 +29,8 @@ def handle_unanimous_defeat(game_id: int) -> None:
         return
 
     if not all(
-        s.has_status_item(Senator.StatusItem.VOTED_NAY)
+        motion.senator_votes.get(str(s.id), {}).get("choice")
+        == Motion.VoteChoice.NAY.value
         for s in senators_from_other_factions
     ):
         return

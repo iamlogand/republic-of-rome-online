@@ -66,11 +66,12 @@ const AdvancedVoteForm = ({
   const isConsulForLifeVote = votingMeasures.some(
     (m) => m.type === "nominate consul for life",
   )
-  const votesFor = (senator: Senator) =>
-    senator.votes +
-    (isConsulForLifeVote && senator.statusItems.includes("named in proposal")
-      ? senator.influence
-      : 0)
+  const votesFor = (senator: Senator) => {
+    const roles = votingMotion?.senatorRoles[String(senator.id)]
+    const isNominee =
+      isConsulForLifeVote && roles?.includes("named_in_proposal")
+    return senator.votes + (isNominee ? senator.influence : 0)
+  }
 
   const voteState = (selection["VoteState"] ??
     {}) as unknown as SenatorVoteState
