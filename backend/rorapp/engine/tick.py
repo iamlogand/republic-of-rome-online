@@ -1,5 +1,7 @@
 from typing import Optional
 
+from django.db import transaction
+
 from rorapp.classes.random_resolver import RandomResolver, RealRandomResolver
 from rorapp.effects.meta.registry import effect_registry
 from rorapp.engine.measure_pipeline import execute_motion, run_measure_pipeline
@@ -10,6 +12,7 @@ from rorapp.models import Motion
 MAX_EFFECT_CASCADE_ITERATIONS = 500
 
 
+@transaction.atomic
 def tick(game_id: int, random_resolver: Optional[RandomResolver] = None) -> None:
     """Full game tick: cascade effects, then recompute player-facing state."""
     random_resolver = random_resolver or RealRandomResolver()

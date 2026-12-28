@@ -2,10 +2,9 @@ import json
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
-from django.db import transaction
 from rest_framework import serializers
 
-from rorapp.engine import recompute_state, run_measure_pipeline
+from rorapp.engine.motion_measures import rebuild_motion_measures
 from rorapp.helpers.hot.timestamps import websocket_timestamp
 from rorapp.delivery.get_game_state import get_public_game_state
 from rorapp.delivery.send_game_state import send_game_state
@@ -264,68 +263,15 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         except Faction.DoesNotExist:
             return None
 
-        valid_types = {choice[0] for choice in Measure.Type.choices}
-        for entry in incoming_measures:
-            if not isinstance(entry, dict) or entry.get("type") not in valid_types:
-                return None
-
-        with transaction.atomic():
-            try:
-                motion = Motion.objects.select_for_update().get(
-                    id=motion_id, game=self.game_id
-                )
-            except Motion.DoesNotExist:
-                return None
-
-            if motion.status != Motion.Status.BUILDING:
-                return None
-            if motion.owner_id != faction.id:
-                return None
-
-            # Reject updates while any measure has a pending consent request
-            if motion.measures.filter(
-                consent_requested=True, consent_granted=False
-            ).exists():
-                return None
-
-            # Snapshot consent state from old measures keyed by (type, params_json)
-            import json
-            old_consent = {}
-            for m in motion.measures.all():
-                if m.consented_senator_ids or m.consent_granted:
-                    key = (m.type, json.dumps(m.parameters, sort_keys=True))
-                    old_consent[key] = {
-                        "consented_senator_ids": list(m.consented_senator_ids),
-                        "consent_granted": m.consent_granted,
-                    }
-
-            motion.measures.all().delete()
-            for position, entry in enumerate(incoming_measures):
-                Measure.objects.create(
-                    motion=motion,
-                    type=entry["type"],
-                    position=position,
-                    parameters=entry.get("parameters", {}),
-                )
-
-            run_measure_pipeline(motion)
-
-            # Restore consent state for unchanged measures
-            if old_consent:
-                for m in motion.measures.all():
-                    key = (m.type, json.dumps(m.parameters, sort_keys=True))
-                    if key in old_consent and m.consent_required:
-                        saved = old_consent[key]
-                        m.consented_senator_ids = saved["consented_senator_ids"]
-                        m.consent_granted = saved["consent_granted"]
-                        m.save(update_fields=["consented_senator_ids", "consent_granted"])
-
-            recompute_state(int(self.game_id))
+        motion = rebuild_motion_measures(
+            int(self.game_id), motion_id, incoming_measures, faction
+        )
+        if motion is None:
+            return None
 
         send_game_state(int(self.game_id))
 
         measures = Measure.objects.filter(motion=motion).order_by("position")
-        motion.refresh_from_db(fields=["available_measure_types"])
         return {
             "motion_id": motion_id,
             "measures": list(MeasureSerializer(measures, many=True).data),

@@ -82,7 +82,12 @@ def run_measure_pipeline(motion: Motion) -> None:
 
 
 def execute_motion(motion: Motion) -> None:
-    """Execute all measures of a passed motion in order."""
+    """Execute all measures of a passed motion in order.
+
+    Validates each measure against current game state before executing.
+    Raises RuntimeError if any measure is invalid — this guards against
+    state drift between submission and execution (e.g. a senator dying).
+    """
     measures = list(motion.measures.order_by("position"))
 
     snapshot = GameStateSnapshot(motion.game_id)
@@ -91,7 +96,16 @@ def execute_motion(motion: Motion) -> None:
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
         if not measure_cls:
-            continue
+            raise RuntimeError(
+                f"Unknown measure type '{measure.type}' in motion {motion.id}"
+            )
+        errors = measure_cls.validate(projection, measure.parameters)
+        if errors:
+            raise RuntimeError(
+                f"Measure {measure.type} (position {measure.position}) in "
+                f"motion {motion.id} failed validation at execution time: "
+                f"{errors}"
+            )
         measure_cls.project(projection, measure.parameters)
         measure.save(update_fields=["parameters"])
 
