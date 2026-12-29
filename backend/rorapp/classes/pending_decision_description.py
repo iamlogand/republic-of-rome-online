@@ -33,7 +33,7 @@ class PendingDecisionDescription:
     PLAY_STATESMEN_AND_CONCESSIONS = "play statesmen and concessions"
     PROPOSE_PROSECUTION = "propose a prosecution"
     PROSECUTOR_ROLE = "accept or refuse the prosecutor role"
-    RAISE_PROPOSAL = "raise a proposal"
+    RAISE_PROPOSAL = "build a motion"
     RELEASE_REBEL_LEGIONS = "release rebel legions"
     RESOLVE_NEW_ALLIANCE = "resolve the new alliance"
     RESOLVE_STORM_AT_SEA = "resolve the storm at sea"
