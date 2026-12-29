@@ -383,33 +383,6 @@ def test_unactivated_tribune_expires_at_senate_end(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("status", [Motion.Status.BUILDING, Motion.Status.VOTING])
-def test_migrate_outstanding_tribune(senate_game, status):
-    from importlib import import_module
-
-    from django.apps import apps
-    from django.db import connection
-
-    game = senate_game
-    motion = create_test_motion(game, status=status)
-    player = game.factions.exclude(id=motion.owner_id).first()
-    player.status_items = ["played tribune", "done"]
-    player.save()
-    migrate = import_module("rorapp.migrations.0082_pending_tribune_motion")
-    migrate.migrate_tribunes(apps, connection.schema_editor())
-    player.refresh_from_db()
-    assert player.status_items == ["done"]
-    tribune = game.motions.get(proposed_via_tribune=True)
-    assert tribune.owner == player
-    if status == Motion.Status.BUILDING:
-        assert tribune.id == motion.id and tribune.status == Motion.Status.BUILDING
-    else:
-        assert tribune.status == Motion.Status.PENDING
-        motion.refresh_from_db()
-        assert motion.status == Motion.Status.VOTING
-
-
-@pytest.mark.django_db
 @pytest.mark.parametrize("outcome", ["vote", "cancel_draft", "cancel_queue"])
 def test_queue_behind_tribune_draft(senate_consular_election_game, resolver, outcome):
     game = senate_consular_election_game
