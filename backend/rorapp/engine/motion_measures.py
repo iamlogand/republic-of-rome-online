@@ -4,7 +4,7 @@ from django.db import transaction
 
 from rorapp.engine.measure_pipeline import run_measure_pipeline
 from rorapp.engine.tick import tick
-from rorapp.models import Faction, Measure, Motion
+from rorapp.models import Faction, Game, Measure, Motion
 
 
 def rebuild_motion_measures(
@@ -26,6 +26,7 @@ def rebuild_motion_measures(
             return None
 
     with transaction.atomic():
+        Game.objects.select_for_update().get(id=game_id)
         try:
             motion = Motion.objects.select_for_update().get(
                 id=motion_id, game=game_id
