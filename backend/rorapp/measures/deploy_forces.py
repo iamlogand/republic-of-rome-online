@@ -233,7 +233,7 @@ class DeployForcesMeasure(MeasureBase):
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         commander_id = parameters.get("commander")
         war_id = parameters.get("war")

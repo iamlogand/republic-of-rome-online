@@ -88,12 +88,12 @@ class MeasureBase:
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         """Return senator IDs that must consent for this measure.
 
-        Called during the measure pipeline to determine whether consent is
-        required. Most measures return an empty list. Override for measures
+        The pipeline treats the motion owner's senators as consenting implicitly.
+        Most measures return an empty list. Override for measures
         where a senator may need to agree (e.g. risky command, prosecution,
         land-bill sponsorship, governor re-election).
         """

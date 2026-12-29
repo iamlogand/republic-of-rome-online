@@ -207,7 +207,7 @@ class MinorProsecutionMeasure(MeasureBase):
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         prosecutor_id = parameters.get("prosecutor")
         if not prosecutor_id:

@@ -17,6 +17,11 @@ def run_measure_pipeline(motion: Motion) -> None:
     projection = GameStateProjection(snapshot)
     measures = _enforce_group_compatibility(list(motion.measures.order_by("position")))
 
+    # The builder implicitly consents on behalf of their own senators.
+    owner_senator_ids = {
+        s.id for s in projection.senators if s.faction_id == motion.owner_id
+    }
+
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
         if not measure_cls:
@@ -33,9 +38,10 @@ def run_measure_pipeline(motion: Motion) -> None:
 
         # Compute consent requirements
         if not errors:
-            consent_ids = measure_cls.get_consent_senator_ids(
-                projection, sanitized, motion.owner_id
-            )
+            consent_ids = [
+                sid for sid in measure_cls.get_consent_senator_ids(projection, sanitized)
+                if sid not in owner_senator_ids
+            ]
             pending_ids = [
                 sid for sid in consent_ids
                 if sid not in measure.consented_senator_ids

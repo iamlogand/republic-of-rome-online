@@ -9,8 +9,9 @@ def _build_deploy_motion(
     war: War,
     legion_ids: list,
     fleet_ids: list,
+    owner: Faction | None = None,
 ) -> tuple[Motion, Faction]:
-    faction = commander.faction
+    faction = owner or game.factions.exclude(id=commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(
         game=game,
@@ -40,7 +41,7 @@ def _build_recall_motion(
 ) -> tuple[Motion, Faction]:
     commander = campaign.commander
     assert commander is not None
-    faction = commander.faction
+    faction = game.factions.exclude(id=commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(
         game=game,
@@ -134,7 +135,7 @@ def test_recall_below_minimum_sets_consent_required(
 
 
 @pytest.mark.django_db
-def test_pipeline_sets_consent_on_risky_deployment(
+def test_same_faction_risky_deployment_can_be_submitted_without_consent(
     senate_game: Game,
 ):
     # Arrange
@@ -165,14 +166,17 @@ def test_pipeline_sets_consent_on_risky_deployment(
     )
 
     # Act
-    motion, faction = _build_deploy_motion(
-        game, field_consul, war, [legion.id], [],
+    faction = field_consul.faction
+    assert faction is not None
+    motion, _ = _build_deploy_motion(
+        game, field_consul, war, [legion.id], [], owner=faction,
     )
 
-    # Assert
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required
-    assert measure.consent_senator_id == field_consul.id
+    assert not measure.consent_required
+    assert measure.consent_senator_id is None
+    success, error = submit_motion_for_voting(game.id, motion, faction)
+    assert success, error
 
 
 @pytest.mark.django_db

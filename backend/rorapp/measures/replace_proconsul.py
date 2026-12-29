@@ -205,7 +205,7 @@ class ReplaceProconsulMeasure(MeasureBase):
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         campaign_id = parameters.get("campaign")
         new_commander_id = parameters.get("new_commander")

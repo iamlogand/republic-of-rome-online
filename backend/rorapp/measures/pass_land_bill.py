@@ -158,19 +158,14 @@ class PassLandBillMeasure(MeasureBase):
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         sponsor_id = parameters.get("sponsor")
         cosponsor_id = parameters.get("cosponsor")
         if not sponsor_id or not cosponsor_id:
             return []
 
-        ids = []
-        for senator_id in (sponsor_id, cosponsor_id):
-            senator = next((s for s in projection.senators if s.id == senator_id), None)
-            if senator and senator.faction_id != motion_owner_id:
-                ids.append(senator.id)
-        return ids
+        return [sponsor_id, cosponsor_id]
 
     @classmethod
     def prepare_for_voting(

@@ -182,7 +182,7 @@ class ElectGovernorMeasure(MeasureBase):
 
     @classmethod
     def get_consent_senator_ids(
-        cls, projection: GameStateProjection, parameters: dict, motion_owner_id: int
+        cls, projection: GameStateProjection, parameters: dict
     ) -> List[int]:
         province_id = parameters.get("province")
         senator_id = parameters.get("senator")
