@@ -35,6 +35,57 @@ const Cell = ({
   </div>
 )
 
+const VoteTotal = ({
+  label,
+  total,
+  accusedInfluence = 0,
+  popularAppeal = 0,
+}: {
+  label: "Yea" | "Nay"
+  total: number
+  accusedInfluence?: number
+  popularAppeal?: number
+}) => {
+  const hasModifiers = accusedInfluence > 0 || popularAppeal > 0
+  const display = (
+    <span className="flex h-full w-16 flex-col items-center justify-center">
+      <span className="text-sm text-neutral-600">{label}</span>
+      <span
+        className={`tabular-nums ${hasModifiers ? "underline decoration-neutral-400 decoration-dotted underline-offset-4" : ""}`}
+      >
+        {total}
+      </span>
+    </span>
+  )
+
+  if (!hasModifiers) return <Cell>{display}</Cell>
+
+  return (
+    <Cell>
+      <Popover trigger={display}>
+        <dl className="grid w-max grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded border border-neutral-300 bg-white p-4 tabular-nums shadow-lg [&>dd]:text-right">
+          <dt>Senator votes</dt>
+          <dd>{total - accusedInfluence - popularAppeal}</dd>
+          {accusedInfluence > 0 && (
+            <>
+              <dt>Accused's Influence</dt>
+              <dd>{accusedInfluence}</dd>
+            </>
+          )}
+          {popularAppeal > 0 && (
+            <>
+              <dt>Popular Appeal</dt>
+              <dd>{popularAppeal}</dd>
+            </>
+          )}
+          <dt className="font-bold">Total {label}</dt>
+          <dd className="font-bold">{total}</dd>
+        </dl>
+      </Popover>
+    </Cell>
+  )
+}
+
 const SenateBar = ({
   publicGameState,
   localMeasures,
@@ -68,16 +119,6 @@ const SenateBar = ({
   const currentProposal = currentMotion
     ? motionDescription(currentMotion.id)
     : null
-  const votesYea = votingMotion
-    ? Object.values(votingMotion.senatorVotes)
-        .filter((v) => v.choice === "yea")
-        .reduce((sum, v) => sum + v.count, 0)
-    : 0
-  const votesNay = votingMotion
-    ? Object.values(votingMotion.senatorVotes)
-        .filter((v) => v.choice === "nay")
-        .reduce((sum, v) => sum + v.count, 0)
-    : 0
   const defeatedProposals = publicGameState.motions
     .filter(
       (m) =>
@@ -145,18 +186,19 @@ const SenateBar = ({
         {/* Votes */}
         {votingMotion && (
           <>
-            <Cell>
-              <span className="flex w-16 flex-col items-center justify-center">
-                <span className="text-sm text-neutral-600">Yea</span>
-                <span className="tabular-nums">{votesYea}</span>
-              </span>
-            </Cell>
-            <Cell>
-              <span className="flex w-16 flex-col items-center justify-center">
-                <span className="text-sm text-neutral-600">Nay</span>
-                <span className="tabular-nums">{votesNay}</span>
-              </span>
-            </Cell>
+            <VoteTotal
+              label="Yea"
+              total={votingMotion.votesYea}
+              popularAppeal={votingMotion.voteModifiers.popular_appeal_yea}
+            />
+            <VoteTotal
+              label="Nay"
+              total={votingMotion.votesNay}
+              accusedInfluence={
+                votingMotion.voteModifiers.accused_influence_nay
+              }
+              popularAppeal={votingMotion.voteModifiers.popular_appeal_nay}
+            />
             <Cell>
               <span className="flex flex-col items-center justify-center">
                 <span className="px-4 text-sm text-neutral-600">Pending</span>
