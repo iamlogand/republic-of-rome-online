@@ -1,14 +1,23 @@
 from typing import List, Optional, Tuple
 
+from django.db.models import QuerySet
+
 from rorapp.helpers.hot.measure import measure_description
 from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
 
 
+def clear_building_motions(motions: QuerySet[Motion]) -> None:
+    """Keep only drafts with measures in motion history."""
+    drafts = motions.filter(status=Motion.Status.BUILDING)
+    drafts.filter(measures__isnull=True).delete()
+    drafts.update(status=Motion.Status.INVALIDATED)
+
+
 def clear_unsubmitted_motions(game: Game) -> None:
     motions = Motion.objects.filter(game=game, turn=game.turn)
     motions.filter(status=Motion.Status.PENDING).delete()
-    motions.filter(status=Motion.Status.BUILDING).update(status=Motion.Status.INVALIDATED)
+    clear_building_motions(motions)
 
 
 def get_voting_motion(game: Game) -> Optional[Motion]:

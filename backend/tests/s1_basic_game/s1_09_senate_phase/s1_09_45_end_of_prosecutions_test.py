@@ -53,6 +53,9 @@ def test_skip_prosecution_advances_to_governor_elections(prosecution_setup):
     # Arrange
     game, julius, cornelius, scipio = prosecution_setup
     faction = Faction.objects.get(id=julius.faction.id)
+    draft = game.motions.create(
+        owner=faction, turn=game.turn, status=Motion.Status.BUILDING
+    )
 
     # Act
     result = submit_action(
@@ -61,8 +64,27 @@ def test_skip_prosecution_advances_to_governor_elections(prosecution_setup):
 
     # Assert
     assert result.success
+    assert not game.motions.filter(pk=draft.pk).exists()
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
+
+
+@pytest.mark.django_db
+def test_end_prosecutions_invalidates_draft_with_measures(prosecution_setup):
+    game, julius, cornelius, scipio = prosecution_setup
+    draft = game.motions.create(
+        owner=julius.faction, turn=game.turn, status=Motion.Status.BUILDING
+    )
+    measure = draft.measures.create(
+        type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id, "prosecutor": scipio.id},
+    )
+
+    end_prosecutions(game.id)
+
+    draft.refresh_from_db()
+    assert draft.status == Motion.Status.INVALIDATED
+    assert draft.measures.get() == measure
 
 
 @pytest.mark.django_db
