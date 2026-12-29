@@ -12,6 +12,7 @@ def _build_deploy_motion(
     fleet_ids: list,
     owner: Faction | None = None,
 ) -> tuple[Motion, Faction]:
+    assert commander.faction_id is not None
     faction = owner or game.factions.exclude(id=commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(
@@ -42,6 +43,7 @@ def _build_recall_motion(
 ) -> tuple[Motion, Faction]:
     commander = campaign.commander
     assert commander is not None
+    assert commander.faction_id is not None
     faction = game.factions.exclude(id=commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(

@@ -444,6 +444,7 @@ def test_replacement_requests_consent_only_below_minimum_force(
         for i in range(1, 16)
     ]
     assert campaign.commander is not None
+    assert campaign.commander.faction_id is not None
     faction = game.factions.exclude(id=campaign.commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(
@@ -489,6 +490,7 @@ def test_recall_below_minimum_requests_consent(
         for i in range(1, 6)
     ]
     assert campaign.commander is not None
+    assert campaign.commander.faction_id is not None
     faction = game.factions.exclude(id=campaign.commander.faction_id).first()
     assert faction is not None
     motion = Motion.objects.create(

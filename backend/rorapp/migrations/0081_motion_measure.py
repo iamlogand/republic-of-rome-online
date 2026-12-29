@@ -171,7 +171,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='motion',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('status', 'pending'), _negated=True), ('proposed_via_tribune', True), _connector='OR'), name='pending_motion_requires_tribune'),
+            constraint=models.CheckConstraint(
+                check=~models.Q(status="pending") | models.Q(proposed_via_tribune=True),
+                name="pending_motion_requires_tribune",
+            ),
         ),
         migrations.RunPython(migrate_tribunes, restore_tribunes),
     ]
