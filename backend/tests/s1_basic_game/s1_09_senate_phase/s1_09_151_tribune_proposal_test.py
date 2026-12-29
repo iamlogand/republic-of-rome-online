@@ -252,8 +252,7 @@ def test_takeover_replaces_pm_draft_and_transfers_editing(
     Measure.objects.create(
         motion=draft,
         type=Measure.Type.ELECT_CONSULS,
-        consent_required=True,
-        consent_requested=True,
+        consents={str(pm.senators.first().id): "requested"},
     )
 
     assert submit_action(

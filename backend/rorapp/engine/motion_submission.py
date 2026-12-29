@@ -3,6 +3,7 @@ from collections import Counter
 from typing import List, Tuple
 
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_current_description
 from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.measures.meta.registry import measure_registry
@@ -58,8 +59,12 @@ def submit_motion_for_voting(
     ):
         return False, "Only the owner can submit a building motion."
 
-    game = Game.objects.get(id=game_id)
-    measures = list(motion.measures.order_by("position"))
+    snapshot = GameStateSnapshot(game_id)
+    game = snapshot.game
+    draft = next((m for m in snapshot.motions if m.id == motion.id), None)
+    if not draft or draft.status != Motion.Status.BUILDING or draft.owner_id != faction.id:
+        return False, "Only the owner can submit a building motion."
+    measures = list(draft.measures.all())
 
     if not measures:
         return False, "Motion has no measures"
@@ -67,7 +72,7 @@ def submit_motion_for_voting(
     if any(m.validation_errors for m in measures):
         return False, "Motion has invalid measures"
 
-    if any(m.consent_required and not m.consent_granted for m in measures):
+    if any(snapshot.outstanding_consents(m) for m in measures):
         return False, "Not all required consents have been granted"
 
     # Validate measure types and check if this exact motion was previously defeated

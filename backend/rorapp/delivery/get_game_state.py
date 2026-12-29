@@ -1,5 +1,4 @@
 from typing import Dict, List, Tuple
-from django.utils.timezone import now
 
 from rorapp.models import (
     Campaign,
@@ -63,8 +62,8 @@ def get_public_game_state(game_id: int) -> Tuple[Dict, List[int]]:
     game_data = GameSerializer(game).data
     legions_data = LegionSerializer(legions, many=True).data
     logs_data = LogSerializer(logs, many=True).data
-    measures_data = MeasureSerializer(
-        Measure.objects.filter(motion__in=motions), many=True
+    measures_data = MeasureSerializer.for_game(
+        Measure.objects.filter(motion__in=motions), motions, game_id
     ).data
     motions_data = MotionSerializer(motions, many=True).data
     pending_decisions_data = PendingDecisionSerializer(

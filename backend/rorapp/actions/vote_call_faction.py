@@ -51,7 +51,7 @@ class CallFactionToVoteAction(ActionBase):
         has_proposal = has_active_proposal(game_state.motions)
         if has_proposal:
             return faction
-        if has_pm_submittable_motion(game_state.motions, faction_id):
+        if has_pm_submittable_motion(game_state, faction_id):
             return faction
 
         return None

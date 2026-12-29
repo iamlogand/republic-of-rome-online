@@ -1,4 +1,7 @@
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
+
+if TYPE_CHECKING:
+    from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 from rorapp.helpers.hot.measure import measure_description
 from rorapp.models.faction import Faction
@@ -106,7 +109,7 @@ def has_unavailable_proposal(
     return False
 
 
-def has_pm_submittable_motion(motions: List[Motion], faction_id: int) -> bool:
+def has_pm_submittable_motion(snapshot: "GameStateSnapshot", faction_id: int) -> bool:
     """Check whether the PM faction has a BUILDING motion ready to submit.
 
     Used by voting actions to determine availability when no current_proposal
@@ -115,7 +118,7 @@ def has_pm_submittable_motion(motions: List[Motion], faction_id: int) -> bool:
     motion = next(
         (
             m
-            for m in motions
+            for m in snapshot.motions
             if m.status == Motion.Status.BUILDING
             and m.owner_id == faction_id
             and not m.proposed_via_tribune
@@ -128,7 +131,7 @@ def has_pm_submittable_motion(motions: List[Motion], faction_id: int) -> bool:
     return (
         bool(measures)
         and not any(m.validation_errors for m in measures)
-        and not any(m.consent_required and not m.consent_granted for m in measures)
+        and not any(snapshot.outstanding_consents(m) for m in measures)
     )
 
 

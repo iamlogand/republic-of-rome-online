@@ -274,7 +274,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         measures = Measure.objects.filter(motion=motion).order_by("position")
         return {
             "motion_id": motion_id,
-            "measures": list(MeasureSerializer(measures, many=True).data),
+            "measures": list(MeasureSerializer.for_game(measures, [motion], motion.game_id).data),
             "available_measure_types": motion.available_measure_types,
         }
 
@@ -290,6 +290,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         measures = Measure.objects.filter(motion=active).order_by("position")
         return {
             "motion_id": active.id,
-            "measures": list(MeasureSerializer(measures, many=True).data),
+            "measures": list(MeasureSerializer.for_game(measures, [active], active.game_id).data),
             "available_measure_types": active.available_measure_types,
         }

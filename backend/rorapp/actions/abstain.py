@@ -71,7 +71,7 @@ class AbstainAction(ActionBase):
             and is_pm
             and not faction_is_done_voting(game_state.motions, faction.id)
             and no_one_called
-            and has_pm_submittable_motion(game_state.motions, faction_id)
+            and has_pm_submittable_motion(game_state, faction_id)
         ):
             return faction
 

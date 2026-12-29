@@ -1,11 +1,11 @@
 from typing import Any, Dict, List, Optional
 
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
-from rorapp.actions.accept_consent import _get_pending_consent_measure
 from rorapp.actions.helpers.hot.consent_log_text import consent_refuse_text
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
+from rorapp.helpers.hot.consent import pending_request
+from rorapp.models import AvailableAction, Faction, Game, Log
 
 
 class RefuseConsentAction(ActionBase):
@@ -23,12 +23,8 @@ class RefuseConsentAction(ActionBase):
         if not faction:
             return None
 
-        measure = _get_pending_consent_measure(
-            game_state.motions, game_state.senators, faction_id
-        )
-        if measure:
-            return faction
-        return None
+        pending = pending_request(game_state)
+        return faction if pending and pending[1].faction_id == faction_id else None
 
     @classmethod
     def get_schema(
@@ -53,29 +49,13 @@ class RefuseConsentAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        # Find the measure with pending consent for this faction
-        faction_senator_ids = set(
-            Senator.objects.filter(game=game_id, faction_id=faction_id)
-            .values_list("id", flat=True)
-        )
-
-        measure = Measure.objects.filter(
-            motion__game=game_id,
-            motion__status=Motion.Status.BUILDING,
-            consent_requested=True,
-            consent_granted=False,
-            consent_senator_id__in=faction_senator_ids,
-        ).select_related("consent_senator").first()
-
-        if not measure or not measure.consent_senator:
+        pending = pending_request(snapshot)
+        if not pending or pending[1].faction_id != faction_id:
             return ExecutionResult(False, "No pending consent request found.")
 
-        senator = measure.consent_senator
-
-        # Reset consent state - builder can re-request
-        measure.consent_requested = False
-        measure.consent_granted = False
-        measure.save(update_fields=["consent_requested", "consent_granted"])
+        measure, senator = pending
+        measure.refuse_consent(senator.id)
+        measure.save(update_fields=["consents"])
 
         Log.create_object(
             game_id,

@@ -1,4 +1,5 @@
 import pytest
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.engine import run_measure_pipeline, submit_motion_for_voting
 from rorapp.models import Campaign, EnemyLeader, Faction, Fleet, Game, Legion, Measure, Motion, Senator, War
 
@@ -102,8 +103,7 @@ def test_individual_war_leader_strength_counts_toward_minimum_force(
 
     # Assert - consent required is set on the measure during pipeline
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required
-    assert measure.consent_senator_id == field_consul.id
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (field_consul.id,)
 
 
 @pytest.mark.django_db
@@ -130,8 +130,7 @@ def test_recall_below_minimum_sets_consent_required(
 
     # Assert - consent required is set on the measure during pipeline
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required
-    assert measure.consent_senator_id == proconsul.id
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (proconsul.id,)
 
 
 @pytest.mark.django_db
@@ -173,8 +172,7 @@ def test_same_faction_risky_deployment_can_be_submitted_without_consent(
     )
 
     measure = Measure.objects.get(motion=motion)
-    assert not measure.consent_required
-    assert measure.consent_senator_id is None
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
     success, error = submit_motion_for_voting(game.id, motion, faction)
     assert success, error
 
@@ -208,7 +206,7 @@ def test_adequate_force_does_not_require_consent(senate_game: Game):
 
     # Assert
     measure = Measure.objects.get(motion=motion)
-    assert not measure.consent_required
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
 
 @pytest.mark.django_db
@@ -247,7 +245,7 @@ def test_submission_blocked_without_consent(senate_game: Game):
 
     # Verify consent is required
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
     # Act - try to submit without consent
     success, error = submit_motion_for_voting(game.id, motion, faction)
@@ -255,3 +253,39 @@ def test_submission_blocked_without_consent(senate_game: Game):
     # Assert - submission should be blocked
     assert not success
     assert "consent" in error.lower()
+
+
+@pytest.mark.django_db
+def test_second_recall_uses_projected_force_strength(proconsul_campaign, django_assert_num_queries):
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    campaign.war.fleet_support = 0
+    campaign.war.save()
+    commander = campaign.commander
+    assert commander is not None
+    owner = game.factions.exclude(id=commander.faction_id).first()
+    motion = Motion.objects.create(game=game, turn=game.turn, owner=owner, status=Motion.Status.BUILDING)
+    legions = [
+        Legion.objects.create(game=game, number=i, campaign=campaign)
+        for i in range(1, 13)
+    ]
+    # Either recall alone is safe. Together they leave only two legions.
+    for position in range(2):
+        Measure.objects.create(
+            motion=motion,
+            position=position,
+            type=Measure.Type.RECALL_FORCES,
+            parameters={
+                "campaign": campaign.id,
+                "legion_ids": [l.id for l in legions[position * 5:position * 5 + 5]],
+                "fleet_ids": [],
+                "recall_commander": False,
+            },
+        )
+    run_measure_pipeline(motion)
+    first, second = motion.measures.order_by("position")
+    assert not first.validation_errors and not second.validation_errors
+    snapshot = GameStateSnapshot(game.id)
+    with django_assert_num_queries(0):
+        assert snapshot.outstanding_consents(first) == []
+        assert snapshot.outstanding_consents(second) == [commander.id]

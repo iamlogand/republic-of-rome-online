@@ -63,7 +63,7 @@ def test_pipeline_sets_consent_required_for_returned_governor(
     returned_governor: Senator,
 ):
     """When a returned governor is nominated and other candidates exist,
-    the pipeline marks consent_required=True and sets the consent_senator."""
+    only that governor needs to consent."""
     game = returned_governor.game
     province = _province(game)
     motion = _create_building_motion(game, province, returned_governor)
@@ -71,9 +71,8 @@ def test_pipeline_sets_consent_required_for_returned_governor(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is True
-    assert measure.consent_senator_id == returned_governor.id
-    assert measure.consent_granted is False
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (returned_governor.id,)
+    assert measure.consents == {}
 
 
 @pytest.mark.django_db
@@ -96,8 +95,7 @@ def test_pipeline_no_consent_when_all_candidates_are_returned(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is False
-    assert measure.consent_senator_id is None
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
 
 @pytest.mark.django_db
@@ -121,8 +119,7 @@ def test_pipeline_no_consent_for_non_returned_senator(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is False
-    assert measure.consent_senator_id is None
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
 
 @pytest.mark.django_db
@@ -138,8 +135,8 @@ def test_submit_rejects_motion_with_pending_consent(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is True
-    assert measure.consent_granted is False
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+    assert measure.consents == {}
 
     faction = _presiding_faction(game)
     success, error = submit_motion_for_voting(game.id, motion, faction)
@@ -160,12 +157,11 @@ def test_submit_accepts_motion_after_consent_granted(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is True
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
     # Simulate granting consent
-    measure.consent_granted = True
-    measure.consent_requested = True
-    measure.consented_senator_ids = [returned_governor.id]
+    measure.request_consent(returned_governor.id)
+    measure.grant_consent(returned_governor.id)
     measure.save()
 
     faction = _presiding_faction(game)
@@ -180,7 +176,6 @@ def test_pipeline_clears_consent_when_errors_present(
 ):
     """If the measure has validation errors, consent fields are cleared."""
     game = returned_governor.game
-    province = _province(game)
     motion = Motion.objects.create(
         game=game,
         status=Motion.Status.BUILDING,
@@ -197,9 +192,8 @@ def test_pipeline_clears_consent_when_errors_present(
     run_measure_pipeline(motion)
 
     measure = Measure.objects.get(motion=motion)
-    assert measure.consent_required is False
-    assert measure.consent_senator_id is None
-    assert measure.consent_granted is False
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+    assert measure.consents == {}
     assert len(measure.validation_errors) > 0
 
 

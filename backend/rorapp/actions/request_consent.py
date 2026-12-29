@@ -5,8 +5,8 @@ from rorapp.actions.helpers.hot.consent_log_text import consent_request_text
 from rorapp.actions.helpers.hot.senator_options import senator_option
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import _get_measures
-from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
+from rorapp.helpers.hot.consent import requestable
+from rorapp.models import AvailableAction, Faction, Game, Log
 
 
 class RequestConsentAction(ActionBase):
@@ -20,58 +20,15 @@ class RequestConsentAction(ActionBase):
         if game_state.game.phase != Game.Phase.SENATE:
             return None
 
-        faction = game_state.get_faction(faction_id)
-        if not faction:
-            return None
-
-        # Find the building motion owned by this faction
-        motion = next(
-            (
-                m
-                for m in game_state.motions
-                if m.status == Motion.Status.BUILDING and m.owner_id == faction_id
-            ),
-            None,
-        )
-        if not motion:
-            return None
-
-        measures = _get_measures(motion)
-
-        # Don't allow if any consent request is already pending
-        if any(m.consent_requested and not m.consent_granted for m in measures):
-            return None
-
-        # Allow if any measure needs consent but hasn't been granted
-        if any(m.consent_required and not m.consent_granted for m in measures):
-            return faction
-
+        if requestable(game_state, faction_id):
+            return game_state.get_faction(faction_id)
         return None
 
     @classmethod
     def get_schema(
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        motion = next(
-            (
-                m
-                for m in snapshot.motions
-                if m.status == Motion.Status.BUILDING and m.owner_id == faction.id
-            ),
-            None,
-        )
-        if not motion:
-            return []
-
-        measures = _get_measures(motion)
-
-        # Collect senators needing consent (from measures with consent_required
-        # but not yet granted, and with a consent_senator set)
-        senator_ids = set()
-        for m in measures:
-            if m.consent_required and not m.consent_granted and m.consent_senator_id:
-                senator_ids.add(m.consent_senator_id)
-
+        senator_ids = requestable(snapshot, faction.id)
         if not senator_ids:
             return []
 
@@ -109,30 +66,22 @@ class RequestConsentAction(ActionBase):
         if not senator_id:
             return ExecutionResult(False, "No senator selected.")
 
-        senator = Senator.objects.filter(game=game_id, id=senator_id).first()
-        if not senator:
-            return ExecutionResult(False, "Senator not found.")
+        # Native select values arrive as strings, but snapshot IDs are integers.
+        if isinstance(senator_id, str):
+            try:
+                senator_id = int(senator_id)
+            except ValueError:
+                return ExecutionResult(False, "Invalid senator ID.")
+        if not isinstance(senator_id, int) or isinstance(senator_id, bool):
+            return ExecutionResult(False, "Invalid senator ID.")
 
-        motion = Motion.objects.filter(
-            game=game_id, status=Motion.Status.BUILDING, owner_id=faction_id
-        ).first()
-        if not motion:
-            return ExecutionResult(False, "No building motion found.")
-
-        # Find the first measure requiring consent from this senator
-        measure = Measure.objects.filter(
-            motion=motion,
-            consent_required=True,
-            consent_granted=False,
-            consent_requested=False,
-            consent_senator_id=senator_id,
-        ).order_by("position").first()
-
-        if not measure:
+        senator = snapshot.get_senator(senator_id)
+        measure = requestable(snapshot, faction_id).get(senator_id)
+        if not senator or not measure:
             return ExecutionResult(False, "No measure requires consent from this senator.")
 
-        measure.consent_requested = True
-        measure.save(update_fields=["consent_requested"])
+        measure.request_consent(senator.id)
+        measure.save(update_fields=["consents"])
 
         Log.create_object(
             game_id,

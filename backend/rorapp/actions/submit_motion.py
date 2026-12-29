@@ -53,7 +53,7 @@ class SubmitMotionAction(ActionBase):
         if any(m.validation_errors for m in measures):
             return None
 
-        if any(m.consent_required and not m.consent_granted for m in measures):
+        if any(game_state.outstanding_consents(m) for m in measures):
             return None
 
         return faction

@@ -4,29 +4,8 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.actions.helpers.hot.consent_log_text import consent_accept_text
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import _get_measures
-from rorapp.helpers.hot.faction_senators import get_faction_senators
-from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
-
-
-def _get_pending_consent_measure(
-    motions, senators, faction_id: int
-) -> Optional[Measure]:
-    """Find a measure with a pending consent request for a senator in this faction."""
-    faction_senator_ids = {
-        s.id for s in senators if s.faction_id == faction_id
-    }
-    for motion in motions:
-        if motion.status != Motion.Status.BUILDING:
-            continue
-        for measure in _get_measures(motion):
-            if (
-                measure.consent_requested
-                and not measure.consent_granted
-                and measure.consent_senator_id in faction_senator_ids
-            ):
-                return measure
-    return None
+from rorapp.helpers.hot.consent import pending_request
+from rorapp.models import AvailableAction, Faction, Game, Log
 
 
 class AcceptConsentAction(ActionBase):
@@ -44,12 +23,8 @@ class AcceptConsentAction(ActionBase):
         if not faction:
             return None
 
-        measure = _get_pending_consent_measure(
-            game_state.motions, game_state.senators, faction_id
-        )
-        if measure:
-            return faction
-        return None
+        pending = pending_request(game_state)
+        return faction if pending and pending[1].faction_id == faction_id else None
 
     @classmethod
     def get_schema(
@@ -74,37 +49,13 @@ class AcceptConsentAction(ActionBase):
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        # Find the measure with pending consent for this faction
-        faction_senator_ids = set(
-            Senator.objects.filter(game=game_id, faction_id=faction_id)
-            .values_list("id", flat=True)
-        )
-
-        measure = Measure.objects.filter(
-            motion__game=game_id,
-            motion__status=Motion.Status.BUILDING,
-            consent_requested=True,
-            consent_granted=False,
-            consent_senator_id__in=faction_senator_ids,
-        ).select_related("consent_senator").first()
-
-        if not measure or not measure.consent_senator:
+        pending = pending_request(snapshot)
+        if not pending or pending[1].faction_id != faction_id:
             return ExecutionResult(False, "No pending consent request found.")
 
-        senator = measure.consent_senator
-
-        # Record this senator as having consented
-        consented = list(measure.consented_senator_ids)
-        if senator.id not in consented:
-            consented.append(senator.id)
-        measure.consented_senator_ids = consented
-        measure.consent_requested = False
-        measure.consent_granted = True
-        measure.consent_senator = None
-        measure.save(update_fields=[
-            "consented_senator_ids", "consent_requested",
-            "consent_granted", "consent_senator_id",
-        ])
+        measure, senator = pending
+        measure.grant_consent(senator.id)
+        measure.save(update_fields=["consents"])
 
         Log.create_object(
             game_id,

@@ -43,11 +43,38 @@ class Measure(models.Model):
     parameters = models.JSONField(default=dict, blank=True)
     parameter_options = models.JSONField(default=dict, blank=True)
     validation_errors = models.JSONField(default=list, blank=True)
-    consent_required = models.BooleanField(default=False)
-    consent_requested = models.BooleanField(default=False)
-    consent_granted = models.BooleanField(default=False)
-    consent_senator = models.ForeignKey(
-        "Senator", null=True, blank=True, on_delete=models.SET_NULL,
-        related_name="consent_measures",
-    )
-    consented_senator_ids = models.JSONField(default=list, blank=True)
+    consents = models.JSONField(default=dict, blank=True)
+
+    class ConsentStatus(models.TextChoices):
+        REQUESTED = "requested"
+        GRANTED = "granted"
+
+    def outstanding_consents(self, required: tuple[int, ...]) -> list[int]:
+        return [
+            sid for sid in required
+            if self.consents.get(str(sid)) != self.ConsentStatus.GRANTED
+        ]
+
+    def is_consent_requested(self, senator_id: int) -> bool:
+        return self.consents.get(str(senator_id)) == self.ConsentStatus.REQUESTED
+
+    def request_consent(self, senator_id: int) -> None:
+        if str(senator_id) in self.consents:
+            raise ValueError("Consent already requested or granted")
+        self.consents[str(senator_id)] = self.ConsentStatus.REQUESTED
+
+    def grant_consent(self, senator_id: int) -> None:
+        if not self.is_consent_requested(senator_id):
+            raise ValueError("No pending consent request")
+        self.consents[str(senator_id)] = self.ConsentStatus.GRANTED
+
+    def refuse_consent(self, senator_id: int) -> None:
+        if not self.is_consent_requested(senator_id):
+            raise ValueError("No pending consent request")
+        del self.consents[str(senator_id)]
+
+    def retain_consents(self, required: tuple[int, ...]) -> None:
+        self.consents = {
+            str(sid): self.consents[str(sid)] for sid in required
+            if str(sid) in self.consents
+        }

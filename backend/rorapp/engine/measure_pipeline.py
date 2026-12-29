@@ -4,23 +4,19 @@ import rorapp.measures.meta.measure_available_reasons as R
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.game_state.persist_projection import persist_projection
+from rorapp.helpers.hot.consent import required_consents
 from rorapp.measures.meta.base import GroupType
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Measure, Motion
 
 
-def run_measure_pipeline(motion: Motion) -> None:
+def run_measure_pipeline(motion: Motion, previous: list[Measure] | None = None) -> None:
     """Recompute parameter_options for each measure and available_measure_types
     for the motion. Sanitizes parameters and persists everything."""
 
     snapshot = GameStateSnapshot(motion.game_id)
     projection = GameStateProjection(snapshot)
     measures = _enforce_group_compatibility(list(motion.measures.order_by("position")))
-
-    # The builder implicitly consents on behalf of their own senators.
-    owner_senator_ids = {
-        s.id for s in projection.senators if s.faction_id == motion.owner_id
-    }
 
     for measure in measures:
         measure_cls = measure_registry.get(measure.type)
@@ -36,44 +32,16 @@ def run_measure_pipeline(motion: Motion) -> None:
         errors = measure_cls.validate(projection, sanitized)
         measure.validation_errors = errors
 
-        # Compute consent requirements
-        if not errors:
-            consent_ids = [
-                sid for sid in measure_cls.get_consent_senator_ids(projection, sanitized)
-                if sid not in owner_senator_ids
-            ]
-            pending_ids = [
-                sid for sid in consent_ids
-                if sid not in measure.consented_senator_ids
-            ]
-            measure.consent_required = len(pending_ids) > 0
-            if pending_ids:
-                measure.consent_senator_id = pending_ids[0]
-            else:
-                measure.consent_senator_id = None
-            # If consent is no longer required, clear consent state
-            if not consent_ids:
-                measure.consent_required = False
-                measure.consent_requested = False
-                measure.consent_granted = False
-                measure.consent_senator_id = None
-                measure.consented_senator_ids = []
-            # If all required senators have consented
-            elif not pending_ids:
-                measure.consent_granted = True
-        else:
-            measure.consent_required = False
-            measure.consent_requested = False
-            measure.consent_granted = False
-            measure.consent_senator_id = None
-            measure.consented_senator_ids = []
-
+        # Only unchanged, sanitized measures can carry decisions across an edit.
+        if previous:
+            for old in previous:
+                if old.type == measure.type and old.parameters == sanitized:
+                    measure.consents = old.consents
+                    previous.remove(old)
+                    break
+        measure.retain_consents(required_consents(projection, measure, motion.owner_id))
         measure.save(
-            update_fields=[
-                "parameter_options", "parameters", "validation_errors",
-                "consent_required", "consent_requested", "consent_granted",
-                "consent_senator_id", "consented_senator_ids",
-            ]
+            update_fields=["parameter_options", "parameters", "validation_errors", "consents"]
         )
 
         if not errors:

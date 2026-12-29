@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import List
 
 from rorapp.game_state.game_state_base import GameStateBase
@@ -65,3 +66,12 @@ class GameStateSnapshot(GameStateBase):
         )
         self.disbanded_legion_numbers: List[int] = disbanded_legions
         self.disbanded_fleet_numbers: List[int] = disbanded_fleets
+
+    @cached_property
+    def consent_requirements(self) -> dict[int, tuple[int, ...]]:
+        from rorapp.helpers.hot.consent import draft_requirements
+
+        return draft_requirements(self)
+
+    def outstanding_consents(self, measure: Measure) -> list[int]:
+        return measure.outstanding_consents(self.consent_requirements[measure.id])

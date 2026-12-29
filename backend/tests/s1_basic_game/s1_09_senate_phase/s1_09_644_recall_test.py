@@ -469,7 +469,7 @@ def test_replacement_requests_consent_only_below_minimum_force(
     # Assert
     measure = motion.measures.first()
     assert measure is not None
-    assert not measure.consent_required
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
 
 @pytest.mark.django_db
@@ -514,9 +514,8 @@ def test_recall_below_minimum_requests_consent(
     # Assert
     measure = motion.measures.first()
     assert measure is not None
-    assert measure.consent_required
     proconsul = Senator.objects.get(game=game, family_name="Julius")
-    assert measure.consent_senator_id == proconsul.id
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (proconsul.id,)
 
 
 @pytest.mark.django_db
