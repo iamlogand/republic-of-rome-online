@@ -33,9 +33,9 @@ def test_popular_appeal_adds_yea_votes(prosecution_setup, resolver: FakeRandomRe
     submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
-    motion = get_voting_motion(game)
-    assert motion is not None
-    assert motion.votes_yea == 1
+    voting_motion = get_voting_motion(game)
+    assert voting_motion is not None
+    assert voting_motion.votes_yea == 1
 
 
 @pytest.mark.django_db

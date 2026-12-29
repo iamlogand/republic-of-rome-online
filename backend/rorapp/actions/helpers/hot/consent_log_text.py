@@ -21,7 +21,7 @@ _RISKY_COMMAND = (
     "{name} refused the risky command.",
 )
 
-_CONSENT_PHRASES = {
+_CONSENT_PHRASES: dict[str, tuple[str, str, str]] = {
     Measure.Type.ELECT_GOVERNOR: _GOVERN,
     Measure.Type.PASS_LAND_BILL: _LAND_BILL,
     Measure.Type.MAJOR_PROSECUTION: _PROSECUTOR,

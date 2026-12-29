@@ -49,11 +49,11 @@ def persist_projection(projection: GameStateProjection) -> None:
     # Second pass: remap any references to placeholder IDs, then save only changed objects
     for _key, _model_cls, obj_list in ordered_lists:
         for obj in obj_list:
-            key = (type(obj), obj.id)
-            if key in newly_created:
+            object_key = (type(obj), obj.id)
+            if object_key in newly_created:
                 continue
             _remap_foreign_keys(obj, id_map)
-            initial = projection._initial_state.get(key)
+            initial = projection._initial_state.get(object_key)
             if initial is None or field_snapshot(obj) != initial:
                 obj.save()
 

@@ -138,9 +138,9 @@ def test_nominee_adds_his_influence_to_his_vote_total(
     execute_action(game.id, faction.id, "Vote yea", {}, resolver)
 
     # Assert
-    motion = get_voting_motion(game)
-    assert motion is not None
-    assert motion.votes_yea == base_votes + candidate.influence
+    voting_motion = get_voting_motion(game)
+    assert voting_motion is not None
+    assert voting_motion.votes_yea == base_votes + candidate.influence
 
 
 @pytest.mark.django_db
@@ -175,9 +175,9 @@ def test_nominee_adds_his_influence_when_voting_nay_by_advanced_vote(
     execute_action(game.id, faction.id, "Advanced vote", selection, resolver)
 
     # Assert
-    motion = get_voting_motion(game)
-    assert motion is not None
-    assert motion.votes_nay == candidate.votes + candidate.influence
+    voting_motion = get_voting_motion(game)
+    assert voting_motion is not None
+    assert voting_motion.votes_nay == candidate.votes + candidate.influence
 
 
 @pytest.mark.django_db
