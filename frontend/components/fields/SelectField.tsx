@@ -101,7 +101,7 @@ const SelectField = <T extends string | number>({
       {({ close }) => (
         <div
           role="listbox"
-          className={`max-h-96 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
+          className={`grid max-h-96 min-w-max overflow-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${block ? "w-full" : ""}`}
         >
           {allOptions.length === 0 ? (
             <span className="block px-3 py-1.5 text-neutral-400">
@@ -123,7 +123,7 @@ const SelectField = <T extends string | number>({
               </button>
               {groups
                 ? groups.map((group) => (
-                    <div key={group.label}>
+                    <div key={group.label} className="grid">
                       <div className="px-3 py-1 text-sm tracking-wide text-neutral-400">
                         {group.label}
                       </div>
