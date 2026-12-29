@@ -1,11 +1,48 @@
 import pytest
 from django.utils.timezone import now
 
+from rorapp.delivery.get_game_state import get_public_game_state
 from rorapp.engine import recompute_state
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.models import Game, Senator
 from rorapp.models.pending_decision import PendingDecision
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("third_has_chosen", [False, True])
+def test_consular_office_lists_all_factions_still_choosing(
+    basic_game: Game, third_has_chosen: bool
+):
+    # Arrange
+    game = basic_game
+    game.phase = Game.Phase.SENATE
+    game.sub_phase = Game.SubPhase.CONSULAR_ELECTION
+    game.save()
+
+    first, _, third = game.factions.order_by("position")
+    first_consul = Senator.objects.filter(game=game, faction=first).first()
+    third_consul = Senator.objects.filter(game=game, faction=third).first()
+    assert first_consul is not None and third_consul is not None
+    if third_has_chosen:
+        third_consul.add_status_item(Senator.StatusItem.PREFERS_ROME_CONSUL)
+    for senator in (first_consul, third_consul):
+        senator.add_status_item(Senator.StatusItem.INCOMING_CONSUL)
+        senator.save()
+
+    # Act
+    recompute_state(game.id)
+
+    # Assert
+    state, _ = get_public_game_state(game.id)
+    expected_factions = [first] if third_has_chosen else [first, third]
+    assert state["pending_decisions"] == [
+        {
+            "faction": faction.id,
+            "description": PendingDecisionDescription.SELECT_CONSULAR_OFFICE,
+        }
+        for faction in expected_factions
+    ]
 
 
 @pytest.mark.django_db

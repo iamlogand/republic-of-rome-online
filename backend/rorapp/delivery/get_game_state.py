@@ -49,7 +49,9 @@ def get_public_game_state(game_id: int) -> Tuple[Dict, List[int]]:
     legions = Legion.objects.filter(game=game_id)
     logs = Log.objects.filter(game=game_id)
     motions = Motion.objects.filter(game=game_id)
-    pending_decisions = PendingDecision.objects.filter(game=game_id)
+    pending_decisions = PendingDecision.objects.filter(game=game_id).order_by(
+        "faction__position"
+    )
     provinces = Province.objects.filter(game=game_id)
     senators = Senator.objects.filter(game=game_id)
     wars = War.objects.filter(game=game_id).exclude(status=War.Status.DEFEATED)

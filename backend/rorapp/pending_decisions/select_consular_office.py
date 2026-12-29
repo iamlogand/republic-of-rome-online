@@ -30,6 +30,7 @@ class SelectConsularOfficePendingDecision(PendingDecisionBase):
             ):
                 by_faction.setdefault(s.faction_id, []).append(s)
 
+        decisions = []
         for faction_id, senators in by_faction.items():
             if len(senators) == 1:
                 senator = senators[0]
@@ -38,8 +39,8 @@ class SelectConsularOfficePendingDecision(PendingDecisionBase):
                 ) and not senator.has_status_item(
                     Senator.StatusItem.PREFERS_FIELD_CONSUL
                 ):
-                    return [
+                    decisions.append(
                         (faction_id, PendingDecisionDescription.SELECT_CONSULAR_OFFICE)
-                    ]
+                    )
 
-        return []
+        return decisions
