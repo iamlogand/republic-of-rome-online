@@ -21,11 +21,8 @@ def get_voting_motion(motions: List[Motion]) -> Optional[Motion]:
 
 def get_pending_motion(motions: List[Motion]) -> Optional[Motion]:
     """Return the oldest reservation regardless of snapshot ordering."""
-    return min(
-        (m for m in motions if m.status == Motion.Status.PENDING),
-        key=lambda m: m.id,
-        default=None,
-    )
+    pending = [m for m in motions if m.status == Motion.Status.PENDING]
+    return min(pending, key=lambda m: m.id) if pending else None
 
 
 def unsubmitted_tribune_owner_ids(motions: List[Motion]) -> set[int]:

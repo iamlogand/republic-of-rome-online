@@ -211,17 +211,13 @@ def kill_senator(
         concession_log += " available."
         Log.create_object(game.id, text=concession_log)
 
-    # Handle HRAO death by setting new HRAO
-    if was_hrao:
-        set_hrao(game.id, log_presiding_magistrate=game.phase == Game.Phase.SENATE)
-
-    # Handle PM death by transferring title to new HRAO
-    if was_presiding_magistrate and game.phase == Game.Phase.SENATE:
-        from rorapp.helpers.cold.transfer_presiding_magistrate import (
-            transfer_presiding_magistrate_to_hrao,
+    transfer_pm = was_presiding_magistrate and game.phase == Game.Phase.SENATE
+    if was_hrao or transfer_pm:
+        set_hrao(
+            game.id,
+            recalculate_hrao=was_hrao,
+            transfer_presiding_magistrate=transfer_pm,
         )
-
-        transfer_presiding_magistrate_to_hrao(game.id)
 
     # Allow a new Consul for Life appointment when the current one dies (1.09.822)
     if was_consul_for_life and game.consul_for_life_appointed:

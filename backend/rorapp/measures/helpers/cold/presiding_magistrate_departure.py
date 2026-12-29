@@ -41,18 +41,5 @@ def close_senate_for_departure(state, departing_senator: Senator) -> None:
 
     if departing_senator.has_title(Senator.Title.HRAO):
         recompute_hrao(state)
-        new_hrao = next(
-            (s for s in state.senators if s.has_title(Senator.Title.HRAO)),
-            None,
-        )
-        if new_hrao:
-            faction = next(
-                (f for f in state.factions if f.id == new_hrao.faction_id),
-                None,
-            )
-            if faction:
-                state.log_messages.append(
-                    f"{new_hrao.display_name} of {faction.display_name} became HRAO"
-                )
 
     state.game.sub_phase = state.game.SubPhase.END

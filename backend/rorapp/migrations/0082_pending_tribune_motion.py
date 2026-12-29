@@ -76,8 +76,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="motion",
             constraint=models.CheckConstraint(
-                condition=~models.Q(status="pending")
-                | models.Q(proposed_via_tribune=True),
+                check=~models.Q(status="pending") | models.Q(proposed_via_tribune=True),
                 name="pending_motion_requires_tribune",
             ),
         ),

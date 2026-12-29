@@ -6,6 +6,7 @@ from rorapp.helpers.cold.assassination_proposal_consequences import (
     death_record,
 )
 from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator, kill_senators
 from rorapp.helpers.cold.resume_interrupted_sub_phase import (
     resume_interrupted_sub_phase,
@@ -14,9 +15,6 @@ from rorapp.helpers.cold.suspended_proposal import (
     resume_proposal,
     suspend_proposal,
     suspended_deaths,
-)
-from rorapp.helpers.cold.transfer_presiding_magistrate import (
-    transfer_presiding_magistrate_to_hrao,
 )
 from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.helpers.hot.text import pluralize, possessive
@@ -358,7 +356,9 @@ def _restore_presiding_magistrate(
     # magistrate he took it from is gone it passes to the HRAO instead
     if previous is None:
         if current is not None and not current.has_title(Senator.Title.HRAO):
-            transfer_presiding_magistrate_to_hrao(game_id)
+            set_hrao(
+                game_id, recalculate_hrao=False, transfer_presiding_magistrate=True
+            )
         return
 
     if current is None or previous.id == current.id:

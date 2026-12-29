@@ -93,14 +93,8 @@ class ElectDictatorMeasure(MeasureBase):
         if not dictator:
             return
 
-        # Remove presiding magistrate from all senators
-        for s in projection.senators:
-            if s.has_title(Senator.Title.PRESIDING_MAGISTRATE):
-                s.remove_title(Senator.Title.PRESIDING_MAGISTRATE)
-
         # Appoint dictator
         dictator.add_title(Senator.Title.DICTATOR)
-        dictator.add_title(Senator.Title.PRESIDING_MAGISTRATE)
         dictator.influence += 7
 
         faction = next(
@@ -111,20 +105,6 @@ class ElectDictatorMeasure(MeasureBase):
                 f"{dictator.display_name} of {faction.display_name} was appointed Dictator. He gained 7 influence."
             )
 
-        recompute_hrao(projection)
-
-        new_hrao = next(
-            (s for s in projection.senators if s.has_title(Senator.Title.HRAO)),
-            None,
-        )
-        if new_hrao:
-            hrao_faction = next(
-                (f for f in projection.factions if f.id == new_hrao.faction_id),
-                None,
-            )
-            if hrao_faction:
-                projection.log_messages.append(
-                    f"{new_hrao.display_name} of {hrao_faction.display_name} became HRAO."
-                )
+        recompute_hrao(projection, transfer_presiding_magistrate=True)
 
         projection.game.sub_phase = projection.game.SubPhase.MASTER_OF_HORSE_APPOINTMENT

@@ -1,8 +1,5 @@
 from rorapp.helpers.cold.elect_governor import clear_governorship
 from rorapp.helpers.cold.hrao import set_hrao
-from rorapp.helpers.cold.transfer_presiding_magistrate import (
-    transfer_presiding_magistrate_to_hrao,
-)
 from rorapp.models import Province, Senator
 
 
@@ -24,10 +21,12 @@ def assign_governor(province: Province, senator: Senator) -> None:
     senator.remove_title(Senator.Title.PRESIDING_MAGISTRATE)
     senator.save()
 
-    if was_hrao:
-        set_hrao(province.game_id)
-    if was_presiding_magistrate:
-        transfer_presiding_magistrate_to_hrao(province.game_id)
+    if was_hrao or was_presiding_magistrate:
+        set_hrao(
+            province.game_id,
+            recalculate_hrao=was_hrao,
+            transfer_presiding_magistrate=was_presiding_magistrate,
+        )
 
 
 def return_governor(province: Province, governor: Senator) -> None:
