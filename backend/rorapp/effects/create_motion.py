@@ -1,9 +1,8 @@
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.senate_proposal import get_presiding_magistrate
-from rorapp.helpers.hot.active_motion import has_active_motion
+from rorapp.helpers.hot.active_motion import get_pending_motion, has_active_motion
+from rorapp.helpers.hot.presiding_magistrate import find_presiding_magistrate_faction
 from rorapp.models import Game, Motion, Senator
 
 _MOTION_SUB_PHASES = {
@@ -36,67 +35,36 @@ class CreateMotionEffect(EffectBase):
         ):
             return False
 
-        # Tribunes cannot propose prosecutions
-        tribune_faction = next(
-            (
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            ),
-            None,
+        return (
+            cls._can_promote(game_state)
+            or find_presiding_magistrate_faction(game_state) is not None
         )
-        if tribune_faction and game_state.game.sub_phase == Game.SubPhase.PROSECUTION:
-            return False
 
-        # Must have a tribune faction or a presiding magistrate with a faction
-        if not tribune_faction:
-            presiding_magistrate = get_presiding_magistrate(game_state.senators)
-            if not presiding_magistrate or not presiding_magistrate.faction_id:
-                return False
-
-        return True
+    @staticmethod
+    def _can_promote(snapshot: GameStateSnapshot) -> bool:
+        # The Censor needs a separate draft while a tribune waits through prosecutions.
+        return (
+            snapshot.game.sub_phase != Game.SubPhase.PROSECUTION
+            and get_pending_motion(snapshot.motions) is not None
+        )
 
     @classmethod
     def execute(
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
     ) -> EffectResult:
-        from rorapp.models import Faction
-
-        senators = list(Senator.objects.filter(game_id=game_id))
-        factions = list(Faction.objects.filter(game_id=game_id))
-
-        game = Game.objects.get(id=game_id)
-
-        # Check if a faction played a tribune — they own the motion
-        tribune_faction = next(
-            (
-                f
-                for f in factions
-                if f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            ),
-            None,
-        )
-
-        # Tribunes cannot propose prosecutions
-        if tribune_faction and game.sub_phase == Game.SubPhase.PROSECUTION:
-            return EffectResult(executed=False)
-
-        if tribune_faction:
-            owner_id = tribune_faction.id
-            proposed_via_tribune = True
+        if cls._can_promote(snapshot):
+            motion = get_pending_motion(snapshot.motions)
+            assert motion is not None
+            motion.status = Motion.Status.BUILDING
+            motion.save(update_fields=["status"])
         else:
-            presiding_magistrate = get_presiding_magistrate(senators)
-            if not presiding_magistrate or not presiding_magistrate.faction_id:
-                return EffectResult(executed=False)
-            owner_id = presiding_magistrate.faction_id
-            proposed_via_tribune = False
-
-        motion = Motion.objects.create(
-            game_id=game_id,
-            status=Motion.Status.BUILDING,
-            owner_id=owner_id,
-            proposed_via_tribune=proposed_via_tribune,
-            turn=game.turn,
-        )
+            pm = find_presiding_magistrate_faction(snapshot)
+            assert pm is not None
+            motion = Motion.objects.create(
+                game_id=game_id,
+                status=Motion.Status.BUILDING,
+                owner=pm,
+                turn=snapshot.game.turn,
+            )
 
         return EffectResult(new_building_motion_ids=[motion.id])

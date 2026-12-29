@@ -1,10 +1,13 @@
-from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.base import ActionBase, ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.random_resolver import RandomResolver
-from rorapp.helpers.hot.active_motion import has_active_proposal
+from typing import Any, Dict, List, Optional
+
 from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.active_motion import (
+    has_active_proposal,
+    unsubmitted_tribune_owner_ids,
+)
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -23,12 +26,8 @@ class CloseSenateAction(ActionBase):
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.OTHER_BUSINESS
             and not has_active_proposal(game_state.motions)
-            and faction_can_propose(game_state, faction, allow_tribune=False)
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            )
+            and faction_can_propose(game_state, faction)
+            and not unsubmitted_tribune_owner_ids(game_state.motions)
         ):
             return faction
         return None

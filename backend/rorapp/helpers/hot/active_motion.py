@@ -19,6 +19,25 @@ def get_voting_motion(motions: List[Motion]) -> Optional[Motion]:
     return next((m for m in motions if m.status == Motion.Status.VOTING), None)
 
 
+def get_pending_motion(motions: List[Motion]) -> Optional[Motion]:
+    """Return the oldest reservation regardless of snapshot ordering."""
+    return min(
+        (m for m in motions if m.status == Motion.Status.PENDING),
+        key=lambda m: m.id,
+        default=None,
+    )
+
+
+def unsubmitted_tribune_owner_ids(motions: List[Motion]) -> set[int]:
+    """Include both the current draft and every queued reservation."""
+    return {
+        m.owner_id
+        for m in motions
+        if m.proposed_via_tribune
+        and m.status in (Motion.Status.PENDING, Motion.Status.BUILDING)
+    }
+
+
 def get_building_motion(motions: List[Motion]) -> Optional[Motion]:
     """Return the single BUILDING motion, or None."""
     return next((m for m in motions if m.status == Motion.Status.BUILDING), None)

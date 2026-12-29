@@ -6,6 +6,7 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.active_motion import clear_unsubmitted_motions
 from rorapp.helpers.hot.campaign_properties import get_campaign_display_name
 from rorapp.helpers.hot.text import to_sentence_case
 from rorapp.models import (
@@ -150,6 +151,9 @@ class SenatePhaseEndEffect(EffectBase):
             faction.remove_status_item(FactionStatusItem.ATTEMPTED_ASSASSINATION)
             faction.remove_status_item(FactionStatusItem.ASSASSINATION_TARGETED)
         Faction.objects.bulk_update(factions, ["status_items"])
+
+        # Unfinished drafts must not appear as editable motions in later turns.
+        clear_unsubmitted_motions(game)
 
         # Release the nomination lock, since Consul for Life may only be
         # proposed once per turn (1.09.821).  Shift consul-for-life motions

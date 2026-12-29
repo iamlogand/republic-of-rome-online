@@ -73,6 +73,7 @@ const LiveGamePage = () => {
   const [motionMeasuresTimestamp, setMotionMeasuresTimestamp] =
     useState<string>(new Date(Date.now() - 60000).toISOString())
   const latestMeasuresRef = useRef<Measure[]>([])
+  const draftKeyRef = useRef<string | null>(null)
   const activeMotionIdRef = useRef<number | null>(null)
   const pendingMeasureUpdateRef = useRef(false)
   const [measuresLoading, setMeasuresLoading] = useState(false)
@@ -341,15 +342,33 @@ const LiveGamePage = () => {
     return (
       sorted.find((m) => m.status === "voting") ??
       sorted.find((m) => m.status === "building") ??
-      sorted[0] ??
+      sorted.find((m) => m.status !== "pending") ??
       null
     )
   }
 
   useEffect(() => {
-    if (!publicGameState || pendingMeasureUpdateRef.current) return
+    if (!publicGameState) return
     const activeMotion = getActiveMotion(publicGameState.motions)
-    if (!activeMotion) return
+    // A takeover keeps the motion ID but replaces the draft, even for a PM
+    // playing their own tribune. Discard unsent edits from the previous draft.
+    const draftKey =
+      activeMotion?.status === "building"
+        ? `${activeMotion.id}:${activeMotion.owner}:${activeMotion.proposedViaTribune}`
+        : null
+    if (draftKeyRef.current !== draftKey) {
+      draftKeyRef.current = draftKey
+      debouncedSendMeasuresRef.current?.cancel()
+      pendingMeasureUpdateRef.current = false
+      if (measureTimeoutRef.current) clearTimeout(measureTimeoutRef.current)
+      setMeasuresLoading(false)
+    }
+    if (pendingMeasureUpdateRef.current) return
+    if (!activeMotion) {
+      activeMotionIdRef.current = null
+      setActiveMotionId(null)
+      return
+    }
     const measures = publicGameState.measures
       .filter((m) => m.motion === activeMotion.id)
       .sort((a, b) => a.position - b.position)
@@ -453,6 +472,10 @@ const LiveGamePage = () => {
             parameters: m.parameters,
             parameter_options: current?.parameterOptions ?? {},
             validation_errors: current?.validationErrors ?? ["Not yet validated"],
+            consent_required: current?.consentRequired ?? false,
+            consent_requested: current?.consentRequested ?? false,
+            consent_granted: current?.consentGranted ?? false,
+            consent_senator: current?.consentSenator ?? null,
           })
         },
       )

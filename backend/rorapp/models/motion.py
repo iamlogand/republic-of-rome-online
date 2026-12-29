@@ -10,6 +10,7 @@ from rorapp.models.game import Game
 
 class Motion(models.Model):
     class Status(models.TextChoices):
+        PENDING = "pending", "pending"
         BUILDING = "building", "building"
         VOTING = "voting", "voting"
         PASSED = "passed", "passed"
@@ -42,6 +43,21 @@ class Motion(models.Model):
     vote_modifiers = models.JSONField(default=dict, blank=True)
     available_measure_types = models.JSONField(default=dict, blank=True)
     created_on = models.DateTimeField(default=now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["game", "turn", "owner"],
+                condition=models.Q(
+                    proposed_via_tribune=True, status__in=["pending", "building"]
+                ),
+                name="unique_unsubmitted_tribune_per_faction",
+            ),
+            models.CheckConstraint(
+                check=~models.Q(status="pending") | models.Q(proposed_via_tribune=True),
+                name="pending_motion_requires_tribune",
+            ),
+        ]
 
     # Voting operations
 

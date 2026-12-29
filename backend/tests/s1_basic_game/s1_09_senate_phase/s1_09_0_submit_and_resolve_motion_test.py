@@ -1,5 +1,4 @@
 import pytest
-
 from rorapp.actions.submit_motion import SubmitMotionAction
 from rorapp.actions.vote_call_faction import CallFactionToVoteAction
 from rorapp.actions.vote_yea import VoteYeaAction
@@ -15,6 +14,7 @@ from rorapp.helpers.cold.active_motion import (
     has_active_proposal,
 )
 from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
+
 from tests.helpers import create_test_motion
 
 
@@ -195,8 +195,6 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
         Faction.objects.filter(game=game).exclude(id=pm_faction.id).first()
     )
     assert tribune_faction is not None
-    tribune_faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-    tribune_faction.save()
 
     motion = _build_consul_motion(
         game, proposed_via_tribune=True, owner_id=tribune_faction.id
@@ -217,7 +215,6 @@ def test_submit_tribune_motion(senate_consular_election_game: Game):
     assert motion.status == Motion.Status.VOTING
 
     tribune_faction.refresh_from_db()
-    assert not tribune_faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
     assert tribune_faction.has_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
 
     logs = Log.objects.filter(game=game)

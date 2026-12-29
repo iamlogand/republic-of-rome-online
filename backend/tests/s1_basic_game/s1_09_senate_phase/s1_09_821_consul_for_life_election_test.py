@@ -1,7 +1,5 @@
 import pytest
-
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_projection import GameStateProjection
@@ -14,6 +12,7 @@ from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.measures.nominate_consul_for_life import NominateConsulForLifeMeasure
 from rorapp.models import Game, Log, Measure, Motion, Senator
 from rorapp.serializers.helpers.cold.game_properties import get_votes_pending
+
 from tests.helpers import complete_voting, create_test_motion
 
 
@@ -475,8 +474,12 @@ def test_tribune_can_nominate_consul_for_life(
 
     # Assert
     assert result.success
-    other_faction.refresh_from_db()
-    assert other_faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
+    assert Motion.objects.filter(
+        game=game,
+        owner=other_faction,
+        status=Motion.Status.BUILDING,
+        proposed_via_tribune=True,
+    ).exists()
 
 
 @pytest.mark.django_db

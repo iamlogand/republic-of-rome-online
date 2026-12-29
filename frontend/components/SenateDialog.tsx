@@ -88,8 +88,16 @@ interface SenateDialogProps {
 
 export type SenateDialogHandle = DraggableDialogHandle
 
-const statusSentence = (factionName: string, status: string): string => {
+const statusSentence = (
+  factionName: string,
+  status: string,
+  queuePosition: number,
+): string => {
   switch (status) {
+    case "pending":
+      return queuePosition === 1
+        ? `${factionName} will propose this motion next`
+        : `${factionName} has queued this motion (position ${queuePosition})`
     case "building":
       return `${factionName} is building this motion`
     case "voting":
@@ -254,6 +262,9 @@ const MotionContent = ({
         {statusSentence(
           proposingFaction?.displayName ?? "Unknown",
           motion.status,
+          publicGameState.motions.filter(
+            (m) => m.status === "pending" && m.id <= motion.id,
+          ).length,
         )}
       </p>
 
@@ -321,13 +332,15 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
       [publicGameState.motions],
     )
 
+    const buildingIndex = motions.findLastIndex((m) => m.status === "building")
+    const defaultIndex = buildingIndex >= 0 ? buildingIndex : motions.length - 1
     const currentIndex =
       selectedIndex !== null &&
       selectedIndex >= 0 &&
       selectedIndex < motions.length
         ? selectedIndex
-        : motions.length > 0
-          ? motions.length - 1
+        : defaultIndex >= 0
+          ? defaultIndex
           : null
 
     const currentMotion = currentIndex !== null ? motions[currentIndex] : null

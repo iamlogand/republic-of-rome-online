@@ -5,6 +5,12 @@ from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
 
 
+def clear_unsubmitted_motions(game: Game) -> None:
+    motions = Motion.objects.filter(game=game, turn=game.turn)
+    motions.filter(status=Motion.Status.PENDING).delete()
+    motions.filter(status=Motion.Status.BUILDING).update(status=Motion.Status.INVALIDATED)
+
+
 def get_voting_motion(game: Game) -> Optional[Motion]:
     return Motion.objects.filter(game=game, status=Motion.Status.VOTING).first()
 

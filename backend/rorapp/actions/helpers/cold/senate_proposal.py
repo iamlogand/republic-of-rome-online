@@ -1,4 +1,6 @@
-from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.actions.helpers.hot.proposal_available import (
+    deploying_forces_proposal_available,
+)
 from rorapp.helpers.cold.active_motion import has_active_proposal
 from rorapp.helpers.cold.proposal_available import (
     awarding_concession_proposal_available,
@@ -14,7 +16,6 @@ from rorapp.helpers.cold.proposal_available import (
     replacing_proconsul_proposal_available,
     rhodian_alliance_rejection_proposal_available,
 )
-from rorapp.actions.helpers.hot.proposal_available import deploying_forces_proposal_available
 from rorapp.measures.helpers.cold.proposal_available import (
     land_bill_repeal_proposal_available,
     raising_forces_proposal_available,
@@ -67,32 +68,16 @@ def any_proposal_available(game_state) -> bool:
     return False
 
 
-def faction_can_propose(game_state, faction, allow_tribune: bool = True) -> bool:
+def faction_can_propose(game_state, faction) -> bool:
     if any(
         s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
         for s in game_state.senators
     ):
         return False
-    has_presiding_magistrate = any(
+    return any(
         s
         for s in game_state.senators
         if s.faction
         and s.faction.id == faction.id
         and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-    )
-    if not allow_tribune:
-        return has_presiding_magistrate
-    # A faction can propose if:
-    #   (a) they have the PM and no rival faction played a tribune, OR
-    #   (b) they themselves played a tribune (PM not required).
-    # The `or` deliberately binds looser than `and` here.
-    return (
-        has_presiding_magistrate
-        and not any(
-            f
-            for f in game_state.factions
-            if f.id != faction.id
-            and f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        )
-        or faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
     )

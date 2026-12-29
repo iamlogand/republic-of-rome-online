@@ -51,6 +51,13 @@ def submit_motion_for_voting(
     Returns (success, error_message). On success error_message is empty.
     """
 
+    if (
+        motion.status != Motion.Status.BUILDING
+        or motion.owner_id != faction.id
+        or motion.game_id != game_id
+    ):
+        return False, "Only the owner can submit a building motion."
+
     game = Game.objects.get(id=game_id)
     measures = list(motion.measures.order_by("position"))
 
@@ -87,9 +94,10 @@ def submit_motion_for_voting(
     if named_ids:
         motion.save(update_fields=["senator_roles"])
 
-    # Consume tribune status and log the proposal
-    is_tribune_proposal = _consume_tribune_status(faction)
-    _log_proposal(game_id, faction, game, is_tribune_proposal)
+    if motion.proposed_via_tribune:
+        faction.add_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
+        faction.save(update_fields=["status_items"])
+    _log_proposal(game_id, faction, game, motion.proposed_via_tribune)
 
     # Run measure-specific submission hooks (e.g. prosecution setup)
     for measure in measures:
@@ -98,19 +106,6 @@ def submit_motion_for_voting(
             measure_cls.prepare_for_voting(game, motion, measure.parameters)
 
     return True, ""
-
-
-def _consume_tribune_status(faction: Faction) -> bool:
-    """If faction has PLAYED_TRIBUNE, swap it for PROPOSED_VIA_TRIBUNE.
-
-    Returns True if the faction proposed via tribune.
-    """
-    if faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE):
-        faction.remove_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        faction.add_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
-        faction.save()
-        return True
-    return False
 
 
 def _log_proposal(

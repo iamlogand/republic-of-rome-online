@@ -1,9 +1,11 @@
 from typing import List, Tuple
 
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.active_motion import (
+    has_active_proposal,
+    unsubmitted_tribune_owner_ids,
+)
 from rorapp.helpers.hot.presiding_magistrate import find_presiding_magistrate_faction
 from rorapp.models import Game, Senator
 from rorapp.pending_decisions.meta.base import PendingDecisionBase
@@ -29,10 +31,7 @@ class CloseSenatePendingDecision(PendingDecisionBase):
             for s in snapshot.senators
         ):
             return []
-        if any(
-            f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            for f in snapshot.factions
-        ):
+        if unsubmitted_tribune_owner_ids(snapshot.motions):
             return []
 
         pm_faction = find_presiding_magistrate_faction(snapshot)

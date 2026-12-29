@@ -1,10 +1,10 @@
 from django.db import transaction
 
 from rorapp.engine.tick import tick
+from rorapp.helpers.cold.active_motion import clear_unsubmitted_motions
 from rorapp.models.available_action import AvailableAction
 from rorapp.models.game import Game
 from rorapp.models.senator import Senator
-
 
 PHASE_ORDER = [
     Game.Phase.MORTALITY,
@@ -35,6 +35,9 @@ def advance_to_next_phase(game_id: int) -> tuple[Game, Game.Phase]:
     game = Game.objects.get(id=game_id)
 
     next_phase = _get_next_phase(game)
+
+    if game.phase == Game.Phase.SENATE:
+        clear_unsubmitted_motions(game)
 
     if game.phase == Game.Phase.REVOLUTION:
         game.turn += 1

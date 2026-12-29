@@ -8,7 +8,6 @@ class FactionStatusItem(Enum):
     CURRENT_INITIATIVE = "current initiative"
     SKIPPED = "skipped"
     AWAITING_DECISION = "awaiting decision"
-    PLAYED_TRIBUNE = "played tribune"
     PROPOSED_VIA_TRIBUNE = "proposed via tribune"
     CURRENT_COUNTER_BRIBER = "current counter-briber"
     COUNTER_BRIBED = "counter-bribed"

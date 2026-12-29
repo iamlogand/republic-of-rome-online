@@ -1,5 +1,4 @@
 import pytest
-
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
@@ -9,6 +8,7 @@ from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_defeated_measures
 from rorapp.measures.elect_dictator import ElectDictatorMeasure
 from rorapp.models import Faction, Game, Measure, Motion, Senator
+
 from tests.helpers import create_test_motion
 
 
@@ -179,5 +179,11 @@ def test_tribune_can_propose_dictator_election(
 
     # Assert
     assert result.success
-    non_pm_faction.refresh_from_db()
-    assert non_pm_faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
+    assert Motion.objects.filter(
+        game=game,
+        owner=non_pm_faction,
+        status=Motion.Status.BUILDING,
+        proposed_via_tribune=True,
+    ).exists()
+    assert not submit_action(game.id, pm_faction.id, "Skip", {}, resolver).success
+    assert game.pending_decisions.get().faction == non_pm_faction
