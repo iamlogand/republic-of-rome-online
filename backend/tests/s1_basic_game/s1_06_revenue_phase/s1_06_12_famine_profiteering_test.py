@@ -3,7 +3,7 @@ from rorapp.actions.profiteer_from_famine import ProfiteerFromFamineAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import execute_action, tick
 from rorapp.models import AvailableAction, Game, Senator
 
 
@@ -15,23 +15,20 @@ def _collect_revenue(game: Game, droughts: int, popularity: int = 0) -> Senator:
     senator.add_concession(Concession.SICILIAN_GRAIN)
     senator.popularity = popularity
     senator.save()
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
     senator.refresh_from_db()
     return senator
 
 
 def _profiteer(senator: Senator, resolver: FakeRandomResolver) -> bool:
     assert senator.faction_id is not None
-    return (
-        ProfiteerFromFamineAction()
-        .execute(
-            senator.game_id,
-            senator.faction_id,
-            {"Concession": Concession.SICILIAN_GRAIN.value},
-            resolver,
-        )
-        .success
-    )
+    return execute_action(
+        senator.game_id,
+        senator.faction_id,
+        "Profiteer from famine",
+        {"Concession": Concession.SICILIAN_GRAIN.value},
+        resolver,
+    ).success
 
 
 @pytest.mark.django_db

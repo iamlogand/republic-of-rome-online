@@ -2,7 +2,6 @@ import json
 
 __test__ = False
 
-from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -11,16 +10,15 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from rorapp.helpers.preset_loader import list_presets, load_preset, resolve_preset
+from rorapp.views.helpers.cold.preset_loader import list_presets, load_preset, resolve_preset
+from rorapp.views.decorators import require_test_endpoints
 from rorapp.models import Faction, Game
 
 
 @csrf_exempt
 @require_POST
+@require_test_endpoints
 def test_login(request):
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     data = json.loads(request.body)
     username = data["username"]
     user, created = User.objects.get_or_create(username=username)
@@ -35,19 +33,15 @@ def test_login(request):
 
 
 @csrf_exempt
+@require_test_endpoints
 def test_list_presets(request):
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     return JsonResponse({"presets": list_presets()})
 
 
 @csrf_exempt
 @require_POST
+@require_test_endpoints
 def test_load_preset(request, game_id: int):
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     try:
         data = json.loads(request.body)
         preset = data["preset"]

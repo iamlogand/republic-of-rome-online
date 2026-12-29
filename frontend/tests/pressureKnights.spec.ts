@@ -43,7 +43,7 @@ test.describe("pressure knights (forum phase)", () => {
 
     await pressureButton.click()
 
-    const dialog = page.locator("dialog[open]")
+    const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible({ timeout: TIMEOUT })
 
     // Basic verification of the custom form UI

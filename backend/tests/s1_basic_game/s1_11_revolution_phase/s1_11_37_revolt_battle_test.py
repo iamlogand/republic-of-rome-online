@@ -1,10 +1,12 @@
 from typing import Callable
 
 import pytest
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.resolve_combat import resolve_combat
-from rorapp.models import Campaign, Game, Legion, Log, Senator, War
+from rorapp.engine import tick
+from rorapp.helpers.hot.campaign_properties import is_land_victory
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
 def _roll_for(army: Campaign, modified_result: int) -> int:
@@ -12,14 +14,28 @@ def _roll_for(army: Campaign, modified_result: int) -> int:
 
     assert army.war is not None and army.commander is not None
     senate_strength = force_strength(
-        sum(l.strength for l in army.legions.all()), army.commander.military
+        sum(l.strength for l in army.legions.filter(destroyed=False)), army.commander.military
     )
     return modified_result - senate_strength + army.war.land_strength
 
 
 def _fight(army: Campaign, resolver: FakeRandomResolver, modified_result: int):
     resolver.dice_rolls = [_roll_for(army, modified_result)]
-    resolve_combat(army.game_id, army.id, resolver)
+    game = Game.objects.get(id=army.game_id)
+    game.sub_phase = Game.SubPhase.START
+    game.save()
+    tick(game.id, resolver)
+
+
+def _fight_multi(army: Campaign, resolver: FakeRandomResolver, modified_result: int):
+    """Like _fight, but sets up multi-army resolution via preferred attacker."""
+    assert army.commander is not None
+    army.commander.add_status_item(Senator.StatusItem.PREFERRED_ATTACKER)
+    army.commander.save()
+    for faction in Faction.objects.filter(game=army.game_id):
+        faction.add_status_item(FactionStatusItem.DONE)
+        faction.save()
+    _fight(army, resolver, modified_result)
 
 
 def _rebel(army: Campaign) -> Senator:
@@ -37,8 +53,8 @@ def test_losses_are_applied_to_both_armies(
     _fight(army, resolver, 12)
 
     # Assert
-    assert Legion.objects.filter(campaign=army).count() == 3
-    assert Legion.objects.filter(campaign__commander__rebel=True).count() == 3
+    assert Legion.objects.filter(campaign=army, destroyed=False).count() == 3
+    assert Legion.objects.filter(campaign__commander__rebel=True, destroyed=False).count() == 3
     assert Log.objects.filter(
         game=army.game_id, text__contains="The rebels lost 1 legion (I)."
     ).exists()
@@ -58,7 +74,7 @@ def test_stalemate_leaves_the_revolt_standing_at_its_new_strength(
     # Assert
     revolt = War.objects.get(game=army.game_id, primary_rebel=rebel)
     assert revolt.status == War.Status.ACTIVE
-    survivors = Legion.objects.filter(campaign__commander=rebel)
+    survivors = Legion.objects.filter(campaign__commander=rebel, destroyed=False)
     assert survivors.count() == 3
     assert revolt.land_strength == force_strength(
         sum(l.strength for l in survivors), rebel.military
@@ -98,7 +114,7 @@ def test_senate_victory_kills_the_rebel_and_ends_the_revolt(
     assert not rebel.rebel
     revolt = War.objects.get(game=army.game_id, name="Revolt")
     assert revolt.status == War.Status.DEFEATED
-    assert Legion.objects.filter(game=army.game_id, number__in=[1, 2]).filter(
+    assert Legion.objects.filter(game=army.game_id, number__in=[1, 2], destroyed=False).filter(
         campaign__isnull=True
     ).count() == 2
     assert Game.objects.get(id=army.game_id).unrest == 2
@@ -116,7 +132,7 @@ def test_senate_victor_keeps_his_command_until_the_revolution_phase(
 
     # Assert
     army.refresh_from_db()
-    assert army.land_victory
+    assert is_land_victory(army)
 
 
 @pytest.mark.django_db
@@ -148,7 +164,7 @@ def test_senate_victory_sends_the_other_senate_armies_home(
     other_commander = Senator.objects.get(game=army.game_id, family_name="Fabius")
 
     # Act
-    _fight(army, resolver, 18)
+    _fight_multi(army, resolver, 18)
 
     # Assert
     other_commander.refresh_from_db()
@@ -167,7 +183,7 @@ def test_senate_defeat_leaves_the_rebel_army_whole(
     _fight(army, resolver, 6)
 
     # Assert
-    assert Legion.objects.filter(campaign__commander__rebel=True).count() == 4
+    assert Legion.objects.filter(campaign__commander__rebel=True, destroyed=False).count() == 4
     assert Game.objects.get(id=army.game_id).unrest == 3
 
 
@@ -182,13 +198,13 @@ def test_senate_defeat_sends_every_senate_army_to_the_reserve(
     other_commander = Senator.objects.get(game=army.game_id, family_name="Fabius")
 
     # Act
-    _fight(army, resolver, 6)
+    _fight_multi(army, resolver, 6)
 
     # Assert
     other_commander.refresh_from_db()
     assert other_commander.location == "Rome"
     assert Legion.objects.filter(
-        game=army.game_id, number__in=[5, 6, 7, 9], campaign__isnull=False
+        game=army.game_id, number__in=[5, 6, 7, 9], campaign__isnull=False, destroyed=False
     ).count() == 0
 
 

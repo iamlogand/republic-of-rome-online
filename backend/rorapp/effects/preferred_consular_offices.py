@@ -1,15 +1,17 @@
 import random
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
+from rorapp.helpers.cold.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import Game, Senator
 from rorapp.models.log import Log
 
 
 class PreferredConsularOfficesEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CONSULAR_ELECTION
@@ -27,7 +29,10 @@ class PreferredConsularOfficesEffect(EffectBase):
             == 2
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
 
         senators = Senator.objects.filter(game=game_id, alive=True)
 
@@ -69,4 +74,5 @@ class PreferredConsularOfficesEffect(EffectBase):
                 f"Incoming consuls had conflicting preferences. After casting lots, {rome_consul.display_name} became Rome Consul and {field_consul.display_name} became Field Consul.",
             )
 
-        return transfer_power_consuls(game_id, rome_consul.id, field_consul.id)
+        transfer_power_consuls(game_id, rome_consul.id, field_consul.id)
+        return EffectResult()

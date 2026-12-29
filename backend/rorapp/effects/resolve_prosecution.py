@@ -1,55 +1,76 @@
 import math
+
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.helpers.cold.motion_result import log_motion_result
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.finish_prosecution import finish_prosecution
-from rorapp.helpers.kill_senator import kill_senator
-from rorapp.helpers.motion_result import log_motion_result
-from rorapp.helpers.text import format_list
-from rorapp.models import Game, Log, Senator
+from rorapp.helpers.cold.active_motion import get_voting_motion
+from rorapp.helpers.cold.finish_prosecution import finish_prosecution
+from rorapp.helpers.cold.kill_senator import kill_senator
+from rorapp.helpers.hot.active_motion import (
+    all_factions_done_voting,
+    get_senator_with_role,
+    motion_has_any_measure_type,
+)
+from rorapp.helpers.hot.active_motion import get_voting_motion as snapshot_voting_motion
+from rorapp.helpers.hot.text import format_list
+from rorapp.models import Game, Log, Measure, Motion, Senator
 
 
 class ResolveProsecutionEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
-        return (
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
+        if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.PROSECUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and all(
-                f.has_status_item(FactionStatusItem.DONE) for f in game_state.factions
-            )
-            and game_state.game.current_proposal.startswith("Prosecute ")
+            and all_factions_done_voting(game_state.motions, game_state.factions)
+        ):
+            return False
+        motion = snapshot_voting_motion(game_state.motions)
+        if not motion or not motion_has_any_measure_type(
+            motion, [Measure.Type.MAJOR_PROSECUTION, Measure.Type.MINOR_PROSECUTION]
+        ):
+            return False
+
+        return all(
+            get_senator_with_role(game_state.senators, game_state.motions, role)
+            is not None
+            for role in (Motion.SenatorRole.ACCUSED, Motion.SenatorRole.PROSECUTOR)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
-        if not game.current_proposal:
-            return False
+        motion = get_voting_motion(game)
+        if not motion:
+            return EffectResult(executed=False)
 
-        is_major = game.current_proposal.endswith("major corruption in office")
+        measure = motion.measures.first()
+        is_major = (
+            measure is not None
+            and measure.type == Measure.Type.MAJOR_PROSECUTION
+        )
         senators = Senator.objects.filter(game=game_id)
-        accused = next(
-            (s for s in senators if s.has_status_item(Senator.StatusItem.ACCUSED)), None
-        )
-        prosecutor = next(
-            (s for s in senators if s.has_status_item(Senator.StatusItem.PROSECUTOR)),
-            None,
-        )
+        accused = senators.filter(
+            id=motion.get_senator_id_with_role(Motion.SenatorRole.ACCUSED)
+        ).first()
+        prosecutor = senators.filter(
+            id=motion.get_senator_id_with_role(Motion.SenatorRole.PROSECUTOR)
+        ).first()
 
         if not accused or not prosecutor:
-            return False
+            return EffectResult(executed=False)
 
         accused_had_prior_consul = accused.has_title(Senator.Title.PRIOR_CONSUL)
         accused_influence_before = accused.influence
 
-        if game.votes_yea > game.votes_nay:
+        if motion.votes_yea > motion.votes_nay:
             # Guilty
             if is_major:
                 if accused.alive:
@@ -110,22 +131,28 @@ class ResolveProsecutionEffect(EffectBase):
                         concession_log = f"The conviction of {accused.display_name} has made the {format_list([c.value for c in concessions_taken])} concessions available."
                     Log.create_object(game_id=game.id, text=concession_log)
 
+            cls._update_motion_status(game_id, Motion.Status.ACCUSED_KILLED)
             finish_prosecution(game_id, is_major, guilty=True)
 
         else:
             # Not guilty
-            reason = self._get_reason(game.current_proposal)
-            game.add_defeated_proposal(game.current_proposal)
+            reason = measure.parameters.get("reason", "") if measure else ""
             if reason.startswith("corruption via ") and reason.endswith(" concession"):
                 concession = Concession(reason[len("corruption via ") : -len(" concession")])
                 accused.remove_corrupt_concession(concession)
                 accused.save()
             log_motion_result(game, passed=False)
             game.save()
+            cls._update_motion_status(game_id, Motion.Status.ACCUSED_FREED)
             finish_prosecution(game_id, is_major, guilty=False)
 
-        return True
+        return EffectResult()
 
-    def _get_reason(self, proposal: str) -> str:
-        parts = proposal.split(" for ", 1)
-        return parts[1] if len(parts) == 2 else ""
+    @classmethod
+    def _update_motion_status(cls, game_id: int, status: str) -> None:
+        motion = Motion.objects.filter(
+            game_id=game_id, status=Motion.Status.VOTING
+        ).first()
+        if motion:
+            motion.status = status
+            motion.save(update_fields=["status"])
