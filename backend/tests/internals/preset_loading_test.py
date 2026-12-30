@@ -1,6 +1,6 @@
 import pytest
 from django.contrib.auth.models import User
-from rorapp.helpers.preset_loader import list_presets, load_preset, resolve_preset
+from rorapp.views.helpers.cold.preset_loader import list_presets, load_preset, resolve_preset
 from rorapp.models import Faction, Game
 
 

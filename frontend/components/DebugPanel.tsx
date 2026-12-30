@@ -1,16 +1,11 @@
 "use client"
 
-import {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react"
+import { forwardRef, useEffect, useState } from "react"
 import useWebSocket from "react-use-websocket"
 
+import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import getCSRFToken from "@/helpers/csrf"
+import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 interface ResolverState {
   dice_rolls: number[]
@@ -20,17 +15,13 @@ interface ResolverState {
   veteran_order: string[]
 }
 
-interface Props {
+interface DebugPanelProps {
   gameId: number
-  zIndex?: number
-  onFocus?: () => void
   showPlayerButtons: boolean
   onShowPlayerButtonsChange: (show: boolean) => void
 }
 
-export interface DebugPanelHandle {
-  open: () => void
-}
+export type DebugPanelHandle = DraggableDialogHandle
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_ORIGIN
 const PANEL_WIDTH = 448 // px — matches w-[28rem]
@@ -138,20 +129,11 @@ const SECTIONS: QueueSection[] = [
   },
 ]
 
-const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
-  {
-    gameId,
-    zIndex = 1000,
-    onFocus,
-    showPlayerButtons,
-    onShowPlayerButtonsChange,
-  },
+const DebugPanel = forwardRef<DebugPanelHandle, DebugPanelProps>(function DebugPanel(
+  { gameId, showPlayerButtons, onShowPlayerButtonsChange },
   ref,
 ) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [position, setPosition] = useState({ x: 0, y: 10 })
-  const [dragging, setDragging] = useState(false)
-  const offsetRef = useRef({ x: 0, y: 0 })
+  const dialogRef = useDraggableDialog(ref)
 
   const [resolverState, setResolverState] = useState<ResolverState>(EMPTY_STATE)
   const [inputs, setInputs] = useState({
@@ -174,61 +156,6 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
     const data = JSON.parse(lastMessage.data)
     if (data.resolver) setResolverState(data.resolver)
   }, [lastMessage])
-
-  // Centre horizontally on first render
-  useEffect(() => {
-    setPosition({ x: (window.innerWidth - PANEL_WIDTH) / 2, y: 10 })
-  }, [])
-
-  const handleOpen = () => {
-    if (isOpen) {
-      setPosition({
-        x: (window.innerWidth - PANEL_WIDTH) / 2,
-        y: 20,
-      })
-    }
-    setIsOpen(true)
-  }
-
-  const handleClose = () => setIsOpen(false)
-
-  useImperativeHandle(ref, () => ({ open: handleOpen }))
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setDragging(true)
-    offsetRef.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    }
-  }
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (dragging) {
-        setPosition({
-          x: e.clientX - offsetRef.current.x,
-          y: e.clientY - offsetRef.current.y,
-        })
-      }
-    },
-    [dragging],
-  )
-
-  const handleMouseUp = useCallback(() => setDragging(false), [])
-
-  useEffect(() => {
-    if (dragging) {
-      document.addEventListener("mousemove", handleMouseMove)
-      document.addEventListener("mouseup", handleMouseUp)
-    } else {
-      document.removeEventListener("mousemove", handleMouseMove)
-      document.removeEventListener("mouseup", handleMouseUp)
-    }
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove)
-      document.removeEventListener("mouseup", handleMouseUp)
-    }
-  }, [dragging, handleMouseMove, handleMouseUp])
 
   const handleEnqueue = async (section: QueueSection) => {
     const values = section.parse(inputs[section.field])
@@ -288,21 +215,8 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
     0,
   )
 
-  const content = (
-    <>
-      <div
-        className="flex cursor-grab select-none items-center justify-between px-6 py-4"
-        onMouseDown={handleMouseDown}
-      >
-        <h2 className="text-xl">Debug Tools</h2>
-        <button
-          onClick={handleClose}
-          className="text-neutral-600 hover:text-black"
-        >
-          ✕
-        </button>
-      </div>
-
+  return (
+    <Dialog ref={dialogRef} title="Debug Tools" width={PANEL_WIDTH}>
       <div className="flex flex-col gap-5 px-6 pb-6">
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
@@ -421,25 +335,7 @@ const DebugPanel = forwardRef<DebugPanelHandle, Props>(function DebugPanel(
           )
         })}
       </div>
-    </>
-  )
-
-  return (
-    <div
-      className="rounded-lg border border-neutral-400 bg-white shadow-lg"
-      style={{
-        position: "fixed",
-        top: position.y,
-        left: position.x,
-        zIndex,
-        cursor: dragging ? "grabbing" : "default",
-        width: `${PANEL_WIDTH}px`,
-        display: isOpen ? "block" : "none",
-      }}
-      onMouseDown={onFocus}
-    >
-      {content}
-    </div>
+    </Dialog>
   )
 })
 

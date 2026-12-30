@@ -4,7 +4,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from dotenv import load_dotenv
 from pathlib import Path
 
-from rorapp.helpers.analytics import capture_user_active
+from rorapp.views.helpers.hot.analytics import capture_user_active
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, ".env"))
