@@ -221,10 +221,10 @@ export function getMeasureDescription(
       const newCommander = senator(parameters.new_commander)
       const oldCommanderName = c?.commander
         ? senatorName(c.commander)
-        : "commander"
+        : "the commander"
       const wName = c ? warName(c.war) : TBD
 
-      let proposal = `Replace ${oldCommanderName}`
+      let proposal = `Relieve ${oldCommanderName} of command in the ${wName}, replacing him`
       const newName = newCommander?.displayName ?? TBD
       if (newCommander?.titles.includes("Dictator")) {
         const masterOfHorse = pgs.senators.find((s) =>
@@ -239,9 +239,8 @@ export function getMeasureDescription(
       const ls = legions((parameters.legion_ids as number[]) ?? [])
       const fs = fleets((parameters.fleet_ids as number[]) ?? [])
       if (ls.length > 0 || fs.length > 0) {
-        proposal += ` with command of ${unitListToString(ls, fs)}`
+        proposal += ` and sending ${unitListToString(ls, fs).replace(" ", " additional ")}`
       }
-      proposal += ` in the ${wName}`
       return proposal
     }
 
