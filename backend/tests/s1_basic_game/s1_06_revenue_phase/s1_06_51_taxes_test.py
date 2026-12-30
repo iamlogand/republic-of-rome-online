@@ -1,9 +1,9 @@
 import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.elect_governor import assign_governor
-from rorapp.helpers.provinces import province_static_fields
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
+from rorapp.engine import tick
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.models import Game, Log, Province, Senator
 
 
@@ -43,7 +43,7 @@ def test_governed_province_pays_its_state_income(
     resolver.dice_rolls = [roll]
 
     # Act
-    execute_effects_and_manage_actions(revenue_game.id, resolver)
+    tick(revenue_game.id, resolver)
 
     # Assert
     revenue_game.refresh_from_db()
@@ -58,7 +58,7 @@ def test_province_without_governor_pays_no_taxes(
     _create_province(revenue_game, "Sicilia")
 
     # Act
-    execute_effects_and_manage_actions(revenue_game.id, resolver)
+    tick(revenue_game.id, resolver)
 
     # Assert
     revenue_game.refresh_from_db()
@@ -79,7 +79,7 @@ def test_unaligned_governor_collects_taxes(
     resolver.dice_rolls = [9]
 
     # Act
-    execute_effects_and_manage_actions(revenue_game.id, resolver)
+    tick(revenue_game.id, resolver)
 
     # Assert
     revenue_game.refresh_from_db()
@@ -97,7 +97,7 @@ def test_evil_omens_reduce_the_total_rather_than_the_roll(
     resolver.dice_rolls = [3]
 
     # Act
-    execute_effects_and_manage_actions(revenue_game.id, resolver)
+    tick(revenue_game.id, resolver)
 
     # Assert
     revenue_game.refresh_from_db()
@@ -136,7 +136,7 @@ def test_taxes_are_logged_as_one_entry_with_a_breakdown(
     resolver.dice_rolls = [hispania_roll, sicilia_roll]
 
     # Act
-    execute_effects_and_manage_actions(revenue_game.id, resolver)
+    tick(revenue_game.id, resolver)
 
     # Assert
     log = Log.objects.get(game=revenue_game, text=expected_text)
