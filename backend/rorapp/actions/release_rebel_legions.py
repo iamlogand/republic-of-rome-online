@@ -10,7 +10,7 @@ from rorapp.helpers.cold.rebel_maintenance import (
 )
 from rorapp.helpers.hot.text import pluralize
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
-from rorapp.helpers.revolt_strength import update_revolt_strength
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import (
     AvailableAction,
     Campaign,

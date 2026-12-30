@@ -8,7 +8,7 @@ from rorapp.helpers.hot.game_data import (
     load_senators,
     load_statesmen,
 )
-from rorapp.helpers.revolt_strength import update_revolt_strength
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator, War
 
 _STATESMAN_PREFIX = "statesman:"

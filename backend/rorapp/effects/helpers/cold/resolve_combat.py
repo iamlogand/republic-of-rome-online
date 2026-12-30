@@ -18,7 +18,7 @@ from rorapp.helpers.cold.lay_down_command import lay_down_command
 from rorapp.helpers.hot.text import format_list
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.helpers.cold.provinces import award_provinces_for_war
-from rorapp.helpers.revolt_strength import update_revolt_strength
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import Campaign, Game, Log, Senator
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
