@@ -5,7 +5,7 @@ from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.actions.recall_veterans import RecallVeteransAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
 from rorapp.helpers.cold.declare_revolt import declare_revolt
 from rorapp.models import (
     Campaign,
@@ -94,9 +94,10 @@ def _recall(
     legion_ids = [
         str(l.id) for l in Legion.objects.filter(game=game, number__in=numbers)
     ]
-    result = RecallVeteransAction().execute(
+    result = RecallVeteransAction.execute(
         game.id,
         _faction_of(game, "Manlius").id,
+        GameStateSnapshot(game.id),
         {"Legions": legion_ids, "Destination": destination},
         resolver,
     )
@@ -313,7 +314,7 @@ def test_veterans_cannot_be_recalled_before_the_primary_rebel_is_determined(
     game = land_victor.game
     _add_veterans(game, [6], "Manlius", land_victor)
     rebel = Senator.objects.get(game=game, family_name="Cornelius")
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Act
     declare_revolt(land_victor)
@@ -321,7 +322,7 @@ def test_veterans_cannot_be_recalled_before_the_primary_rebel_is_determined(
     # Assert
     rebel.refresh_from_db()
     assert rebel.rebel
-    assert not RecallVeteransAction().is_allowed(
+    assert not RecallVeteransAction.is_allowed(
         GameStateSnapshot(game.id), _faction_of(game, "Manlius").id
     )
 
@@ -342,6 +343,6 @@ def test_veterans_cannot_be_recalled_while_the_rebel_releases_legions(
     game.save()
 
     # Assert
-    assert not RecallVeteransAction().is_allowed(
+    assert not RecallVeteransAction.is_allowed(
         GameStateSnapshot(game.id), _faction_of(game, "Manlius").id
     )
