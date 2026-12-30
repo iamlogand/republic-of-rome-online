@@ -5,7 +5,8 @@ from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.join_revolt import JoinRevoltAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 
 
@@ -92,12 +93,18 @@ def declare_and_end_phase(
         commander = campaign.commander
         assert commander is not None and commander.faction_id is not None
         game_id = campaign.game_id
-        execute_effects_and_manage_actions(game_id, resolver)
-        DeclareRevoltAction().execute(game_id, commander.faction_id, {}, resolver)
-        execute_effects_and_manage_actions(game_id, resolver)
-        JoinRevoltAction().execute(
-            game_id, commander.faction_id, {"Senators": []}, resolver
+        tick(game_id, resolver)
+        DeclareRevoltAction.execute(
+            game_id, commander.faction_id, GameStateSnapshot(game_id), {}, resolver
         )
-        execute_effects_and_manage_actions(game_id, resolver)
+        tick(game_id, resolver)
+        JoinRevoltAction.execute(
+            game_id,
+            commander.faction_id,
+            GameStateSnapshot(game_id),
+            {"Senators": []},
+            resolver,
+        )
+        tick(game_id, resolver)
 
     return declare

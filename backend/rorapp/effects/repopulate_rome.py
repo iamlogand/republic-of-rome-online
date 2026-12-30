@@ -1,21 +1,25 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.repopulation import (
+from rorapp.helpers.hot.repopulation import (
     SENATORS_REQUIRED_IN_ROME,
+    unaligned_senators_in_rome,
+)
+from rorapp.effects.helpers.hot.repopulation import (
     count_aligned_senators_in_rome,
     faction_to_receive_senator,
     senators_awaiting_promotion,
-    unaligned_senators_in_rome,
 )
-from rorapp.helpers.text import possessive
+from rorapp.helpers.hot.text import possessive
 from rorapp.models import Faction, Game, Log, Senator
 
 
 class RepopulateRomeEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         game = game_state.game
         if game.phase != Game.Phase.SENATE:
             return False
@@ -46,14 +50,17 @@ class RepopulateRomeEffect(EffectBase):
             or unaligned_senators_in_rome(game_state.senators)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         senators = list(Senator.objects.filter(game=game_id))
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))
 
         faction = faction_to_receive_senator(factions, senators, random_resolver)
         if faction is None:
-            return False
+            return EffectResult(executed=False)
 
         awaiting_promotion = senators_awaiting_promotion(senators)
         if awaiting_promotion:
@@ -70,7 +77,7 @@ class RepopulateRomeEffect(EffectBase):
                 f"With fewer than {SENATORS_REQUIRED_IN_ROME} aligned senators in Rome, "
                 f"{previous_name} heir {senator.display_name} joined {faction.display_name}.",
             )
-            return True
+            return EffectResult()
 
         # The receiving player chooses which of the unaligned senators to take (1.09.81)
         faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
@@ -78,4 +85,4 @@ class RepopulateRomeEffect(EffectBase):
         game.interrupted_sub_phase = game.sub_phase or ""
         game.sub_phase = Game.SubPhase.REPOPULATION
         game.save()
-        return True
+        return EffectResult()

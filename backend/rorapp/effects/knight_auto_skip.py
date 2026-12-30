@@ -1,14 +1,16 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Game
 
 
 class KnightAutoSkipEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.ATTRACT_KNIGHT
@@ -42,8 +44,11 @@ class KnightAutoSkipEffect(EffectBase):
             return False
         return not any(s.knights > 0 for s in faction_senators)
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.SPONSOR_GAMES
         game.save()
-        return True
+        return EffectResult()

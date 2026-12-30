@@ -1,9 +1,9 @@
 import pytest
 
-from rorapp.actions.advanced_vote import AdvancedVoteAction
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.models import Game, Log, Senator
+from rorapp.engine import execute_action
+from rorapp.models import Game, Log, Measure, Motion, Senator
+from tests.helpers import create_test_motion
 
 
 def _make_candidate(game: Game) -> Senator:
@@ -13,7 +13,6 @@ def _make_candidate(game: Game) -> Senator:
         if not s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
     )
     candidate.influence = 21
-    candidate.add_status_item(Senator.StatusItem.NAMED_IN_PROPOSAL)
     candidate.save()
     return candidate
 
@@ -26,10 +25,14 @@ def test_nominee_influence_is_merged_into_advanced_vote_log(
     candidate = _make_candidate(game)
     faction = candidate.faction
     assert faction is not None
-    game.current_proposal = f"Elect Consul for Life {candidate.display_name}"
-    game.save()
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE,
+        parameters={"candidate": candidate.id},
+    )
+    motion.add_senator_role(candidate.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["senator_roles", "faction_voting_states"])
     faction_senators = list(Senator.objects.filter(game=game, faction=faction))
     selection = {
         "senator_votes": {
@@ -41,7 +44,7 @@ def test_nominee_influence_is_merged_into_advanced_vote_log(
         }
     }
 
-    AdvancedVoteAction().execute(game.id, faction.id, selection, resolver)
+    execute_action(game.id, faction.id, "Advanced vote", selection, resolver)
 
     bonus_logs = [
         log.text

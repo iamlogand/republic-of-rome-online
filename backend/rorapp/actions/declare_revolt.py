@@ -1,14 +1,11 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.declare_revolt import declare_revolt
-from rorapp.helpers.revolt import declaring_campaign, revolt_available
+from rorapp.helpers.cold.declare_revolt import declare_revolt
+from rorapp.helpers.hot.revolt import declaring_campaign, revolt_available
 from rorapp.models import AvailableAction, Faction
 
 
@@ -16,43 +13,40 @@ class DeclareRevoltAction(ActionBase):
     NAME = "Declare revolt"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         campaign = declaring_campaign(game_state, faction_id)
         if not campaign or not revolt_available(game_state, campaign):
             return None
         return game_state.get_faction(faction_id)
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.DECIDE_WHETHER_TO_REVOLT
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        campaign = declaring_campaign(GameStateLive(game_id), faction_id)
+        campaign = declaring_campaign(snapshot, faction_id)
         if not campaign:
             return ExecutionResult(False, "It is not your commander's decision.")
 
