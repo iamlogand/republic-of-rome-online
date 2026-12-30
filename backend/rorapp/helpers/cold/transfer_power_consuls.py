@@ -89,7 +89,7 @@ def continue_without_consuls(game_id: int) -> None:
 
     Log.create_object(
         game_id,
-        "Both new consuls died before taking office. No other consuls can be elected this turn.",
+        "With both new consuls dead, the senate continued without consuls.",
     )
     set_hrao(game_id, transfer_presiding_magistrate=True)
 
