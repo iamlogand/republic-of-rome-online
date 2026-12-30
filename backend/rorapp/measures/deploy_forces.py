@@ -42,9 +42,14 @@ class DeployForcesMeasure(MeasureBase):
             reasons.append(R.NO_AVAILABLE_COMMANDERS)
         if not options["war"]:
             reasons.append(R.NO_ACTIVE_WARS)
+        # Forces already on a war without a commander join his force (1.09.641)
+        war_ids = {o["id"] for o in options["war"]}
         available_forces = any(
             o.get("available", True)
             for o in options["legion_ids"] + options["fleet_ids"]
+        ) or any(
+            c.commander_id is None and c.war_id in war_ids
+            for c in projection.campaigns
         )
         if not available_forces:
             reasons.append(R.NO_AVAILABLE_FORCES)
@@ -156,7 +161,15 @@ class DeployForcesMeasure(MeasureBase):
             if fleet_id not in valid_fleet_ids:
                 errors.append(V.fleet_not_available(fleet_id, "deployment"))
 
-        if not legion_ids and not fleet_ids:
+        existing_campaign = next(
+            (
+                c
+                for c in projection.campaigns
+                if c.war_id == war_id and c.commander_id is None
+            ),
+            None,
+        )
+        if not legion_ids and not fleet_ids and not existing_campaign:
             errors.append(V.AT_LEAST_ONE_FORCE_REQUIRED)
 
         # Validate minimum force for the war type
@@ -169,14 +182,6 @@ class DeployForcesMeasure(MeasureBase):
                 land_force = sum(l.strength for l in selected_legions)
                 naval_force = len(fleet_ids)
 
-                existing_campaign = next(
-                    (
-                        c
-                        for c in projection.campaigns
-                        if c.war_id == war_id and c.commander_id is None
-                    ),
-                    None,
-                )
                 if existing_campaign:
                     land_force += sum(
                         l.strength
@@ -219,8 +224,7 @@ class DeployForcesMeasure(MeasureBase):
         )
         fleets = sorted(Fleet.objects.filter(id__in=fleet_ids), key=lambda f: f.number)
         if legions or fleets:
-            proposal += " with command of"
-        proposal += f" {unit_list_to_string(list(legions), list(fleets))}"
+            proposal += f" with command of {unit_list_to_string(list(legions), list(fleets))}"
         proposal += f" to the {war.name}"
         return proposal
 

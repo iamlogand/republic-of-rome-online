@@ -3,8 +3,10 @@ import pytest
 from rorapp.engine import execute_motion
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.minimum_force import insufficient_fleet_support
 from rorapp.measures.deploy_forces import DeployForcesMeasure
 from rorapp.measures.disband_forces import DisbandForcesMeasure
+from rorapp.measures.meta.measure_validate_reasons import AT_LEAST_ONE_FORCE_REQUIRED
 from rorapp.models import (
     Campaign,
     EnemyLeader,
@@ -123,6 +125,91 @@ def test_join_existing_campaign(senate_game: Game):
     assert existing_campaign.commander_id == field_consul.id
     assert existing_campaign.recently_deployed is True
     assert Campaign.objects.filter(game=senate_game, war=war).count() == 1
+
+
+@pytest.mark.django_db
+def test_uncommanded_campaign_can_be_taken_over_without_new_forces(senate_game: Game):
+    # Arrange
+    _, field_consul, legions, fleets, war = _setup_deploy(senate_game)
+    campaign = Campaign.objects.create(game=senate_game, war=war, commander=None)
+    Legion.objects.filter(game=senate_game).update(campaign=campaign)
+    Fleet.objects.filter(game=senate_game).update(campaign=campaign)
+    parameters = {
+        "commander": field_consul.id,
+        "war": war.id,
+        "legion_ids": [],
+        "fleet_ids": [],
+    }
+    available, _ = DeployForcesMeasure.is_available(
+        GameStateProjection(GameStateSnapshot(senate_game.id))
+    )
+
+    # Act
+    _execute_deploy(senate_game, parameters)
+
+    # Assert
+    campaign.refresh_from_db()
+    assert available
+    assert campaign.commander_id == field_consul.id
+    assert (
+        DeployForcesMeasure.get_description(senate_game.id, parameters)
+        == "Deploy Julius to the 1st Punic War"
+    )
+
+
+@pytest.mark.django_db
+def test_takeover_without_new_forces_must_meet_minimum_force(senate_game: Game):
+    # Arrange
+    _, field_consul, legions, _, war = _setup_deploy(senate_game)
+    campaign = Campaign.objects.create(game=senate_game, war=war, commander=None)
+    legions[0].campaign = campaign
+    legions[0].save()
+
+    # Act
+    errors = DeployForcesMeasure.validate(
+        GameStateProjection(GameStateSnapshot(senate_game.id)),
+        {
+            "commander": field_consul.id,
+            "war": war.id,
+            "legion_ids": [],
+            "fleet_ids": [],
+        },
+    )
+
+    # Assert
+    assert errors == [insufficient_fleet_support(5)]
+
+
+@pytest.mark.django_db
+def test_new_campaign_needs_at_least_one_unit(senate_game: Game):
+    # Arrange
+    _, field_consul, _, _, war = _setup_deploy(senate_game)
+    other_war = War.objects.create(
+        game=senate_game,
+        name="Syrian War",
+        index=0,
+        land_strength=6,
+        fleet_support=2,
+        naval_strength=0,
+        spoils=45,
+        location="Asia Minor",
+        status=War.Status.ACTIVE,
+    )
+    Campaign.objects.create(game=senate_game, war=other_war, commander=None)
+
+    # Act
+    errors = DeployForcesMeasure.validate(
+        GameStateProjection(GameStateSnapshot(senate_game.id)),
+        {
+            "commander": field_consul.id,
+            "war": war.id,
+            "legion_ids": [],
+            "fleet_ids": [],
+        },
+    )
+
+    # Assert
+    assert errors == [AT_LEAST_ONE_FORCE_REQUIRED]
 
 
 @pytest.mark.django_db

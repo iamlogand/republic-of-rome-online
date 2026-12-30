@@ -124,9 +124,7 @@ const DeployForcesMeasure = ({
         />
       )
     }
-    if (legions.length > 0 || fleets.length > 0)
-      return unitListToString(legions, fleets)
-    return <span className="text-neutral-400">forces</span>
+    return unitListToString(legions, fleets)
   }
 
   const renderWar = () => {
@@ -147,9 +145,14 @@ const DeployForcesMeasure = ({
     return <span className="text-neutral-400">a war</span>
   }
 
+  // Forces already on the war can be taken over without adding any (§1.09.641)
+  const showUnits =
+    onUpdateParameters || disabled || legions.length > 0 || fleets.length > 0
+
   return (
     <span>
-      Deploy {renderCommander()} with {renderUnits()} to the {renderWar()}
+      Deploy {renderCommander()} {showUnits && <>with {renderUnits()} </>}
+      to the {renderWar()}
     </span>
   )
 }
