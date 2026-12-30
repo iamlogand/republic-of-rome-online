@@ -1,17 +1,13 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
-def _free_rebels(
-    game_state: GameStateLive | GameStateSnapshot, faction_id: int
-) -> List[Senator]:
+def _free_rebels(game_state: GameStateSnapshot, faction_id: int) -> List[Senator]:
     return sorted(
         (
             s
@@ -26,8 +22,9 @@ class TransferRebelTalentsAction(ActionBase):
     NAME = "Transfer rebel talents"
     POSITION = 1
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -42,19 +39,17 @@ class TransferRebelTalentsAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-        rebels = _free_rebels(snapshot, faction_id)
+        rebels = _free_rebels(snapshot, faction.id)
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -99,16 +94,16 @@ class TransferRebelTalentsAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        rebels = {
-            str(s.id): s for s in _free_rebels(GameStateSnapshot(game_id), faction_id)
-        }
+        rebels = {str(s.id): s for s in _free_rebels(snapshot, faction_id)}
         sender = rebels.get(str(selection.get("Sender")))
         recipient = rebels.get(str(selection.get("Recipient")))
         if not sender or not recipient or sender.id == recipient.id:

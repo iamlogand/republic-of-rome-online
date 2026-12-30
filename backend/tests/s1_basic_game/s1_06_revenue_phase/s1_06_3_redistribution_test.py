@@ -308,9 +308,10 @@ def test_rebels_may_transfer_talents_to_each_other(
     faction, rich, poor = _setup_two_rebels(basic_game)
 
     # Act
-    result = TransferRebelTalentsAction().execute(
+    result = TransferRebelTalentsAction.execute(
         basic_game.id,
         faction.id,
+        GameStateSnapshot(basic_game.id),
         {"Sender": str(rich.id), "Recipient": str(poor.id), "Talents": "3"},
         resolver,
     )
@@ -333,8 +334,8 @@ def test_only_rebels_with_talents_may_send_them(basic_game: Game):
     poor.save()
 
     # Act
-    schema = TransferRebelTalentsAction().get_schema(
-        GameStateSnapshot(basic_game.id), faction.id
+    schema = TransferRebelTalentsAction.get_schema(
+        GameStateSnapshot(basic_game.id), faction
     )
 
     # Assert
@@ -352,9 +353,10 @@ def test_rebels_may_not_transfer_an_invalid_number_of_talents(
     faction, rich, poor = _setup_two_rebels(basic_game)
 
     # Act
-    result = TransferRebelTalentsAction().execute(
+    result = TransferRebelTalentsAction.execute(
         basic_game.id,
         faction.id,
+        GameStateSnapshot(basic_game.id),
         {"Sender": str(rich.id), "Recipient": str(poor.id), "Talents": talents},
         resolver,
     )
@@ -377,9 +379,10 @@ def test_rebels_may_not_share_talents_with_a_loyal_senator(
     sender, recipient = (rich, loyal) if rebel_sends else (loyal, rich)
 
     # Act
-    result = TransferRebelTalentsAction().execute(
+    result = TransferRebelTalentsAction.execute(
         basic_game.id,
         faction.id,
+        GameStateSnapshot(basic_game.id),
         {"Sender": str(sender.id), "Recipient": str(recipient.id), "Talents": "1"},
         resolver,
     )
@@ -421,7 +424,7 @@ def test_the_transfer_is_not_offered_when_rebels_cannot_share(
     poor.save()
 
     # Act
-    allowed = TransferRebelTalentsAction().is_allowed(
+    allowed = TransferRebelTalentsAction.is_allowed(
         GameStateSnapshot(basic_game.id), faction.id
     )
 
