@@ -1,23 +1,17 @@
-from typing import List
-
 import pytest
-from rorapp.actions.accept_governorship import AcceptGovernorshipAction
-from rorapp.actions.accept_risky_command import AcceptRiskyCommandAction
-from rorapp.actions.nominate_governor import NominateGovernorAction
-from rorapp.actions.refuse_governorship import RefuseGovernorshipAction
-from rorapp.actions.vote_yea import VoteYeaAction
-from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import run_measure_pipeline, submit_motion_for_voting
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.measures.elect_governor import ElectGovernorMeasure
+from rorapp.models import Faction, Game, Measure, Motion, Province, Senator
 
 
 @pytest.fixture
 def returned_governor(basic_game: Game) -> Senator:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     senators = list(Senator.objects.filter(game=game, alive=True).order_by("id"))
     presiding = senators[0]
@@ -49,131 +43,167 @@ def _presiding_faction(game: Game) -> Faction:
     return senator.faction
 
 
-def _option_ids(available_actions: List[AvailableAction], field_name: str) -> List[int]:
-    ids: List[int] = []
-    for available_action in available_actions:
-        for field in available_action.field_descriptors:
-            if field["name"] == field_name:
-                ids.extend(option["id"] for option in field["options"])
-    return ids
-
-
-def _nominate(game: Game, senator: Senator, resolver: FakeRandomResolver):
-    faction = _presiding_faction(game)
-    result = NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": _province(game).id, "Governor": senator.id},
-        resolver,
-    )
-    execute_effects_and_manage_actions(game.id)
-    return result
-
-
-@pytest.mark.django_db
-def test_nominating_a_returned_governor_asks_his_faction_to_consent(
-    returned_governor: Senator, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
-
-    # Act
-    result = _nominate(game, returned_governor, resolver)
-
-    # Assert
-    assert result.success
-    returned_governor.refresh_from_db()
-    assert returned_governor.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-    assert Log.objects.filter(
+def _create_building_motion(game: Game, province: Province, senator: Senator) -> Motion:
+    motion = Motion.objects.create(
         game=game,
-        text__endswith=f"{returned_governor.display_name} must consent to govern again this turn.",
-    ).exists()
-
-
-@pytest.mark.django_db
-def test_accepting_lets_the_vote_go_ahead(
-    returned_governor: Senator, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
-    _nominate(game, returned_governor, resolver)
-    assert returned_governor.faction is not None
-
-    # Act
-    result = AcceptGovernorshipAction().execute(
-        game.id, returned_governor.faction.id, {}, resolver
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=_presiding_faction(game),
     )
-    execute_effects_and_manage_actions(game.id)
-    for faction in game.factions.all():
-        VoteYeaAction().execute(game.id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
-
-    # Assert
-    assert result.success
-    returned_governor.refresh_from_db()
-    assert _province(game).governor_id == returned_governor.id
-    assert returned_governor.location == "Sicilia"
-    assert not returned_governor.has_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
-
-
-@pytest.mark.django_db
-def test_refusing_withdraws_the_motion(
-    returned_governor: Senator, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
-    _nominate(game, returned_governor, resolver)
-    assert returned_governor.faction is not None
-
-    # Act
-    result = RefuseGovernorshipAction().execute(
-        game.id, returned_governor.faction.id, {}, resolver
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": senator.id},
     )
-    execute_effects_and_manage_actions(game.id)
-
-    # Assert
-    assert result.success
-    game.refresh_from_db()
-    assert not game.current_proposal
-    assert game.defeated_proposals == []
-    assert _province(game).governor_id is None
-    assert Log.objects.filter(
-        game=game,
-        text=f"{returned_governor.display_name} refused to govern again.",
-    ).exists()
+    return motion
 
 
 @pytest.mark.django_db
-def test_no_consent_is_needed_when_every_candidate_has_returned(
-    returned_governor: Senator, resolver: FakeRandomResolver
+def test_pipeline_sets_consent_required_for_returned_governor(
+    returned_governor: Senator,
 ):
-    # Arrange
+    """When a returned governor is nominated and other candidates exist,
+    only that governor needs to consent."""
     game = returned_governor.game
+    province = _province(game)
+    motion = _create_building_motion(game, province, returned_governor)
+
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (returned_governor.id,)
+    assert measure.consents == {}
+
+
+@pytest.mark.django_db
+def test_pipeline_no_consent_when_all_candidates_are_returned(
+    returned_governor: Senator,
+):
+    """When every eligible candidate is a returned governor, consent is not
+    required because there is no alternative (1.09.51 sole-candidate rule)."""
+    game = returned_governor.game
+    province = _province(game)
+
+    # Mark every non-presiding senator as a returned governor
     for senator in Senator.objects.filter(game=game, alive=True):
         if not senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
             senator.add_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
             senator.save()
-    execute_effects_and_manage_actions(game.id)
 
-    # Act
-    result = _nominate(game, returned_governor, resolver)
+    motion = _create_building_motion(game, province, returned_governor)
 
-    # Assert
-    assert result.success
-    returned_governor.refresh_from_db()
-    assert not returned_governor.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
 
 
 @pytest.mark.django_db
-def test_an_unaligned_returned_governor_is_not_offered(
-    returned_governor: Senator
+def test_pipeline_no_consent_for_non_returned_senator(
+    returned_governor: Senator,
 ):
-    # Arrange
+    """A senator who is NOT a returned governor never requires consent."""
     game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
+    province = _province(game)
+
+    # Pick a senator who is not the returned governor and not presiding
+    non_returned = Senator.objects.filter(game=game, alive=True).exclude(
+        id=returned_governor.id,
+    ).exclude(
+        titles__contains=Senator.Title.PRESIDING_MAGISTRATE.value,
+    ).first()
+    assert non_returned is not None
+
+    motion = _create_building_motion(game, province, non_returned)
+
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+
+
+@pytest.mark.django_db
+def test_submit_rejects_motion_with_pending_consent(
+    returned_governor: Senator,
+):
+    """submit_motion_for_voting rejects a motion when consent is required
+    but has not been granted."""
+    game = returned_governor.game
+    province = _province(game)
+    motion = _create_building_motion(game, province, returned_governor)
+
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+    assert measure.consents == {}
+
+    faction = _presiding_faction(game)
+    success, error = submit_motion_for_voting(game.id, motion, faction)
+    assert success is False
+    assert "consent" in error.lower()
+
+
+@pytest.mark.django_db
+def test_submit_accepts_motion_after_consent_granted(
+    returned_governor: Senator,
+):
+    """Once consent is granted on the measure, submit_motion_for_voting
+    allows the motion to proceed."""
+    game = returned_governor.game
+    province = _province(game)
+    motion = _create_building_motion(game, province, returned_governor)
+
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+
+    # Simulate granting consent
+    measure.request_consent(returned_governor.id)
+    measure.grant_consent(returned_governor.id)
+    measure.save()
+
+    faction = _presiding_faction(game)
+    success, error = submit_motion_for_voting(game.id, motion, faction)
+    assert success is True
+    assert error == ""
+
+
+@pytest.mark.django_db
+def test_pipeline_clears_consent_when_errors_present(
+    returned_governor: Senator,
+):
+    """If the measure has validation errors, consent fields are cleared."""
+    game = returned_governor.game
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=_presiding_faction(game),
+    )
+    # Create a measure with an invalid province (None) so validation fails
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": None, "senator": returned_governor.id},
+    )
+
+    run_measure_pipeline(motion)
+
+    measure = Measure.objects.get(motion=motion)
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+    assert measure.consents == {}
+    assert len(measure.validation_errors) > 0
+
+
+@pytest.mark.django_db
+def test_unaligned_returned_governor_not_offered(
+    returned_governor: Senator,
+):
+    """An unaligned returned governor cannot consent, so they should not
+    appear as available in get_options."""
+    game = returned_governor.game
     unaligned = Senator.objects.create(
         family_name="Testonius",
         game=game,
@@ -185,31 +215,12 @@ def test_an_unaligned_returned_governor_is_not_offered(
     )
     unaligned.add_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
     unaligned.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
 
-    # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
-    )
+    options = ElectGovernorMeasure.get_options(projection)
+    available_ids = {
+        o["id"] for o in options.get("senator", []) if o.get("available", True)
+    }
 
-    # Assert
-    assert unaligned.id not in _option_ids(schema, "Governor")
-    assert returned_governor.id in _option_ids(schema, "Governor")
-
-
-@pytest.mark.django_db
-def test_a_governorship_is_not_offered_as_a_risky_command(
-    returned_governor: Senator, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = returned_governor.game
-    execute_effects_and_manage_actions(game.id)
-    _nominate(game, returned_governor, resolver)
-    assert returned_governor.faction is not None
-
-    # Act
-    faction = AcceptRiskyCommandAction().is_allowed(
-        GameStateSnapshot(game.id), returned_governor.faction.id
-    )
-
-    # Assert
-    assert faction is None
+    assert unaligned.id not in available_ids
+    assert returned_governor.id in available_ids
