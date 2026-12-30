@@ -1,22 +1,22 @@
 from typing import Callable, Optional, Sequence
 
 import pytest
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.actions.recall_veterans import RecallVeteransAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.declare_revolt import declare_revolt
-from rorapp.helpers.force_strength import force_strength
+from rorapp.helpers.cold.declare_revolt import declare_revolt
 from rorapp.models import (
-    AvailableAction,
     Campaign,
-    Faction,
     Fleet,
     Game,
     Legion,
     Log,
     Senator,
     War,
+    AvailableAction,
+    Faction,
 )
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
@@ -195,7 +195,7 @@ def test_an_uncommanded_army_that_deserts_entirely_leaves_no_campaign(
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6]
-    assert not Campaign.objects.filter(id=senate_army.id).exists()
+    assert Campaign.objects.get(id=senate_army.id).dissolved
 
 
 @pytest.mark.django_db
@@ -212,7 +212,7 @@ def test_an_uncommanded_army_with_fleets_left_keeps_its_campaign(
     declare_and_end_phase(land_victor)
 
     # Assert
-    assert Campaign.objects.filter(id=senate_army.id).exists()
+    assert not Campaign.objects.get(id=senate_army.id).dissolved
 
 
 @pytest.mark.django_db

@@ -1,16 +1,10 @@
 import pytest
-from rorapp.actions.nominate_censor import NominateCensorAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.censor_candidates import get_eligible_censor_candidates
-from rorapp.models import Faction, Game, Senator
-
-
-def _setup_all_factions_done(game: Game):
-    for f in Faction.objects.filter(game=game):
-        f.add_status_item(FactionStatusItem.DONE)
-        f.save()
+from rorapp.engine import tick
+from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.mark.django_db
@@ -25,18 +19,16 @@ def test_censor_elected(senate_censor_game: Game, resolver: FakeRandomResolver):
     senators[2].add_status_item(Senator.StatusItem.MAJOR_CORRUPT)
     senators[2].save()
 
-    assert julius.faction_id is not None
-    faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
-
-    game.refresh_from_db()
-    game.votes_yea = 15
-    game.votes_nay = 0
-    game.save()
-    _setup_all_factions_done(game)
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_CENSOR,
+        parameters={"senator": cornelius.id},
+    )
+    complete_voting(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -53,25 +45,22 @@ def test_censor_election_defeated(senate_censor_game: Game, resolver: FakeRandom
     # Arrange
     game = senate_censor_game
     senators = list(Senator.objects.filter(game=game, alive=True))
-    julius = senators[0]
     cornelius = senators[1]
     cornelius.add_title(Senator.Title.PRIOR_CONSUL)
     cornelius.save()
     senators[2].add_title(Senator.Title.PRIOR_CONSUL)
     senators[2].save()
 
-    assert julius.faction_id is not None
-    faction = Faction.objects.get(id=julius.faction_id)
-    NominateCensorAction().execute(game.id, faction.id, {"Censor": cornelius.id}, FakeRandomResolver())
-
-    game.refresh_from_db()
-    game.votes_yea = 0
-    game.votes_nay = 15
-    game.save()
-    _setup_all_factions_done(game)
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_CENSOR,
+        parameters={"senator": cornelius.id},
+    )
+    complete_voting(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -92,7 +81,7 @@ def test_censor_appointed_when_one_prior_consul_eligible(senate_censor_game: Gam
     senators[2].save()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -132,5 +121,3 @@ def test_prior_consul_excluded_if_holding_major_office(senate_censor_game: Game)
     # Assert
     assert is_fallback
     assert rome_consul in candidates
-
-

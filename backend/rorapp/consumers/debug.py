@@ -3,7 +3,7 @@ from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.conf import settings
 
-from rorapp.helpers.resolver_cache import _get_resolver_state, _resolver_cache_key
+from rorapp.views.helpers.hot.resolver_cache import _get_resolver_state, _resolver_cache_key
 
 
 class DebugConsumer(AsyncWebsocketConsumer):

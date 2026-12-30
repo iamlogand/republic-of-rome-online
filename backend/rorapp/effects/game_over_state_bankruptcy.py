@@ -1,14 +1,16 @@
 from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
+from rorapp.helpers.cold.rebel_victory import describe_rebel_outcome, get_primary_rebel
 from rorapp.models import Game, Log
 
 
 class GameOverStateBankruptcyEffect(EffectBase):
+    PRIORITY = 0
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             not (
                 game_state.game.phase == Game.Phase.REVENUE
@@ -22,7 +24,10 @@ class GameOverStateBankruptcyEffect(EffectBase):
             and game_state.game.state_treasury < 0
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
         game.finished_on = now()
@@ -36,4 +41,4 @@ class GameOverStateBankruptcyEffect(EffectBase):
             text += " collapsed."
         Log.create_object(game.id, text)
 
-        return True
+        return EffectResult()
