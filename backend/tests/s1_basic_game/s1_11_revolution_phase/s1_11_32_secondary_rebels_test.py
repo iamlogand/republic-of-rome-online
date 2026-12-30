@@ -5,9 +5,9 @@ from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.actions.join_revolt import JoinRevoltAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -47,22 +47,25 @@ def _rebel_faction(campaign: Campaign) -> Faction:
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     faction = _rebel_faction(campaign)
-    execute_effects_and_manage_actions(campaign.game_id, resolver)
-    DeclareRevoltAction().execute(campaign.game_id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(campaign.game_id, resolver)
+    tick(campaign.game_id, resolver)
+    DeclareRevoltAction.execute(
+        campaign.game_id, faction.id, GameStateSnapshot(campaign.game_id), {}, resolver
+    )
+    tick(campaign.game_id, resolver)
 
 
 def _join(
     campaign: Campaign, resolver: FakeRandomResolver, *family_names: str
 ) -> bool:
     game = campaign.game
-    result = JoinRevoltAction().execute(
+    result = JoinRevoltAction.execute(
         game.id,
         _rebel_faction(campaign).id,
+        GameStateSnapshot(game.id),
         {"Senators": [str(_senator(game, name).id) for name in family_names]},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     return result.success
 
 
@@ -89,7 +92,7 @@ def test_only_the_rebels_faction_decides_who_joins(
     # Assert
     snapshot = GameStateSnapshot(game.id)
     deciding = [
-        f.id for f in snapshot.factions if JoinRevoltAction().is_allowed(snapshot, f.id)
+        f.id for f in snapshot.factions if JoinRevoltAction.is_allowed(snapshot, f.id)
     ]
     assert deciding == [_rebel_faction(land_victor).id]
     assert _eligible_names(land_victor) == {"Fabius", "Valerius", "Julius"}
@@ -321,7 +324,7 @@ def test_everyone_who_joined_dies_in_a_senate_victory(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     follower.refresh_from_db()

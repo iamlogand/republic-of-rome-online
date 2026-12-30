@@ -386,13 +386,19 @@ def test_revolution_ends_once_every_victor_has_decided(
     tick(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
-    LayDownCommandAction().execute(game.id, manlius.faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
-    assert rebel.commander is not None and rebel.commander.faction_id is not None
-    JoinRevoltAction().execute(
-        game.id, rebel.commander.faction_id, {"Senators": []}, resolver
+    LayDownCommandAction.execute(
+        game.id, manlius.faction.id, GameStateSnapshot(game.id), {}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
+    assert rebel.commander is not None and rebel.commander.faction_id is not None
+    JoinRevoltAction.execute(
+        game.id,
+        rebel.commander.faction_id,
+        GameStateSnapshot(game.id),
+        {"Senators": []},
+        resolver,
+    )
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()

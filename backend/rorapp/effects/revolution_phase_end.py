@@ -7,7 +7,7 @@ from rorapp.effects.helpers.cold.declare_revolt import march_on_rome
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
 from rorapp.helpers.hot.text import format_list, pluralize
 from rorapp.helpers.cold.veteran_desertion import desert_to_primary_rebel
-from rorapp.helpers.secondary_rebels import secondary_rebel_candidates
+from rorapp.helpers.hot.secondary_rebels import secondary_rebel_candidates
 from rorapp.models import Campaign, Faction, Game, Log, Senator
 
 

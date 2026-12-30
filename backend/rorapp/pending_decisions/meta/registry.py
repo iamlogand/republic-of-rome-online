@@ -58,5 +58,6 @@ pending_decision_registry: List[Type[PendingDecisionBase]] = [
     # Revolution phase (PRIORITY 50)
     FinishCardTradingPendingDecision,
     DecideWhetherToRevoltPendingDecision,
+    DecideWhoJoinsRevoltPendingDecision,
     LayDownCommandPendingDecision,
 ]
