@@ -152,7 +152,7 @@ def test_an_uncommanded_army_that_deserts_entirely_leaves_no_campaign(
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6]
-    assert not Campaign.objects.filter(id=senate_army.id).exists()
+    assert Campaign.objects.get(id=senate_army.id).dissolved
 
 
 @pytest.mark.django_db
@@ -169,4 +169,4 @@ def test_an_uncommanded_army_with_fleets_left_keeps_its_campaign(
     _declare_and_end_phase(land_victor, resolver)
 
     # Assert
-    assert Campaign.objects.filter(id=senate_army.id).exists()
+    assert not Campaign.objects.get(id=senate_army.id).dissolved
