@@ -1,21 +1,27 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.get_next_faction_in_order import get_next_faction_in_order
+from rorapp.helpers.hot.get_next_faction_in_order import get_next_faction_in_order
 from rorapp.models import Faction, Game
 
 
 class InitiativeNextEffect(EffectBase):
+    PRIORITY = 10
+
     """Pass the next initiative to the next faction."""
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.END
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
 
         for initiative_index in reversed(Faction.INITIATIVE_INDICES):
@@ -30,7 +36,7 @@ class InitiativeNextEffect(EffectBase):
                         game.phase = Game.Phase.FORUM
                         game.sub_phase = Game.SubPhase.PUTTING_ROME_IN_ORDER
                         game.save()
-                        return True
+                        return EffectResult()
 
                     # Figure out which faction is next
                     next_faction = get_next_faction_in_order(factions, faction.position)
@@ -47,5 +53,5 @@ class InitiativeNextEffect(EffectBase):
                         # All factions have taken at least one initiative
                         game.sub_phase = Game.SubPhase.INITIATIVE_AUCTION
                     game.save()
-                    return True
-        return False
+                    return EffectResult()
+        return EffectResult(executed=False)
