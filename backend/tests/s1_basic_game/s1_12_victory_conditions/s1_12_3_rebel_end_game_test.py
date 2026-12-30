@@ -3,8 +3,9 @@ from typing import Callable, List, Sequence
 import pytest
 from rorapp.actions.attack_war import AttackWarAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.force_strength import force_strength
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -48,7 +49,7 @@ def _seize_power(army: Campaign, resolver: FakeRandomResolver, coup: bool) -> Ga
     else:
         game.state_treasury = -1
     game.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     game.refresh_from_db()
     return game
 
@@ -73,10 +74,14 @@ def _attack(
     resolver.dice_rolls = [
         modified_result - force_strength(units, rebel.military) + enemy_strength
     ]
-    result = AttackWarAction().execute(
-        game.id, rebel.faction_id, {"War": str(war.id)}, resolver
+    result = AttackWarAction.execute(
+        game.id,
+        rebel.faction_id,
+        GameStateSnapshot(game.id),
+        {"War": str(war.id)},
+        resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     return result.success
 
 
@@ -104,7 +109,7 @@ def test_the_rebel_takes_every_legion_and_fleet(
     _seize_power(rebel_army, resolver, coup=True)
 
     # Assert
-    assert Campaign.objects.get(game=game) == rebel_army
+    assert Campaign.objects.get(game=game, dissolved=False) == rebel_army
     assert rebel_army.legions.count() == 8
     assert rebel_army.fleets.count() == 2
     commander = Senator.objects.get(game=game, family_name="Manlius")

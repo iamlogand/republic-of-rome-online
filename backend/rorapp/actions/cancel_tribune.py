@@ -1,71 +1,86 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
+
+from django.db import transaction
+
+from rorapp.actions.helpers.cold.tribune import transfer_draft
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import AvailableAction, Faction, Log
+from rorapp.helpers.hot.active_motion import (
+    get_pending_motion,
+    has_active_proposal,
+    unsubmitted_tribune_owner_ids,
+)
+from rorapp.helpers.hot.presiding_magistrate import find_presiding_magistrate_faction
+from rorapp.models import AvailableAction, Faction, Log, Motion
 
 
 class CancelTribuneAction(ActionBase):
     NAME = "Cancel tribune"
     POSITION = 101
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
         if not faction:
             return None
 
-        if not faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE):
+        if faction_id not in unsubmitted_tribune_owner_ids(game_state.motions):
             return None
 
-        proposal_on_floor = bool(
-            game_state.game.current_proposal
-            and game_state.game.current_proposal.strip()
-        )
-        if proposal_on_floor:
+        if has_active_proposal(game_state.motions):
             return None
 
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
+    @classmethod
+    @transaction.atomic
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
 
-        faction = Faction.objects.get(game=game_id, id=faction_id)
-
-        if not faction.has_status_item(FactionStatusItem.PLAYED_TRIBUNE):
-            return ExecutionResult(False, "No tribune has been played.")
-
-        faction.remove_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        faction.save()
+        faction = cls.is_allowed(snapshot, faction_id)
+        if not faction:
+            return ExecutionResult(False, "No cancellable tribune.")
+        motion = Motion.objects.select_for_update().get(
+            game_id=game_id,
+            turn=snapshot.game.turn,
+            owner=faction,
+            proposed_via_tribune=True,
+            status__in=[Motion.Status.PENDING, Motion.Status.BUILDING],
+        )
+        # Removing a draft with a waiting successor lets CreateMotionEffect
+        # promote the reservation on this tick instead of returning control to the PM.
+        if get_pending_motion(snapshot.motions):
+            motion.delete()
+        else:
+            pm = find_presiding_magistrate_faction(snapshot)
+            if not pm:
+                return ExecutionResult(False, "No presiding magistrate.")
+            transfer_draft(motion, pm, via_tribune=False)
 
         Log.create_object(game_id, f"{faction.display_name} cancelled their tribune.")
-
         return ExecutionResult(True)

@@ -1,12 +1,12 @@
 import pytest
 from rorapp.models import Game
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
 
 
 @pytest.mark.django_db
 def test_state_earns_base_revenue(revenue_game: Game):
     # Act
-    execute_effects_and_manage_actions(revenue_game.id)
+    tick(revenue_game.id)
 
     # Assert
     revenue_game.refresh_from_db()

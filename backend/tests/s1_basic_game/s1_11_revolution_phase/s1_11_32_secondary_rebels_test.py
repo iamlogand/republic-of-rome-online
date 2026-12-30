@@ -6,13 +6,13 @@ from rorapp.actions.join_revolt import JoinRevoltAction
 from rorapp.actions.play_statesman import PlayStatesmanAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.elect_governor import assign_governor
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.kill_senator import kill_senator
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.helpers.resolve_combat import resolve_combat
+from rorapp.helpers.cold.kill_senator import kill_senator
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -59,22 +59,25 @@ def _rebel_faction(campaign: Campaign) -> Faction:
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     faction = _rebel_faction(campaign)
-    execute_effects_and_manage_actions(campaign.game_id, resolver)
-    DeclareRevoltAction().execute(campaign.game_id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(campaign.game_id, resolver)
+    tick(campaign.game_id, resolver)
+    DeclareRevoltAction.execute(
+        campaign.game_id, faction.id, GameStateSnapshot(campaign.game_id), {}, resolver
+    )
+    tick(campaign.game_id, resolver)
 
 
 def _join(
     campaign: Campaign, resolver: FakeRandomResolver, *family_names: str
 ) -> bool:
     game = campaign.game
-    result = JoinRevoltAction().execute(
+    result = JoinRevoltAction.execute(
         game.id,
         _rebel_faction(campaign).id,
+        GameStateSnapshot(game.id),
         {"Senators": [str(_senator(game, name).id) for name in family_names]},
         resolver,
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     return result.success
 
 
@@ -120,7 +123,7 @@ def test_only_the_rebels_faction_decides_who_joins(
     # Assert
     snapshot = GameStateSnapshot(game.id)
     deciding = [
-        f.id for f in snapshot.factions if JoinRevoltAction().is_allowed(snapshot, f.id)
+        f.id for f in snapshot.factions if JoinRevoltAction.is_allowed(snapshot, f.id)
     ]
     assert deciding == [_rebel_faction(land_victor).id]
     assert _eligible_names(land_victor) == {"Fabius", "Valerius", "Julius"}
@@ -352,7 +355,7 @@ def test_everyone_who_joined_dies_in_a_senate_victory(
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     follower.refresh_from_db()
@@ -467,7 +470,9 @@ def test_a_mortality_chit_can_kill_the_rebel_master_of_horse_in_battle(
     master_of_horse.refresh_from_db()
     assert not master_of_horse.alive
     rebel = _senator(game, "Cornelius")
-    surviving_legions = Legion.objects.filter(campaign__commander=rebel)
+    surviving_legions = Legion.objects.filter(
+        campaign__commander=rebel, destroyed=False
+    )
     assert _revolt_strength(game) == force_strength(
         sum(l.strength for l in surviving_legions), rebel.military
     )
@@ -492,8 +497,12 @@ def test_the_revolt_strengthens_when_the_master_of_horse_becomes_a_statesman(
     faction.save()
 
     # Act
-    result = PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:2a"}, resolver
+    result = PlayStatesmanAction.execute(
+        game.id,
+        faction.id,
+        GameStateSnapshot(game.id),
+        {"Statesman": "statesman:2a"},
+        resolver,
     )
 
     # Assert
