@@ -151,7 +151,7 @@ def test_era_ends_win_excludes_the_influence_of_rebels(basic_game: Game):
     _setup_era_ends_resolution(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id)
+    tick(basic_game.id)
 
     # Assert
     assert Log.objects.filter(
