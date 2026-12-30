@@ -127,13 +127,13 @@ def test_the_offered_chances_account_for_evil_omens(
     for _ in range(omens):
         game.add_effect(GameEffect.EVIL_OMENS)
     game.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     commander = land_victor.commander
-    assert commander is not None and commander.faction_id is not None
+    assert commander is not None and commander.faction is not None
 
     # Act
-    schema = SwayTheLegionsAction().get_schema(
-        GameStateSnapshot(game.id), commander.faction_id
+    schema = SwayTheLegionsAction.get_schema(
+        GameStateSnapshot(game.id), commander.faction
     )
 
     # Assert

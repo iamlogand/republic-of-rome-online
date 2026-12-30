@@ -124,7 +124,7 @@ class SwayTheLegionsAction(ActionBase):
             paymaster.save()
             owed -= payment
 
-        evil_omens_level = game_state.game.count_effect(GameEffect.EVIL_OMENS)
+        evil_omens_level = snapshot.game.count_effect(GameEffect.EVIL_OMENS)
         deserters: List[Legion] = []
         for legion in legions:
             modifier = (1 if legion in bribed else 0) - evil_omens_level
