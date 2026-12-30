@@ -1,21 +1,27 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
+
+from django.db import transaction
+
+from rorapp.actions.helpers.cold.senate_proposal import any_proposal_available
+from rorapp.actions.helpers.cold.tribune import (
+    faction_has_tribune,
+    spend_tribune,
+    transfer_draft,
+)
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.senate_proposal import any_proposal_available
-from rorapp.helpers.tribune import faction_has_tribune, spend_tribune
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.helpers.hot.active_motion import unsubmitted_tribune_owner_ids
+from rorapp.models import AvailableAction, Faction, Game, Log, Motion, Senator
 
 
 class PlayTribuneAction(ActionBase):
     NAME = "Propose with tribune"
     POSITION = 101
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -29,19 +35,16 @@ class PlayTribuneAction(ActionBase):
             Game.SubPhase.CONSULAR_ELECTION,
             Game.SubPhase.CENSOR_ELECTION,
             Game.SubPhase.DICTATOR_ELECTION,
-            Game.SubPhase.GOVERNOR_ELECTION,
+            Game.SubPhase.GOVERNOR_ELECTIONS,
             Game.SubPhase.OTHER_BUSINESS,
         }
         if game_state.game.sub_phase not in allowed_sub_phases:
             return None
 
-        if not faction_has_tribune(faction, game_state.senators):
+        if faction_id in unsubmitted_tribune_owner_ids(game_state.motions):
             return None
 
-        if any(
-            f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            for f in game_state.factions
-        ):
+        if not faction_has_tribune(faction, game_state.senators):
             return None
 
         if any(
@@ -55,31 +58,35 @@ class PlayTribuneAction(ActionBase):
 
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
+    @classmethod
+    @transaction.atomic
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
+
+        if faction_id in unsubmitted_tribune_owner_ids(snapshot.motions):
+            return ExecutionResult(
+                False, "Your faction already has an unsubmitted tribune."
+            )
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, faction=faction_id))
@@ -87,15 +94,28 @@ class PlayTribuneAction(ActionBase):
         if not faction_has_tribune(faction, senators):
             return ExecutionResult(False, "No tribune available.")
 
-        spend_tribune(game_id, faction_id)
-
-        faction.refresh_from_db()
-        faction.add_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        faction.save()
-
-        Log.create_object(
-            game_id,
-            f"{faction.display_name} played a tribune to propose the next motion.",
+        draft = (
+            Motion.objects.select_for_update()
+            .filter(
+                game_id=game_id, turn=snapshot.game.turn, status=Motion.Status.BUILDING
+            )
+            .first()
         )
+        provider = spend_tribune(game_id, faction_id)
+        if draft and not draft.proposed_via_tribune:
+            transfer_draft(draft, faction, via_tribune=True)
+            message = "played a tribune to take over the current motion."
+        else:
+            Motion.objects.create(
+                game_id=game_id,
+                turn=snapshot.game.turn,
+                status=Motion.Status.PENDING,
+                owner=faction,
+                proposed_via_tribune=True,
+            )
+            message = "played a tribune to queue a motion."
 
+        if provider is not None:
+            message += f" This used {provider.display_name}'s free tribune."
+        Log.create_object(game_id, f"{faction.display_name} {message}")
         return ExecutionResult(True)

@@ -8,12 +8,12 @@ import useLocalStorage from "@/hooks/useLocalStorage"
 
 const INITIAL_LOG_THRESHOLD = 1
 
-interface Props {
+interface LogListProps {
   logs: Log[]
   storageKey: string
 }
 
-const LogList = ({ logs, storageKey }: Props) => {
+const LogList = ({ logs, storageKey }: LogListProps) => {
   const [timezone, setTimezone] = useState<string>("")
   const scrollRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
@@ -82,6 +82,7 @@ const LogList = ({ logs, storageKey }: Props) => {
     })
 
     setSeenLogIds([...(currentSeen ?? []), ...unseenLogs.map((log) => log.id)])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logs])
 
   // Scroll to bottom when logs change, only if user hasn't scrolled up

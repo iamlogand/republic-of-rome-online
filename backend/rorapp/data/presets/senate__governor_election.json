@@ -3,7 +3,7 @@
   "extends": "base",
   "game": {
     "phase": "senate",
-    "sub_phase": "governor election"
+    "sub_phase": "governor elections"
   },
   "senators": [
     {
