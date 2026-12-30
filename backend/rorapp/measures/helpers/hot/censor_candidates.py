@@ -1,4 +1,4 @@
-from rorapp.helpers.hot.censor_candidates import holds_disqualifying_office
+from rorapp.helpers.hot.censor_candidates import get_eligible_censor_candidates
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.models import Senator
 
@@ -6,26 +6,22 @@ from rorapp.models import Senator
 _TITLE_REASONS = {
     Senator.Title.ROME_CONSUL: "Currently a Rome Consul",
     Senator.Title.FIELD_CONSUL: "Currently a Field Consul",
+    Senator.Title.DICTATOR: "Currently the Dictator",
+    Senator.Title.MASTER_OF_HORSE: "Currently the Master of Horse",
     Senator.Title.PROCONSUL: "Currently a Proconsul",
 }
 
 
 def get_censor_candidates_with_availability(senators, defeated_senator_ids: set) -> list:
     """Return all living faction senators with availability metadata for censor election."""
-    in_rome = [s for s in senators if s.alive and s.faction_id and s.location == "Rome"]
-    primary = [
-        s
-        for s in in_rome
-        if s.has_title(Senator.Title.PRIOR_CONSUL) and not holds_disqualifying_office(s)
-    ]
-    is_fallback = len(primary) == 0
+    candidates, is_fallback = get_eligible_censor_candidates(senators)
 
     def ineligibility_reasons(s):
         reasons = []
         if s.location != "Rome":
             reasons.append("Not in Rome")
-        elif not is_fallback:
-            if not s.has_title(Senator.Title.PRIOR_CONSUL):
+        elif s not in candidates:
+            if not is_fallback and not s.has_title(Senator.Title.PRIOR_CONSUL):
                 reasons.append("Not a prior consul")
             for title, reason in _TITLE_REASONS.items():
                 if s.has_title(title):
