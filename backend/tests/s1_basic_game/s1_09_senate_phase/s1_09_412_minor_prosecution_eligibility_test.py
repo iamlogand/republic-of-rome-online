@@ -1,34 +1,25 @@
 import pytest
-from rorapp.actions.propose_minor_prosecution import ProposeMinorProsecutionAction
-from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.minor_prosecution import MinorProsecutionMeasure
 from rorapp.models import Game, Senator
 
 
 @pytest.mark.django_db
 def test_a_senator_with_a_corrupt_marker_can_be_prosecuted_for_provincial_corruption(
-    senate_prosecution_game: Game, resolver: FakeRandomResolver
+    senate_prosecution_game: Game,
 ):
     # Arrange
-    senators = list(Senator.objects.filter(game=senate_prosecution_game, alive=True))
-    censor = next(s for s in senators if s.has_title(Senator.Title.CENSOR))
-    accused = next(s for s in senators if s.has_status_item(Senator.StatusItem.CORRUPT))
-    prosecutor = next(s for s in senators if s not in (censor, accused))
-    assert censor.faction_id is not None
-    selection = {
-        "Accused": accused.id,
-        "Reason": "provincial corruption",
-        "Prosecutor": prosecutor.id,
-    }
+    accused = next(
+        s
+        for s in Senator.objects.filter(game=senate_prosecution_game, alive=True)
+        if s.has_status_item(Senator.StatusItem.CORRUPT)
+    )
+    projection = GameStateProjection(GameStateSnapshot(senate_prosecution_game.id))
 
     # Act
-    result = ProposeMinorProsecutionAction().execute(
-        senate_prosecution_game.id, censor.faction_id, selection, resolver
-    )
+    options = MinorProsecutionMeasure.get_options(projection)
 
     # Assert
-    assert result.success
-    senate_prosecution_game.refresh_from_db()
-    assert (
-        senate_prosecution_game.current_proposal
-        == f"Prosecute {accused.display_name} for provincial corruption"
-    )
+    accused_option = next(o for o in options["accused"] if o["id"] == accused.id)
+    assert "provincial corruption" in accused_option["reasons"]

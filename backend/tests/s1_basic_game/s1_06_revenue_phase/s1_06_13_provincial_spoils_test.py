@@ -2,10 +2,11 @@ import pytest
 from rorapp.actions.collect_provincial_spoils import CollectProvincialSpoilsAction
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.effects.redistribution_done import RedistributionDoneEffect
-from rorapp.helpers.elect_governor import assign_governor
-from rorapp.helpers.provinces import province_static_fields
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 
 
@@ -29,11 +30,13 @@ def _collect(governor: Senator, resolver: FakeRandomResolver, roll: int) -> bool
     assert governor.faction_id is not None
     resolver.dice_rolls = [roll]
     return (
-        CollectProvincialSpoilsAction()
-        .execute(
-            governor.game_id, governor.faction_id, {"Governor": governor.id}, resolver
-        )
-        .success
+        CollectProvincialSpoilsAction.execute(
+            governor.game_id,
+            governor.faction_id,
+            GameStateSnapshot(governor.game_id),
+            {"Governor": governor.id},
+            resolver,
+        ).success
     )
 
 
@@ -141,7 +144,7 @@ def test_spoils_are_offered_only_to_the_governors_faction(
     _setup_governor(basic_game)
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    tick(basic_game.id, resolver)
 
     # Assert
     factions = Faction.objects.filter(game=basic_game).order_by("position")
@@ -158,7 +161,7 @@ def test_an_unaligned_governor_cannot_collect_spoils(
     governor.save()
 
     # Act
-    execute_effects_and_manage_actions(basic_game.id, resolver)
+    tick(basic_game.id, resolver)
 
     # Assert
     assert not AvailableAction.objects.filter(
@@ -175,7 +178,9 @@ def test_spoils_can_be_collected_again_next_turn_but_corruption_stays(
     _collect(governor, resolver, 4)
 
     # Act
-    RedistributionDoneEffect().execute(basic_game.id, resolver)
+    RedistributionDoneEffect.execute(
+        basic_game.id, GameStateSnapshot(basic_game.id), resolver
+    )
 
     # Assert
     governor.refresh_from_db()

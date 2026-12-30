@@ -1,16 +1,15 @@
 from typing import Any, Dict, List, Optional, Tuple
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import load_provinces
+from rorapp.helpers.hot.game_data import load_provinces
 from rorapp.models import AvailableAction, Faction, Game, Log, Province, Senator
 
 
 def _governors_yet_to_collect(
-    game_state: GameStateLive | GameStateSnapshot, faction_id: int
+    game_state: GameStateSnapshot, faction_id: int
 ) -> List[Tuple[Senator, Province]]:
     provinces = {p.governor_id: p for p in game_state.provinces if p.governor_id}
     return sorted(
@@ -29,8 +28,9 @@ class CollectProvincialSpoilsAction(ActionBase):
     NAME = "Collect provincial spoils"
     POSITION = 4
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -43,26 +43,23 @@ class CollectProvincialSpoilsAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
                         "name": "Governor",
                         "options": [
-                            {"value": s.id, "object_class": "senator", "id": s.id}
+                            senator_option(s)
                             for s, _ in _governors_yet_to_collect(snapshot, faction.id)
                         ],
                     },
@@ -70,19 +67,20 @@ class CollectProvincialSpoilsAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
 
-        game_state = GameStateLive(game_id)
         claim = next(
             (
                 (s, p)
-                for s, p in _governors_yet_to_collect(game_state, faction_id)
+                for s, p in _governors_yet_to_collect(snapshot, faction_id)
                 if s.id == int(selection["Governor"])
             ),
             None,
@@ -91,7 +89,7 @@ class CollectProvincialSpoilsAction(ActionBase):
             return ExecutionResult(False)
         governor, province = claim
 
-        game = game_state.game
+        game = snapshot.game
         side = "developed" if province.developed else "undeveloped"
         spoils = random_resolver.roll_dice_expression(
             load_provinces()[province.name][side]["spoils"]
