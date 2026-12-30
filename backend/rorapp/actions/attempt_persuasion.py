@@ -11,6 +11,31 @@ from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
+def _has_viable_attempt(game_state: GameStateSnapshot, faction: Faction) -> bool:
+    in_rome = [s for s in game_state.senators if s.alive and s.location == "Rome"]
+    persuaders = [s for s in in_rome if s.faction_id == faction.id]
+    targets = [
+        s
+        for s in in_rome
+        if s.faction_id != faction.id
+        and not (s.faction_id and s.has_title(Senator.Title.FACTION_LEADER))
+    ]
+
+    # A 0% attempt is still worth making with Blackmail (1.07.35)
+    if faction.has_card("blackmail"):
+        return bool(persuaders and targets)
+
+    evil_omens = game_state.game.count_effect(GameEffect.EVIL_OMENS)
+    threshold = 9 if game_state.game.era_ends else 10
+    return any(
+        persuasion_success_chance(
+            persuasion_modifier(p, t, p.talents, evil_omens), threshold
+        )
+        for p in persuaders
+        for t in targets
+    )
+
+
 class AttemptPersuasionAction(ActionBase):
     NAME = "Attempt persuasion"
     POSITION = 0
@@ -25,6 +50,7 @@ class AttemptPersuasionAction(ActionBase):
             and game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
             and faction.has_status_item(FactionStatusItem.CURRENT_INITIATIVE)
+            and _has_viable_attempt(game_state, faction)
         ):
             return faction
         return None

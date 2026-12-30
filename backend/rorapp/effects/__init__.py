@@ -33,7 +33,6 @@ from .lay_down_command import LayDownCommandEffect
 from .mortality import MortalityEffect
 from .create_motion import CreateMotionEffect
 from .new_alliance import NewAllianceEffect
-from .persuasion_auto_skip import PersuasionAutoSkipEffect
 from .persuasion_counter_bribe_first import PersuasionCounterBribeFirstEffect
 from .persuasion_counter_bribe_next import PersuasionCounterBribeNextEffect
 from .persuasion_decision_auto_resolve import PersuasionDecisionAutoResolveEffect

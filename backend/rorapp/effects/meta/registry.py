@@ -41,7 +41,6 @@ effect_registry: List[Type[EffectBase]] = [
     LayDownCommandEffect,
     MortalityEffect,
     NewAllianceEffect,
-    PersuasionAutoSkipEffect,
     PersuasionCounterBribeFirstEffect,
     PersuasionCounterBribeNextEffect,
     PersuasionDecisionAutoResolveEffect,
