@@ -12,7 +12,11 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.active_motion import unsubmitted_tribune_owner_ids
+from rorapp.helpers.hot.active_motion import (
+    compute_motion_description,
+    get_interruptible_motion,
+    unsubmitted_tribune_owner_ids,
+)
 from rorapp.models import AvailableAction, Faction, Game, Log, Motion, Senator
 
 
@@ -109,6 +113,9 @@ class PlayTribuneAction(ActionBase):
             )
             .first()
         )
+        interrupted = get_interruptible_motion(
+            snapshot.motions, snapshot.senators, faction_id
+        )
         provider = spend_tribune(game_id, faction_id)
         if draft and not draft.proposed_via_tribune:
             transfer_draft(draft, faction, via_tribune=True)
@@ -121,11 +128,15 @@ class PlayTribuneAction(ActionBase):
                 owner=faction,
                 proposed_via_tribune=True,
             )
-            message = (
-                "played a tribune to keep the Senate open."
-                if snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT
-                else "played a tribune to queue a motion."
-            )
+            if interrupted:
+                interrupted.status = Motion.Status.INTERRUPTED
+                interrupted.save(update_fields=["status"])
+                description = compute_motion_description(interrupted)
+                message = f"played a tribune to suspend the vote on the motion: {description}."
+            elif snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT:
+                message = "played a tribune to keep the Senate open."
+            else:
+                message = "played a tribune to queue a motion."
 
         if provider is not None:
             message += f" This used {provider.display_name}'s free tribune."

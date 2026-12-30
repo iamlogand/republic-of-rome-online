@@ -11,6 +11,8 @@ effect_registry: List[Type[EffectBase]] = [
     GameOverMilitaryOverwhelmedEffect,
     GameOverRebelEffect,
     GameOverStateBankruptcyEffect,
+    # PRIORITY = 5: before anything else can take the Senate floor
+    ResumeInterruptedVoteEffect,
     # PRIORITY = 10: standard effects
     AdjournmentEndEffect,
     AutoAppointCensorEffect,
