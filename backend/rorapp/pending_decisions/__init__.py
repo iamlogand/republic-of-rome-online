@@ -5,6 +5,7 @@ from .attempt_persuasion import AttemptPersuasionPendingDecision
 from .attract_knight import AttractKnightPendingDecision
 from .bid_for_initiative import BidForInitiativePendingDecision
 from .call_faction_to_vote import CallFactionToVotePendingDecision
+from .choose_war_to_attack import ChooseWarToAttackPendingDecision
 from .cast_vote import CastVotePendingDecision
 from .close_governor_elections import CloseGovernorElectionsPendingDecision
 from .close_prosecutions import CloseProsecutionsPendingDecision

@@ -37,7 +37,7 @@ class GameOverStateBankruptcyEffect(EffectBase):
             resolve_rebel_victory(
                 game, rebel, f"{text} fell to {rebel.display_name}", coup=False
             )
-            return True
+            return EffectResult()
 
         game.finished_on = now()
         game.save()

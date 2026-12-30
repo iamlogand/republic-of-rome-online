@@ -30,4 +30,4 @@ class GameOverRebelEffect(EffectBase):
             else " march on Rome went unopposed"
         )
         resolve_rebel_victory(game, rebel, account, coup=True)
-        return True
+        return EffectResult()

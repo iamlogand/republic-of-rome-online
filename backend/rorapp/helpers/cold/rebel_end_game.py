@@ -1,17 +1,14 @@
-from typing import List
-
 from django.db.models import QuerySet
 from django.utils.timezone import now
 
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.consul_for_life import get_consul_for_life
-from rorapp.helpers.hrao import set_hrao
-from rorapp.helpers.lay_down_command import lay_down_command
-from rorapp.helpers.resolve_combat import resolve_combat
-from rorapp.helpers.text import possessive
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.helpers.cold.lay_down_command import lay_down_command
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.hot.consul_for_life import get_consul_for_life
+from rorapp.helpers.hot.rebel_end_game import attackable_wars
+from rorapp.helpers.hot.text import possessive
 from rorapp.models import Campaign, Faction, Fleet, Game, Legion, Log, Senator, War
 
 
@@ -21,35 +18,23 @@ def other_active_wars(game_id: int) -> QuerySet[War]:
     )
 
 
-def attackable_wars(game_state: GameStateLive | GameStateSnapshot) -> List[War]:
-    army = next((c for c in game_state.campaigns if c.rebel_army), None)
-    if not army or not any(l.campaign_id == army.id for l in game_state.legions):
-        return []
-    fleet_count = sum(f.campaign_id == army.id for f in game_state.fleets)
-    return sorted(
-        (
-            w
-            for w in game_state.wars
-            if w.status == War.Status.ACTIVE
-            and not w.primary_rebel_id
-            and w.has_required_fleets(fleet_count)
-        ),
-        key=lambda w: w.id,
-    )
-
-
 def start_rebel_end_game(game: Game, rebel: Senator, coup: bool) -> None:
     for campaign in (
-        Campaign.objects.filter(game=game).exclude(commander=rebel).order_by("id")
+        Campaign.objects.filter(game=game, dissolved=False)
+        .exclude(commander=rebel)
+        .order_by("id")
     ):
         lay_down_command(campaign)
     set_hrao(game.id)
 
-    army = Campaign.objects.get(game=game, commander=rebel)
-    Legion.objects.filter(game=game).update(campaign=army, released_by_rebel=False)
-    Fleet.objects.filter(game=game).update(campaign=army)
+    army = Campaign.objects.get(game=game, commander=rebel, dissolved=False)
+    Legion.objects.filter(game=game, destroyed=False).update(
+        campaign=army, released_by_rebel=False
+    )
+    Fleet.objects.filter(game=game, destroyed=False).update(campaign=army)
     units = unit_list_to_string(
-        list(army.legions.order_by("number")), list(army.fleets.order_by("number"))
+        list(army.legions.filter(destroyed=False).order_by("number")),
+        list(army.fleets.filter(destroyed=False).order_by("number")),
     )
     if units:
         Log.create_object(game.id, f"{rebel.display_name} took command of {units}.")
@@ -67,10 +52,12 @@ def start_rebel_end_game(game: Game, rebel: Senator, coup: bool) -> None:
 def attack_war(
     game_id: int, rebel: Senator, war: War, random_resolver: RandomResolver
 ) -> None:
+    from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
+
     faction = rebel.faction
     assert faction is not None
     rebel_name = rebel.display_name
-    army = Campaign.objects.get(game=game_id, commander=rebel)
+    army = Campaign.objects.get(game=game_id, commander=rebel, dissolved=False)
     army.war = war
     army.save()
     Senator.objects.filter(id__in=[rebel.id, army.master_of_horse_id]).update(

@@ -2,7 +2,7 @@ from typing import Optional
 
 from django.utils.timezone import now
 
-from rorapp.helpers.rebel_end_game import other_active_wars, start_rebel_end_game
+from rorapp.helpers.cold.rebel_end_game import other_active_wars, start_rebel_end_game
 from rorapp.models import Game, Log, Senator, War
 
 
