@@ -1,13 +1,11 @@
 import pytest
-from rorapp.actions.nominate_censor import NominateCensorAction
-from rorapp.actions.step_down_as_presiding_magistrate import (
-    StepDownAsPresidingMagistrateAction,
-)
+
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.unanimous_defeat import handle_unanimous_defeat
-from rorapp.models import Faction, Game, Senator
+from rorapp.effects.helpers.cold.unanimous_defeat import handle_unanimous_defeat
+from rorapp.engine import submit_action, tick
+from rorapp.models import Game, Measure, Senator
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -25,13 +23,15 @@ def test_tribune_proposal_unanimous_defeat_does_not_penalize_pm(
     pm_faction.add_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
     pm_faction.save()
 
-    other_senators = [s for s in senators if s.faction_id != pm_faction.id]
-    for senator in other_senators:
-        senator.add_status_item(Senator.StatusItem.VOTED_NAY)
-        senator.save()
+    motion = create_test_motion(game)
+    for faction in game.factions.exclude(id=pm_faction.id):
+        motion.faction_vote_nay(
+            faction.id, {s.id: s.votes for s in senators if s.faction_id == faction.id}
+        )
+    motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
     # Act
-    handle_unanimous_defeat(game.id)
+    handle_unanimous_defeat(game.id, motion)
 
     # Assert
     pm_senator.refresh_from_db()
@@ -54,13 +54,15 @@ def test_pm_with_zero_influence_auto_steps_down_on_unanimous_defeat(
     assert pm_faction is not None
     pm_faction.save()
 
-    other_senators = [s for s in senators if s.faction_id != pm_faction.id]
-    for senator in other_senators:
-        senator.add_status_item(Senator.StatusItem.VOTED_NAY)
-        senator.save()
+    motion = create_test_motion(game)
+    for faction in game.factions.exclude(id=pm_faction.id):
+        motion.faction_vote_nay(
+            faction.id, {s.id: s.votes for s in senators if s.faction_id == faction.id}
+        )
+    motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
     # Act
-    handle_unanimous_defeat(game.id)
+    handle_unanimous_defeat(game.id, motion)
 
     # Assert
     pm_senator.refresh_from_db()
@@ -94,28 +96,27 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
     nominee.add_status_item(Senator.StatusItem.MAJOR_CORRUPT)
     censor.add_title(Senator.Title.PRIOR_CONSUL)
     field_consul.add_title(Senator.Title.FIELD_CONSUL)
-    for senator in senators:
-        senator.add_status_item(Senator.StatusItem.VOTED_NAY)
-        senator.save()
 
     assert former_pm.faction_id is not None
-    NominateCensorAction().execute(
-        game.id, former_pm.faction_id, {"Censor": nominee.id}, resolver
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.ELECT_CENSOR,
+        parameters={"senator": nominee.id},
     )
-    game.refresh_from_db()
-    game.votes_yea = 0
-    game.votes_nay = sum(s.votes for s in senators)
-    game.save()
-    for faction in Faction.objects.filter(game=game):
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
+    Senator.objects.bulk_update(
+        [nominee, censor, field_consul], ["titles", "status_items"]
+    )
+    for faction in game.factions.all():
+        motion.faction_vote_nay(
+            faction.id, {s.id: s.votes for s in senators if s.faction_id == faction.id}
+        )
+    motion.save(update_fields=["senator_votes", "faction_voting_states"])
+    tick(game.id, resolver)
 
     # Act
-    StepDownAsPresidingMagistrateAction().execute(
-        game.id, former_pm.faction_id, {}, resolver
+    submit_action(
+        game.id, former_pm.faction_id, "Step down as presiding magistrate", {}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
 
     # Assert
     presiding_magistrates = [

@@ -1,79 +1,69 @@
-from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
-from rorapp.classes.random_resolver import RandomResolver
+from typing import Any, Dict, List, Optional
+
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
+from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.helpers.hot.active_motion import (
+    has_active_proposal,
+    unsubmitted_tribune_owner_ids,
+)
+from rorapp.models import AvailableAction, Faction, Game, Log, Motion
 
 
 class SkipDictatorElectionAction(ActionBase):
     NAME = "Skip"
     POSITION = 101
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
+        owners = unsubmitted_tribune_owner_ids(game_state.motions)
         if (
-            faction
+            not (owners - {faction_id})
+            and faction
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_ELECTION
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and any(
-                s
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-            )
-            and not any(
-                f
-                for f in game_state.factions
-                if f.id != faction.id
-                and f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            )
+            and not has_active_proposal(game_state.motions)
+            and faction_can_propose(game_state, faction)
         ):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[],
-                )
-            ]
-        return []
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[],
+            )
+        ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.NOMINATE_DICTATOR
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
         game = Game.objects.get(id=game_id)
-        faction = Faction.objects.get(game=game_id, id=faction_id)
-        faction.remove_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-        faction.save()
+        # Discard the election draft so the next sub-phase gets fresh options.
+        Motion.objects.filter(
+            game_id=game_id,
+            turn=game.turn,
+            owner_id=faction_id,
+            status=Motion.Status.BUILDING,
+        ).delete()
         factions = list(Faction.objects.filter(game=game_id))
         for f in factions:
             f.remove_status_item(FactionStatusItem.PROPOSED_VIA_TRIBUNE)
@@ -83,6 +73,5 @@ class SkipDictatorElectionAction(ActionBase):
             "The presiding magistrate declined to call for a Dictator election.",
         )
         game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-        game.clear_senate_sub_phase_proposals()
         game.save()
         return ExecutionResult(True)
