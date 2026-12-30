@@ -10,6 +10,7 @@ import MeasureItem from "@/components/MeasureItem"
 import Dialog, { DraggableDialogHandle } from "@/components/elements/Dialog"
 import Popover from "@/components/elements/Popover"
 import Tooltip from "@/components/elements/Tooltip"
+import { getMatchingWarWarning } from "@/helpers/wars"
 import useDraggableDialog from "@/hooks/useDraggableDialog"
 
 // Mirrors backend GroupType enum. Keep in sync with measures/meta/base.py.
@@ -219,6 +220,9 @@ const MotionContent = ({
   const isBuilding = motion.status === "building"
   const isOwner = myFactionId !== undefined && motion.owner === myFactionId
   const editable = isBuilding && isOwner
+  const isUndecided = ["pending", "building", "voting", "suspended"].includes(
+    motion.status,
+  )
 
   const handleRemoveMeasure = (index: number) => {
     const updated = localMeasures.map((m) => ({
@@ -282,6 +286,15 @@ const MotionContent = ({
                 measure={measure}
                 publicGameState={publicGameState}
                 showValidation={isBuilding}
+                matchingWarWarning={
+                  isUndecided
+                    ? getMatchingWarWarning(
+                        measure,
+                        localMeasures,
+                        publicGameState,
+                      )
+                    : null
+                }
                 onRemove={
                   editable && !measuresLoading
                     ? () => handleRemoveMeasure(index)

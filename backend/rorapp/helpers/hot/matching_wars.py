@@ -1,6 +1,6 @@
-from typing import Iterable
+from typing import Iterable, List
 
-from rorapp.models import War
+from rorapp.models import Campaign, War
 
 
 def matching_war_multiplier(war: War, wars: Iterable[War]) -> int:
@@ -14,3 +14,20 @@ def matching_war_multiplier(war: War, wars: Iterable[War]) -> int:
         and w.series_name == war.series_name
         and w.status == War.Status.ACTIVE
     )
+
+
+def earlier_wars_without_commander(
+    war: War, wars: Iterable[War], campaigns: Iterable[Campaign]
+) -> List[War]:
+    """Earlier active matching wars that Rome is not prosecuting (1.07.332)."""
+    if not war.series_name:
+        return []
+    commanded_war_ids = {c.war_id for c in campaigns if c.commander_id is not None}
+    return [
+        w
+        for w in sorted(wars, key=lambda w: w.index)
+        if w.series_name == war.series_name
+        and w.status == War.Status.ACTIVE
+        and w.index < war.index
+        and w.id not in commanded_war_ids
+    ]
