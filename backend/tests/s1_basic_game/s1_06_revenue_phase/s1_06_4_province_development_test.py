@@ -2,8 +2,9 @@ import pytest
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.redistribution_done import RedistributionDoneEffect
-from rorapp.helpers.elect_governor import assign_governor
-from rorapp.helpers.provinces import province_static_fields
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.models import Game, Log, Province, Senator
 
 
@@ -30,7 +31,7 @@ def _govern(province: Province) -> Senator:
 
 
 def _end_redistribution(game: Game, resolver: FakeRandomResolver) -> None:
-    RedistributionDoneEffect().execute(game.id, resolver)
+    RedistributionDoneEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
 
 
 @pytest.mark.parametrize(
