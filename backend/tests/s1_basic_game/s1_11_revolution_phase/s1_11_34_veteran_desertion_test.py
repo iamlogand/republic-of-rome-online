@@ -1,8 +1,9 @@
 from typing import Callable, Optional, Sequence
 
 import pytest
-from rorapp.helpers.force_strength import force_strength
+from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
