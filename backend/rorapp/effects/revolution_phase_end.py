@@ -6,7 +6,7 @@ from rorapp.helpers.hot.campaign_properties import is_land_victory
 from rorapp.effects.helpers.cold.declare_revolt import march_on_rome
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
 from rorapp.helpers.hot.text import format_list, pluralize
-from rorapp.helpers.veteran_desertion import desert_to_primary_rebel
+from rorapp.helpers.cold.veteran_desertion import desert_to_primary_rebel
 from rorapp.models import Campaign, Faction, Game, Log, Senator
 
 

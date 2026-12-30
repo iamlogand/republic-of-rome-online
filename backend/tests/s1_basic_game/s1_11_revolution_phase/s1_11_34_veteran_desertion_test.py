@@ -3,9 +3,10 @@ from typing import Callable, Optional, Sequence
 import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.force_strength import force_strength
+from rorapp.engine import tick
+from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
@@ -56,9 +57,9 @@ def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> 
     assert rebel is not None and rebel.faction is not None
     rebel.faction.treasury = 100
     rebel.faction.save()
-    execute_effects_and_manage_actions(game.id, resolver)
-    DeclareRevoltAction().execute(game.id, rebel.faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
+    DeclareRevoltAction.execute(game.id, rebel.faction.id, GameStateSnapshot(game.id), {}, resolver)
+    tick(game.id, resolver)
 
 
 def _legion_numbers(campaign: Campaign) -> list[int]:

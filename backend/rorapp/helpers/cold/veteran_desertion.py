@@ -1,5 +1,5 @@
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.models import Campaign, Legion, Log, War
 
 
