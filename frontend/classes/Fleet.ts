@@ -4,6 +4,7 @@ export interface FleetData {
   number: number
   name: string
   campaign: number | null
+  destroyed: boolean
 }
 
 class Fleet {
@@ -12,6 +13,7 @@ class Fleet {
   number: number
   name: string
   campaign: number | null
+  destroyed: boolean
 
   constructor(data: FleetData) {
     this.id = data.id
@@ -19,6 +21,7 @@ class Fleet {
     this.number = data.number
     this.name = data.name
     this.campaign = data.campaign
+    this.destroyed = data.destroyed
   }
 }
 

@@ -5,6 +5,8 @@ import Fleet, { FleetData } from "./Fleet"
 import Game, { GameData } from "./Game"
 import Legion, { LegionData } from "./Legion"
 import Log, { LogData } from "./Log"
+import Measure, { MeasureData } from "./Measure"
+import Motion, { MotionData } from "./Motion"
 import PendingDecision, { PendingDecisionData } from "./PendingDecision"
 import Province, { ProvinceData } from "./Province"
 import Senator, { SenatorData } from "./Senator"
@@ -14,10 +16,12 @@ export interface PublicGameStateData {
   campaigns: CampaignData[]
   enemy_leaders: EnemyLeaderData[]
   factions: FactionData[]
-  fleets: Fleet[]
+  fleets: FleetData[]
   game: GameData | undefined
-  legions: Legion[]
+  legions: LegionData[]
   logs: LogData[]
+  measures: MeasureData[]
+  motions: MotionData[]
   pending_decisions: PendingDecisionData[]
   provinces: ProvinceData[]
   senators: SenatorData[]
@@ -32,6 +36,8 @@ class PublicGameState {
   game: Game | undefined
   legions: Legion[]
   logs: Log[]
+  measures: Measure[]
+  motions: Motion[]
   pendingDecisions: PendingDecision[]
   provinces: Province[]
   senators: Senator[]
@@ -77,6 +83,14 @@ class PublicGameState {
       : []
     this.logs = data.logs
       ? data.logs.map((logData: LogData) => new Log(logData))
+      : []
+    this.measures = data.measures
+      ? data.measures.map(
+          (measureData: MeasureData) => new Measure(measureData),
+        )
+      : []
+    this.motions = data.motions
+      ? data.motions.map((motionData: MotionData) => new Motion(motionData))
       : []
     this.wars = data.wars
       ? data.wars.map((warData: WarData) => new War(warData))

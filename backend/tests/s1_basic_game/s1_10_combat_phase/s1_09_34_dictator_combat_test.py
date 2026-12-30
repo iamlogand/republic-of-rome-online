@@ -1,6 +1,6 @@
 import pytest
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import tick
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 
 
@@ -102,9 +102,9 @@ def test_dictator_moh_military_combined_in_land_battle(dictator_land_campaign: C
     resolver.dice_rolls = [10]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
-    # Assert — stalemate (not defeat), so dictator survives
+    # Assert
     assert dictator is not None
     assert Senator.objects.filter(id=dictator.id).exists()
     dictator.refresh_from_db()
@@ -152,9 +152,9 @@ def test_dictator_moh_military_combined_in_naval_battle(basic_game: Game):
     resolver.dice_rolls = [10]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
-    # Assert — stalemate (not defeat), so dictator survives
+    # Assert
     assert Senator.objects.filter(id=dictator.id).exists()
     dictator.refresh_from_db()
     assert dictator.alive
@@ -172,9 +172,9 @@ def test_dictator_victory_dictator_gains_influence_and_popularity(dictator_victo
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
-    # Assert — glory = (6+1)//2 = 3
+    # Assert
     dictator.refresh_from_db()
     assert dictator.influence == initial_influence + 3
     assert dictator.popularity == initial_popularity + 3
@@ -192,7 +192,7 @@ def test_dictator_victory_moh_gets_nothing(dictator_victory_campaign: Campaign):
     resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
@@ -219,9 +219,9 @@ def test_moh_killed_on_defeat(dictator_land_campaign: Campaign):
     resolver.dice_rolls = [4]
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
-    # Assert — defeat kills both commander and MoH
+    # Assert
     moh = Senator.objects.get(id=moh_id)
     assert not moh.alive
 
@@ -240,7 +240,7 @@ def test_moh_survives_disaster_independently(dictator_land_campaign: Campaign):
     resolver.mortality_chits = [["3"]]  # Valerius code — dictator dies, MoH survives
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
@@ -260,7 +260,7 @@ def test_dictator_killed_moh_returns_to_rome(dictator_land_campaign: Campaign):
     resolver.mortality_chits = [["3"]]  # Valerius code — dictator dies, MoH survives
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
@@ -280,7 +280,7 @@ def test_dictator_killed_moh_keeps_title(dictator_land_campaign: Campaign):
     resolver.mortality_chits = [["3"]]  # Valerius code — dictator dies, MoH survives
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     moh.refresh_from_db()
