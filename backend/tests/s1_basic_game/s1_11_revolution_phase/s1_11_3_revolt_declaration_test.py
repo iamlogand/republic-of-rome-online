@@ -473,7 +473,7 @@ def test_done_is_cleared_before_the_declaration(
     game = land_victor.game
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
