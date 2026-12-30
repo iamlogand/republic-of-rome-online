@@ -6,7 +6,7 @@ import toast from "react-hot-toast"
 import { notFound, useParams, useRouter } from "next/navigation"
 
 import Game, { GameData } from "@/classes/Game"
-import Breadcrumb from "@/components/Breadcrumb"
+import Breadcrumb from "@/components/elements/Breadcrumb"
 import NavBar from "@/components/NavBar"
 import { useAppContext } from "@/contexts/AppContext"
 import getCSRFToken from "@/helpers/csrf"

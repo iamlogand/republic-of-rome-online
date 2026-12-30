@@ -17,3 +17,11 @@ The term "drought" has been replaced with "famine". Droughts are natural occurre
 ## Eliminate forces → Disband forces
 
 The term "eliminate forces" has been replaced with "disband forces". The senate can only vote to stand down legions and fleets that are sitting in the reserve, so "disband" describes what happens more plainly than "eliminate", which suggests they were destroyed by an enemy.
+
+## Proposal → Motion
+
+The original game's individual proposals are now called "motions". A motion groups one or more measures into a single vote, enabling omnibus bills.
+
+## N/A → Measure
+
+"Measure" is a new term (not from the board game) for a single legislative proposition within a motion — e.g. "elect consuls" or "deploy forces".
