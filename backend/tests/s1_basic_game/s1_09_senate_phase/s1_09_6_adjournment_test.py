@@ -142,7 +142,7 @@ def test_tribune_keeps_the_senate_open(closed_senate, free: bool):
     assert draft.owner == player and draft.proposed_via_tribune
     assert Log.objects.filter(
         game=game,
-        text__startswith=f"{player.display_name} played a tribune to keep the Senate open.",
+        text__startswith=f"{player.display_name} played a tribune, forcing the Senate to remain open.",
     ).exists()
     assert not game.actions.filter(
         faction=presiding, base_name__in=["Close Senate", "Call faction to vote"]

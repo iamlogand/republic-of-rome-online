@@ -122,7 +122,7 @@ class PlayTribuneAction(ActionBase):
                 proposed_via_tribune=True,
             )
             message = (
-                "played a tribune to keep the Senate open."
+                "played a tribune, forcing the Senate to remain open."
                 if snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT
                 else "played a tribune to queue a motion."
             )
