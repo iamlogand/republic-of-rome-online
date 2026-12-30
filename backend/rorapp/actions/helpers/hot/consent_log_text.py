@@ -29,7 +29,6 @@ _CONSENT_PHRASES: dict[str, tuple[str, str, str]] = {
     Measure.Type.SPECIAL_MAJOR_PROSECUTION: _PROSECUTOR,
     Measure.Type.DEPLOY_FORCES: _RISKY_COMMAND,
     Measure.Type.RECALL_FORCES: _RISKY_COMMAND,
-    Measure.Type.REINFORCE_PROCONSUL: _RISKY_COMMAND,
     Measure.Type.REPLACE_PROCONSUL: _RISKY_COMMAND,
 }
 
