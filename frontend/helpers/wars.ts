@@ -121,5 +121,5 @@ export function getMatchingWarWarning(
   if (unprosecutedWars.length === 0) return null
 
   const earlierWars = formatList(unprosecutedWars.map((w) => `the ${w.name}`))
-  return `Rome may not attack the ${war.name} unless it also prosecutes ${earlierWars}`
+  return `A commander must also be sent to ${earlierWars}, or this force will not fight.`
 }

@@ -234,7 +234,7 @@ def test_army_on_later_war_does_not_fight_while_earlier_war_has_no_commander(
     assert campaign.legions.filter(destroyed=False).count() == 5
     logs = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
-        "Cornelius could not attack the 2nd Gallic War because Rome did not prosecute the 1st Gallic War."
+        "Cornelius could not attack the 2nd Gallic War because the 1st Gallic War went unprosecuted."
         in logs
     )
     assert (
@@ -286,7 +286,7 @@ def test_any_earlier_war_without_a_commander_holds_back_the_latest(
     assert third.status == War.Status.ACTIVE
     assert Log.objects.filter(
         game=game,
-        text="Julius could not attack the 3rd Gallic War because Rome did not prosecute the 2nd Gallic War.",
+        text="Julius could not attack the 3rd Gallic War because the 2nd Gallic War went unprosecuted.",
     ).exists()
 
 

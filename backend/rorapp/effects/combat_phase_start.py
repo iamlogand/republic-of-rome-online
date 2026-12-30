@@ -53,7 +53,7 @@ class CombatPhaseStartEffect(EffectBase):
             )
             Log.create_object(
                 game_id,
-                f"{format_list(commander_names)} could not attack the {war.name} because Rome did not prosecute {earlier_wars}.",
+                f"{format_list(commander_names)} could not attack the {war.name} because {earlier_wars} went unprosecuted.",
             )
 
         # Progress game
