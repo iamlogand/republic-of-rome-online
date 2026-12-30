@@ -14,10 +14,7 @@ from rorapp.measures.helpers.hot.commander_eligibility import (
     commander_ineligibility_reasons,
 )
 from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
-from rorapp.measures.helpers.hot.force_options import (
-    get_force_options_with_availability,
-    get_war_name_for_campaign,
-)
+from rorapp.measures.helpers.hot.force_options import get_reserve_force_options
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 from rorapp.models import Campaign, Fleet, Game, Legion, Motion, Senator, War
 
@@ -78,35 +75,11 @@ class DeployForcesMeasure(MeasureBase):
             ),
         )
 
-        # Force availability
-        all_legions = sorted(
-            [l for l in projection.legions if not l.destroyed],
-            key=lambda l: l.number,
-        )
-        all_fleets = sorted(
-            [f for f in projection.fleets if not f.destroyed],
-            key=lambda f: f.number,
-        )
-
-        def force_ineligibility(f):
-            if f.campaign_id is not None:
-                war_name = get_war_name_for_campaign(f.campaign_id, projection)
-                return [R.deployed_to(war_name)]
-            return []
-
-        legion_options = get_force_options_with_availability(
-            all_legions, force_ineligibility
-        )
-        fleet_options = get_force_options_with_availability(
-            all_fleets, force_ineligibility
-        )
-
         target_wars = sorted(projection.wars, key=lambda w: w.id)
 
         return {
             "commander": commander_options,
-            "legion_ids": legion_options,
-            "fleet_ids": fleet_options,
+            **get_reserve_force_options(projection),
             "war": [{"id": w.id} for w in target_wars],
         }
 

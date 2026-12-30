@@ -236,6 +236,11 @@ export function getMeasureDescription(
       } else {
         proposal += ` with ${newName}`
       }
+      const ls = legions((parameters.legion_ids as number[]) ?? [])
+      const fs = fleets((parameters.fleet_ids as number[]) ?? [])
+      if (ls.length > 0 || fs.length > 0) {
+        proposal += ` with command of ${unitListToString(ls, fs)}`
+      }
       proposal += ` in the ${wName}`
       return proposal
     }

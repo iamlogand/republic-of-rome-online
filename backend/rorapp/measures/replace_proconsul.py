@@ -5,14 +5,16 @@ from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_wi
 from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
 from rorapp.helpers.cold.minimum_force import get_minimum_force_error
 from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
+from rorapp.measures.helpers.hot.force_options import get_reserve_force_options
 from rorapp.helpers.cold.proposal_available import replacing_proconsul_proposal_available
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.helpers.hot.senator_options import get_senator_options_with_availability
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
 from rorapp.measures.helpers.hot.commander_eligibility import commander_ineligibility_reasons
 from rorapp.measures.helpers.cold.presiding_magistrate_departure import close_senate_for_departure
-from rorapp.models import Campaign, Game, Legion, Log, Motion, Senator, War
+from rorapp.models import Campaign, Fleet, Game, Legion, Log, Motion, Senator, War
 
 
 class ReplaceProconsulMeasure(MeasureBase):
@@ -22,6 +24,8 @@ class ReplaceProconsulMeasure(MeasureBase):
     class PARAMETER_SCHEMA(ParameterSchema):
         campaign: int | None = None
         new_commander: int | None = None
+        legion_ids: list[int] | None = None
+        fleet_ids: list[int] | None = None
 
     @classmethod
     def _replaceable_campaigns(cls, projection: GameStateProjection) -> list:
@@ -105,6 +109,7 @@ class ReplaceProconsulMeasure(MeasureBase):
         return {
             "campaign": campaign_options,
             "new_commander": cls._commander_options(projection),
+            **get_reserve_force_options(projection),
         }
 
     @classmethod
@@ -118,7 +123,31 @@ class ReplaceProconsulMeasure(MeasureBase):
         if sanitized.get("new_commander") not in valid_commander_ids:
             sanitized["new_commander"] = None
             sanitized["master_of_horse"] = None
+        for key in ("legion_ids", "fleet_ids"):
+            valid_ids = {o["id"] for o in options.get(key, []) if o.get("available", True)}
+            if sanitized.get(key):
+                sanitized[key] = [uid for uid in sanitized[key] if uid in valid_ids]
         return sanitized
+
+    @classmethod
+    def _resulting_force(
+        cls, projection: GameStateProjection, parameters: dict
+    ) -> Tuple[int, int]:
+        """Land and naval force once the new commander's forces join the campaign (1.09.644)."""
+        campaign_id = parameters.get("campaign")
+        legion_ids = parameters.get("legion_ids") or []
+        fleet_ids = parameters.get("fleet_ids") or []
+        land_force = sum(
+            l.strength
+            for l in projection.legions
+            if l.campaign_id == campaign_id or l.id in legion_ids
+        )
+        naval_force = sum(
+            1
+            for f in projection.fleets
+            if f.campaign_id == campaign_id or f.id in fleet_ids
+        )
+        return land_force, naval_force
 
     @classmethod
     def validate(cls, projection: GameStateProjection, parameters: dict) -> List[str]:
@@ -127,6 +156,8 @@ class ReplaceProconsulMeasure(MeasureBase):
 
         campaign_id = parameters.get("campaign")
         new_commander_id = parameters.get("new_commander")
+        legion_ids = parameters.get("legion_ids") or []
+        fleet_ids = parameters.get("fleet_ids") or []
 
         valid_campaign_ids = {o["id"] for o in options.get("campaign", []) if o.get("available", True)}
         valid_commander_ids = {o["id"] for o in options.get("new_commander", []) if o.get("available", True)}
@@ -141,6 +172,15 @@ class ReplaceProconsulMeasure(MeasureBase):
         elif new_commander_id not in valid_commander_ids:
             errors.append(V.INVALID_REPLACEMENT_COMMANDER)
 
+        valid_legion_ids = {o["id"] for o in options.get("legion_ids", []) if o.get("available", True)}
+        for legion_id in legion_ids:
+            if legion_id not in valid_legion_ids:
+                errors.append(V.legion_not_available(legion_id, "deployment"))
+        valid_fleet_ids = {o["id"] for o in options.get("fleet_ids", []) if o.get("available", True)}
+        for fleet_id in fleet_ids:
+            if fleet_id not in valid_fleet_ids:
+                errors.append(V.fleet_not_available(fleet_id, "deployment"))
+
         if not errors and campaign_id and new_commander_id:
             campaign = next(
                 (c for c in projection.campaigns if c.id == campaign_id), None
@@ -151,14 +191,7 @@ class ReplaceProconsulMeasure(MeasureBase):
 
             if campaign and war:
                 # Check force minimums
-                campaign_legions = [
-                    l for l in projection.legions if l.campaign_id == campaign_id
-                ]
-                campaign_fleets = [
-                    f for f in projection.fleets if f.campaign_id == campaign_id
-                ]
-                land_force = sum(l.strength for l in campaign_legions)
-                naval_force = len(campaign_fleets)
+                land_force, naval_force = cls._resulting_force(projection, parameters)
                 force_error = get_minimum_force_error(war, land_force, naval_force)
                 if force_error:
                     errors.append(force_error)
@@ -193,6 +226,17 @@ class ReplaceProconsulMeasure(MeasureBase):
         else:
             proposal += f" with {new_commander.display_name}"
 
+        legions = sorted(
+            Legion.objects.filter(id__in=parameters.get("legion_ids") or []),
+            key=lambda l: l.number,
+        )
+        fleets = sorted(
+            Fleet.objects.filter(id__in=parameters.get("fleet_ids") or []),
+            key=lambda f: f.number,
+        )
+        if legions or fleets:
+            proposal += f" with command of {unit_list_to_string(legions, fleets)}"
+
         proposal += f" in the {war.name}"
         return proposal
 
@@ -221,11 +265,7 @@ class ReplaceProconsulMeasure(MeasureBase):
         if not new_commander or not war:
             return []
 
-        # Calculate forces
-        campaign_legions = [l for l in projection.legions if l.campaign_id == campaign_id and not l.destroyed]
-        campaign_fleets = [f for f in projection.fleets if f.campaign_id == campaign_id and not f.destroyed]
-        land_force = sum(l.strength for l in campaign_legions)
-        naval_force = len(campaign_fleets)
+        land_force, naval_force = cls._resulting_force(projection, parameters)
 
         master_of_horse = None
         if new_commander.has_title(Senator.Title.DICTATOR):
@@ -285,6 +325,7 @@ class ReplaceProconsulMeasure(MeasureBase):
             old_commander.remove_title(Senator.Title.PROCONSUL)
 
         # Deploy new commander
+        campaign_name = get_campaign_display_name(campaign)
         campaign.commander_id = new_commander.id
         campaign.recently_deployed = True
         new_commander.location = war.location
@@ -304,10 +345,27 @@ class ReplaceProconsulMeasure(MeasureBase):
                 campaign.master_of_horse_id = master_of_horse.id
                 master_of_horse.location = war.location
 
+        # Additional forces join the campaign with the new commander (1.09.644)
+        legion_ids = parameters.get("legion_ids") or []
+        fleet_ids = parameters.get("fleet_ids") or []
+        legions = [l for l in projection.legions if l.id in legion_ids]
+        fleets = [f for f in projection.fleets if f.id in fleet_ids]
+        for legion in legions:
+            legion.campaign_id = campaign.id
+        for fleet in fleets:
+            fleet.campaign_id = campaign.id
+
         log_text = f"{new_commander.display_name}"
         if master_of_horse:
             log_text += f" and {master_of_horse.display_name}"
-        log_text += f" departed Rome to take command of {get_campaign_display_name(campaign)} in the {war.name}."
+        log_text += " departed Rome"
+        if legions or fleets:
+            units_text = unit_list_to_string(
+                sorted(legions, key=lambda l: l.number),
+                sorted(fleets, key=lambda f: f.number),
+            )
+            log_text += f" with {units_text}"
+        log_text += f" to take command of {campaign_name} in the {war.name}."
         if old_commander:
             log_text += f" {old_commander.display_name} returned to Rome."
         projection.log_messages.append(log_text)

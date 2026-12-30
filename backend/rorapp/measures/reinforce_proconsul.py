@@ -3,10 +3,7 @@ from typing import List, Tuple
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
 from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
-from rorapp.measures.helpers.hot.force_options import (
-    get_force_options_with_availability,
-    get_war_name_for_campaign,
-)
+from rorapp.measures.helpers.hot.force_options import get_reserve_force_options
 from rorapp.helpers.cold.proposal_available import reinforcing_proconsul_proposal_available
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.measures.meta.base import GroupType, MeasureBase, ParameterSchema
@@ -62,25 +59,9 @@ class ReinforceProconsulMeasure(MeasureBase):
             projection.campaigns, campaign_ineligibility
         )
 
-        all_legions = sorted(
-            [l for l in projection.legions if not l.destroyed],
-            key=lambda l: l.number,
-        )
-        all_fleets = sorted(
-            [f for f in projection.fleets if not f.destroyed],
-            key=lambda f: f.number,
-        )
-
-        def force_ineligibility(f):
-            if f.campaign_id is not None:
-                war_name = get_war_name_for_campaign(f.campaign_id, projection)
-                return [R.deployed_to(war_name)]
-            return []
-
         return {
             "campaign": campaign_options,
-            "legion_ids": get_force_options_with_availability(all_legions, force_ineligibility),
-            "fleet_ids": get_force_options_with_availability(all_fleets, force_ineligibility),
+            **get_reserve_force_options(projection),
         }
 
     @classmethod
