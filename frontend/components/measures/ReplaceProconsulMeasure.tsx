@@ -162,18 +162,24 @@ const ReplaceProconsulMeasure = ({
         />
       )
     }
-    return unitListToString(legions, fleets)
+    return unitListToString(legions, fleets).replace(" ", " additional ")
   }
 
   // Additional forces are optional when replacing a proconsul (§1.09.644)
-  const showUnits =
-    onUpdateParameters || disabled || legions.length > 0 || fleets.length > 0
+  const isEditable = onUpdateParameters || disabled
+  const showUnits = isEditable || legions.length > 0 || fleets.length > 0
 
   return (
     <span>
-      Replace {renderCampaign()} with {renderNewCommander()}
-      {showUnits && <> with command of {renderUnits()}</>}
-      {war && ` in the ${war.name}`}
+      Relieve {renderCampaign()} of command
+      {war && ` in the ${war.name}`}, replacing him with {renderNewCommander()}
+      {showUnits && (
+        <>
+          {" "}
+          and sending {isEditable && "additional "}
+          {renderUnits()}
+        </>
+      )}
     </span>
   )
 }

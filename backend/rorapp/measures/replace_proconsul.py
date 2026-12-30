@@ -2,7 +2,7 @@ from typing import List, Tuple
 
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.measures.helpers.hot.campaign_options import get_campaign_options_with_availability
-from rorapp.helpers.hot.campaign_properties import get_campaign_display_name, is_land_victory, is_rebel_army
+from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
 from rorapp.helpers.cold.minimum_force import get_minimum_force_error
 from rorapp.measures.helpers.hot.force_consent import requires_force_consent_projected
 from rorapp.measures.helpers.hot.force_options import get_reserve_force_options
@@ -210,7 +210,10 @@ class ReplaceProconsulMeasure(MeasureBase):
                 game_id=game_id, id=campaign.commander_id
             )
 
-        proposal = f"Replace {old_commander.display_name if old_commander else 'commander'}"
+        old_commander_name = (
+            old_commander.display_name if old_commander else "the commander"
+        )
+        proposal = f"Relieve {old_commander_name} of command in the {war.name}, replacing him"
 
         is_dictator = new_commander.has_title(Senator.Title.DICTATOR)
         if is_dictator:
@@ -235,9 +238,9 @@ class ReplaceProconsulMeasure(MeasureBase):
             key=lambda f: f.number,
         )
         if legions or fleets:
-            proposal += f" with command of {unit_list_to_string(legions, fleets)}"
+            units_text = unit_list_to_string(legions, fleets)
+            proposal += f" and sending {units_text.replace(' ', ' additional ', 1)}"
 
-        proposal += f" in the {war.name}"
         return proposal
 
     @classmethod
@@ -325,7 +328,6 @@ class ReplaceProconsulMeasure(MeasureBase):
             old_commander.remove_title(Senator.Title.PROCONSUL)
 
         # Deploy new commander
-        campaign_name = get_campaign_display_name(campaign)
         campaign.commander_id = new_commander.id
         campaign.recently_deployed = True
         new_commander.location = war.location
@@ -358,14 +360,17 @@ class ReplaceProconsulMeasure(MeasureBase):
         log_text = f"{new_commander.display_name}"
         if master_of_horse:
             log_text += f" and {master_of_horse.display_name}"
-        log_text += " departed Rome"
+        old_commander_name = (
+            old_commander.display_name if old_commander else "the commander"
+        )
+        log_text += f" departed Rome, relieving {old_commander_name} in the {war.name}"
         if legions or fleets:
             units_text = unit_list_to_string(
                 sorted(legions, key=lambda l: l.number),
                 sorted(fleets, key=lambda f: f.number),
             )
-            log_text += f" with {units_text}"
-        log_text += f" to take command of {campaign_name} in the {war.name}."
+            log_text += f" and adding {units_text}"
+        log_text += "."
         if old_commander:
             log_text += f" {old_commander.display_name} returned to Rome."
         projection.log_messages.append(log_text)

@@ -587,7 +587,7 @@ def test_additional_forces_join_campaign_with_replacement_commander(senate_game:
     assert campaign.fleets.count() == 6
     logs = Log.objects.filter(game=game)
     assert logs.filter(
-        text="Fabius departed Rome with 3 legions (XI–XIII) and 1 fleet (VI) to take command of Julius' campaign in the 1st Punic War. Julius returned to Rome."
+        text="Fabius departed Rome, relieving Julius in the 1st Punic War and adding 3 legions (XI–XIII) and 1 fleet (VI). Julius returned to Rome."
     ).exists()
 
 
@@ -596,8 +596,8 @@ def test_additional_forces_join_campaign_with_replacement_commander(senate_game:
     "new_legions, new_fleets, forces_text",
     [
         (0, 0, ""),
-        (3, 0, " with command of 3 legions (I–III)"),
-        (1, 2, " with command of 1 legion (I) and 2 fleets (I and II)"),
+        (3, 0, " and sending 3 additional legions (I–III)"),
+        (1, 2, " and sending 1 additional legion (I) and 2 fleets (I and II)"),
     ],
 )
 def test_replacement_motion_names_additional_forces(
@@ -623,7 +623,10 @@ def test_replacement_motion_names_additional_forces(
     )
 
     # Assert
-    assert description == f"Replace Julius with Fabius{forces_text} in the 1st Punic War"
+    assert (
+        description
+        == f"Relieve Julius of command in the 1st Punic War, replacing him with Fabius{forces_text}"
+    )
 
 
 @pytest.mark.django_db
