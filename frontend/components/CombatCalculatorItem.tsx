@@ -132,11 +132,15 @@ const CombatCalculatorItem = ({
   const combinedMilitary =
     (commander?.military ?? 0) + (mohSenator?.military ?? 0)
   forceStrength += Math.min(combinedMilitary, forceStrength)
+  // Attacking an imminent war makes it active (§1.07.3321)
+  const warsOnceAttacked = publicGameState.wars.map((w: War) =>
+    w.id === war?.id ? { ...w, status: "active" as const } : w,
+  )
   const warStrengthBreakdown = war
     ? getWarStrengthBreakdown(
         war,
         combatCalculation.battle,
-        publicGameState.wars,
+        warsOnceAttacked,
         publicGameState.enemyLeaders,
       )
     : null
