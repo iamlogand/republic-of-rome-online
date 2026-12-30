@@ -835,14 +835,124 @@ def test_additional_bribe_triggers_new_counter_bribe_round(
     faction2.refresh_from_db()
     submit_action(game.id, faction2.id, "Skip", {}, resolver)
     faction3.refresh_from_db()
-    resolver.dice_rolls = [1, 1]
+    submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    resolver.dice_rolls = [2]
 
     # Act
-    submit_action(game.id, faction3.id, "Skip", {}, resolver)
+    submit_action(
+        game.id, faction1.id, "Continue persuasion", {"Talents": "0"}, resolver
+    )
 
     # Assert
     target.refresh_from_db()
     assert target.faction_id == faction1.id
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.ATTRACT_KNIGHT
+
+
+def _open_bidding(
+    game: Game, initial_bribe: int, resolver: FakeRandomResolver
+) -> tuple[Faction, Senator, Senator]:
+    faction, persuader, target = _setup_persuasion_attempt(game)
+    submit_action(
+        game.id,
+        faction.id,
+        "Attempt persuasion",
+        {
+            "Persuader": str(persuader.id),
+            "Target": str(target.id),
+            "Talents": str(initial_bribe),
+        },
+        resolver,
+    )
+    return faction, persuader, target
+
+
+def _everyone_passes(game: Game, resolver: FakeRandomResolver) -> None:
+    for position in (2, 3):
+        faction = game.factions.get(position=position)
+        assert submit_action(game.id, faction.id, "Skip", {}, resolver).success
+
+
+@pytest.mark.django_db
+def test_persuader_who_spent_talents_decides_again_when_everyone_passes(
+    forum_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = forum_game
+    faction, persuader, target = _open_bidding(game, 1, resolver)
+
+    # Act
+    _everyone_passes(game, resolver)
+    game.refresh_from_db()
+    first_decision = game.sub_phase
+    result = submit_action(
+        game.id, faction.id, "Continue persuasion", {"Talents": "2"}, resolver
+    )
+    _everyone_passes(game, resolver)
+
+    # Assert
+    assert first_decision == Game.SubPhase.PERSUASION_DECISION
+    assert result.success
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.PERSUASION_DECISION
+    persuader.refresh_from_db()
+    target.refresh_from_db()
+    assert persuader.talents == 2
+    assert target.talents == 3
+    assert target.faction_id is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("initial_bribe", [0, 5])
+def test_persuasion_is_rolled_when_persuader_has_nothing_left_to_decide(
+    forum_game: Game, resolver: FakeRandomResolver, initial_bribe: int
+):
+    # Arrange
+    game = forum_game
+    _, _, target = _open_bidding(game, initial_bribe, resolver)
+    resolver.dice_rolls = [12]
+
+    # Act
+    _everyone_passes(game, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.ATTRACT_KNIGHT
+    target.refresh_from_db()
+    assert target.faction_id is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("card", ["Seduction", "Blackmail"])
+def test_uncounterable_attempt_with_a_bribe_is_rolled_immediately(
+    forum_game: Game, resolver: FakeRandomResolver, card: str
+):
+    # Arrange
+    game = forum_game
+    faction, persuader, target = _setup_persuasion_attempt(game)
+    faction.add_card(card.lower())
+    faction.save()
+    resolver.dice_rolls = [2]
+
+    # Act
+    result = submit_action(
+        game.id,
+        faction.id,
+        "Attempt persuasion",
+        {
+            "Persuader": str(persuader.id),
+            "Target": str(target.id),
+            "Talents": "2",
+            card: True,
+        },
+        resolver,
+    )
+
+    # Assert
+    assert result.success
+    target.refresh_from_db()
+    assert target.faction_id == faction.id
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.ATTRACT_KNIGHT
 
