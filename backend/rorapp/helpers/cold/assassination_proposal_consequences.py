@@ -3,6 +3,7 @@ from typing import Any, Dict, List
 from rorapp.helpers.cold.active_motion import get_voting_motion, has_active_proposal
 from rorapp.helpers.cold.clear_proposal_state import clear_proposal_state
 from rorapp.helpers.cold.suspended_proposal import record_suspended_deaths
+from rorapp.helpers.cold.transfer_power_consuls import continue_without_consuls
 from rorapp.models import Game, Measure, Motion, Senator
 
 
@@ -33,10 +34,13 @@ def death_record(senator: Senator) -> Dict[str, Any]:
             named = True
             break
 
+    status_items = stash.get("senators", {}).get(str(senator.id), senator.status_items)
+
     return {
         "senator_id": senator.id,
         "named_in_proposal": named,
         "was_censor": senator.has_title(Senator.Title.CENSOR),
+        "was_incoming_consul": Senator.StatusItem.INCOMING_CONSUL.value in status_items,
     }
 
 
@@ -69,6 +73,17 @@ def _settle(game: Game, death: Dict[str, Any]) -> None:
         game.refresh_from_db()
         game.prosecutions_remaining = 0
         game.save()
+        return
+
+    if (
+        death.get("was_incoming_consul")
+        and sub_phase == Game.SubPhase.CONSULAR_ELECTION
+        and not any(
+            s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+            for s in Senator.objects.filter(game=game, alive=True)
+        )
+    ):
+        continue_without_consuls(game.id)
         return
 
     if (

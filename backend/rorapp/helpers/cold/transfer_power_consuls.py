@@ -1,5 +1,26 @@
 from rorapp.helpers.cold.game_properties import is_military_crisis
+from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.models import Game, Log, Senator
+
+
+def _surrender_offices(senator: Senator) -> None:
+    """End the terms that expire with the consular election (1.09.22)."""
+
+    if any(
+        senator.has_title(t)
+        for t in (
+            Senator.Title.ROME_CONSUL,
+            Senator.Title.FIELD_CONSUL,
+            Senator.Title.DICTATOR,
+        )
+    ):
+        senator.add_title(Senator.Title.PRIOR_CONSUL)
+
+    senator.remove_title(Senator.Title.ROME_CONSUL)
+    senator.remove_title(Senator.Title.FIELD_CONSUL)
+    senator.remove_title(Senator.Title.DICTATOR)
+    senator.remove_title(Senator.Title.MASTER_OF_HORSE)
+    senator.remove_title(Senator.Title.CENSOR)
 
 
 def transfer_power_consuls(
@@ -10,19 +31,7 @@ def transfer_power_consuls(
 
     # Clear existing offices (including Dictator/MoH from previous turn)
     for s in senators:
-        if s.has_title(Senator.Title.ROME_CONSUL) or s.has_title(
-            Senator.Title.FIELD_CONSUL
-        ):
-            s.add_title(Senator.Title.PRIOR_CONSUL)
-
-        if s.has_title(Senator.Title.DICTATOR):
-            s.add_title(Senator.Title.PRIOR_CONSUL)
-            s.remove_title(Senator.Title.DICTATOR)
-
-        s.remove_title(Senator.Title.CENSOR)
-        s.remove_title(Senator.Title.MASTER_OF_HORSE)
-        s.remove_title(Senator.Title.ROME_CONSUL)
-        s.remove_title(Senator.Title.FIELD_CONSUL)
+        _surrender_offices(s)
         s.remove_title(Senator.Title.HRAO)
         s.remove_title(Senator.Title.PRESIDING_MAGISTRATE)
         s.save()
@@ -65,3 +74,29 @@ def transfer_power_consuls(
     )
     game.save()
     return True
+
+
+def continue_without_consuls(game_id: int) -> None:
+    """
+    Carry on with the senate after both incoming consuls have died. The office
+    was filled, so there is no other consular election this turn (1.09.173).
+    """
+
+    senators = list(Senator.objects.filter(game=game_id, alive=True))
+    for s in senators:
+        _surrender_offices(s)
+    Senator.objects.bulk_update(senators, ["titles"])
+
+    Log.create_object(
+        game_id,
+        "Both new consuls died before taking office. No other consuls can be elected this turn.",
+    )
+    set_hrao(game_id, transfer_presiding_magistrate=True)
+
+    game = Game.objects.get(id=game_id)
+    game.interrupted_sub_phase = (
+        Game.SubPhase.DICTATOR_ELECTION
+        if is_military_crisis(game)
+        else Game.SubPhase.CENSOR_ELECTION
+    )
+    game.save()
