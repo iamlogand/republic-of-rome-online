@@ -1,21 +1,26 @@
 from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.consul_for_life import get_consul_for_life
-from rorapp.helpers.text import format_list
+from rorapp.helpers.hot.consul_for_life import get_consul_for_life
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import Faction, Game, Log, Senator
 
 
 class GameOverEraEndsEffect(EffectBase):
+    PRIORITY = 0
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.ERA_ENDS
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         factions = list(Faction.objects.filter(game=game_id).order_by("position"))
 
@@ -31,7 +36,7 @@ class GameOverEraEndsEffect(EffectBase):
                 f"The era has ended! {consul_for_life.display_name} ruled as Consul "
                 f"for Life, so {consul_for_life.faction.display_name} wins.",
             )
-            return True
+            return EffectResult()
 
         # Only non-Captive senators count towards the win (1.12.2)
         def counted_senators(faction):
@@ -82,4 +87,4 @@ class GameOverEraEndsEffect(EffectBase):
             names = format_list([f.display_name for f in winners])
             message = f"The era has ended! {names} share the win with {influence} influence each."
         Log.create_object(game_id, message)
-        return True
+        return EffectResult()

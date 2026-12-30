@@ -2,7 +2,8 @@ import pytest
 from rorapp.actions.declare_revolt import DeclareRevoltAction
 from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import execute_action, tick
+from rorapp.helpers.cold.game_properties import get_available_concessions
 from rorapp.models import Campaign, Game, Log, Senator
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
@@ -10,11 +11,11 @@ pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
 def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> Senator:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     rebel = campaign.commander
     assert rebel is not None and rebel.faction_id is not None
-    DeclareRevoltAction().execute(game.id, rebel.faction_id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    execute_action(game.id, rebel.faction_id, "Declare revolt", {}, resolver)
+    tick(game.id, resolver)
     rebel.refresh_from_db()
     return rebel
 
@@ -36,8 +37,8 @@ def test_rebel_returns_his_concessions(
     # Assert
     assert rebel.get_concessions() == []
     game = Game.objects.get(id=rebel.game_id)
-    assert Concession.MINING.value in game.available_concessions
-    assert Concession.HARBOR_FEES.value in game.available_concessions
+    assert Concession.MINING.value in get_available_concessions(game)
+    assert Concession.HARBOR_FEES.value in get_available_concessions(game)
     assert Log.objects.filter(
         game=game,
         text="Cornelius forfeited the mining and harbor fees concessions.",
@@ -75,7 +76,7 @@ def test_rebel_earns_no_personal_revenue(basic_game: Game):
     rebel.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     # Assert
     rebel.refresh_from_db()
