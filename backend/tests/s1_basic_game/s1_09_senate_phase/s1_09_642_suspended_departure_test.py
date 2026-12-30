@@ -116,7 +116,7 @@ def test_vote_resumes_where_it_left_off_after_the_tribune_proposal(departure_vot
     description = f"Deploy {commander.display_name} with command of 1 legion (I) to the Syrian War"
     texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
-        f"{second.display_name} played a tribune to suspend the vote on the motion: {description}."
+        f"{second.display_name} played a tribune to suspend voting until their proposal has been acted upon."
         in texts
     )
     assert f"The vote resumed on the motion: {description}." in texts
@@ -171,7 +171,7 @@ def test_departure_fails_if_the_tribune_proposal_disbands_its_forces(departure_v
     assert game.motions.get(status=Motion.Status.BUILDING).owner == presiding
     assert Log.objects.filter(
         game=game,
-        text="The suspended motion automatically failed, as it was no longer valid.",
+        text="The suspended motion was made invalid, it has automatically failed.",
     ).exists()
 
 

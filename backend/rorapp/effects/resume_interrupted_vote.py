@@ -44,7 +44,7 @@ class ResumeInterruptedVoteEffect(EffectBase):
             message = f"The vote resumed on the motion: {description}."
         else:
             motion.status = Motion.Status.INVALIDATED
-            message = "The suspended motion automatically failed, as it was no longer valid."
+            message = "The suspended motion was made invalid, it has automatically failed."
         motion.save(update_fields=["status"])
         Log.create_object(game_id, message)
         return EffectResult()

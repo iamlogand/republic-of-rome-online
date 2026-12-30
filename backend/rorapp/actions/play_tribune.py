@@ -13,7 +13,6 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import (
-    compute_motion_description,
     get_interruptible_motion,
     unsubmitted_tribune_owner_ids,
 )
@@ -131,8 +130,7 @@ class PlayTribuneAction(ActionBase):
             if interrupted:
                 interrupted.status = Motion.Status.INTERRUPTED
                 interrupted.save(update_fields=["status"])
-                description = compute_motion_description(interrupted)
-                message = f"played a tribune to suspend the vote on the motion: {description}."
+                message = "played a tribune to suspend voting until their proposal has been acted upon."
             elif snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT:
                 message = "played a tribune, forcing the Senate to remain open."
             else:
