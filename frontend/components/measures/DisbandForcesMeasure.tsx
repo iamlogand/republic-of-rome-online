@@ -1,0 +1,79 @@
+"use client"
+
+import { unitListToString } from "@/helpers/forceLists"
+import { type OptionRef } from "@/helpers/measureTypes"
+
+import SelectForcesField from "@/components/fields/SelectForcesField"
+
+import { type MeasureItemProps } from "../MeasureItem"
+
+const DisbandForcesMeasure = ({
+  measure,
+  publicGameState,
+  onUpdateParameters,
+  disabled,
+  disabledReason,
+}: MeasureItemProps) => {
+  const params = measure.parameters as {
+    legion_ids?: number[] | null
+    fleet_ids?: number[] | null
+  }
+  const options = measure.parameterOptions as {
+    legion_ids?: OptionRef[]
+    fleet_ids?: OptionRef[]
+  }
+
+  const legionIds = params.legion_ids ?? []
+  const fleetIds = params.fleet_ids ?? []
+  const legions = publicGameState.legions
+    .filter((l) => legionIds.includes(l.id))
+    .sort((a, b) => a.number - b.number)
+  const fleets = publicGameState.fleets
+    .filter((f) => fleetIds.includes(f.id))
+    .sort((a, b) => a.number - b.number)
+
+  const availableLegions = publicGameState.legions.filter((l) =>
+    (options.legion_ids ?? []).some((o) => o.id === l.id),
+  )
+  const availableFleets = publicGameState.fleets.filter((f) =>
+    (options.fleet_ids ?? []).some((o) => o.id === f.id),
+  )
+
+  const renderUnits = () => {
+    if (onUpdateParameters || disabled) {
+      return (
+        <SelectForcesField
+          variant="inline"
+          legionIds={legionIds}
+          fleetIds={fleetIds}
+          availableLegions={availableLegions}
+          availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: options.legion_ids,
+            fleet_ids: options.fleet_ids,
+          }}
+          onChange={(newLegionIds, newFleetIds) => {
+            onUpdateParameters?.({
+              ...params,
+              legion_ids: newLegionIds,
+              fleet_ids: newFleetIds,
+            })
+          }}
+          disabled={disabled}
+          disabledReason={disabledReason}
+        />
+      )
+    }
+    if (legions.length > 0 || fleets.length > 0)
+      return unitListToString(legions, fleets)
+    return <span className="text-neutral-400">forces</span>
+  }
+
+  return (
+    <span>
+      Disband {renderUnits()}
+    </span>
+  )
+}
+
+export default DisbandForcesMeasure

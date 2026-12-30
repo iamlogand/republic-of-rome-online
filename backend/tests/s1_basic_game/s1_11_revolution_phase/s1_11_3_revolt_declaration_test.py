@@ -6,26 +6,26 @@ from rorapp.actions.join_revolt import JoinRevoltAction
 from rorapp.actions.lay_down_command import LayDownCommandAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.effects.revolution_phase_end import RevolutionPhaseEndEffect
+from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Faction, Fleet, Game, Log, Senator, War
 
 
 def _declare(campaign: Campaign, resolver: FakeRandomResolver) -> None:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    DeclareRevoltAction().execute(game.id, commander.faction_id, {}, resolver)
+    execute_action(game.id, commander.faction_id, "Declare revolt", {}, resolver)
 
 
 def _declaration_offered(campaign: Campaign, resolver: FakeRandomResolver) -> bool:
     game = campaign.game
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     commander = campaign.commander
     assert commander is not None and commander.faction_id is not None
-    faction = DeclareRevoltAction().is_allowed(
+    faction = DeclareRevoltAction.is_allowed(
         GameStateSnapshot(game.id), commander.faction_id
     )
     return faction is not None
@@ -119,8 +119,8 @@ def test_fleets_return_to_the_reserve(
     declare_and_end_phase(campaign)
 
     # Assert
-    assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False).count() == 0
-    assert Fleet.objects.filter(game=campaign.game).count() == 2
+    assert Fleet.objects.filter(game=campaign.game, campaign__isnull=False, destroyed=False).count() == 0
+    assert Fleet.objects.filter(game=campaign.game, destroyed=False).count() == 2
 
 
 @pytest.mark.django_db
@@ -203,7 +203,7 @@ def test_stronger_army_displaces_the_standing_rebel(
     displaced = Senator.objects.get(game=weaker.game, family_name="Cornelius")
     assert displaced.rebel == False
     assert displaced.location == "Rome"
-    assert not Campaign.objects.filter(id=weaker.id).exists()
+    assert not Campaign.objects.filter(id=weaker.id, dissolved=False).exists()
 
 
 @pytest.mark.django_db
@@ -224,7 +224,7 @@ def test_displaced_rebel_takes_his_whole_force_home(
     _declare(stronger, resolver)
 
     # Assert
-    assert Fleet.objects.filter(game=weaker.game, campaign__isnull=False).count() == 0
+    assert Fleet.objects.filter(game=weaker.game, campaign__isnull=False, destroyed=False).count() == 0
     master_of_horse = Senator.objects.get(game=weaker.game, family_name="Fabius")
     assert master_of_horse.location == "Rome"
     assert Log.objects.filter(
@@ -340,16 +340,22 @@ def test_revolution_ends_once_every_victor_has_decided(
     _declare(rebel, resolver)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     manlius = loyal.commander
     assert manlius is not None and manlius.faction is not None
-    LayDownCommandAction().execute(game.id, manlius.faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
-    assert rebel.commander is not None and rebel.commander.faction_id is not None
-    JoinRevoltAction().execute(
-        game.id, rebel.commander.faction_id, {"Senators": []}, resolver
+    LayDownCommandAction.execute(
+        game.id, manlius.faction.id, GameStateSnapshot(game.id), {}, resolver
     )
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
+    assert rebel.commander is not None and rebel.commander.faction_id is not None
+    JoinRevoltAction.execute(
+        game.id,
+        rebel.commander.faction_id,
+        GameStateSnapshot(game.id),
+        {"Senators": []},
+        resolver,
+    )
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -366,7 +372,7 @@ def test_a_standing_rebel_from_an_earlier_turn_may_not_be_displaced(
     rebel = add_land_victor("Cornelius", [1, 2, 3])
     game = rebel.game
     _declare(rebel, resolver)
-    RevolutionPhaseEndEffect().execute(game.id, resolver)
+    RevolutionPhaseEndEffect.execute(game.id, GameStateSnapshot(game.id), resolver)
     game.refresh_from_db()
     game.phase = Game.Phase.REVOLUTION
     game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
@@ -417,10 +423,10 @@ def test_each_victor_decides_in_turn(
     game = first.game
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     awaiting_before = _factions_awaiting_decision(game)
     _declare(first, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     awaiting_after = _factions_awaiting_decision(game)
 
     # Assert

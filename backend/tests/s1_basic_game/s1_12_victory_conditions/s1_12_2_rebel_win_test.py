@@ -3,9 +3,10 @@ from typing import Callable
 import pytest
 from rorapp.actions.give_speech import GiveSpeechAction
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.helpers.cold.kill_senator import kill_senator
 from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
@@ -72,7 +73,7 @@ def test_rebel_who_survives_a_senate_defeat_wins(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -94,7 +95,7 @@ def test_rebel_killed_in_a_senate_defeat_does_not_win(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -116,7 +117,7 @@ def test_senate_defeat_ends_the_game_before_the_remaining_battles(
     Legion.objects.create(game=game, number=9, campaign=campaign)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     war.refresh_from_db()
@@ -133,7 +134,7 @@ def test_rebel_wins_when_the_senate_does_not_attack_him(
     army.delete()
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -154,12 +155,12 @@ def test_rebel_does_not_win_when_a_stalemate_destroys_the_senate_army(
     game = _setup_combat(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
     assert game.finished_on is None
-    assert not Legion.objects.filter(game=game, number=5).exists()
+    assert not Legion.objects.filter(game=game, number=5, destroyed=False).exists()
 
 
 @pytest.mark.django_db
@@ -173,7 +174,7 @@ def test_revolt_stops_counting_toward_four_active_wars_once_the_rebel_wins(
     _add_wars(game, 3)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     assert Log.objects.filter(
@@ -193,7 +194,7 @@ def test_an_unopposed_rebel_must_reduce_four_other_active_wars(
     _add_wars(game, 4)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -216,7 +217,7 @@ def test_rebel_wins_when_the_state_goes_bankrupt(
     _add_wars(game, 3)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -238,7 +239,7 @@ def test_after_bankruptcy_the_rebel_must_reduce_four_other_active_wars(
     _add_wars(game, 4)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -266,7 +267,7 @@ def test_bankruptcy_after_a_failed_revolt_ends_the_game_in_defeat_for_all(
     game = _setup_bankruptcy(army)
 
     # Act
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -287,7 +288,9 @@ def test_rebel_wins_when_the_people_revolt(
     faction = _setup_people_revolt(army, resolver)
 
     # Act
-    GiveSpeechAction().execute(faction.game_id, faction.id, {}, resolver)
+    GiveSpeechAction.execute(
+        faction.game_id, faction.id, GameStateSnapshot(faction.game_id), {}, resolver
+    )
 
     # Assert
     game = Game.objects.get(id=faction.game_id)
@@ -310,7 +313,9 @@ def test_after_a_people_revolt_the_rebel_must_reduce_four_other_active_wars(
     _add_wars(army.game, 4)
 
     # Act
-    GiveSpeechAction().execute(faction.game_id, faction.id, {}, resolver)
+    GiveSpeechAction.execute(
+        faction.game_id, faction.id, GameStateSnapshot(faction.game_id), {}, resolver
+    )
 
     # Assert
     game = Game.objects.get(id=faction.game_id)

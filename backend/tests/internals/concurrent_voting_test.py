@@ -1,10 +1,12 @@
-import pytest
 import threading
+
+import pytest
 from rest_framework.test import APIRequestFactory, force_authenticate
-from rorapp.classes.faction_status_item import FactionStatusItem
+
+from rorapp.engine import tick
 from rorapp.models import AvailableAction, Faction, Game
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
 from rorapp.views.submit_action import SubmitActionViewSet
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db(transaction=True)
@@ -12,14 +14,14 @@ def test_concurrent_vote_submissions_only_one_succeeds(basic_game: Game):
     # Arrange
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.current_proposal = "Test proposal"
     game.save()
-    initial_votes_yea = game.votes_yea
+    motion = create_test_motion(game)
+    initial_votes_yea = motion.votes_yea
     faction: Faction = game.factions.get(position=1)
-    faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    faction.save()
+    motion.call_faction_to_vote(faction.id)
+    motion.save(update_fields=["faction_voting_states"])
 
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     vote_yea_action = AvailableAction.objects.get(
         game=game, faction=faction, base_name="Vote yea"
@@ -58,7 +60,8 @@ def test_concurrent_vote_submissions_only_one_succeeds(basic_game: Game):
     # Assert
     game.refresh_from_db()
     faction.refresh_from_db()
+    motion.refresh_from_db()
     faction_votes = sum(s.votes for s in faction.senators.all())
-    assert game.votes_yea == initial_votes_yea + faction_votes
+    assert motion.votes_yea == initial_votes_yea + faction_votes
     successful_requests = [r for r in results if r[0] == "success" and r[1] == 200]
     assert len(successful_requests) == 1

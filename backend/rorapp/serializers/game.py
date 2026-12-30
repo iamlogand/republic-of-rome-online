@@ -1,6 +1,15 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
+from rorapp.helpers.cold.game_properties import (
+    get_available_concessions,
+    get_famine_severity,
+    is_military_crisis,
+)
+from rorapp.serializers.helpers.cold.game_properties import (
+    count_unprosecuted_wars,
+    get_votes_pending,
+)
 from rorapp.models import Faction, Game
 
 
@@ -58,6 +67,11 @@ class GameSerializer(serializers.ModelSerializer):
     """Only used for WebSocket messages"""
 
     host = UserSerializer(read_only=True)
+    available_concessions = serializers.SerializerMethodField()
+    votes_pending = serializers.SerializerMethodField()
+    famine_severity = serializers.SerializerMethodField()
+    unprosecuted_wars = serializers.SerializerMethodField()
+    military_crisis = serializers.SerializerMethodField()
 
     class Meta:
         model = Game
@@ -75,10 +89,6 @@ class GameSerializer(serializers.ModelSerializer):
             "sub_phase",
             "state_treasury",
             "unrest",
-            "current_proposal",
-            "defeated_proposals",
-            "votes_nay",
-            "votes_yea",
             "concessions",
             "available_concessions",
             "destroyed_concessions",
@@ -103,10 +113,6 @@ class GameSerializer(serializers.ModelSerializer):
             "sub_phase",
             "state_treasury",
             "unrest",
-            "current_proposal",
-            "defeated_proposals",
-            "votes_nay",
-            "votes_yea",
             "concessions",
             "available_concessions",
             "destroyed_concessions",
@@ -120,3 +126,18 @@ class GameSerializer(serializers.ModelSerializer):
             "military_crisis",
             "assassination_roll_result",
         ]
+
+    def get_available_concessions(self, game):
+        return get_available_concessions(game)
+
+    def get_votes_pending(self, game):
+        return get_votes_pending(game)
+
+    def get_famine_severity(self, game):
+        return get_famine_severity(game)
+
+    def get_unprosecuted_wars(self, game):
+        return count_unprosecuted_wars(game)
+
+    def get_military_crisis(self, game):
+        return is_military_crisis(game)
