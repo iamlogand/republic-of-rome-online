@@ -10,7 +10,7 @@ from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import leave_campaigns
 from rorapp.helpers.hot.secondary_rebels import secondary_rebel_candidates
 from rorapp.helpers.hot.text import format_list
-from rorapp.helpers.revolt_strength import update_revolt_strength
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator, War
 
 

@@ -461,7 +461,9 @@ def test_a_mortality_chit_can_kill_the_rebel_master_of_horse_in_battle(
     master_of_horse.refresh_from_db()
     assert not master_of_horse.alive
     rebel = _senator(game, "Cornelius")
-    surviving_legions = Legion.objects.filter(campaign__commander=rebel)
+    surviving_legions = Legion.objects.filter(
+        campaign__commander=rebel, destroyed=False
+    )
     assert _revolt_strength(game) == force_strength(
         sum(l.strength for l in surviving_legions), rebel.military
     )
@@ -486,8 +488,12 @@ def test_the_revolt_strengthens_when_the_master_of_horse_becomes_a_statesman(
     faction.save()
 
     # Act
-    result = PlayStatesmanAction().execute(
-        game.id, faction.id, {"Statesman": "statesman:2a"}, resolver
+    result = PlayStatesmanAction.execute(
+        game.id,
+        faction.id,
+        GameStateSnapshot(game.id),
+        {"Statesman": "statesman:2a"},
+        resolver,
     )
 
     # Assert
