@@ -2,8 +2,9 @@ import pytest
 from rorapp.actions.attempt_persuasion import AttemptPersuasionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.game_state.get_game_state import get_public_game_state
+from rorapp.delivery.get_game_state import get_public_game_state
 from rorapp.models import Faction, Game, Senator
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
 
 def _setup_statesman(game: Game, position: int, code: str, loyalty: int) -> Senator:
@@ -62,9 +63,10 @@ def test_opposed_statesman_resists_persuasion_with_only_aligned_penalty(
     resolver.dice_rolls = [roll]
 
     # Act
-    AttemptPersuasionAction().execute(
+    AttemptPersuasionAction.execute(
         forum_game.id,
         faction.id,
+        GameStateSnapshot(forum_game.id),
         {
             "Persuader": str(persuader.id),
             "Target": str(cato.id),

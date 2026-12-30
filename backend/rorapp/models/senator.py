@@ -6,7 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from rorapp.classes.concession import Concession
-from rorapp.helpers.game_data import load_statesmen
+from rorapp.helpers.hot.game_data import load_statesmen
 from rorapp.models.faction import Faction
 from rorapp.models.game import Game
 
