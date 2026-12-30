@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
-from rorapp.helpers.game_data import load_provinces
+from rorapp.helpers.hot.game_data import load_provinces
 
 REPO_ROOT = Path(settings.BASE_DIR).parent
 if not (REPO_ROOT / "game-data").exists():

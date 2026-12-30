@@ -1,11 +1,10 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.transfer_power_consuls import transfer_power_consuls
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.cold.transfer_power_consuls import transfer_power_consuls
 from rorapp.models import AvailableAction, Faction, Game, Senator, Log
 
 
@@ -13,25 +12,20 @@ class SelectConsularOfficesAction(ActionBase):
     NAME = "Select consular offices"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
             faction
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.CONSULAR_ELECTION
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.motions)
             and len(
                 [
-                    s
-                    for s in game_state.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+                    s for s in get_faction_senators(game_state.senators, faction.id)
+                    if s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
                 ]
             )
             == 2
@@ -39,89 +33,81 @@ class SelectConsularOfficesAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            consuls = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
-                ],
-                key=lambda s: s.family_name,
-            )
-            return [AvailableAction.objects.create(
-                game=snapshot.game,
-                faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
-                field_descriptors=[
-                    {
-                        "type": "select",
-                        "name": consuls[0].display_name,
-                        "options": [
-                            {
-                                "value": "Rome Consul",
-                                "name": "Rome Consul",
-                                "signals": {
-                                    "first_title": "Rome Consul",
+        consuls = sorted(
+            [
+                s for s in get_faction_senators(snapshot.senators, faction.id)
+                if s.has_status_item(Senator.StatusItem.INCOMING_CONSUL)
+            ],
+            key=lambda s: s.family_name,
+        )
+        return [AvailableAction(
+            game=snapshot.game,
+            faction=faction,
+            base_name=cls.NAME,
+            position=cls.POSITION,
+            field_descriptors=[
+                {
+                    "type": "select",
+                    "name": consuls[0].display_name,
+                    "options": [
+                        {
+                            "value": "Rome Consul",
+                            "name": "Rome Consul",
+                            "signals": {
+                                "first_title": "Rome Consul",
+                            },
+                        },
+                        {
+                            "value": "Field Consul",
+                            "name": "Field Consul",
+                            "signals": {
+                                "first_title": "Field Consul",
+                            },
+                        },
+                    ],
+                },
+                {
+                    "type": "select",
+                    "name": consuls[1].display_name,
+                    "options": [
+                        {
+                            "value": "Rome Consul",
+                            "name": "Rome Consul",
+                            "conditions": [
+                                {
+                                    "value1": "signal:first_title",
+                                    "operation": "!=",
+                                    "value2": "Rome Consul",
                                 },
-                            },
-                            {
-                                "value": "Field Consul",
-                                "name": "Field Consul",
-                                "signals": {
-                                    "first_title": "Field Consul",
+                            ],
+                        },
+                        {
+                            "value": "Field Consul",
+                            "name": "Field Consul",
+                            "conditions": [
+                                {
+                                    "value1": "signal:first_title",
+                                    "operation": "!=",
+                                    "value2": "Field Consul",
                                 },
-                            },
-                        ],
-                    },
-                    {
-                        "type": "select",
-                        "name": consuls[1].display_name,
-                        "options": [
-                            {
-                                "value": "Rome Consul",
-                                "name": "Rome Consul",
-                                "conditions": [
-                                    {
-                                        "value1": "signal:first_title",
-                                        "operation": "!=",
-                                        "value2": "Rome Consul",
-                                    },
-                                ],
-                            },
-                            {
-                                "value": "Field Consul",
-                                "name": "Field Consul",
-                                "conditions": [
-                                    {
-                                        "value1": "signal:first_title",
-                                        "operation": "!=",
-                                        "value2": "Field Consul",
-                                    },
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            )]
-        return []
+                            ],
+                        },
+                    ],
+                },
+            ],
+        )]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.ASSIGN_CONSULAR_OFFICES
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

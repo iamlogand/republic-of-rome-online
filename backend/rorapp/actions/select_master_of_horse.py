@@ -1,11 +1,10 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.dictator_candidates import get_eligible_master_of_horse_candidates
+from rorapp.actions.helpers.hot.dictator_candidates import get_eligible_master_of_horse_candidates
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -13,8 +12,9 @@ class SelectMasterOfHorseAction(ActionBase):
     NAME = "Select Master of Horse"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -26,23 +26,17 @@ class SelectMasterOfHorseAction(ActionBase):
             return None
         # Faction must control the Dictator senator
         has_dictator = any(
-            s
-            for s in game_state.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and s.has_title(Senator.Title.DICTATOR)
+            s for s in get_faction_senators(game_state.senators, faction.id)
+            if s.has_title(Senator.Title.DICTATOR)
         )
         if not has_dictator:
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         dictator = next(
             s for s in snapshot.senators if s.has_title(Senator.Title.DICTATOR)
         )
@@ -52,22 +46,18 @@ class SelectMasterOfHorseAction(ActionBase):
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
                         "name": "Master of Horse",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in candidates
                         ],
                     }
@@ -75,15 +65,13 @@ class SelectMasterOfHorseAction(ActionBase):
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.APPOINT_MASTER_OF_HORSE
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -102,7 +90,6 @@ class SelectMasterOfHorseAction(ActionBase):
             )
 
         game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-        game.clear_senate_sub_phase_proposals()
         game.save()
 
         return ExecutionResult(True)

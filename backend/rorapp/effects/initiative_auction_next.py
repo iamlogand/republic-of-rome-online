@@ -1,15 +1,18 @@
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.get_next_faction_in_order import get_next_faction_in_order
+from rorapp.helpers.hot.get_next_faction_in_order import get_next_faction_in_order
 from rorapp.models import Faction, Game, Log, Senator
 
 
 class InitiativeAuctionNextEffect(EffectBase):
+    PRIORITY = 10
+
     """In the initiative auction, pass the next opportunity to bid to the next faction."""
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.INITIATIVE_AUCTION
@@ -23,7 +26,10 @@ class InitiativeAuctionNextEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
 
         for f in factions:
@@ -42,7 +48,7 @@ class InitiativeAuctionNextEffect(EffectBase):
             # Pass to next faction
             next_faction.add_status_item(FactionStatusItem.CURRENT_BIDDER)
             next_faction.save()
-            return True
+            return EffectResult()
 
         # Bid has been all the way around
         winning_faction = None
@@ -64,7 +70,7 @@ class InitiativeAuctionNextEffect(EffectBase):
                     winning_faction = faction
                     break
             if not winning_faction:
-                return False
+                return EffectResult(executed=False)
         winning_faction.add_status_item(FactionStatusItem.AUCTION_WINNER)
         winning_faction.save()
 
@@ -88,4 +94,4 @@ class InitiativeAuctionNextEffect(EffectBase):
                 faction.remove_status_item(FactionStatusItem.CURRENT_BIDDER)
                 faction.save()
 
-        return True
+        return EffectResult()

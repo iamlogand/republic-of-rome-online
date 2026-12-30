@@ -1,12 +1,10 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import load_statesmen
+from rorapp.helpers.hot.game_data import load_statesmen
 from rorapp.models import AvailableAction, Faction, Game, Log
 
 
@@ -28,8 +26,9 @@ class TradeCardAction(ActionBase):
     NAME = "Trade card"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if (
@@ -42,13 +41,10 @@ class TradeCardAction(ActionBase):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         card_options = [
             {"value": card, "name": _card_display_name(card)}
             for card in faction.cards
@@ -56,18 +52,18 @@ class TradeCardAction(ActionBase):
         recipient_options = [
             {"value": f"faction:{f.id}", "name": f.display_name}
             for f in snapshot.factions
-            if f.id != faction_id
+            if f.id != faction.id
         ]
 
         if not recipient_options:
             return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {"type": "select", "name": "Card", "options": card_options},
                     {"type": "select", "name": "Recipient", "options": recipient_options},
@@ -75,10 +71,12 @@ class TradeCardAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

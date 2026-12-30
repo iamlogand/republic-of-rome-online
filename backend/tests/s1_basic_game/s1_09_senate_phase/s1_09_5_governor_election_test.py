@@ -1,28 +1,33 @@
 from typing import List
 
 import pytest
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
 
-from rorapp.actions.nominate_governor import NominateGovernorAction
-from rorapp.actions.vote_nay import VoteNayAction
-from rorapp.actions.vote_yea import VoteYeaAction
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.auto_close_governor_elections import (
     AutoCloseGovernorElectionsEffect,
 )
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import submit_action, tick
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.kill_senator import kill_senator
-from rorapp.helpers.provinces import province_static_fields
-from rorapp.models import AvailableAction, Faction, Game, Province, Senator
+from rorapp.helpers.cold.kill_senator import kill_senator
+from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.measures.elect_governor import ElectGovernorMeasure
+from rorapp.models import (
+    AvailableAction,
+    Faction,
+    Game,
+    Measure,
+    Province,
+    Senator,
+)
+from tests.helpers import complete_voting, create_test_motion
 
 
 @pytest.fixture
 def election_game(basic_game: Game) -> Game:
     game = basic_game
     game.phase = Game.Phase.SENATE
-    game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     presiding = Senator.objects.filter(game=game, alive=True).order_by("id").first()
     assert presiding is not None
@@ -64,26 +69,23 @@ def _option_ids(available_actions: List[AvailableAction], field_name: str) -> Li
     return ids
 
 
-def _pass_the_motion(game: Game, resolver: FakeRandomResolver) -> None:
-    for faction in game.factions.all():
-        VoteYeaAction().execute(game.id, faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
-
-
 @pytest.mark.django_db
-def test_elections_open_when_a_province_is_vacant(
-    election_game: Game
+def test_pm_can_close_elections_when_no_vacant_provinces_remain(
+    election_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = election_game
-    _add_province(game, "Sicilia")
+    faction = _presiding_faction(game)
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    result = submit_action(
+        game.id, faction.id, "Close governor elections", {}, resolver
+    )
 
     # Assert
+    assert result.success
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.OTHER_BUSINESS
 
 
 @pytest.mark.django_db
@@ -93,63 +95,26 @@ def test_a_won_motion_sends_the_governor_out_of_rome(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
 
-    # Act
-    result = NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    execute_effects_and_manage_actions(game.id)
-    _pass_the_motion(game, resolver)
+    complete_voting(game)
+
+    # Act
+    tick(game.id, resolver)
 
     # Assert
-    assert result.success
     province.refresh_from_db()
     candidate.refresh_from_db()
     assert province.governor_id == candidate.id
     assert candidate.location == "Sicilia"
-
-
-@pytest.mark.django_db
-def test_a_defeated_pairing_may_not_be_proposed_again(
-    election_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = election_game
-    province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
-    faction = _presiding_faction(game)
-    candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
-    )
-    execute_effects_and_manage_actions(game.id)
-
-    # Act
-    for voting_faction in game.factions.all():
-        VoteNayAction().execute(game.id, voting_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id)
-    repeat = NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
-    )
-
-    # Assert
-    province.refresh_from_db()
-    assert province.governor_id is None
-    assert not repeat.success
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
-    assert candidate.id not in _option_ids(schema, "Governor")
 
 
 @pytest.mark.django_db
@@ -167,7 +132,7 @@ def test_the_last_remaining_candidate_is_appointed_automatically(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     # Assert
     province.refresh_from_db()
@@ -194,12 +159,12 @@ def test_the_sole_candidate_for_two_provinces_still_needs_a_vote(
             senator.save()
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     # Assert
     assert not Province.objects.filter(game=game, governor__isnull=False).exists()
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
@@ -209,7 +174,7 @@ def test_elections_close_when_no_candidate_remains(
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTION
+    game.sub_phase = Game.SubPhase.GOVERNOR_ELECTIONS
     game.save()
     for senator in Senator.objects.filter(game=game, alive=True):
         if not senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
@@ -217,8 +182,8 @@ def test_elections_close_when_no_candidate_remains(
             senator.save()
 
     # Act
-    valid = AutoCloseGovernorElectionsEffect().validate(GameStateSnapshot(game.id))
-    execute_effects_and_manage_actions(game.id)
+    valid = AutoCloseGovernorElectionsEffect.validate(GameStateSnapshot(game.id))
+    tick(game.id)
 
     # Assert
     assert valid is True
@@ -233,7 +198,7 @@ def test_an_elected_governor_hands_on_his_titles(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
     candidate.add_title(Senator.Title.HRAO)
@@ -244,15 +209,16 @@ def test_an_elected_governor_hands_on_his_titles(
     presiding.save()
     candidate.save()
 
-    # Act
-    NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    execute_effects_and_manage_actions(game.id)
-    _pass_the_motion(game, resolver)
+    complete_voting(game)
+
+    # Act
+    tick(game.id, resolver)
 
     # Assert
     candidate.refresh_from_db()
@@ -269,56 +235,108 @@ def test_a_governors_death_reopens_the_election(
     # Arrange
     game = election_game
     province = _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
     faction = _presiding_faction(game)
     candidate = _candidates(game, faction)[0]
-    NominateGovernorAction().execute(
-        game.id,
-        faction.id,
-        {"Province": province.id, "Governor": candidate.id},
-        resolver,
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
     )
-    execute_effects_and_manage_actions(game.id)
-    _pass_the_motion(game, resolver)
+    complete_voting(game)
+    tick(game.id, resolver)
 
     # Act
     candidate.refresh_from_db()
     kill_senator(candidate)
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     # Assert
     province.refresh_from_db()
     assert province.governor_id is None
     game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTION
+    assert game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
 
 
 @pytest.mark.django_db
-def test_a_major_office_holder_is_not_a_candidate(
-    election_game: Game
+def test_elections_open_when_a_province_is_vacant(
+    election_game: Game,
 ):
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
-    faction = _presiding_faction(game)
-    censor = _candidates(game, faction)[0]
-    censor.add_title(Senator.Title.CENSOR)
-    censor.save()
 
     # Act
-    schema = NominateGovernorAction().get_schema(GameStateSnapshot(game.id), faction.id)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    available, reasons = ElectGovernorMeasure.is_available(projection)
 
     # Assert
-    assert censor.id not in _option_ids(schema, "Governor")
+    assert available
 
 
 @pytest.mark.django_db
-def test_an_unaligned_senator_may_be_elected(election_game: Game):
+def test_a_defeated_pairing_may_not_be_proposed_again(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+
+    # Defeat the motion
+    create_test_motion(
+        game,
+        votes_nay=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    complete_voting(game)
+    tick(game.id, resolver)
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    errors = ElectGovernorMeasure.validate(
+        projection,
+        {"province": province.id, "senator": candidate.id},
+    )
+
+    # Assert
+    assert len(errors) > 0
+
+
+@pytest.mark.django_db
+def test_a_major_office_holder_is_not_a_candidate(
+    election_game: Game,
+):
     # Arrange
     game = election_game
     _add_province(game, "Sicilia")
-    execute_effects_and_manage_actions(game.id)
+    faction = _presiding_faction(game)
+    candidates = _candidates(game, faction)
+    # Give a candidate a major office
+    office_holder = candidates[0]
+    office_holder.add_title(Senator.Title.FIELD_CONSUL)
+    office_holder.save()
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_ids = {o["id"] for o in options.get("senator", []) if o.get("available", True)}
+
+    # Assert
+    assert office_holder.id not in available_ids
+
+
+@pytest.mark.django_db
+def test_an_unaligned_senator_may_be_elected(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
     unaligned = Senator.objects.create(
         family_name="Testonius",
         game=game,
@@ -328,32 +346,92 @@ def test_an_unaligned_senator_may_be_elected(election_game: Game):
         loyalty=3,
         influence=4,
     )
+    tick(game.id)
+
+    # Create a motion to elect the unaligned senator
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": unaligned.id},
+    )
+    complete_voting(game)
 
     # Act
-    schema = NominateGovernorAction().get_schema(
-        GameStateSnapshot(game.id), _presiding_faction(game).id
-    )
+    tick(game.id, resolver)
 
     # Assert
-    assert unaligned.id in _option_ids(schema, "Governor")
+    province.refresh_from_db()
+    unaligned.refresh_from_db()
+    assert province.governor_id == unaligned.id
+    assert unaligned.location == "Sicilia"
 
 
 @pytest.mark.django_db
-def test_nomination_is_allowed_makes_no_database_queries(
-    election_game: Game
+def test_a_governor_may_not_be_recalled_the_turn_he_was_elected(
+    election_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = election_game
-    _add_province(game, "Sicilia")
-    _add_province(game, "Macedonia")
-    execute_effects_and_manage_actions(game.id)
-    snapshot = GameStateSnapshot(game.id)
-    action = NominateGovernorAction()
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    complete_voting(game)
+    tick(game.id, resolver)
+
+    province.refresh_from_db()
+    assert province.recently_elected
 
     # Act
-    with CaptureQueriesContext(connection) as queries:
-        for faction in snapshot.factions:
-            action.is_allowed(snapshot, faction.id)
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_province_ids = {
+        o["id"] for o in options.get("province", []) if o.get("available", True)
+    }
 
     # Assert
-    assert len(queries) == 0
+    assert province.id not in available_province_ids
+
+
+@pytest.mark.django_db
+def test_the_sitting_governor_is_not_offered_as_his_own_replacement(
+    election_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = election_game
+    province = _add_province(game, "Sicilia")
+    tick(game.id)
+    faction = _presiding_faction(game)
+    candidate = _candidates(game, faction)[0]
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.ELECT_GOVERNOR,
+        parameters={"province": province.id, "senator": candidate.id},
+    )
+    complete_voting(game)
+    tick(game.id, resolver)
+
+    # Make the province recallable (clear recently_elected)
+    province.refresh_from_db()
+    province.recently_elected = False
+    province.save()
+
+    # Act
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+    options = ElectGovernorMeasure.get_options(projection)
+    available_senator_ids = {
+        o["id"] for o in options.get("senator", []) if o.get("available", True)
+    }
+
+    # Assert
+    candidate.refresh_from_db()
+    assert candidate.location != "Rome"
+    assert candidate.id not in available_senator_ids
