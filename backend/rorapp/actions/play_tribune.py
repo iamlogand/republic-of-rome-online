@@ -134,7 +134,7 @@ class PlayTribuneAction(ActionBase):
                 description = compute_motion_description(interrupted)
                 message = f"played a tribune to suspend the vote on the motion: {description}."
             elif snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT:
-                message = "played a tribune to keep the Senate open."
+                message = "played a tribune, forcing the Senate to remain open."
             else:
                 message = "played a tribune to queue a motion."
 
