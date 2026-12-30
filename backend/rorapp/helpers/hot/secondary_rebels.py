@@ -18,7 +18,7 @@ def secondary_rebel_candidates(game_state: GameStateSnapshot) -> List[Senator]:
     governor_ids = {p.governor_id for p in game_state.provinces}
     return [
         s
-        for s in game_state.senators
+        for s in sorted(game_state.senators, key=lambda senator: senator.family_name)
         if s.faction_id == primary_rebel.faction_id
         and s.alive
         and not s.rebel
