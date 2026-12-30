@@ -2,12 +2,14 @@ import json
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
-from django.utils.timezone import now
 from rest_framework import serializers
 
-from rorapp.game_state.get_game_state import get_public_game_state
-from rorapp.models import Game, CombatCalculation, Faction, War, Senator
-from rorapp.serializers import CombatCalculationSerializer
+from rorapp.engine.motion_measures import rebuild_motion_measures
+from rorapp.helpers.hot.timestamps import websocket_timestamp
+from rorapp.delivery.get_game_state import get_public_game_state
+from rorapp.delivery.send_game_state import send_game_state
+from rorapp.models import Game, CombatCalculation, Faction, Measure, Motion, War, Senator
+from rorapp.serializers import CombatCalculationSerializer, MeasureSerializer
 
 
 class GameConsumer(AsyncJsonWebsocketConsumer):
@@ -29,18 +31,20 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     self.game_id
                 )
                 calculations = await self.get_current_calculations()
-            except:
+                motion_measures = await self.get_active_motion_measures()
+            except Exception:
                 await self.close()
                 return
 
             await self.accept()
 
-            timestamp = now().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            timestamp = websocket_timestamp()
             await self.send(
                 text_data=json.dumps(
                     {
                         "public_game_state": public_game_state,
                         "combat_calculations": calculations,
+                        "motion_measures": motion_measures,
                         "timestamp": timestamp,
                     }
                 )
@@ -56,8 +60,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def receive_json(self, data):
         if "combat_calculations" in data:
             await self.handle_combat_calculations(data)
-        else:
-            pass
+        elif "motion_measures" in data:
+            await self.handle_motion_measures(data)
 
     async def handle_combat_calculations(self, data):
         user = self.scope["user"]
@@ -82,6 +86,34 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         )
 
     async def broadcast_combat_calculations(self, event):
+        await self.send(text_data=json.dumps(event["data"]))
+
+    async def handle_motion_measures(self, data):
+        user = self.scope["user"]
+        is_player = await database_sync_to_async(
+            Faction.objects.filter(game=self.game_id, player=user).exists
+        )()
+        if not is_player:
+            return
+
+        payload = data.get("motion_measures", {})
+        timestamp = data.get("timestamp", "")
+        result = await self.update_motion_measures(payload, user)
+        if result is None:
+            return
+
+        await self.channel_layer.group_send(
+            self.group_name,
+            {
+                "type": "broadcast_motion_measures",
+                "data": {
+                    "motion_measures": result,
+                    "timestamp": timestamp,
+                },
+            },
+        )
+
+    async def broadcast_motion_measures(self, event):
         await self.send(text_data=json.dumps(event["data"]))
 
     async def send_game_state(self, event):
@@ -220,3 +252,44 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             item["auto_transformed"] = item["id"] in transformed_ids
 
         return serialized_data
+
+    @database_sync_to_async
+    def update_motion_measures(self, payload, user):
+        motion_id = payload.get("motion_id")
+        incoming_measures = payload.get("measures", [])
+
+        try:
+            faction = Faction.objects.get(game=self.game_id, player=user)
+        except Faction.DoesNotExist:
+            return None
+
+        motion = rebuild_motion_measures(
+            int(self.game_id), motion_id, incoming_measures, faction
+        )
+        if motion is None:
+            return None
+
+        send_game_state(int(self.game_id))
+
+        measures = Measure.objects.filter(motion=motion).order_by("position")
+        return {
+            "motion_id": motion_id,
+            "measures": list(MeasureSerializer.for_game(measures, [motion], motion.game_id).data),
+            "available_measure_types": motion.available_measure_types,
+        }
+
+    @database_sync_to_async
+    def get_active_motion_measures(self):
+        motions = Motion.objects.filter(game=self.game_id).order_by("-id")
+        active = (
+            motions.filter(status=Motion.Status.VOTING).first()
+            or motions.filter(status=Motion.Status.BUILDING).first()
+        )
+        if not active:
+            return None
+        measures = Measure.objects.filter(motion=active).order_by("position")
+        return {
+            "motion_id": active.id,
+            "measures": list(MeasureSerializer.for_game(measures, [active], active.game_id).data),
+            "available_measure_types": active.available_measure_types,
+        }
