@@ -1,13 +1,15 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.resolve_combat import resolve_combat
+from rorapp.effects.helpers.cold.resolve_combat import resolve_combat
 from rorapp.models import Campaign, Game, Senator, War
 
 
 class CombatResolutionEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.RESOLUTION
@@ -16,11 +18,15 @@ class CombatResolutionEffect(EffectBase):
                 s.has_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
                 for s in game_state.senators
             )
+            and not game_state.game.rebel_defeated_senate
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
-        campaigns = Campaign.objects.filter(game=game.id).order_by("id")
+        campaigns = Campaign.objects.filter(game=game.id, dissolved=False).order_by("id")
         wars = (
             War.objects.filter(game=game.id)
             .exclude(status=War.Status.DEFEATED)
@@ -42,7 +48,7 @@ class CombatResolutionEffect(EffectBase):
         # Resolve battles
         for war in ordered_wars:
             pending_campaigns = Campaign.objects.filter(
-                game=game_id, war=war, pending=True
+                game=game_id, war=war, dissolved=False, pending=True
             )
             if not pending_campaigns:
                 continue
@@ -50,23 +56,28 @@ class CombatResolutionEffect(EffectBase):
             if len(pending_campaigns) == 1:
                 current_campaign = pending_campaigns.first()
                 if not current_campaign:
-                    return False
+                    return EffectResult(executed=False)
 
                 resolve_combat(game.id, current_campaign.id, random_resolver)
+
+                # A rebel's win is decided immediately after the battle (1.12.3)
+                game.refresh_from_db()
+                if game.rebel_defeated_senate:
+                    return EffectResult()
 
                 if any(
                     s.has_status_item(Senator.StatusItem.CONSIDERING_LAND_BATTLE)
                     for s in Senator.objects.filter(game=game_id)
                 ):
-                    return True
+                    return EffectResult()
             else:
                 for campaign in pending_campaigns:
                     campaign.imminent = True
                 Campaign.objects.bulk_update(pending_campaigns, ["imminent"])
-                return True  # Exit so commanders can determine resolution order before progressing
+                return EffectResult()  # Exit so commanders can determine resolution order before progressing
 
         # Progress game
         game.refresh_from_db()
         game.sub_phase = Game.SubPhase.END
         game.save()
-        return True
+        return EffectResult()

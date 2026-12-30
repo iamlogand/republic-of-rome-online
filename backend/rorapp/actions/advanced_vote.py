@@ -1,24 +1,27 @@
-from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
+from typing import Any, Dict, List, Optional
+
+from rorapp.actions.helpers.cold.senate_voting import faction_senators_attending_senate
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.consul_for_life import (
+from rorapp.helpers.cold.active_motion import (
+    auto_submit_building_motion,
+    get_voting_motion,
+)
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_called_to_vote,
+    faction_is_done_voting,
+    has_active_proposal,
+    has_pm_submittable_motion,
+)
+from rorapp.helpers.hot.consul_for_life import (
     consul_for_life_vote_bonus,
     consul_for_life_vote_bonus_message,
 )
-from rorapp.helpers.game_data import load_land_bills
-from rorapp.helpers.proposal_parsing import (
-    LAND_BILL_PASS_PREFIX,
-    LAND_BILL_REPEAL_PREFIX,
-    is_land_bill_proposal,
-)
-from rorapp.helpers.senate_voting import faction_senators_attending_senate
-from rorapp.helpers.text import format_list, pluralize
-from rorapp.models import AvailableAction, Faction, Game, Senator, Log
+from rorapp.helpers.hot.game_data import load_land_bills
+from rorapp.helpers.hot.text import format_list, pluralize
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, Senator
 
 _LAND_BILLS = load_land_bills()
 
@@ -30,75 +33,79 @@ class AdvancedVoteAction(ActionBase):
     NAME = "Advanced vote"
     POSITION = 4
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
+        if not faction:
+            return None
+        if game_state.game.phase != Game.Phase.SENATE:
+            return None
+        if game_state.game.sub_phase == Game.SubPhase.ASSASSINATION_RESOLUTION:
+            return None
+        has_proposal = has_active_proposal(game_state.motions)
+        is_pm = any(
+            s
+            for s in game_state.senators
+            if s.faction
+            and s.faction.id == faction.id
+            and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+        )
+        no_one_called = not any_faction_called_to_vote(game_state.motions)
+
+        if has_proposal and faction_is_called_to_vote(game_state.motions, faction.id):
+            return faction
+
         if (
-            faction
-            and game_state.game.phase == Game.Phase.SENATE
-            and game_state.game.sub_phase != Game.SubPhase.ASSASSINATION_RESOLUTION
-            and not (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.CONSENT_REQUIRED)
-            )
-            and (
-                faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-                or (
-                    any(
-                        s
-                        for s in game_state.senators
-                        if s.faction
-                        and s.faction.id == faction.id
-                        and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-                    )
-                    and not faction.has_status_item(FactionStatusItem.DONE)
-                    and not any(
-                        f
-                        for f in game_state.factions
-                        if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-                    )
-                )
-            )
+            has_proposal
+            and is_pm
+            and not faction_is_done_voting(game_state.motions, faction.id)
+            and no_one_called
         ):
             return faction
+
+        if (
+            not has_proposal
+            and is_pm
+            and not faction_is_done_voting(game_state.motions, faction.id)
+            and no_one_called
+            and has_pm_submittable_motion(game_state, faction_id)
+        ):
+            return faction
+
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.CAST_VOTE
-
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
+        success, error = auto_submit_building_motion(
+            game_id, faction_id, proposed_via_tribune=False
+        )
+        if not success:
+            return ExecutionResult(False, error)
 
         senator_votes = selection.get("senator_votes")
         if not isinstance(senator_votes, dict):
@@ -134,10 +141,14 @@ class AdvancedVoteAction(ActionBase):
                 return ExecutionResult(False)
 
         game = Game.objects.get(id=game_id)
+        motion = get_voting_motion(game)
 
         # §1.09.14: abstaining is not allowed during the passage or repeal of a
         # land bill
-        if is_land_bill_proposal(game.current_proposal) and any(
+        is_land_bill = motion is not None and motion.measures.filter(
+            type__in=[Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL]
+        ).exists()
+        if is_land_bill and any(
             senator_votes[str(s.id)]["decision"] == "abstain" for s in own_senators
         ):
             return ExecutionResult(
@@ -145,10 +156,14 @@ class AdvancedVoteAction(ActionBase):
             )
 
         # Apply changes
-        faction.remove_status_item(FactionStatusItem.CALLED_TO_VOTE)
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+        is_consul_for_life_vote = (
+            motion is not None
+            and motion.measures.filter(
+                type=Measure.Type.NOMINATE_CONSUL_FOR_LIFE
+            ).exists()
+        )
 
+        senator_decisions = {}
         yea_count = 0
         nay_count = 0
         total_bought = 0
@@ -165,35 +180,42 @@ class AdvancedVoteAction(ActionBase):
             effective_votes = (
                 senator.votes
                 + bought_votes
-                + consul_for_life_vote_bonus(senator, game.current_proposal)
+                + consul_for_life_vote_bonus(senator, is_consul_for_life_vote, motion)
             )
 
+            senator_decisions[senator.id] = {
+                "choice": Motion.VoteChoice(decision),
+                "count": 0 if decision == "abstain" else effective_votes,
+            }
             senator.talents -= bought_votes
             total_bought += bought_votes
 
             if decision == "yea":
-                senator.add_status_item(Senator.StatusItem.VOTED_YEA)
                 yea_count += effective_votes
                 yea_senators.append(senator)
                 yea_bought += bought_votes
             elif decision == "nay":
-                senator.add_status_item(Senator.StatusItem.VOTED_NAY)
                 nay_count += effective_votes
                 nay_senators.append(senator)
                 nay_bought += bought_votes
             else:
-                senator.add_status_item(Senator.StatusItem.ABSTAINED)
                 abstain_senators.append(senator)
 
         land_bill_against_pop = None
-        if game.current_proposal and game.current_proposal.startswith(LAND_BILL_PASS_PREFIX):
-            bill_type = game.current_proposal[len(LAND_BILL_PASS_PREFIX):].split(" ")[0]
-            land_bill_against_pop = _LAND_BILLS[bill_type]["pass_against_popularity"]
+        if motion:
+            pass_measure = motion.measures.filter(type=Measure.Type.PASS_LAND_BILL).first()
+            if pass_measure:
+                bill_type = str(pass_measure.parameters.get("bill_type", ""))
+                if bill_type:
+                    land_bill_against_pop = _LAND_BILLS[bill_type]["pass_against_popularity"]
 
         land_bill_repeal_yea_pop = None
-        if game.current_proposal and game.current_proposal.startswith(LAND_BILL_REPEAL_PREFIX):
-            bill_type = game.current_proposal[len(LAND_BILL_REPEAL_PREFIX):].split(" ")[0]
-            land_bill_repeal_yea_pop = _LAND_BILLS[bill_type]["repeal_voting_for_popularity_loss"]
+        if motion:
+            repeal_measure = motion.measures.filter(type=Measure.Type.REPEAL_LAND_BILL).first()
+            if repeal_measure:
+                bill_type = str(repeal_measure.parameters.get("bill_type", ""))
+                if bill_type:
+                    land_bill_repeal_yea_pop = _LAND_BILLS[bill_type]["repeal_voting_for_popularity_loss"]
 
         if land_bill_against_pop is not None:
             for senator in nay_senators:
@@ -202,14 +224,14 @@ class AdvancedVoteAction(ActionBase):
             for senator in yea_senators:
                 senator.change_popularity(land_bill_repeal_yea_pop)
 
-        update_fields = ["status_items", "talents"]
+        update_fields = ["talents"]
         if land_bill_against_pop is not None or land_bill_repeal_yea_pop is not None:
             update_fields.append("popularity")
         Senator.objects.bulk_update(own_senators, update_fields)
 
-        game.votes_yea += yea_count
-        game.votes_nay += nay_count
-        game.save()
+        if motion:
+            motion.faction_advanced_vote(faction.id, senator_decisions)
+            motion.save(update_fields=["senator_votes", "faction_voting_states"])
 
         decisions = {senator_votes[str(s.id)]["decision"] for s in own_senators}
         if decisions == {"yea"}:
@@ -240,7 +262,7 @@ class AdvancedVoteAction(ActionBase):
                 log_message += f" {format_list([s.display_name for s in abstain_senators])} abstained."
 
         bonus_message = consul_for_life_vote_bonus_message(
-            yea_senators + nay_senators, game.current_proposal
+            yea_senators + nay_senators, is_consul_for_life_vote, motion
         )
         if bonus_message:
             log_message += f" {bonus_message}"

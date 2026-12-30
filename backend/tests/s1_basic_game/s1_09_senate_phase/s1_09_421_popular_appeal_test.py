@@ -1,9 +1,10 @@
 import pytest
-from rorapp.actions.call_popular_appeal import CallPopularAppealAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
-from rorapp.models import AvailableAction, Faction, Game, Senator
+from rorapp.engine import submit_action
+from rorapp.helpers.cold.active_motion import get_voting_motion, has_active_proposal
+from rorapp.models import AvailableAction, Faction, Measure, Motion
+from tests.helpers import create_test_motion
 
 
 @pytest.mark.django_db
@@ -12,28 +13,29 @@ def test_popular_appeal_adds_yea_votes(prosecution_setup, resolver: FakeRandomRe
     game, julius, cornelius, scipio = prosecution_setup
 
     cornelius_faction = Faction.objects.get(id=cornelius.faction.id)
-    cornelius_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    cornelius_faction.save()
 
     cornelius.popularity = 0
-    cornelius.add_status_item(Senator.StatusItem.ACCUSED)
     cornelius.save()
-    scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
-    scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
+    motion.call_faction_to_vote(cornelius_faction.id)
+    motion.add_senator_role(cornelius.id, Motion.SenatorRole.ACCUSED)
+    motion.add_senator_role(scipio.id, Motion.SenatorRole.PROSECUTOR)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
 
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
-    game.refresh_from_db()
-    assert game.votes_yea == 1
+    voting_motion = get_voting_motion(game)
+    assert voting_motion is not None
+    assert voting_motion.votes_yea == 1
 
 
 @pytest.mark.django_db
@@ -42,24 +44,24 @@ def test_popular_appeal_kills_accused_on_deadly_result(prosecution_setup, resolv
     game, julius, cornelius, scipio = prosecution_setup
 
     cornelius_faction = Faction.objects.get(id=cornelius.faction.id)
-    cornelius_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    cornelius_faction.save()
 
     cornelius.popularity = -9
-    cornelius.add_status_item(Senator.StatusItem.ACCUSED)
     cornelius.save()
-    scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
-    scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
+    motion.call_faction_to_vote(cornelius_faction.id)
+    motion.add_senator_role(cornelius.id, Motion.SenatorRole.ACCUSED)
+    motion.add_senator_role(scipio.id, Motion.SenatorRole.PROSECUTOR)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
 
     resolver.dice_rolls = [1, 1]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
@@ -73,30 +75,29 @@ def test_popular_appeal_frees_accused_on_high_result(prosecution_setup, resolver
     game, julius, cornelius, scipio = prosecution_setup
 
     cornelius_faction = Faction.objects.get(id=cornelius.faction.id)
-    cornelius_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    cornelius_faction.save()
 
     cornelius.popularity = 9
-    cornelius.add_status_item(Senator.StatusItem.ACCUSED)
     cornelius.save()
-    scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
-    scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
+    motion.call_faction_to_vote(cornelius_faction.id)
+    motion.add_senator_role(cornelius.id, Motion.SenatorRole.ACCUSED)
+    motion.add_senator_role(scipio.id, Motion.SenatorRole.PROSECUTOR)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
 
     resolver.dice_rolls = [5, 5]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
+    submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     cornelius.refresh_from_db()
     assert cornelius.alive
-    game.refresh_from_db()
-    assert game.current_proposal is None
+    assert not has_active_proposal(game)
 
 
 @pytest.mark.django_db
@@ -105,25 +106,24 @@ def test_accused_faction_can_vote_after_popular_appeal(prosecution_setup, resolv
     game, julius, cornelius, scipio = prosecution_setup
 
     cornelius_faction = Faction.objects.get(id=cornelius.faction.id)
-    cornelius_faction.add_status_item(FactionStatusItem.CALLED_TO_VOTE)
-    cornelius_faction.save()
 
     cornelius.popularity = 0
-    cornelius.add_status_item(Senator.StatusItem.ACCUSED)
     cornelius.save()
-    scipio.add_status_item(Senator.StatusItem.PROSECUTOR)
-    scipio.save()
 
-    game.current_proposal = f"Prosecute {cornelius.display_name} for corruption in office"
-    game.votes_yea = 0
-    game.votes_nay = 0
-    game.save()
+    motion = create_test_motion(
+        game,
+        measure_type=Measure.Type.MINOR_PROSECUTION,
+        parameters={"accused": cornelius.id},
+    )
+    motion.call_faction_to_vote(cornelius_faction.id)
+    motion.add_senator_role(cornelius.id, Motion.SenatorRole.ACCUSED)
+    motion.add_senator_role(scipio.id, Motion.SenatorRole.PROSECUTOR)
+    motion.save(update_fields=["faction_voting_states", "senator_roles"])
 
     resolver.dice_rolls = [2, 3]
 
     # Act
-    CallPopularAppealAction().execute(game.id, cornelius_faction.id, {}, resolver)
-    execute_effects_and_manage_actions(game.id, resolver)
+    submit_action(game.id, cornelius_faction.id, "Call popular appeal", {}, resolver)
 
     # Assert
     accused_faction_action_names = [

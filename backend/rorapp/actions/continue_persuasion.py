@@ -1,15 +1,13 @@
 from typing import Any, Dict, Optional, List
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.persuasion_modifier import persuasion_modifier
-from rorapp.helpers.persuasion_success_chance import persuasion_success_chance
-from rorapp.helpers.resolve_persuasion import resolve_persuasion
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
+from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
+from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -17,8 +15,9 @@ class ContinuePersuasionAction(ActionBase):
     NAME = "Continue persuasion"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not (
@@ -29,38 +28,33 @@ class ContinuePersuasionAction(ActionBase):
             return None
         if any(
             s.has_status_item(Senator.StatusItem.PERSUADER)
-            for s in game_state.senators
-            if s.faction and s.faction.id == faction.id
+            for s in get_faction_senators(game_state.senators, faction.id)
         ):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
-    def get_pending_decision(
-        self, snapshot: GameStateSnapshot, faction_id: int
-    ) -> Optional[str]:
-        return PendingDecisionDescription.CONTINUE_PERSUASION
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

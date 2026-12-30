@@ -1,13 +1,12 @@
 from typing import Any, Dict, Optional, List
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.text import pluralize
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.hot.text import pluralize
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -15,8 +14,9 @@ class PressureKnightAction(ActionBase):
     NAME = "Pressure knight"
     POSITION = 1
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -32,39 +32,35 @@ class PressureKnightAction(ActionBase):
 
         # Must control at least one knight to offer the action
         total_knights = sum(
-            s.knights
-            for s in game_state.senators
-            if s.faction and s.faction.id == faction.id and s.alive
+            s.knights for s in get_faction_senators(game_state.senators, faction.id)
         )
         if total_knights == 0:
             return None
 
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         # Complex per-senator input handled by a custom frontend form.
         # We return empty field_descriptors so the action is routed to PressureKnightsForm.
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[],
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -97,7 +93,7 @@ class PressureKnightAction(ActionBase):
 
         if not pressures:
             # Player chose to pressure zero knights total — treat as a no-op (advance phase)
-            self._save_game(game_id)
+            cls._save_game(game_id)
             return ExecutionResult(True)
 
         senators = list(
@@ -147,11 +143,12 @@ class PressureKnightAction(ActionBase):
             )
 
         # Progress game
-        self._save_game(game_id)
+        cls._save_game(game_id)
 
         return ExecutionResult(True)
 
-    def _save_game(self, game_id):
+    @classmethod
+    def _save_game(cls, game_id):
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.SPONSOR_GAMES
         game.save()
