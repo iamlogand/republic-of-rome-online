@@ -1,5 +1,6 @@
 from typing import Any, Dict, Optional, List
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.actions.helpers.hot.senator_options import senator_option
@@ -19,6 +20,7 @@ class ContributeAction(ActionBase):
         faction = game_state.get_faction(faction_id)
         if (
             faction
+            and not faction.has_status_item(FactionStatusItem.DONE)
             and game_state.game.phase == Game.Phase.REVENUE
             and game_state.game.sub_phase == Game.SubPhase.REDISTRIBUTION
             and sum(
