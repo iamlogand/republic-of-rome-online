@@ -96,10 +96,11 @@ def test_a_rebel_may_not_be_given_a_concession(basic_game: Game):
     rebel.save()
 
     # Act
-    schema = PlayConcessionAction().get_schema(GameStateSnapshot(game.id), faction.id)
-    result = PlayConcessionAction().execute(
+    schema = PlayConcessionAction.get_schema(GameStateSnapshot(game.id), faction)
+    result = PlayConcessionAction.execute(
         game.id,
         faction.id,
+        GameStateSnapshot(game.id),
         {"Senator": str(rebel.id), "Concession": card},
         FakeRandomResolver(),
     )
