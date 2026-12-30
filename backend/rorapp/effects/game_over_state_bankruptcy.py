@@ -2,7 +2,7 @@ from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
+from rorapp.helpers.cold.rebel_victory import describe_rebel_outcome, get_primary_rebel
 from rorapp.models import Game, Log
 
 

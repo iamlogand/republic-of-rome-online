@@ -8,7 +8,7 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senators
-from rorapp.helpers.rebel_victory import describe_rebel_outcome, get_primary_rebel
+from rorapp.helpers.cold.rebel_victory import describe_rebel_outcome, get_primary_rebel
 from rorapp.helpers.hot.text import format_list
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
