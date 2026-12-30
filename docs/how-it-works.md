@@ -35,13 +35,17 @@ The Django project (`rorsite`) contains a single app (`rorapp`). Inside `rorapp`
 | `game_state/` | State serialisation and delivery |
 | `helpers/` | Shared game logic |
 | `classes/` | Domain value types |
+| `measures/` | Measure system (validation, projection, execution) |
+| `pending_decisions/` | Pending decision system |
 | `data/` | Static JSON game data (senators, wars, events, etc.) |
+
+`engine.py` sits at the top of `rorapp/` and contains `GameEngine`, the sole orchestrator for the four systems (effects, actions, pending decisions, measures). The systems do not import from each other — only `GameEngine` knows how they compose.
 
 ## Models
 
 The key models and their relationships:
 
-**`Game`** — The root entity. Holds all Rome-level state: `turn`, `phase`, `sub_phase`, `state_treasury`, `unrest`. Also stores several JSONFields for transient state: `deck` (ordered list of card codes), `effects` (active game-wide effects), `current_proposal`, `votes_yea`, `votes_nay`. A `step` counter increments every time available actions are recomputed; the frontend uses this for change detection.
+**`Game`** — The root entity. Holds all Rome-level state: `turn`, `phase`, `sub_phase`, `state_treasury`, `unrest`. Also stores several JSONFields for transient state: `deck` (ordered list of card codes), `effects` (active game-wide effects). A `step` counter increments every time available actions are recomputed; the frontend uses this for change detection.
 
 **`Faction`** — One per player per game. Holds the player's private `treasury` and `cards` hand (both JSONFields), plus a `status_items` list of transient flags (e.g. `"done"`, `"current bidder"`, `"initiative 3"`).
 
@@ -56,6 +60,12 @@ The key models and their relationships:
 **`AvailableAction`** — Represents one action currently available to a player. Holds the `base_name` (maps to an action class), `field_descriptors` (JSON array that drives the frontend form), `context` (server-computed data stored server-side and echoed back on submission), and `position` (UI sort order). The full set is recomputed from scratch after every state change.
 
 **`Log`** — Append-only game log entries, tagged with `turn`, `phase`, and `text`.
+
+**`Motion`** — A senate vote. Groups one or more `Measure` rows into a single ballot. Tracks per-senator votes and a status lifecycle: `BUILDING → VOTING → PASSED / REJECTED / VETOED / …`.
+
+**`Measure`** — A single legislative proposition within a `Motion` (e.g. "elect consuls", "deploy forces"). Stores its `type`, `parameters` (JSON), and `position` within the motion.
+
+**`PendingDecision`** — Tells a player what the game is waiting for (e.g. "propose a consul election"). Computed from game state on every tick; not part of the action system.
 
 **`CombatCalculation`** — Collaborative combat planning tool. Not part of game logic; synced across all connected clients via the game WebSocket.
 
@@ -95,47 +105,44 @@ Automated game procedures — phase transitions, revenue generation, combat reso
 
 **`validate(snapshot)`** — Returns `True` if this effect should fire now, typically by checking `phase` and `sub_phase`.
 
-**`execute(game_id, random_resolver)`** — Performs the automated action.
+**`execute(game_id, random_resolver)`** — Performs the automated state change.
 
 Effects are listed in priority order in `effects/meta/registry.py`. High-priority entries (game-over conditions) come first. Effects can be controlled by feature flags — see [`docs/feature-flags.md`](feature-flags.md).
 
 ## The game loop
 
-After every player action, the server runs this loop. Each time an effect fires, the loop restarts from the top with a fresh snapshot, allowing effects to cascade. Only when no effects remain does `manage_actions` run:
+After every player action, the server calls `GameEngine.tick()`. This runs two stages:
 
 ```
-execute_effects_and_manage_actions(game_id):
-    while True:
-        snapshot = GameStateSnapshot(game_id)
-        for each effect in registry (priority order):
-            if effect.validate(snapshot):
-                effect.execute(game_id)
-                break  ← restart the loop; effects can cascade
-        else:
-            manage_actions(game_id)
-            return
+GameEngine.tick(game_id):
+    _run_effect_cascade(game_id)
+    _recompute_state(game_id)
 ```
 
-`manage_actions` recomputes all available actions from scratch: it calls `get_schema()` for every action class × every faction, deletes all existing `AvailableAction` rows for the game, bulk-inserts the new ones, and increments `game.step`.
+**Effect cascade** — Loops through the effect registry. Each time an effect fires, the loop restarts from the top with a fresh snapshot, allowing effects to chain. After each effect, the engine also checks for newly created motions: new `BUILDING` motions have their measure pipeline run (options computed, parameters validated), and new `PASSED` motions have their measures executed. The cascade ends when no effects validate.
 
-The result is that phases advance automatically through chains of effects until the game reaches a state where a player needs to do something, at which point `AvailableAction` rows describe exactly what each player can do next.
+**Recompute state** — Rebuilds all player-facing state from scratch: deletes and re-creates all `AvailableAction` and `PendingDecision` rows for the game, then increments `game.step`.
+
+The result is that phases advance automatically through chains of effects until the game reaches a state where a player needs to do something, at which point `AvailableAction` rows describe what each player can do and `PendingDecision` rows describe what the game is waiting for.
 
 ## Game state delivery
 
 After every state change, `send_game_state(game_id)` runs:
 
-1. Serialises all public entities (game, factions, senators, wars, campaigns, legions, fleets, logs) and broadcasts to the Redis channel group `game_{id}`, which all `GameConsumer` instances relay to their connected clients.
+1. Serialises all public entities (game, factions, senators, wars, campaigns, legions, fleets, motions, measures, pending decisions, logs) and broadcasts to the Redis channel group `game_{id}`, which all `GameConsumer` instances relay to their connected clients.
 2. For each player, serialises private state (treasury, cards, available actions) and broadcasts to the per-player group `game_{id}_user_{uid}`, relayed by their `PlayerConsumer`.
 
 The frontend receives these as WebSocket messages and replaces its React state, triggering a re-render.
 
 ## Game state snapshots
 
-Two abstractions avoid repeated database queries during the effect/action cycle:
+Three abstractions provide different views of game state:
 
 **`GameStateSnapshot`** — Loads all entities into Python lists at construction time. Used inside the loop where multiple effects and actions read the same state in one cycle.
 
 **`GameStateLive`** — Queries the database on each property access. Used for one-off reads outside the normal cycle.
+
+**`GameStateProjection`** — A mutable, in-memory deep copy of game state. Used by the measure pipeline to simulate the cumulative effect of measures in a motion before the vote happens, so that later measures in an omnibus bill can be validated against the projected state left by earlier ones.
 
 ## Phase progression
 
@@ -178,7 +185,7 @@ Google OAuth is handled by django-allauth (headless mode):
 
 ## End-to-end example: attracting a knight
 
-1. After the previous action, `manage_actions()` computed available actions. For the current player in the forum phase, `AttractKnightAction.get_schema()` returned an `AvailableAction` with a `select` of eligible senators (each emitting `oratory` and `talents` signals) and a `chance` field showing the success probability. This was delivered via the player WebSocket.
+1. After the previous action, `GameEngine` recomputed available actions. For the current player in the forum phase, `AttractKnightAction.get_schema()` returned an `AvailableAction` with a `select` of eligible senators (each emitting `oratory` and `talents` signals) and a `chance` field showing the success probability. This was delivered via the player WebSocket.
 
 2. The frontend renders an "Attract knight" button. The player clicks it, selects a senator, and sees the success probability update in real time.
 
@@ -188,7 +195,7 @@ Google OAuth is handled by django-allauth (headless mode):
 
 5. `execute()` validates the senator is in this faction, is alive, and has at least 2 talents. It rolls a die, adds the senator's oratory, and on a result of 7+ adds a knight and deducts 2 talents. A log entry is created.
 
-6. `execute_effects_and_manage_actions()` runs. Any applicable effects fire and cascade until none remain, then `manage_actions()` recomputes all available actions and increments `game.step`.
+6. `GameEngine.tick()` runs. Any applicable effects fire and cascade until none remain, then all available actions and pending decisions are recomputed and `game.step` increments.
 
 7. `send_game_state()` pushes the updated senator stats and log to all clients via the game WebSocket, and the updated available actions to the player via the player WebSocket.
 

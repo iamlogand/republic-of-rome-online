@@ -1,20 +1,24 @@
 import pytest
 from rorapp.classes.concession import Concession
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
 from rorapp.models import Game, Senator
 
 
 @pytest.mark.django_db
-def test_senator_death_releases_concessions(basic_game: Game):
+def test_senator_death_releases_concessions(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     senator = Senator.objects.get(game=game, family_name="Cornelius")
     senator.add_concession(Concession.MINING)
     senator.add_concession(Concession.LATIUM_TAX_FARMER)
     senator.save()
+    resolver.mortality_chits = [[senator.code]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -25,16 +29,19 @@ def test_senator_death_releases_concessions(basic_game: Game):
 
 
 @pytest.mark.django_db
-def test_faction_leader_death_clears_status_items(basic_game: Game):
+def test_faction_leader_death_clears_status_items(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     senator = Senator.objects.get(game=game, family_name="Cornelius")
     senator.add_title(Senator.Title.FACTION_LEADER)
-    senator.add_status_item(Senator.StatusItem.CONSENT_REQUIRED)
+    senator.add_status_item(Senator.StatusItem.CONTRIBUTED)
     senator.save()
+    resolver.mortality_chits = [[senator.code]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()

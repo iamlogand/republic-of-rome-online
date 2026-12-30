@@ -10,7 +10,7 @@ from rorapp.views.skip_to_next_phase import skip_to_next_phase_view
 class GameAdmin(admin.ModelAdmin):
     list_display = ("__str__", "name", "host", "created_on", "turn", "phase")
 
-    readonly_fields = ("status", "votes_pending")
+    readonly_fields = ("status",)
 
     def get_urls(self):
         urls = super().get_urls()

@@ -1,16 +1,15 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hrao import set_hrao
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.actions.helpers.hot.senator_options import senator_option
 from rorapp.models import AvailableAction, Faction, Log, Senator
 
 
 def ransomable_captives(
-    game_state: GameStateLive | GameStateSnapshot, faction: Faction
+    game_state: GameStateSnapshot, faction: Faction
 ) -> List[Senator]:
     """Captives whose own and faction treasuries can pay the ransom (1.10.71)."""
 
@@ -31,44 +30,37 @@ class PayRansomAction(ActionBase):
     NAME = "Pay ransom"
     POSITION = 3
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction or not ransomable_captives(game_state, faction):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
                         "name": "Captive",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                                "signals": {
-                                    "ransom": s.ransom,
-                                    "min_from_treasury": max(0, s.ransom - s.talents),
-                                    "max_from_treasury": min(
-                                        faction.treasury, s.ransom
-                                    ),
-                                },
-                            }
+                            senator_option(s, signals={
+                                "ransom": s.ransom,
+                                "min_from_treasury": max(0, s.ransom - s.talents),
+                                "max_from_treasury": min(
+                                    faction.treasury, s.ransom
+                                ),
+                            })
                             for s in ransomable_captives(snapshot, faction)
                         ],
                     },
@@ -90,10 +82,12 @@ class PayRansomAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

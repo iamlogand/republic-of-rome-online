@@ -1,18 +1,21 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.declare_revolt import march_on_rome
-from rorapp.helpers.hrao import MAJOR_OFFICES
-from rorapp.helpers.secondary_rebels import secondary_rebel_candidates
-from rorapp.helpers.text import format_list, pluralize
-from rorapp.helpers.veteran_desertion import desert_to_primary_rebel
+from rorapp.helpers.hot.campaign_properties import is_land_victory
+from rorapp.effects.helpers.cold.declare_revolt import march_on_rome
+from rorapp.helpers.hot.hrao import MAJOR_OFFICES
+from rorapp.helpers.hot.text import format_list, pluralize
+from rorapp.helpers.cold.veteran_desertion import desert_to_primary_rebel
+from rorapp.helpers.hot.secondary_rebels import secondary_rebel_candidates
 from rorapp.models import Campaign, Faction, Game, Log, Senator
 
 
 class RevolutionPhaseEndEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if game_state.game.phase != Game.Phase.REVOLUTION:
             return False
         if game_state.game.sub_phase == Game.SubPhase.JOINING_REVOLT:
@@ -22,11 +25,14 @@ class RevolutionPhaseEndEffect(EffectBase):
             )
         return (
             game_state.game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
-            and not any(c.land_victory for c in game_state.campaigns)
+            and not any(is_land_victory(c) for c in game_state.campaigns)
             and not secondary_rebel_candidates(game_state)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
         for faction in factions:
             faction.remove_status_item(FactionStatusItem.AWAITING_DECISION)
@@ -87,4 +93,4 @@ class RevolutionPhaseEndEffect(EffectBase):
         game.turn += 1
         game.save()
 
-        return True
+        return EffectResult()

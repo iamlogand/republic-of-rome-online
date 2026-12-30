@@ -79,6 +79,14 @@ class RandomResolver(ABC):
         """
         pass
 
+    @abstractmethod
+    def shuffle(self, items: Sequence) -> List:
+        """
+        Return items in shuffled order without modifying the input sequence.
+        Generic version of shuffle_cards that works on any type.
+        """
+        pass
+
 
 class RealRandomResolver(RandomResolver):
     """
@@ -146,6 +154,11 @@ class RealRandomResolver(RandomResolver):
         shuffled_cards = list(cards)
         random.shuffle(shuffled_cards)
         return shuffled_cards
+
+    def shuffle(self, items: Sequence) -> List:
+        result = list(items)
+        random.shuffle(result)
+        return result
 
 
 class FakeRandomResolver(RandomResolver):
@@ -227,6 +240,10 @@ class FakeRandomResolver(RandomResolver):
             if self.card_shuffle_results
             else list(cards)
         )
+
+    def shuffle(self, items: Sequence) -> List:
+        # Defaults to the existing order so tests only need to set this when it matters
+        return list(items)
 
     def reset(self) -> None:
         self.dice_rolls = []
