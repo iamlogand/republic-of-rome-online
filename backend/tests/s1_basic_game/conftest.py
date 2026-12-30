@@ -1,7 +1,7 @@
 from typing import Callable, Sequence
 
 import pytest
-from rorapp.helpers.force_strength import force_strength
+from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.models import Campaign, Game, Legion, Senator, War
 
 
