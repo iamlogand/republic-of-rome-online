@@ -1,90 +1,93 @@
 from typing import Any, Dict, List
 
-from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import get_senator_codes
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senator
-from rorapp.helpers.popular_appeal import (
-    ACCUSED_FREED,
-    ACCUSED_KILLED,
-    popular_appeal_outcome,
-)
-from rorapp.helpers.assassination_proposal_consequences import death_record
-from rorapp.helpers.special_major_prosecution import (
+from rorapp.helpers.cold.active_motion import get_voting_motion
+from rorapp.helpers.cold.assassination_proposal_consequences import death_record
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senator
+from rorapp.helpers.cold.special_major_prosecution import (
     censor_in_rome,
     conclude_special_major_prosecution,
     implicate_faction_members,
     log_no_heir,
 )
-from rorapp.helpers.text import pluralize
-from rorapp.models import Game, Log, Senator
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    faction_is_called_to_vote,
+    faction_is_done_voting,
+    get_senator_with_role,
+    has_active_proposal,
+    senator_has_role_in_voting_motion,
+)
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.hot.popular_appeal import (
+    ACCUSED_FREED,
+    ACCUSED_KILLED,
+    popular_appeal_outcome,
+)
+from rorapp.helpers.hot.text import pluralize
+from rorapp.models import Game, Log, Motion, Senator
 
 
 class SpecialMajorProsecutionAppealEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase
             == Game.SubPhase.SPECIAL_MAJOR_PROSECUTION
-            and game_state.game.current_proposal
+            and has_active_proposal(game_state.motions)
         ):
             return False
 
-        accused = next(
-            (
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.ACCUSED)
-                and not s.has_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
-            ),
-            None,
+        accused = get_senator_with_role(
+            game_state.senators, game_state.motions, Motion.SenatorRole.ACCUSED
         )
-        if accused is None or accused.faction is None:
+        if (
+            accused is None
+            or not accused.alive
+            or accused.faction is None
+            or senator_has_role_in_voting_motion(
+                game_state.motions, accused.id, Motion.SenatorRole.APPEALED_TO_PEOPLE
+            )
+        ):
             return False
 
         faction = accused.faction
-        if faction.has_status_item(FactionStatusItem.CALLED_TO_VOTE):
+        if faction_is_called_to_vote(game_state.motions, faction.id):
             return True
 
         # The presiding magistrate's own faction votes without being called
         holds_presiding_magistrate = any(
-            s
-            for s in game_state.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+            s for s in get_faction_senators(game_state.senators, faction.id)
+            if s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
         )
         return (
             holds_presiding_magistrate
-            and not faction.has_status_item(FactionStatusItem.DONE)
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.CALLED_TO_VOTE)
-            )
+            and not faction_is_done_voting(game_state.motions, faction.id)
+            and not any_faction_called_to_vote(game_state.motions)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
-        accused = next(
-            (
-                s
-                for s in Senator.objects.filter(game=game_id)
-                if s.has_status_item(Senator.StatusItem.ACCUSED)
-            ),
-            None,
+        accused = get_senator_with_role(
+            snapshot.senators, snapshot.motions, Motion.SenatorRole.ACCUSED
         )
         if accused is None:
-            return False
+            return EffectResult(executed=False)
 
         trial = game.current_prosecution
         if trial is None:
-            return False
+            return EffectResult(executed=False)
         target_popularity = trial["target_popularity"]
 
         roll = random_resolver.roll_dice(1) + random_resolver.roll_dice(1)
@@ -94,18 +97,19 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         outcome = popular_appeal_outcome(result)
 
         if outcome == ACCUSED_KILLED:
-            self._mob_kills_accused(
+            cls._mob_kills_accused(
                 game_id, accused, target_popularity, random_resolver
             )
         elif outcome == ACCUSED_FREED:
-            self._crowd_frees_accused(game_id, accused, result, random_resolver)
+            cls._crowd_frees_accused(game_id, accused, result, random_resolver)
         else:
-            self._modify_votes(game_id, accused, int(outcome))
+            cls._modify_votes(game_id, accused, int(outcome))
 
-        return True
+        return EffectResult()
 
+    @classmethod
     def _mob_kills_accused(
-        self,
+        cls,
         game_id: int,
         accused: Senator,
         target_popularity: int,
@@ -125,10 +129,18 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
         deaths += implicate_faction_members(
             game_id, faction_id, target_popularity, random_resolver
         )
+
+        game = Game.objects.get(id=game_id)
+        motion = get_voting_motion(game)
+        if motion:
+            motion.status = Motion.Status.ACCUSED_KILLED
+            motion.save(update_fields=["status"])
+
         conclude_special_major_prosecution(game_id, deaths)
 
+    @classmethod
     def _crowd_frees_accused(
-        self,
+        cls,
         game_id: int,
         accused: Senator,
         result: int,
@@ -150,23 +162,40 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
                 deaths.append(death_record(censor))
                 kill_senator(censor, CauseOfDeath.MOB)
 
+        game = Game.objects.get(id=game_id)
+        motion = get_voting_motion(game)
+        if motion:
+            motion.status = Motion.Status.ACCUSED_FREED
+            motion.save(update_fields=["status"])
+
         conclude_special_major_prosecution(game_id, deaths)
 
-    def _modify_votes(self, game_id: int, accused: Senator, votes: int) -> None:
+    @classmethod
+    def _modify_votes(cls, game_id: int, accused: Senator, votes: int) -> None:
 
-        game = Game.objects.get(id=game_id)
         if votes < 0:
-            game.votes_yea += abs(votes)
             outcome = f"added {pluralize(abs(votes), 'vote')} for conviction"
         elif votes > 0:
-            game.votes_nay += votes
             outcome = f"added {pluralize(votes, 'vote')} against conviction"
         else:
             outcome = "had no effect on the vote"
-        game.save()
 
-        accused.add_status_item(Senator.StatusItem.APPEALED_TO_PEOPLE)
-        accused.save()
+        # Store on the motion
+        motion = Motion.objects.filter(
+            game_id=game_id, status=Motion.Status.VOTING
+        ).first()
+        if motion:
+            if votes < 0:
+                motion.vote_modifiers["popular_appeal_yea"] = (
+                    motion.vote_modifiers.get("popular_appeal_yea", 0)
+                    + abs(votes)
+                )
+            elif votes > 0:
+                motion.vote_modifiers["popular_appeal_nay"] = (
+                    motion.vote_modifiers.get("popular_appeal_nay", 0) + votes
+                )
+            motion.add_senator_role(accused.id, Motion.SenatorRole.APPEALED_TO_PEOPLE)
+            motion.save(update_fields=["vote_modifiers", "senator_roles"])
 
         Log.create_object(
             game_id,

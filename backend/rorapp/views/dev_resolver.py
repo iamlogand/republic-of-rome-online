@@ -2,13 +2,13 @@ import json
 
 __test__ = False
 
-from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_http_methods
 
-from rorapp.helpers.resolver_cache import (
+from rorapp.views.decorators import require_test_endpoints
+from rorapp.views.helpers.hot.resolver_cache import (
     EMPTY_RESOLVER_STATE,
     _get_resolver_state,
     _resolver_cache_key,
@@ -26,14 +26,12 @@ def _is_valid_unit_number(v) -> bool:
 
 @csrf_exempt
 @require_http_methods(["GET", "DELETE"])
+@require_test_endpoints
 def test_resolver(request, game_id: int):
     """
     GET    — return the full resolver state (all queues)
     DELETE — clear everything
     """
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     cache_key = _resolver_cache_key(game_id)
 
     if request.method == "DELETE":
@@ -47,11 +45,9 @@ def test_resolver(request, game_id: int):
 
 @csrf_exempt
 @require_POST
+@require_test_endpoints
 def test_resolver_enqueue_dice(request, game_id: int):
     """POST — append one dice result (a single positive int) to the dice queue."""
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     try:
         data = json.loads(request.body)
         values = data["values"]
@@ -76,10 +72,8 @@ def test_resolver_enqueue_dice(request, game_id: int):
     return JsonResponse(state)
 
 
+@require_test_endpoints
 def _enqueue_casualty_order(request, game_id: int, field: str) -> JsonResponse:
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     try:
         data = json.loads(request.body)
         values = data["values"]
@@ -120,11 +114,9 @@ def test_resolver_enqueue_naval_casualties(request, game_id: int):
 
 @csrf_exempt
 @require_POST
+@require_test_endpoints
 def test_resolver_enqueue_chits(request, game_id: int):
     """POST — append one mortality-chits draw result (list of senator codes 1–30) to the queue."""
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     try:
         data = json.loads(request.body)
         values = data["values"]
@@ -153,11 +145,9 @@ def test_resolver_enqueue_chits(request, game_id: int):
 
 @csrf_exempt
 @require_POST
+@require_test_endpoints
 def test_resolver_enqueue_veteran(request, game_id: int):
     """POST — append one veteran selection (a single legion number 1–25) to the queue."""
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     try:
         data = json.loads(request.body)
         values = data["values"]
@@ -184,11 +174,9 @@ def test_resolver_enqueue_veteran(request, game_id: int):
 
 @csrf_exempt
 @require_http_methods(["DELETE"])
+@require_test_endpoints
 def test_resolver_dequeue(request, game_id: int, queue: str, index: int):
     """DELETE — remove one entry from the given queue by index."""
-    if not settings.TEST_ENDPOINTS_ENABLED:
-        return JsonResponse({}, status=403)
-
     field_map = {
         "dice": "dice_rolls",
         "land-casualties": "land_casualty_order",

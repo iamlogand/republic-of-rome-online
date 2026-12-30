@@ -24,7 +24,6 @@ Redis and SSL/TLS termination are handled at the application level rather than u
 ### Administrative interfaces
 
 - Django admin: api.roronline.com/admin
-- Browsable API: api.roronline.com/rorapp/api
 
 The frontend uses the `www` subdomain and the backend uses the `api` subdomain.
 

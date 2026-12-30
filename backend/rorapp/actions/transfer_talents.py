@@ -1,9 +1,9 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -11,8 +11,9 @@ class TransferTalentsAction(ActionBase):
     NAME = "Transfer talents"
     POSITION = 1
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -24,11 +25,8 @@ class TransferTalentsAction(ActionBase):
             total_talents = (
                 sum(
                     s.talents
-                    for s in game_state.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and not s.rebel
+                    for s in get_faction_senators(game_state.senators, faction.id)
+                    if not s.rebel
                     and not s.captive
                 )
                 + faction.treasury
@@ -42,97 +40,83 @@ class TransferTalentsAction(ActionBase):
                 return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            sender_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.faction
-                    and s.faction.id == faction.id
-                    and s.alive
-                    and not s.rebel
-                    and not s.captive
-                    and s.talents > 0
-                ],
-                key=lambda s: s.family_name,
-            )
-            sender_options = [
+        sender_senators = sorted(
+            [
+                s for s in get_faction_senators(snapshot.senators, faction.id)
+                if not s.rebel
+                and not s.captive
+                and s.talents > 0
+            ],
+            key=lambda s: s.family_name,
+        )
+        sender_options = [
+            senator_option(s, value=f"senator:{s.id}", signals={
+                "max_talents": s.talents,
+                "sender": s.id,
+            })
+            for s in sender_senators
+        ]
+        if faction.treasury > 0:
+            sender_options.append(
                 {
-                    "value": f"senator:{s.id}",
-                    "object_class": "senator",
-                    "id": s.id,
+                    "value": "Faction treasury",
+                    "name": "Faction treasury",
                     "signals": {
-                        "max_talents": s.talents,
-                        "sender": s.id,
+                        "max_talents": faction.treasury,
+                        "sender": "faction_treasury",
                     },
                 }
-                for s in sender_senators
-            ]
-            if faction.treasury > 0:
-                sender_options.append(
-                    {
-                        "value": "Faction treasury",
-                        "name": "Faction treasury",
-                        "signals": {
-                            "max_talents": faction.treasury,
-                            "sender": "faction_treasury",
-                        },
-                    }
-                )
-            recipient_senators = sorted(
-                [
-                    s
-                    for s in snapshot.senators
-                    if s.alive
-                    and not s.rebel
-                    and not s.captive
-                    and s.faction
-                    and s.faction.id != faction.id
-                ],
-                key=lambda x: x.name,
             )
+        recipient_senators = sorted(
+            [
+                s
+                for s in snapshot.senators
+                if s.alive
+                and not s.rebel
+                and not s.captive
+                and s.faction
+                and s.faction.id != faction.id
+            ],
+            key=lambda x: x.name,
+        )
 
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[
-                        {"type": "select", "name": "Sender", "options": sender_options},
-                        {
-                            "type": "select",
-                            "name": "Recipient",
-                            "group_by": "faction",
-                            "options": [
-                                {
-                                    "value": f"senator:{s.id}",
-                                    "object_class": "senator",
-                                    "id": s.id,
-                                }
-                                for s in recipient_senators
-                            ],
-                        },
-                        {
-                            "type": "number",
-                            "name": "Talents",
-                            "min": [1],
-                            "max": ["signal:max_talents"],
-                        },
-                    ],
-                )
-            ]
-        return []
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[
+                    {"type": "select", "name": "Sender", "options": sender_options},
+                    {
+                        "type": "select",
+                        "name": "Recipient",
+                        "group_by": "faction",
+                        "options": [
+                            senator_option(s, value=f"senator:{s.id}")
+                            for s in recipient_senators
+                        ],
+                    },
+                    {
+                        "type": "number",
+                        "name": "Talents",
+                        "min": [1],
+                        "max": ["signal:max_talents"],
+                    },
+                ],
+            )
+        ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
