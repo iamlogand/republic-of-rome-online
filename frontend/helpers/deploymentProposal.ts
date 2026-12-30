@@ -1,21 +1,7 @@
 import CombatCalculation, {
   CombatCalculationData,
 } from "@/classes/CombatCalculation"
-import Fleet from "@/classes/Fleet"
-import Legion from "@/classes/Legion"
 import PublicGameState from "@/classes/PublicGameState"
-import Senator from "@/classes/Senator"
-import War from "@/classes/War"
-
-interface ParsedProposal {
-  commander: Senator | null
-  war: War | null
-  legions: Legion[]
-  veteranLegions: Legion[]
-  fleets: Fleet[]
-  isDictator: boolean
-  masterOfHorse: Senator | null
-}
 
 export interface DeployedForces {
   legions: number
@@ -24,174 +10,72 @@ export interface DeployedForces {
 }
 
 /**
- * Parses unit names string (e.g., "I–V and VII" or "I, II and IV") into array of unit objects
- */
-function parseUnitNames<T extends Legion | Fleet>(
-  namesString: string,
-  availableUnits: T[],
-): T[] {
-  if (!namesString || namesString.trim() === "") {
-    return []
-  }
-
-  const groups = namesString.replace(/ and /g, ", ").split(", ")
-  const units: T[] = []
-
-  for (const group of groups) {
-    if (group.includes("–")) {
-      // Handle range (e.g., "I–V")
-      const [startName, endName] = group.split("–")
-      const startUnit = availableUnits.find((u) => u.name === startName.trim())
-      const endUnit = availableUnits.find((u) => u.name === endName.trim())
-
-      if (startUnit && endUnit) {
-        for (let num = startUnit.number; num <= endUnit.number; num++) {
-          const unit = availableUnits.find((u) => u.number === num)
-          if (unit && !units.includes(unit)) {
-            units.push(unit)
-          }
-        }
-      }
-    } else {
-      // Handle single name (e.g., "I")
-      const unit = availableUnits.find((u) => u.name === group.trim())
-      if (unit && !units.includes(unit)) {
-        units.push(unit)
-      }
-    }
-  }
-
-  return units
-}
-
-/**
- * Parses a deployment proposal string into structured data
- * Example formats:
- * "Deploy {commander} with command of {X} legion(s) ({names}) and {Y} fleet(s) ({names}) to the {war}"
- * "Deploy {X} legion(s) ({names}) and {Y} fleet(s) ({names}) to join {commander}' Campaign in the {war}"
- */
-function parseDeploymentProposal(
-  proposal: string,
-  publicGameState: PublicGameState,
-): ParsedProposal | null {
-  if (!proposal || !proposal.startsWith("Deploy ")) {
-    return null
-  }
-
-  // Try to match dictator format: "Deploy {dictator} and {master of horse} with command of"
-  const dictatorMatch = proposal.match(
-    /^Deploy (.+?) and (.+?) with command of/,
-  )
-
-  let commanderName: string | null = null
-  let masterOfHorseName: string | null = null
-
-  if (dictatorMatch) {
-    commanderName = dictatorMatch[1]
-    masterOfHorseName = dictatorMatch[2]
-  } else {
-    // Try standard format: "Deploy {commander} with command of"
-    const commanderMatch = proposal.match(/^Deploy (.+?) with command of/)
-    commanderName = commanderMatch ? commanderMatch[1] : null
-
-    // If not found, try proconsul format: "to join {commander}' Campaign in"
-    if (!commanderName) {
-      const proconsulMatch = proposal.match(/to join (.+?)(?:'|'s) Campaign in/)
-      commanderName = proconsulMatch ? proconsulMatch[1] : null
-    }
-  }
-
-  const findSenator = (name: string) =>
-    publicGameState.senators.find(
-      (s) => s.displayName === name || s.familyName === name,
-    ) || null
-
-  const commander = commanderName ? findSenator(commanderName) : null
-  const masterOfHorse = masterOfHorseName
-    ? findSenator(masterOfHorseName)
-    : null
-
-  // Try "to the {war}" format (new deployment)
-  let warMatch = proposal.match(/to the (.+)$/)
-  let warName = warMatch ? warMatch[1] : null
-
-  // If not found, try "in the {war}" format (proconsul)
-  if (!warName) {
-    warMatch = proposal.match(/in the (.+)$/)
-    warName = warMatch ? warMatch[1] : null
-  }
-
-  const war = warName
-    ? publicGameState.wars.find((w) => w.name === warName) || null
-    : null
-
-  let legions: Legion[] = []
-  let veteranLegions: Legion[] = []
-  const legionMatch = proposal.match(/(\d+) legions? \(([^)]+)\)(?: and)?/)
-  if (legionMatch) {
-    const legionNames = legionMatch[2]
-    const allLegions = parseUnitNames(legionNames, publicGameState.legions)
-    legions = allLegions.filter((l) => !l.veteran)
-    veteranLegions = allLegions.filter((l) => l.veteran)
-  }
-
-  let fleets: Fleet[] = []
-  const fleetMatch = proposal.match(/(\d+) fleets? \(([^)]+)\)/)
-  if (fleetMatch) {
-    const fleetNames = fleetMatch[2]
-    fleets = parseUnitNames(fleetNames, publicGameState.fleets)
-  }
-
-  return {
-    commander,
-    war,
-    legions,
-    veteranLegions,
-    fleets,
-    isDictator: masterOfHorse !== null,
-    masterOfHorse,
-  }
-}
-
-/**
- * Creates a CombatCalculation from a parsed deployment proposal.
- * Includes both the forces mentioned in the proposal AND any forces
- * already deployed (for proconsul deployments or commanderless campaigns).
+ * Creates a CombatCalculation from the current voting motion if it contains a
+ * deployment measure (deploy forces or reinforce proconsul). Includes both the
+ * forces being proposed AND any forces already deployed.
  */
 export function createProposalCalculation(
   publicGameState: PublicGameState,
 ): CombatCalculation | null {
-  const proposal = publicGameState.game?.currentProposal
-  if (!proposal || !proposal.startsWith("Deploy ")) {
-    return null
+  const votingMotion = publicGameState.motions.find(
+    (m) => m.status === "voting",
+  )
+  if (!votingMotion) return null
+
+  const deployMeasure = publicGameState.measures.find(
+    (m) =>
+      m.motion === votingMotion.id &&
+      (m.type === "deploy forces" || m.type === "reinforce proconsul"),
+  )
+  if (!deployMeasure) return null
+
+  let commanderId: number | null = null
+  let warId: number | null = null
+  let masterOfHorseId: number | null = null
+  const legionIds: number[] = (deployMeasure.parameters.legion_ids as number[]) ?? []
+  const fleetIds: number[] = (deployMeasure.parameters.fleet_ids as number[]) ?? []
+
+  if (deployMeasure.type === "deploy forces") {
+    commanderId = (deployMeasure.parameters.commander as number) ?? null
+    warId = (deployMeasure.parameters.war as number) ?? null
+    masterOfHorseId = (deployMeasure.parameters.master_of_horse as number) ?? null
+  } else {
+    // reinforce proconsul — look up commander and war via the campaign
+    const campaignId = deployMeasure.parameters.campaign as number | null
+    const campaign = publicGameState.campaigns.find((c) => c.id === campaignId)
+    if (!campaign) return null
+    commanderId = campaign.commander
+    warId = campaign.war
+    masterOfHorseId = campaign.masterOfHorse
   }
 
-  const parsed = parseDeploymentProposal(proposal, publicGameState)
-  if (!parsed) {
-    return null
-  }
-
-  // Get forces already deployed (proconsul or commanderless campaign)
-  const deployed = getDeployedForces(
-    publicGameState,
-    parsed.commander?.id || null,
-    parsed.war?.id || null,
+  const proposedLegions = publicGameState.legions.filter(
+    (l) => legionIds.includes(l.id) && !l.veteran,
+  )
+  const proposedVeteranLegions = publicGameState.legions.filter(
+    (l) => legionIds.includes(l.id) && l.veteran,
+  )
+  const proposedFleets = publicGameState.fleets.filter((f) =>
+    fleetIds.includes(f.id),
   )
 
-  const isNavalBattle = (parsed.war?.navalStrength ?? 0) > 0
+  const deployed = getDeployedForces(publicGameState, commanderId, warId)
+
+  const isNavalBattle =
+    (publicGameState.wars.find((w) => w.id === warId)?.navalStrength ?? 0) > 0
 
   const calculationData: CombatCalculationData = {
     id: "proposal",
     game: publicGameState.game!.id,
     name: "Current proposal",
-    commander: parsed.commander?.id || null,
-    war: parsed.war?.id || null,
+    commander: commanderId,
+    war: warId,
     land_battle: !isNavalBattle,
-    regular_legions: parsed.legions.length + deployed.legions,
-    veteran_legions: parsed.veteranLegions.length + deployed.veteranLegions,
-    fleets: parsed.fleets.length + deployed.fleets,
-    is_dictator: parsed.isDictator,
-    master_of_horse: parsed.masterOfHorse?.id ?? null,
+    regular_legions: proposedLegions.length + deployed.legions,
+    veteran_legions: proposedVeteranLegions.length + deployed.veteranLegions,
+    fleets: proposedFleets.length + deployed.fleets,
+    is_dictator: masterOfHorseId !== null,
+    master_of_horse: masterOfHorseId,
   }
 
   return new CombatCalculation(calculationData)

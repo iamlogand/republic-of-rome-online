@@ -1,5 +1,5 @@
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.helpers.deck import shuffle_card_into_top
+from rorapp.helpers.hot.deck import shuffle_card_into_top
 
 
 def test_shuffle_card_into_top_only_reorders_requested_top_cards():

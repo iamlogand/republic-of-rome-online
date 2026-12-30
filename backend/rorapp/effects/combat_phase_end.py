@@ -2,43 +2,49 @@ from collections import defaultdict
 from typing import List
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hrao import set_hrao
-from rorapp.helpers.revolt import rebel_unopposed
-from rorapp.helpers.rhodian_alliance import end_rhodian_alliance
-from rorapp.helpers.text import format_list
+from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
+from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.effects.helpers.hot.revolt import rebel_unopposed
+from rorapp.effects.helpers.cold.rhodian_alliance import end_rhodian_alliance
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 
 
 class CombatPhaseEndEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.COMBAT
             and game_state.game.sub_phase == Game.SubPhase.END
             and not rebel_unopposed(game_state)
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         game = Game.objects.get(id=game_id)
         wars = (
             War.objects.filter(game=game_id)
             .exclude(status=War.Status.DEFEATED)
             .order_by("id")
         )
-        campaigns = Campaign.objects.filter(game=game_id).select_related(
+        campaigns = Campaign.objects.filter(game=game_id, dissolved=False).select_related(
             "commander", "master_of_horse", "war"
         )
-        fleets = Fleet.objects.filter(game=game_id)
-        legions = Legion.objects.filter(game=game_id)
+        fleets = Fleet.objects.filter(game=game_id, destroyed=False)
+        legions = Legion.objects.filter(game=game_id, destroyed=False)
 
         unprosecuted_war_names: List[str] = []
 
         campaigns_by_war = defaultdict(list)
         for c in campaigns:
             # Only Rome's own forces prosecute a war, never a rebel army (1.10.9)
-            if not c.rebel_army:
+            if not is_rebel_army(c):
                 campaigns_by_war[c.war_id].append(c.id)
 
         for war in wars:
@@ -96,7 +102,7 @@ class CombatPhaseEndEffect(EffectBase):
             # Only a Commander who survives a non-victorious battle becomes a
             # Proconsul (1.10.8), so neither a land victor awaiting his
             # declaration nor a rebel marching on Rome does (1.11.3)
-            if campaign.land_victory or campaign.rebel_army:
+            if is_land_victory(campaign) or is_rebel_army(campaign):
                 continue
             commander = campaign.commander
             if commander and not commander.has_title(Senator.Title.PROCONSUL):
@@ -136,4 +142,4 @@ class CombatPhaseEndEffect(EffectBase):
         game.phase = Game.Phase.REVOLUTION
         game.sub_phase = Game.SubPhase.START
         game.save()
-        return True
+        return EffectResult()
