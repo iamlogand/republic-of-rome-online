@@ -9,10 +9,12 @@ def desert_to_primary_rebel(game_id: int) -> None:
     )
     rebel = revolt.primary_rebel
     assert rebel is not None
-    rebel_army = Campaign.objects.get(war=revolt, commander=rebel)
+    rebel_army = Campaign.objects.get(war=revolt, commander=rebel, dissolved=False)
 
     deserters = list(
-        Legion.objects.filter(game=game_id, veteran=True, allegiance__rebel=True)
+        Legion.objects.filter(
+            game=game_id, veteran=True, allegiance__rebel=True, destroyed=False
+        )
         .exclude(campaign=rebel_army)
         .order_by("number")
     )
@@ -23,12 +25,9 @@ def desert_to_primary_rebel(game_id: int) -> None:
     for legion in deserters:
         legion.campaign = rebel_army
     Legion.objects.bulk_update(deserters, ["campaign"])
-    Campaign.objects.filter(
-        id__in=deserted_campaign_ids,
-        commander__isnull=True,
-        legions__isnull=True,
-        fleets__isnull=True,
-    ).delete()
+    Campaign.objects.filter(id__in=deserted_campaign_ids, commander__isnull=True).exclude(
+        legions__destroyed=False
+    ).exclude(fleets__destroyed=False).update(dissolved=True)
 
     update_revolt_strength(revolt)
     Log.create_object(
