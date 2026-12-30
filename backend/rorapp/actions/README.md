@@ -23,7 +23,8 @@ class ContributeAction(ActionBase):
     NAME = "Contribute"
     POSITION = 2
 
-    def is_allowed(self, game_state, faction_id):
+    @classmethod
+    def is_allowed(cls, game_state, faction_id):
         faction = game_state.get_faction(faction_id)
         if (
             faction
@@ -35,20 +36,17 @@ class ContributeAction(ActionBase):
             return faction
         return None
 
-    def get_schema(self, snapshot, faction_id):
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
+    @classmethod
+    def get_schema(cls, snapshot, faction):
         senators = [s for s in snapshot.senators
                     if s.faction and s.faction.id == faction.id
                     and s.alive and s.talents > 0]
 
-        return [AvailableAction.objects.create(
+        return [AvailableAction(
             game=snapshot.game,
             faction=faction,
-            base_name=self.NAME,
-            position=self.POSITION,
+            base_name=cls.NAME,
+            position=cls.POSITION,
             field_descriptors=[
                 {
                     "type": "select",
@@ -68,7 +66,8 @@ class ContributeAction(ActionBase):
             ],
         )]
 
-    def execute(self, game_id, faction_id, selection, random_resolver):
+    @classmethod
+    def execute(cls, game_id, faction_id, selection, random_resolver):
         senator_id = selection["Contributor"]
         talents = int(selection["Talents"])
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=senator_id)
@@ -81,7 +80,7 @@ class ContributeAction(ActionBase):
         return ExecutionResult(True)
 ```
 
-`is_allowed` checks preconditions. `get_schema` builds the form — here a senator picker whose selection signals the max talent value to a number input. `execute` validates and applies the result.
+`is_allowed` checks preconditions. The caller gates on `is_allowed` and passes the resulting `Faction` to `get_schema`, which builds the form — here a senator picker whose selection signals the max talent value to a number input. `execute` validates and applies the result.
 
 ## Structure
 
@@ -98,19 +97,21 @@ Every action class implements three methods:
 
 Returns the `Faction` if the action is currently available to the player, `None` otherwise. This validates preconditions, not the player's specific input.
 
-The `game_state` parameter is a `GameStateSnapshot` — an object that loads all game data (senators, factions, wars, etc.) into memory once, so action methods can read state without repeated DB queries. It is created by `manage_actions()` in `meta/action_manager.py` and passed to both `is_allowed` and `get_schema` for every action and faction. `is_allowed` also accepts a `GameStateLive` (which queries the DB on each property access) for calls outside that flow; prefer the snapshot when available.
+The `game_state` parameter is a `GameStateSnapshot` — an object that loads all game data (senators, factions, wars, etc.) into memory once, so action methods can read state without repeated DB queries. It is passed to both `is_allowed` and `get_schema` for every action and faction.
 
 ### `get_schema()`
 
-Returns a list of `AvailableAction` objects. Returns `[]` if the action is not allowed. The `field_descriptors` field on each `AvailableAction` is a JSON array of field descriptors that drive the frontend form.
+Called only when `is_allowed()` has already returned a `Faction`. Receives that `Faction` directly (not a `faction_id`). Returns a list of `AvailableAction` objects (may still return `[]` if no valid options exist). The `field_descriptors` field on each `AvailableAction` is a JSON array of field descriptors that drive the frontend form.
 
 ### `execute()`
 
 Full signature:
 
 ```python
-def execute(self, game_id: int, faction_id: int, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
+def execute(cls, game_id: int, faction_id: int, snapshot: GameStateSnapshot, selection: Dict[str, Any], random_resolver: RandomResolver) -> ExecutionResult:
 ```
+
+`snapshot` is a fresh `GameStateSnapshot` created by the engine just before calling `execute()`. Use it instead of querying the DB directly when you need to read game state.
 
 `selection` keys match the `name` of each field descriptor (plus any `context` keys — see Context below). Re-validate inputs here — do not trust that the client submitted exactly what the field descriptors offered.
 
@@ -446,7 +447,7 @@ Conditions on a `boolean`, `calculation`, or `chance` field hide the entire fiel
 Use `context` to store data the action needs at execution time that the player did not supply. The frontend passes `context` back in the selection payload alongside field descriptor values.
 
 ```python
-AvailableAction.objects.create(
+AvailableAction(
     ...,
     field_descriptors=[],
     context={"target_faction_id": target_faction.id},
@@ -466,7 +467,7 @@ target_faction_id = selection.get("target_faction_id")
 ```python
 actions = []
 for target_faction in callable_factions:
-    actions.append(AvailableAction.objects.create(
+    actions.append(AvailableAction(
         ...,
         variant_name=f"Call {target_faction.display_name} to vote",
         context={"target_faction_id": target_faction.id},

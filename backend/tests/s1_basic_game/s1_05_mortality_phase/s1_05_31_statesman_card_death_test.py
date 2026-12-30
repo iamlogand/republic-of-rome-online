@@ -1,21 +1,26 @@
 import pytest
-from rorapp.helpers.kill_senator import kill_senator
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
+from rorapp.helpers.hot.game_data import get_senator_codes
 from rorapp.models import Faction, Game, Senator
 
 
 @pytest.mark.django_db
-def test_family_statesman_death_reverts_family_senator(basic_game: Game):
+def test_family_statesman_death_reverts_family_senator(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     senator = Senator.objects.get(game=game, family_name="Cornelius")
     senator.code = "1a"
     senator.statesman_name = "P. Cornelius Scipio Africanus"
     senator.military = 5
     senator.generation = 2
     senator.save()
+    resolver.mortality_chits = [[get_senator_codes(senator.code)[0]]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -28,9 +33,11 @@ def test_family_statesman_death_reverts_family_senator(basic_game: Game):
 
 
 @pytest.mark.django_db
-def test_family_statesman_faction_leader_death_retains_family_senator_in_faction(basic_game: Game):
+def test_family_statesman_faction_leader_death_retains_family_senator_in_faction(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     senator = Senator.objects.get(game=game, family_name="Cornelius")
     senator.code = "1a"
     senator.statesman_name = "P. Cornelius Scipio Africanus"
@@ -39,9 +46,10 @@ def test_family_statesman_faction_leader_death_retains_family_senator_in_faction
     senator.generation = 2
     senator.add_title(Senator.Title.FACTION_LEADER)
     senator.save()
+    resolver.mortality_chits = [[get_senator_codes(senator.code)[0]]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     senator.refresh_from_db()
@@ -53,9 +61,11 @@ def test_family_statesman_faction_leader_death_retains_family_senator_in_faction
 
 
 @pytest.mark.django_db
-def test_independent_statesman_death_removes_senator(basic_game: Game):
+def test_independent_statesman_death_removes_senator(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     faction: Faction = game.factions.get(position=1)
     senator = Senator.objects.create(
         game=game,
@@ -69,18 +79,21 @@ def test_independent_statesman_death_removes_senator(basic_game: Game):
         loyalty=7,
         influence=4,
     )
+    resolver.mortality_chits = [[get_senator_codes(senator.code)[0]]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     assert game.senators.filter(family_name="Flaminius").count() == 0
 
 
 @pytest.mark.django_db
-def test_independent_statesman_faction_leader_death_removes_senator(basic_game: Game):
+def test_independent_statesman_faction_leader_death_removes_senator(
+    mortality_game: Game, resolver: FakeRandomResolver
+):
     # Arrange
-    game = basic_game
+    game = mortality_game
     faction: Faction = game.factions.get(position=1)
     senator = Senator.objects.create(
         game=game,
@@ -96,9 +109,10 @@ def test_independent_statesman_faction_leader_death_removes_senator(basic_game: 
     )
     senator.add_title(Senator.Title.FACTION_LEADER)
     senator.save()
+    resolver.mortality_chits = [[get_senator_codes(senator.code)[0]]]
 
     # Act
-    kill_senator(senator)
+    tick(game.id, resolver)
 
     # Assert
     assert game.senators.filter(family_name="Flaminius").count() == 0
