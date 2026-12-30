@@ -9,6 +9,7 @@ from rorapp.actions.helpers.cold.tribune import (
     transfer_draft,
 )
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import unsubmitted_tribune_owner_ids
@@ -37,8 +38,15 @@ class PlayTribuneAction(ActionBase):
             Game.SubPhase.DICTATOR_ELECTION,
             Game.SubPhase.GOVERNOR_ELECTIONS,
             Game.SubPhase.OTHER_BUSINESS,
+            Game.SubPhase.ADJOURNMENT,
         }
         if game_state.game.sub_phase not in allowed_sub_phases:
+            return None
+
+        if (
+            game_state.game.sub_phase == Game.SubPhase.ADJOURNMENT
+            and not faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
+        ):
             return None
 
         if faction_id in unsubmitted_tribune_owner_ids(game_state.motions):
@@ -113,7 +121,11 @@ class PlayTribuneAction(ActionBase):
                 owner=faction,
                 proposed_via_tribune=True,
             )
-            message = "played a tribune to queue a motion."
+            message = (
+                "played a tribune to keep the Senate open."
+                if snapshot.game.sub_phase == Game.SubPhase.ADJOURNMENT
+                else "played a tribune to queue a motion."
+            )
 
         if provider is not None:
             message += f" This used {provider.display_name}'s free tribune."

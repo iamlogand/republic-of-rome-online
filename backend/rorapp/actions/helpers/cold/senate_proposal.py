@@ -41,7 +41,7 @@ def any_proposal_available(game_state) -> bool:
     if sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS:
         return governor_election_proposal_available(game_state)
 
-    if sub_phase == Game.SubPhase.OTHER_BUSINESS:
+    if sub_phase in (Game.SubPhase.OTHER_BUSINESS, Game.SubPhase.ADJOURNMENT):
         return (
             consul_for_life_proposal_available(game_state)
             or awarding_concession_proposal_available(game_state)
