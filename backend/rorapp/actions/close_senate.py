@@ -4,11 +4,12 @@ from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.senate_proposal import get_presiding_magistrate
 from rorapp.helpers.hot.active_motion import (
     has_active_proposal,
     unsubmitted_tribune_owner_ids,
 )
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.models import AvailableAction, Faction, Game, Log
 
 
 class CloseSenateAction(ActionBase):
@@ -58,12 +59,7 @@ class CloseSenateAction(ActionBase):
 
         game = Game.objects.get(id=game_id)
 
-        presiding_magistrate = None
-        for senator in Senator.objects.filter(game=game):
-            if senator.has_title(Senator.Title.PRESIDING_MAGISTRATE):
-                senator.remove_title(Senator.Title.PRESIDING_MAGISTRATE)
-                senator.save()
-                presiding_magistrate = senator
+        presiding_magistrate = get_presiding_magistrate(snapshot.senators)
         if presiding_magistrate is None:
             return ExecutionResult(False)
 
@@ -72,7 +68,7 @@ class CloseSenateAction(ActionBase):
             f"{presiding_magistrate.display_name}, the presiding magistrate, closed the Senate meeting.",
         )
 
-        game.sub_phase = Game.SubPhase.END
+        game.senate_adjourned = True
         game.save()
 
         return ExecutionResult(True)

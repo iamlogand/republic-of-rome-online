@@ -70,6 +70,14 @@ The senate may reject the alliance on the turn the card flips, since that is the
 
 ## Senate phase
 
+### Playing a tribune once the Senate is adjourned (rules 1.09.151, 1.09.6)
+
+"A Tribune can also be played immediately after the Presiding Magistrate adjourns the Senate" (1.09.151), to keep it open "in order to introduce a single proposal" (1.09.6). The implementation makes three decisions here:
+
+1. Every faction except the presiding magistrate's has to play a tribune or skip, even if it doesn't hold one. Otherwise the wait would reveal who does.
+2. The presiding magistrate doesn't get the floor back. Once the tribune's motion has been dealt with the Senate is adjourned again, and every other faction is asked again.
+3. The Senate is in session while a tribune keeps it open, so assassinations can be attempted, but not while the factions are deciding.
+
 ### Minimum force (rule 1.09.643)
 
 When a presiding magistrate wants to propose deploying forces or recalling forces that results in a commander fighting a war below minimum force, their consent is required. This raises the question of what happens when a commander doesn't give consent due to minimum force concerns.
