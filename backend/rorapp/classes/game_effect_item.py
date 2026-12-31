@@ -7,6 +7,7 @@ class GameEffect(Enum):
     DROUGHT = "drought"
     ENEMY_DESERTION = "enemy desertion"
     ENEMY_LEADER_DIES = "enemy leader dies"
+    EPIDEMIC = "epidemic"
     EVIL_OMENS = "evil omens"
     MANPOWER_SHORTAGE = "manpower shortage"
     MOB_VIOLENCE = "mob violence"

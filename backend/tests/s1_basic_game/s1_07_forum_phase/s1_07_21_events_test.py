@@ -1,3 +1,5 @@
+from typing import Callable
+
 import pytest
 
 from rorapp.actions.attempt_assassination import AttemptAssassinationAction
@@ -8,11 +10,13 @@ from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.effects.helpers.cold.handle_event import handle_storm_at_sea
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.hrao import set_hrao
+from rorapp.helpers.cold.provinces import province_static_fields
 from rorapp.helpers.hot.game_data import load_enemy_leaders
 from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
 from rorapp.models import (
@@ -986,6 +990,141 @@ def test_epidemic_does_not_promote_a_senator_who_dies_in_it(
     # Assert
     assert not game.logs.filter(text__startswith="Fabius").filter(
         text__endswith="became HRAO."
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_epidemic_stays_in_play_for_the_turn(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    resolver.dice_rolls = [7, 8]
+    resolver.mortality_chits = [["21"]]
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.EPIDEMIC) == 1
+
+
+def _make_proconsul(game: Game, senator: Senator) -> None:
+    senator.add_title(Senator.Title.PROCONSUL)
+    senator.location = "Italy"
+    senator.save()
+
+
+def _make_governor(game: Game, senator: Senator) -> None:
+    province = Province.objects.create(
+        game=game, name="Sicilia", developed=False, **province_static_fields("Sicilia")
+    )
+    assign_governor(province, senator)
+
+
+def _make_captive(game: Game, senator: Senator) -> None:
+    senator.captor = _create_war(game, "1st Punic War", fleet_support=0)
+    senator.location = "Italy"
+    senator.save()
+
+
+def _make_rebel(game: Game, senator: Senator) -> None:
+    senator.rebel = True
+    senator.location = "Italia"
+    senator.save()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "send_away", [_make_proconsul, _make_governor, _make_captive, _make_rebel]
+)
+def test_foreign_epidemic_kills_a_senator_away_from_rome(
+    basic_game: Game,
+    resolver: FakeRandomResolver,
+    send_away: Callable[[Game, Senator], None],
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    game.add_effect(GameEffect.EPIDEMIC)
+    game.save()
+    victim = game.senators.get(code="1")
+    send_away(game, victim)
+    resolver.dice_rolls = [7, 8]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    victim.refresh_from_db()
+    assert not victim.alive
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.EPIDEMIC) == 2
+    assert game.logs.filter(
+        text=f"{faction.display_name} drew epidemic. A foreign epidemic broke out."
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_foreign_epidemic_kills_only_the_first_senator_away_from_rome_that_is_drawn(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    game.add_effect(GameEffect.EPIDEMIC)
+    game.save()
+    in_rome = game.senators.get(code="2")
+    first_away = game.senators.get(code="5")
+    second_away = game.senators.get(code="1")
+    _make_proconsul(game, first_away)
+    _make_proconsul(game, second_away)
+    resolver.dice_rolls = [7, 8]
+    resolver.mortality_chits = [["2", "5", "1"]]
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    for senator in [in_rome, first_away, second_away]:
+        senator.refresh_from_db()
+    assert in_rome.alive
+    assert not first_away.alive
+    assert second_away.alive
+
+
+@pytest.mark.django_db
+def test_further_epidemics_are_foreign_epidemics(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    _setup_initiative_roll(game, faction)
+    game.add_effect(GameEffect.EPIDEMIC)
+    game.add_effect(GameEffect.EPIDEMIC)
+    game.save()
+    in_rome = game.senators.get(code="1")
+    resolver.dice_rolls = [7, 8]
+    resolver.mortality_chits = [["1"]]
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    in_rome.refresh_from_db()
+    assert in_rome.alive
+    game.refresh_from_db()
+    assert game.count_effect(GameEffect.EPIDEMIC) == 2
+    assert game.logs.filter(
+        text=f"{faction.display_name} drew epidemic. "
+        "A foreign epidemic broke out, but every senator survived."
     ).exists()
 
 

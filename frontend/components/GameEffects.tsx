@@ -52,6 +52,9 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
     label: (level) =>
       level === 1 ? "Enemy leader dies" : "Enemy sues for peace",
   },
+  epidemic: {
+    label: (level) => (level === 1 ? "Epidemic" : "Foreign epidemic"),
+  },
   "mob violence": {
     label: () => "Mob violence",
   },
