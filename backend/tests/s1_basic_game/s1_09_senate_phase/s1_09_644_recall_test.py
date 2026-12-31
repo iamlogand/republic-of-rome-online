@@ -1,25 +1,44 @@
 from typing import List
+
 import pytest
-from rorapp.actions.propose_recalling_forces import ProposeRecallingForcesAction
-from rorapp.classes.faction_status_item import FactionStatusItem
+
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.models import AvailableAction, Campaign, Fleet, Game, Legion, Senator, War
-from rorapp.effects.meta.effect_executor import execute_effects_and_manage_actions
+from rorapp.engine import run_measure_pipeline, tick
+from rorapp.game_state.game_state_projection import GameStateProjection
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.measures.meta.measure_validate_reasons import INVALID_CAMPAIGN
+from rorapp.measures.recall_forces import RecallForcesMeasure
+from rorapp.measures.replace_proconsul import ReplaceProconsulMeasure
+from rorapp.models import (
+    AvailableAction,
+    Campaign,
+    Fleet,
+    Game,
+    Legion,
+    Log,
+    Measure,
+    Motion,
+    Senator,
+    War,
+)
+from tests.helpers import complete_voting, create_test_motion
 
 
 def _setup_pass_recall_proposal(game: Game, proconsul: Senator, campaign: Campaign, war: War, legions: List[Legion]):
-    legion_numerals = ["I", "II", "III", "IV", "V"]
     game.refresh_from_db()
-    game.current_proposal = (
-        f"Recall {proconsul.display_name} and {len(legions)} legions "
-        f"({', '.join(legion_numerals[:len(legions)])}) from {campaign.display_name} in the {war.name}"
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [],
+            "recall_commander": True,
+        },
     )
-    game.votes_yea = 15
-    game.save()
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
-    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+    complete_voting(game)
+    tick(game.id, FakeRandomResolver())
 
 
 def _setup_replace(game: Game):
@@ -50,57 +69,71 @@ def _setup_replace(game: Game):
     return proconsul, field_consul, war
 
 
-def _setup_pass_replace_proposal(game: Game, proconsul: Senator, field_consul: Senator, war: War, recently_deployed: bool = False, recently_reinforced: bool = False) -> Campaign:
+def _setup_campaign_forces(game: Game, campaign: Campaign):
+    for number in range(1, 11):
+        Legion.objects.create(game=game, number=number, campaign=campaign)
+    for number in range(1, 6):
+        Fleet.objects.create(game=game, number=number, campaign=campaign)
+
+
+def _setup_pass_replace_proposal(
+    game: Game, proconsul: Senator, field_consul: Senator, war: War
+) -> Campaign:
     campaign = Campaign.objects.create(
         game=game,
         commander=proconsul,
         war=war,
-        recently_deployed=recently_deployed,
-        recently_reinforced=recently_reinforced,
+        recently_deployed=False,
     )
+    _setup_campaign_forces(game, campaign)
     game.refresh_from_db()
-    game.current_proposal = f"Replace {proconsul.display_name} with {field_consul.display_name} in the {war.name}"
-    game.votes_yea = 15
-    game.save()
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": field_consul.id,
+        },
+    )
+    complete_voting(game)
     resolver = FakeRandomResolver()
-    execute_effects_and_manage_actions(game.id, resolver)
+    tick(game.id, resolver)
     return campaign
 
 
 @pytest.mark.django_db
-def test_fleet_only_proconsul_cannot_be_left_without_fleets(
+def test_voted_recall_returns_proconsul_without_units_to_rome(
     proconsul_campaign: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = proconsul_campaign
     campaign = Campaign.objects.get(game=game)
-    war = campaign.war
-    war.naval_strength = 10
-    war.save()
-    fleet = Fleet.objects.create(game=game, number=1, campaign=campaign)
-    faction = game.factions.get(position=1)
+    proconsul = Senator.objects.get(game=game, family_name="Julius")
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "legion_ids": [],
+            "fleet_ids": [],
+            "recall_commander": True,
+        },
+    )
+    complete_voting(game)
 
     # Act
-    result = ProposeRecallingForcesAction().execute(
-        game_id=game.id,
-        faction_id=faction.id,
-        selection={
-            "Campaign": str(campaign.id),
-            "Fleets": [str(fleet.id)],
-            "Recall commander": False,
-        },
-        random_resolver=resolver,
-    )
+    tick(game.id, resolver)
 
     # Assert
-    assert not result.success
-    assert result.message == (
-        "A minimum of 1 fleet must remain for the naval battle. "
-        "Leave at least 1 fleet or recall all forces."
-    )
+    proconsul.refresh_from_db()
+    assert proconsul.location == "Rome"
+    assert not proconsul.has_title(Senator.Title.PROCONSUL)
+    assert not Campaign.objects.filter(id=campaign.id, dissolved=False).exists()
+    assert Log.objects.filter(
+        game=game, text=f"{proconsul.display_name} returned to Rome."
+    ).exists()
 
 
 @pytest.mark.django_db
@@ -172,18 +205,22 @@ def test_senate_ends_when_presiding_magistrate_replaces_proconsul(proconsul_camp
     proconsul.add_title(Senator.Title.PRIOR_CONSUL)
     proconsul.save()
     presiding_magistrate = Senator.objects.get(game=game, family_name="Cornelius")
-    game.current_proposal = (
-        f"Replace {proconsul.display_name} with {presiding_magistrate.display_name} "
-        f"in the {campaign.war.name}"
+    _setup_campaign_forces(game, campaign)
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": presiding_magistrate.id,
+        },
     )
-    game.votes_yea = 15
-    game.save()
-    for faction in game.factions.all():
-        faction.add_status_item(FactionStatusItem.DONE)
-        faction.save()
+    complete_voting(game)
+    resolver = FakeRandomResolver()
+    resolver.dice_rolls = [18]
 
     # Act
-    execute_effects_and_manage_actions(game.id, FakeRandomResolver())
+    tick(game.id, resolver)
 
     # Assert
     game.refresh_from_db()
@@ -213,10 +250,19 @@ def test_recently_deployed_proconsul_cannot_be_replaced(senate_game: Game):
     game = senate_game
     proconsul, field_consul, war = _setup_replace(game)
 
+    campaign = Campaign.objects.create(
+        game=game, commander=proconsul, war=war, recently_deployed=True
+    )
+    _setup_campaign_forces(game, campaign)
+
     # Act
-    campaign = _setup_pass_replace_proposal(game, proconsul, field_consul, war, recently_deployed=True)
+    errors = ReplaceProconsulMeasure.validate(
+        GameStateProjection(GameStateSnapshot(game.id)),
+        {"campaign": campaign.id, "new_commander": field_consul.id},
+    )
 
     # Assert
+    assert INVALID_CAMPAIGN in errors
     campaign.refresh_from_db()
     assert campaign.commander_id == proconsul.id
 
@@ -227,10 +273,23 @@ def test_recently_reinforced_proconsul_cannot_be_replaced(senate_game: Game):
     game = senate_game
     proconsul, field_consul, war = _setup_replace(game)
 
+    campaign = Campaign.objects.create(
+        game=game,
+        commander=proconsul,
+        war=war,
+        recently_deployed=False,
+        recently_reinforced=True,
+    )
+    _setup_campaign_forces(game, campaign)
+
     # Act
-    campaign = _setup_pass_replace_proposal(game, proconsul, field_consul, war, recently_reinforced=True)
+    errors = ReplaceProconsulMeasure.validate(
+        GameStateProjection(GameStateSnapshot(game.id)),
+        {"campaign": campaign.id, "new_commander": field_consul.id},
+    )
 
     # Assert
+    assert INVALID_CAMPAIGN in errors
     campaign.refresh_from_db()
     assert campaign.commander_id == proconsul.id
 
@@ -267,8 +326,224 @@ def test_replace_proconsul_not_available_when_commander_is_not_proconsul(senate_
     )
 
     # Act
-    execute_effects_and_manage_actions(game.id)
+    tick(game.id)
 
     # Assert
     action_names = [a.base_name for a in AvailableAction.objects.filter(game=game)]
     assert "Propose replacing proconsul" not in action_names
+
+
+@pytest.mark.django_db
+def test_fleet_only_proconsul_cannot_be_left_without_fleets(
+    proconsul_campaign: Game,
+):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    war = campaign.war
+    war.naval_strength = 10
+    war.save()
+    fleet = Fleet.objects.create(
+        game=game, number=1, campaign=campaign, recently_raised=False
+    )
+
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    errors = RecallForcesMeasure.validate(
+        projection,
+        {
+            "campaign": campaign.id,
+            "recall_commander": False,
+            "legion_ids": [],
+            "fleet_ids": [fleet.id],
+        },
+    )
+
+    # Assert
+    assert len(errors) > 0
+
+
+@pytest.mark.django_db
+def test_empty_recall_selection_only_accepts_commander_without_units(
+    proconsul_campaign: Game,
+):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    Legion.objects.create(
+        game=game, number=1, campaign=campaign, recently_raised=False
+    )
+
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    errors = RecallForcesMeasure.validate(
+        projection,
+        {
+            "campaign": campaign.id,
+            "recall_commander": False,
+            "legion_ids": [],
+            "fleet_ids": [],
+        },
+    )
+
+    # Assert
+    assert len(errors) > 0
+
+
+@pytest.mark.django_db
+def test_commanderless_land_force_can_be_partially_recalled(
+    proconsul_campaign: Game,
+):
+    # Arrange
+    game = proconsul_campaign
+    war = War.objects.get(game=game, name="1st Punic War")
+    war.fleet_support = 0
+    war.save()
+    commanderless_campaign = Campaign.objects.create(
+        game=game, war=war, commander=None, recently_deployed=False, recently_reinforced=False
+    )
+    legions = [
+        Legion.objects.create(
+            game=game, number=i, campaign=commanderless_campaign, recently_raised=False
+        )
+        for i in range(1, 6)
+    ]
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    errors = RecallForcesMeasure.validate(
+        projection,
+        {
+            "campaign": commanderless_campaign.id,
+            "recall_commander": False,
+            "legion_ids": [legions[0].id, legions[1].id],
+            "fleet_ids": [],
+        },
+    )
+
+    # Assert
+    assert len(errors) == 0
+
+
+@pytest.mark.django_db
+def test_replacement_requests_consent_only_below_minimum_force(
+    proconsul_campaign: Game,
+):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    war = campaign.war
+    war.fleet_support = 0
+    war.save()
+    legions = [
+        Legion.objects.create(
+            game=game, number=i, campaign=campaign, recently_raised=False
+        )
+        for i in range(1, 16)
+    ]
+    assert campaign.commander is not None
+    assert campaign.commander.faction_id is not None
+    faction = game.factions.exclude(id=campaign.commander.faction_id).first()
+    assert faction is not None
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=faction,
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "recall_commander": False,
+            "legion_ids": [legions[0].id],
+            "fleet_ids": [],
+        },
+    )
+
+    # Act
+    run_measure_pipeline(motion)
+
+    # Assert
+    measure = motion.measures.first()
+    assert measure is not None
+    assert not GameStateSnapshot(motion.game_id).consent_requirements[measure.id]
+
+
+@pytest.mark.django_db
+def test_recall_below_minimum_requests_consent(
+    proconsul_campaign: Game,
+):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    war = campaign.war
+    war.fleet_support = 0
+    war.save()
+    legions = [
+        Legion.objects.create(
+            game=game, number=i, campaign=campaign, recently_raised=False
+        )
+        for i in range(1, 6)
+    ]
+    assert campaign.commander is not None
+    assert campaign.commander.faction_id is not None
+    faction = game.factions.exclude(id=campaign.commander.faction_id).first()
+    assert faction is not None
+    motion = Motion.objects.create(
+        game=game,
+        status=Motion.Status.BUILDING,
+        turn=game.turn,
+        owner=faction,
+    )
+    Measure.objects.create(
+        motion=motion,
+        type=Measure.Type.RECALL_FORCES,
+        parameters={
+            "campaign": campaign.id,
+            "recall_commander": False,
+            "legion_ids": [legions[0].id, legions[1].id, legions[2].id],
+            "fleet_ids": [],
+        },
+    )
+
+    # Act
+    run_measure_pipeline(motion)
+
+    # Assert
+    measure = motion.measures.first()
+    assert measure is not None
+    proconsul = Senator.objects.get(game=game, family_name="Julius")
+    assert GameStateSnapshot(motion.game_id).consent_requirements[measure.id] == (proconsul.id,)
+
+
+@pytest.mark.django_db
+def test_replacement_rejects_missing_fleet_support(proconsul_campaign: Game):
+    # Arrange
+    game = proconsul_campaign
+    campaign = Campaign.objects.get(game=game)
+    # War needs fleet support (fleet_support=5 by default) but no fleets are assigned
+    legions = [
+        Legion.objects.create(
+            game=game, number=i, campaign=campaign, recently_raised=False
+        )
+        for i in range(1, 6)
+    ]
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    errors = RecallForcesMeasure.validate(
+        projection,
+        {
+            "campaign": campaign.id,
+            "recall_commander": False,
+            "legion_ids": [legions[0].id],
+            "fleet_ids": [],
+        },
+    )
+
+    # Assert
+    assert len(errors) > 0

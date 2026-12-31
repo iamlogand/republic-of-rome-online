@@ -14,3 +14,4 @@ class EnemyLeader(models.Model):
     disaster_number = models.IntegerField()
     standoff_number = models.IntegerField()
     active = models.BooleanField(default=False)
+    dead = models.BooleanField(default=False)

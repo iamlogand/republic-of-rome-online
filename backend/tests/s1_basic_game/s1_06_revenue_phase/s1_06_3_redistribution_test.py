@@ -1,7 +1,9 @@
 import pytest
+from rorapp.actions.contribute import ContributeAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.actions.transfer_talents import TransferTalentsAction
 from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import execute_action, submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Faction, Game, Senator
 
@@ -40,8 +42,8 @@ def test_redistribute_talents_rebalances_senators_and_treasury(
     }
 
     # Act
-    result = RedistributeTalentsAction().execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = submit_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -70,8 +72,8 @@ def test_redistribute_talents_rejected_when_total_does_not_match(
     }
 
     # Act
-    result = RedistributeTalentsAction().execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = execute_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -94,8 +96,8 @@ def test_redistribute_talents_rejected_when_value_is_negative(
     }
 
     # Act
-    result = RedistributeTalentsAction().execute(
-        basic_game.id, faction.id, {"Allocation": allocation}, resolver
+    result = execute_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -118,9 +120,10 @@ def test_transfer_talents_cross_faction_succeeds(
     assert other_senator is not None
 
     # Act
-    result = TransferTalentsAction().execute(
+    result = submit_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{own_senator.id}",
             "Recipient": f"senator:{other_senator.id}",
@@ -149,9 +152,10 @@ def test_transfer_talents_to_own_senator_rejected(
     snapshot = GameStateSnapshot(basic_game.id)
 
     # Act
-    result = TransferTalentsAction().execute(
+    result = execute_action(
         basic_game.id,
         faction.id,
+        "Transfer talents",
         {
             "Sender": f"senator:{senators[0].id}",
             "Recipient": f"senator:{senators[1].id}",
@@ -163,9 +167,121 @@ def test_transfer_talents_to_own_senator_rejected(
     # Assert
     assert not result.success
 
-    schemas = TransferTalentsAction().get_schema(snapshot, faction.id)
+    schemas = TransferTalentsAction.get_schema(snapshot, faction)
     assert len(schemas) == 1
     recipient_field = next(f for f in schemas[0].field_descriptors if f["name"] == "Recipient")
     recipient_ids = [opt["id"] for opt in recipient_field["options"] if "id" in opt]
     own_senator_ids = [s.id for s in senators]
     assert not any(rid in own_senator_ids for rid in recipient_ids)
+
+
+def _make_rebel(senator: Senator) -> None:
+    senator.rebel = True
+    senator.save()
+
+
+@pytest.mark.django_db
+def test_redistribution_leaves_a_rebel_treasury_alone(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    faction = _setup_redistribution(basic_game)
+    senators = list(
+        Senator.objects.filter(game=basic_game, faction=faction).order_by("id")
+    )
+    rebel = Senator.objects.get(game=basic_game, faction=faction, talents=5)
+    _make_rebel(rebel)
+    loyal = next(s for s in senators if s.talents == 2)
+    allocation = {f"senator:{loyal.id}": 0, "faction_treasury": 5}
+
+    # Act
+    result = submit_action(
+        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
+    )
+
+    # Assert
+    assert result.success
+    rebel.refresh_from_db()
+    faction.refresh_from_db()
+    assert rebel.talents == 5
+    assert faction.treasury == 5
+
+
+@pytest.mark.django_db
+def test_rebel_may_not_transfer_talents(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    faction = _setup_redistribution(basic_game)
+    rebel = Senator.objects.get(game=basic_game, faction=faction, talents=5)
+    _make_rebel(rebel)
+    other_senator = Senator.objects.filter(
+        game=basic_game, faction__position=2
+    ).first()
+    assert other_senator is not None
+
+    # Act
+    result = execute_action(
+        basic_game.id,
+        faction.id,
+        "Transfer talents",
+        {
+            "Sender": f"senator:{rebel.id}",
+            "Recipient": f"senator:{other_senator.id}",
+            "Talents": 3,
+        },
+        resolver,
+    )
+
+    # Assert
+    assert not result.success
+    rebel.refresh_from_db()
+    assert rebel.talents == 5
+
+
+@pytest.mark.django_db
+def test_rebel_may_not_receive_talents(
+    basic_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    faction = _setup_redistribution(basic_game)
+    own_senator = Senator.objects.get(game=basic_game, faction=faction, talents=5)
+    rebel = Senator.objects.filter(game=basic_game, faction__position=2).first()
+    assert rebel is not None
+    _make_rebel(rebel)
+
+    # Act
+    result = execute_action(
+        basic_game.id,
+        faction.id,
+        "Transfer talents",
+        {
+            "Sender": f"senator:{own_senator.id}",
+            "Recipient": f"senator:{rebel.id}",
+            "Talents": 3,
+        },
+        resolver,
+    )
+
+    # Assert
+    assert not result.success
+    rebel.refresh_from_db()
+    assert rebel.talents == 0
+
+
+@pytest.mark.django_db
+def test_rebel_may_not_contribute(basic_game: Game, resolver: FakeRandomResolver):
+    # Arrange
+    faction = _setup_redistribution(basic_game)
+    rebel = Senator.objects.get(game=basic_game, faction=faction, talents=5)
+    _make_rebel(rebel)
+
+    # Act
+    result = execute_action(
+        basic_game.id, faction.id, "Contribute", {"Contributor": rebel.id, "Talents": 5}, resolver
+    )
+
+    # Assert
+    assert not result.success
+    rebel.refresh_from_db()
+    assert rebel.talents == 5

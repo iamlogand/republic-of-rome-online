@@ -2,15 +2,13 @@ from typing import Any, Dict, List, Optional
 
 from django.utils.timezone import now
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import get_senator_codes
-from rorapp.helpers.kill_senator import CauseOfDeath, kill_senators
-from rorapp.helpers.text import format_list
+from rorapp.helpers.hot.game_data import get_senator_codes
+from rorapp.helpers.cold.kill_senator import CauseOfDeath, kill_senators
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -108,8 +106,9 @@ class GiveSpeechAction(ActionBase):
     NAME = "Give speech"
     POSITION = 1
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         if not (
             game_state.game.phase == Game.Phase.POPULATION
@@ -131,26 +130,27 @@ class GiveSpeechAction(ActionBase):
         )
         return faction if hrao else None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            return [
-                AvailableAction.objects.create(
-                    game=snapshot.game,
-                    faction=faction,
-                    base_name=self.NAME,
-                    position=self.POSITION,
-                    field_descriptors=[],
-                )
-            ]
-        return []
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[],
+            )
+        ]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -221,8 +221,10 @@ class GiveSpeechAction(ActionBase):
         Log.create_object(game_id, message)
 
         # Kill mob victims
+        game.save()
         kill_senators(mob_victims, CauseOfDeath.MOB)
 
+        game.refresh_from_db()
         game.phase = Game.Phase.SENATE
         game.sub_phase = Game.SubPhase.START
         game.save()

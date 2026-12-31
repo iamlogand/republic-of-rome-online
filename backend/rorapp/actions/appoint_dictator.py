@@ -1,21 +1,24 @@
 from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.dictator_appointment import appoint_dictator
-from rorapp.helpers.dictator_candidates import get_eligible_dictator_candidates
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.helpers.hot.active_motion import has_active_proposal
+from rorapp.helpers.hot.measure import canonical_parameters
+from rorapp.helpers.hot.faction_senators import get_faction_senators
+from rorapp.helpers.cold.dictator_appointment import appoint_dictator
+from rorapp.actions.helpers.hot.senator_options import senator_option
+from rorapp.helpers.hot.dictator_candidates import get_eligible_dictator_candidates
+from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Senator
 
 
 class AppointDictatorAction(ActionBase):
     NAME = "Appoint Dictator"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -23,64 +26,54 @@ class AppointDictatorAction(ActionBase):
         if not (
             game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
+            and not has_active_proposal(game_state.motions)
         ):
             return None
         if faction.has_status_item(FactionStatusItem.SKIPPED):
             return None
+        if faction.has_status_item(FactionStatusItem.DONE):
+            return None
         # Faction must control at least one consul senator
         has_consul = any(
-            s
-            for s in game_state.senators
-            if s.faction
-            and s.faction.id == faction.id
-            and (
-                s.has_title(Senator.Title.ROME_CONSUL)
-                or s.has_title(Senator.Title.FIELD_CONSUL)
-            )
+            s for s in get_faction_senators(game_state.senators, faction.id)
+            if s.has_title(Senator.Title.ROME_CONSUL)
+            or s.has_title(Senator.Title.FIELD_CONSUL)
         )
         if not has_consul:
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
 
-        defeated_names = set()
-        for proposal in snapshot.game.defeated_proposals:
-            if proposal.startswith("Appoint Dictator "):
-                defeated_names.add(proposal[len("Appoint Dictator ") :])
+        defeated_senator_ids = set()
+        for m in snapshot.defeated_measures:
+            if m.type == Measure.Type.ELECT_DICTATOR:
+                sid = canonical_parameters(m).get("senator")
+                if sid is not None:
+                    defeated_senator_ids.add(sid)
 
         all_candidates = get_eligible_dictator_candidates(snapshot.senators)
         candidate_senators = sorted(
-            [s for s in all_candidates if s.display_name not in defeated_names],
+            [s for s in all_candidates if s.id not in defeated_senator_ids],
             key=lambda s: s.family_name,
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
                         "name": "Dictator",
                         "group_by": "faction",
                         "options": [
-                            {
-                                "value": s.id,
-                                "object_class": "senator",
-                                "id": s.id,
-                            }
+                            senator_option(s)
                             for s in candidate_senators
                         ],
                     }
@@ -88,28 +81,21 @@ class AppointDictatorAction(ActionBase):
             )
         ]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
         game = Game.objects.get(id=game_id)
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, alive=True))
-        senator_id = selection["Dictator"]
-        nominee = Senator.objects.get(id=senator_id)
-
-        # If this faction already nominated someone, clear that pick so we treat this as a fresh nomination
-        if faction.has_status_item(FactionStatusItem.DONE):
-            for s in senators:
-                if s.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR):
-                    s.remove_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
-                    s.save()
-                    break
-            faction.remove_status_item(FactionStatusItem.DONE)
-            faction.save()
+        senator_id = int(selection["Dictator"])
+        nominee = next(s for s in senators if s.id == senator_id)
 
         if nominee.has_status_item(Senator.StatusItem.SUGGESTED_DICTATOR):
             # Other consul already suggested this senator — both consuls agree → appoint
@@ -162,7 +148,6 @@ class AppointDictatorAction(ActionBase):
                 f.remove_status_item(FactionStatusItem.SKIPPED)
             Faction.objects.bulk_update(factions, ["status_items"])
             game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
-            game.clear_senate_sub_phase_proposals()
             game.save()
             return ExecutionResult(True)
 

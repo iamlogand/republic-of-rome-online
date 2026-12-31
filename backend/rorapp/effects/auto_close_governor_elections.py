@@ -1,0 +1,39 @@
+from rorapp.classes.random_resolver import RandomResolver
+from rorapp.effects.meta.base import EffectBase, EffectResult
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.active_motion import (
+    any_faction_called_to_vote,
+    has_active_proposal,
+)
+from rorapp.helpers.hot.governor_election import (
+    governor_candidates,
+    nominatable_provinces,
+)
+from rorapp.models import Game
+
+
+class AutoCloseGovernorElectionsEffect(EffectBase):
+    PRIORITY = 10
+
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
+        return (
+            game_state.game.phase == Game.Phase.SENATE
+            and game_state.game.sub_phase == Game.SubPhase.GOVERNOR_ELECTIONS
+            and not has_active_proposal(game_state.motions)
+            and not any_faction_called_to_vote(game_state.motions)
+            and not nominatable_provinces(
+                game_state.provinces,
+                governor_candidates(game_state.senators, game_state.motions),
+                game_state.defeated_measures,
+            )
+        )
+
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
+        game = Game.objects.get(id=game_id)
+        game.sub_phase = Game.SubPhase.OTHER_BUSINESS
+        game.save()
+        return EffectResult()

@@ -6,7 +6,7 @@ type EffectFormatter = {
 const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   "evil omens": {
     label: (level) => (level === 1 ? "Evil omens" : `Evil omens ×${level}`),
-    annotation: (level) => "Harder military campaigns, easier persuasions",
+    annotation: (_level) => "Harder military campaigns, easier persuasions",
   },
   "allied desertion": {
     label: (level) =>
@@ -54,6 +54,13 @@ const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   },
   "mob violence": {
     label: () => "Mob violence",
+  },
+  "rhodian alliance": {
+    label: (level) =>
+      level === 1
+        ? "Rhodian maritime alliance"
+        : "Increased Rhodian involvement",
+    annotation: () => "Fleets return to Rhodes when the allied war is defeated",
   },
   "natural disaster": {
     label: (level) =>

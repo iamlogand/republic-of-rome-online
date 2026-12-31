@@ -1,12 +1,11 @@
 from typing import Any, Dict, List, Optional
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.game_data import get_senator_codes, load_senators, load_statesmen
-from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.helpers.hot.game_data import get_senator_codes, load_senators, load_statesmen
+from rorapp.models import AvailableAction, Faction, Game, Legion, Log, Senator, War
 
 _STATESMAN_PREFIX = "statesman:"
 
@@ -15,8 +14,9 @@ class PlayStatesmanAction(ActionBase):
     NAME = "Play statesman"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -42,14 +42,10 @@ class PlayStatesmanAction(ActionBase):
 
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         statesman_cards = faction.get_cards_by_prefix(_STATESMAN_PREFIX)
 
         statesmen_dict = load_statesmen()
@@ -69,7 +65,7 @@ class PlayStatesmanAction(ActionBase):
                 and s.family
                 and s.alive
                 and s.faction
-                and s.faction.id != faction_id
+                and s.faction.id != faction.id
                 for s in snapshot.senators
             ):
                 continue
@@ -84,11 +80,11 @@ class PlayStatesmanAction(ActionBase):
             return []
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
@@ -99,10 +95,12 @@ class PlayStatesmanAction(ActionBase):
             )
         ]
 
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -146,6 +144,14 @@ class PlayStatesmanAction(ActionBase):
             senator.popularity = max(senator.popularity, statesman_data["popularity"])
             senator.faction = faction
             senator.save()
+            # The rebel's Military rating is part of his revolt's strength (1.11.37)
+            revolt = senator.revolts.exclude(status=War.Status.DEFEATED).first()
+            if revolt:
+                legions = Legion.objects.filter(campaign__commander=senator, destroyed=False)
+                revolt.land_strength = force_strength(
+                    sum(l.strength for l in legions), senator.military
+                )
+                revolt.save(update_fields=["land_strength"])
             Log.create_object(
                 game_id=game_id,
                 text=f"{outgoing_display_name} of {faction.display_name} became known as {senator.display_name}.",

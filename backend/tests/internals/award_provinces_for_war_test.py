@@ -1,6 +1,6 @@
 import pytest
 
-from rorapp.helpers.provinces import award_provinces_for_war
+from rorapp.helpers.cold.provinces import award_provinces_for_war
 from rorapp.models import Game, Log, Province, War
 
 

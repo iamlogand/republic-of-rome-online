@@ -1,10 +1,13 @@
-from typing import Any, Dict, Optional, List
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
-from rorapp.classes.faction_status_item import FactionStatusItem
+from typing import Any, Dict, List, Optional
+
+from rorapp.actions.helpers.cold.senate_proposal import faction_can_propose
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.active_motion import (
+    has_active_proposal,
+    unsubmitted_tribune_owner_ids,
+)
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -12,8 +15,9 @@ class CloseSenateAction(ActionBase):
     NAME = "Close Senate"
     POSITION = 100
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
 
         faction = game_state.get_faction(faction_id)
@@ -21,50 +25,33 @@ class CloseSenateAction(ActionBase):
             faction
             and game_state.game.phase == Game.Phase.SENATE
             and game_state.game.sub_phase == Game.SubPhase.OTHER_BUSINESS
-            and (
-                game_state.game.current_proposal is None
-                or game_state.game.current_proposal == ""
-            )
-            and any(
-                s
-                for s in game_state.senators
-                if s.faction
-                and s.faction.id == faction.id
-                and s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
-            )
-            and not any(
-                s
-                for s in game_state.senators
-                if s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
-            )
-            and not any(
-                f
-                for f in game_state.factions
-                if f.has_status_item(FactionStatusItem.PLAYED_TRIBUNE)
-            )
+            and not has_active_proposal(game_state.motions)
+            and faction_can_propose(game_state, faction)
+            and not unsubmitted_tribune_owner_ids(game_state.motions)
         ):
             return faction
         return None
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
 
-        faction = self.is_allowed(snapshot, faction_id)
-        if faction:
-            return [AvailableAction.objects.create(
-                game=snapshot.game,
-                faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
-                field_descriptors=[],
-            )]
-        return []
+        return [AvailableAction(
+            game=snapshot.game,
+            faction=faction,
+            base_name=cls.NAME,
+            position=cls.POSITION,
+            field_descriptors=[],
+        )]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

@@ -47,7 +47,7 @@ The checklist below tracks implementation of the **early republic scenario** —
     - [x] Active war cost
     - [x] Land bill cost
     - [x] Unit maintenance cost
-  - [ ] Returning governors
+  - [x] Returning governors
 - [ ] Forum phase
   - [x] Passage of time
   - [ ] Events
@@ -64,7 +64,7 @@ The checklist below tracks implementation of the **early republic scenario** —
     - [x] Natural disaster
     - [x] New alliance
     - [ ] Refuge
-    - [ ] Rhodian maritime alliance
+    - [x] Rhodian maritime alliance
     - [x] Storm at sea
     - [ ] Trial of Verres
   - [x] New senator
@@ -109,7 +109,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [x] Proposal via tribune
   - [x] Veto via tribune
   - [x] Consul election
-  - [ ] Automatic appointment of consuls
+  - [x] Automatic appointment of consuls
   - [x] Consul roles
   - [x] Outgoing officers
   - [x] Appoint Dictator
@@ -119,8 +119,8 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [x] Automatic appointment of censor
   - [x] Prosecution
   - [x] Popular appeal
-  - [ ] Governor election
-  - [ ] Governor recall
+  - [x] Governor election
+  - [x] Governor recall
   - [x] Award concessions
   - [x] Pass land bill
   - [x] Repeal land bill

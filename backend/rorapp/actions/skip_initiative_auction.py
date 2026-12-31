@@ -1,0 +1,56 @@
+from typing import Any, Dict, Optional, List
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
+from rorapp.classes.random_resolver import RandomResolver
+from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.models import AvailableAction, Faction, Game
+
+
+class SkipInitiativeAuctionAction(ActionBase):
+    NAME = "Skip"
+    POSITION = 101
+
+    @classmethod
+    def is_allowed(
+        cls, game_state: GameStateSnapshot, faction_id: int
+    ) -> Optional[Faction]:
+        faction = game_state.get_faction(faction_id)
+        if (
+            faction
+            and game_state.game.phase == Game.Phase.FORUM
+            and game_state.game.sub_phase == Game.SubPhase.INITIATIVE_AUCTION
+            and faction.has_status_item(FactionStatusItem.CURRENT_BIDDER)
+        ):
+            return faction
+        return None
+
+    @classmethod
+    def get_schema(
+        cls, snapshot: GameStateSnapshot, faction: Faction
+    ) -> List[AvailableAction]:
+        return [
+            AvailableAction(
+                game=snapshot.game,
+                faction=faction,
+                base_name=cls.NAME,
+                position=cls.POSITION,
+                field_descriptors=[],
+            )
+        ]
+
+
+    @classmethod
+    def execute(
+        cls,
+        game_id: int,
+        faction_id: int,
+        snapshot: GameStateSnapshot,
+        selection: Dict[str, Any],
+        random_resolver: RandomResolver,
+    ) -> ExecutionResult:
+        game = Game.objects.get(id=game_id)
+        faction = Faction.objects.get(game=game_id, id=faction_id)
+        faction.add_status_item(FactionStatusItem.SKIPPED)
+        faction.save()
+        game.save()
+        return ExecutionResult(True)

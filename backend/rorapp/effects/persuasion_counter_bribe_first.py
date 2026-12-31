@@ -1,15 +1,18 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.get_next_faction_in_order import get_next_faction_in_order
+from rorapp.helpers.hot.get_next_faction_in_order import get_next_faction_in_order
 from rorapp.models import Faction, Game, Senator
 
 
 class PersuasionCounterBribeFirstEffect(EffectBase):
+    PRIORITY = 10
+
     """Set up the first counter-bidder at the start of each counter-bribe round."""
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PERSUASION_COUNTER_BRIBE
@@ -19,7 +22,10 @@ class PersuasionCounterBribeFirstEffect(EffectBase):
             )
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
         factions = Faction.objects.filter(game=game_id)
 
         persuading_senator = next(
@@ -31,12 +37,12 @@ class PersuasionCounterBribeFirstEffect(EffectBase):
             None,
         )
         if not persuading_senator:
-            return False
+            return EffectResult(executed=False)
         persuader = next(
             (f for f in factions if f.id == persuading_senator.faction_id), None
         )
         if not persuader:
-            return False
+            return EffectResult(executed=False)
 
         # Clear per-round markers from previous round
         for faction in factions:
@@ -48,4 +54,4 @@ class PersuasionCounterBribeFirstEffect(EffectBase):
         first_counter_bidder.add_status_item(FactionStatusItem.CURRENT_COUNTER_BRIBER)
         first_counter_bidder.save()
 
-        return True
+        return EffectResult()

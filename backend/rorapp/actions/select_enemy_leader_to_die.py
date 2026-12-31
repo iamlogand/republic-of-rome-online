@@ -1,12 +1,10 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.enemy_leader_dies import resolve_enemy_leader_dies
+from rorapp.helpers.cold.enemy_leader_dies import resolve_enemy_leader_dies
 from rorapp.models import AvailableAction, EnemyLeader, Faction, Game, Senator
 
 
@@ -15,8 +13,9 @@ class SelectEnemyLeaderToDieAction(ActionBase):
     POSITION = 0
     LEADER_FIELD = "Enemy leader"
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -33,24 +32,21 @@ class SelectEnemyLeaderToDieAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
-        leaders = EnemyLeader.objects.filter(game=snapshot.game.id).order_by("id")
+        leaders = EnemyLeader.objects.filter(game=snapshot.game.id, dead=False).order_by("id")
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
-                        "name": self.LEADER_FIELD,
+                        "name": cls.LEADER_FIELD,
                         "options": [{"value": l.id, "name": l.name} for l in leaders],
                     }
                 ],
@@ -63,16 +59,19 @@ class SelectEnemyLeaderToDieAction(ActionBase):
             )
         ]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
-        leader_id = str(selection.get(self.LEADER_FIELD))
+        leader_id = str(selection.get(cls.LEADER_FIELD))
         leader = (
-            EnemyLeader.objects.filter(game=game_id, id=leader_id).first()
+            EnemyLeader.objects.filter(game=game_id, dead=False, id=leader_id).first()
             if leader_id.isdecimal()
             else None
         )

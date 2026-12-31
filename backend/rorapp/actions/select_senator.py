@@ -1,15 +1,14 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.repopulation import (
+from rorapp.helpers.hot.repopulation import (
     SENATORS_REQUIRED_IN_ROME,
     unaligned_senators_in_rome,
 )
+from rorapp.actions.helpers.hot.senator_options import senator_option
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
@@ -17,8 +16,9 @@ class SelectSenatorAction(ActionBase):
     NAME = "Select senator"
     POSITION = 0
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -33,34 +33,27 @@ class SelectSenatorAction(ActionBase):
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
         candidates = sorted(
             unaligned_senators_in_rome(snapshot.senators),
             key=lambda senator: senator.family_name,
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "select",
                         "name": "Senator",
                         "options": [
-                            {
-                                "value": senator.id,
-                                "object_class": "senator",
-                                "id": senator.id,
-                            }
+                            senator_option(senator)
                             for senator in candidates
                         ],
                     }
@@ -68,10 +61,13 @@ class SelectSenatorAction(ActionBase):
             )
         ]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:

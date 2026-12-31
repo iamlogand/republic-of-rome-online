@@ -1,19 +1,25 @@
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.effects.meta.effect_base import EffectBase
+from rorapp.effects.meta.base import EffectBase, EffectResult
+from rorapp.helpers.cold.game_properties import get_famine_severity
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.text import format_list
+from rorapp.helpers.hot.text import format_list
 from rorapp.models import Game, Log, War
 
 
 class PopulationEffect(EffectBase):
+    PRIORITY = 10
 
-    def validate(self, game_state: GameStateSnapshot) -> bool:
+    @classmethod
+    def validate(cls, game_state: GameStateSnapshot) -> bool:
         return (
             game_state.game.phase == Game.Phase.POPULATION
             and game_state.game.sub_phase == Game.SubPhase.START
         )
 
-    def execute(self, game_id: int, random_resolver: RandomResolver) -> bool:
+    @classmethod
+    def execute(
+        cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
+    ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
 
@@ -21,7 +27,7 @@ class PopulationEffect(EffectBase):
         unprosecuted_war_count = War.objects.filter(
             game=game_id, unprosecuted=True
         ).count()
-        famine_severity = game.famine_severity
+        famine_severity = get_famine_severity(game)
         unrest_increase = unprosecuted_war_count + famine_severity
         reasons = []
         game.unrest += unrest_increase
@@ -42,4 +48,4 @@ class PopulationEffect(EffectBase):
         # Progress game
         game.sub_phase = Game.SubPhase.STATE_OF_REPUBLIC_SPEECH
         game.save()
-        return True
+        return EffectResult()

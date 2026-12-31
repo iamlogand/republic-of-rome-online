@@ -1,15 +1,16 @@
 from typing import Any, Dict, List, Optional
 
-from rorapp.actions.meta.action_base import ActionBase
-from rorapp.actions.meta.execution_result import ExecutionResult
+from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
-from rorapp.game_state.game_state_live import GameStateLive
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.force_strength import force_strength
-from rorapp.helpers.rebel_maintenance import filter_chargeable_rebel_legions
-from rorapp.helpers.text import pluralize
-from rorapp.helpers.unit_lists import unit_list_to_string
+from rorapp.helpers.hot.force_strength import force_strength
+from rorapp.helpers.cold.rebel_maintenance import (
+    advance_to_hrao_disbandment_or_redistribution,
+    filter_chargeable_rebel_legions,
+)
+from rorapp.helpers.hot.text import pluralize
+from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -26,8 +27,9 @@ class ReleaseRebelLegionsAction(ActionBase):
     NAME = "Release rebel legions"
     POSITION = 0
 
+    @classmethod
     def _get_primary_rebel(
-        self, game_state: GameStateLive | GameStateSnapshot
+        cls, game_state: GameStateSnapshot
     ) -> Optional[Senator]:
         revolt = next(
             (w for w in game_state.wars if w.primary_rebel_id is not None),
@@ -40,8 +42,9 @@ class ReleaseRebelLegionsAction(ActionBase):
             None,
         )
 
+    @classmethod
     def is_allowed(
-        self, game_state: GameStateLive | GameStateSnapshot, faction_id: int
+        cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
         faction = game_state.get_faction(faction_id)
         if not faction:
@@ -53,19 +56,16 @@ class ReleaseRebelLegionsAction(ActionBase):
             and faction.has_status_item(FactionStatusItem.AWAITING_DECISION)
         ):
             return None
-        primary_rebel = self._get_primary_rebel(game_state)
+        primary_rebel = cls._get_primary_rebel(game_state)
         if not primary_rebel or primary_rebel.faction_id != faction_id:
             return None
         return faction
 
+    @classmethod
     def get_schema(
-        self, snapshot: GameStateSnapshot, faction_id: int
+        cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
-        faction = self.is_allowed(snapshot, faction_id)
-        if not faction:
-            return []
-
-        primary_rebel = self._get_primary_rebel(snapshot)
+        primary_rebel = cls._get_primary_rebel(snapshot)
         if not primary_rebel:
             return []
 
@@ -83,11 +83,11 @@ class ReleaseRebelLegionsAction(ActionBase):
         )
 
         return [
-            AvailableAction.objects.create(
+            AvailableAction(
                 game=snapshot.game,
                 faction=faction,
-                base_name=self.NAME,
-                position=self.POSITION,
+                base_name=cls.NAME,
+                position=cls.POSITION,
                 field_descriptors=[
                     {
                         "type": "multiselect",
@@ -103,10 +103,13 @@ class ReleaseRebelLegionsAction(ActionBase):
             )
         ]
 
+
+    @classmethod
     def execute(
-        self,
+        cls,
         game_id: int,
         faction_id: int,
+        snapshot: GameStateSnapshot,
         selection: Dict[str, Any],
         random_resolver: RandomResolver,
     ) -> ExecutionResult:
@@ -124,7 +127,7 @@ class ReleaseRebelLegionsAction(ActionBase):
 
         primary_rebel = revolt.primary_rebel
         rebel_campaign = Campaign.objects.filter(
-            game_id=game_id, commander=primary_rebel
+            game_id=game_id, dissolved=False, commander=primary_rebel
         ).first()
         if not rebel_campaign:
             return ExecutionResult(False, "No rebel campaign found.")
@@ -135,7 +138,7 @@ class ReleaseRebelLegionsAction(ActionBase):
             )
         )
         chargeable_legions = filter_chargeable_rebel_legions(
-            Legion.objects.filter(campaign=rebel_campaign), rebel_senator_ids
+            Legion.objects.filter(campaign=rebel_campaign, destroyed=False), rebel_senator_ids
         )
         chargeable_ids = {l.id for l in chargeable_legions}
 
@@ -158,9 +161,10 @@ class ReleaseRebelLegionsAction(ActionBase):
 
         for legion in released_legions:
             legion.campaign = None
-        Legion.objects.bulk_update(released_legions, ["campaign"])
+            legion.released_by_rebel = True
+        Legion.objects.bulk_update(released_legions, ["campaign", "released_by_rebel"])
         revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.all()),
+            sum(l.strength for l in rebel_campaign.legions.filter(destroyed=False)),
             primary_rebel.military,
         )
         revolt.save()
@@ -174,7 +178,10 @@ class ReleaseRebelLegionsAction(ActionBase):
         faction.remove_status_item(FactionStatusItem.AWAITING_DECISION)
         faction.save()
         game.rebel_legions_to_release = 0
-        game.sub_phase = Game.SubPhase.REDISTRIBUTION
-        game.save()
 
+        if released_legions:
+            advance_to_hrao_disbandment_or_redistribution(game)
+        else:
+            game.sub_phase = Game.SubPhase.REDISTRIBUTION
+            game.save()
         return ExecutionResult(True)
