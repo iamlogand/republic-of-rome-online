@@ -99,7 +99,7 @@ const SenateBar = ({
   const senateDialogRef = useRef<SenateDialogHandle>(null)
 
   const presidingMagistrate = publicGameState.senators.find((s) =>
-    s.titles.includes("presiding magistrate"),
+    s.titles.includes("Presiding Magistrate"),
   )
 
   const votingMotion = publicGameState.motions.find(

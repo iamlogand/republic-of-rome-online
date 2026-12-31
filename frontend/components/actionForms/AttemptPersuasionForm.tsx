@@ -11,7 +11,7 @@ import { getEvilOmensLevel } from "@/helpers/gameEffects"
 import { ActionProps } from "./meta/types"
 import PersuasionPanel from "./sharedPanels/PersuasionPanel"
 
-const FACTION_LEADER = "faction leader"
+const FACTION_LEADER = "Faction Leader"
 
 const AttemptPersuasionForm = ({
   availableAction,
