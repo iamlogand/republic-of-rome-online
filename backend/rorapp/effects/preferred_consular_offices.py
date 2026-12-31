@@ -71,7 +71,7 @@ class PreferredConsularOfficesEffect(EffectBase):
             field_consul = consuls[1]
             Log.create_object(
                 game_id,
-                f"Incoming consuls had conflicting preferences. After casting lots, {rome_consul.display_name} became Rome Consul and {field_consul.display_name} became Field Consul.",
+                f"Incoming Consuls had conflicting preferences. After casting lots, {rome_consul.display_name} became Rome Consul and {field_consul.display_name} became Field Consul.",
             )
 
         transfer_power_consuls(game_id, rome_consul.id, field_consul.id)

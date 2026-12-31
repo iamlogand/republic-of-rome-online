@@ -2,7 +2,6 @@
 
 import SelectLandBillField from "@/components/fields/SelectLandBillField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -56,7 +55,7 @@ const RepealLandBillMeasure = ({
         />
       )
     }
-    if (params.bill_type) return `type ${params.bill_type}`
+    if (params.bill_type) return `Type ${params.bill_type}`
     return <span className="text-neutral-400">a type</span>
   }
 
@@ -76,12 +75,12 @@ const RepealLandBillMeasure = ({
       )
     }
     if (sponsor) return sponsor.displayName
-    return <span className="text-neutral-400">a sponsor</span>
+    return <span className="text-neutral-400">a Sponsor</span>
   }
 
   return (
     <span>
-      Repeal {renderBillType()} land bill sponsored by {renderSponsor()}
+      Repeal {renderBillType()} Land Bill sponsored by {renderSponsor()}
     </span>
   )
 }

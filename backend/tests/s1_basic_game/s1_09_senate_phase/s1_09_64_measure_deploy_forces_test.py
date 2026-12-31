@@ -236,7 +236,7 @@ def test_presiding_magistrate_departure_closes_senate(senate_game: Game):
     assert not rome_consul.has_title(Senator.Title.PRESIDING_MAGISTRATE)
 
     logs = Log.objects.filter(game=senate_game)
-    assert any("presiding magistrate" in log.text for log in logs)
+    assert any("Presiding Magistrate" in log.text for log in logs)
 
     # HRAO should be reassigned since the departing commander was HRAO
     new_hrao = next(

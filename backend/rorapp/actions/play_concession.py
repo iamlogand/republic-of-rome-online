@@ -11,7 +11,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class PlayConcessionAction(ActionBase):
-    NAME = "Play concession"
+    NAME = "Play Concession"
     POSITION = 0
 
     @classmethod
@@ -115,7 +115,7 @@ class PlayConcessionAction(ActionBase):
         try:
             concession = Concession(concession_name)
         except ValueError:
-            return ExecutionResult(False, "Invalid concession.")
+            return ExecutionResult(False, "Invalid Concession.")
 
         if concession == Concession.LAND_COMMISSIONER:
             game = Game.objects.get(id=game_id)
@@ -127,7 +127,7 @@ class PlayConcessionAction(ActionBase):
             if not land_bill_active:
                 return ExecutionResult(
                     False,
-                    "The land commissioner concession can only be played when a land bill is in effect.",
+                    "The land commissioner Concession can only be played when a Land Bill is in effect.",
                 )
 
         # Remove card from faction
@@ -142,7 +142,7 @@ class PlayConcessionAction(ActionBase):
         # Create log
         Log.create_object(
             game_id=game_id,
-            text=f"{faction.display_name} played the {concession.value} concession, awarding it to {senator.display_name}.",
+            text=f"{faction.display_name} played the {concession.display_name} Concession, awarding it to {senator.display_name}.",
         )
 
         return ExecutionResult(True)

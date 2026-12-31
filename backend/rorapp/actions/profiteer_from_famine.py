@@ -59,7 +59,7 @@ class ProfiteerFromFamineAction(ActionBase):
                         "options": [
                             {
                                 "value": c.value,
-                                "name": f"{c.value} (+{GRAIN_CONCESSION_REVENUE[c] * severity}T, -{severity + 1} popularity)",
+                                "name": f"{c.display_name} (+{GRAIN_CONCESSION_REVENUE[c] * severity}T, -{severity + 1} Popularity)",
                             }
                             for _, c in _unclaimed_grain_concessions(
                                 snapshot, faction.id
@@ -100,9 +100,9 @@ class ProfiteerFromFamineAction(ActionBase):
         senator.add_profiteered(concession)
         senator.save()
 
-        message = f"{senator.display_name} profiteered from the famine on the {concession.value} concession, earning an extra {talents}T."
+        message = f"{senator.display_name} profiteered from the famine on the {concession.display_name} Concession, earning an extra {talents}T."
         if popularity_loss > 0:
-            message += f" He lost {popularity_loss} popularity."
+            message += f" He lost {popularity_loss} Popularity."
         Log.create_object(game_id=game_id, text=message)
 
         return ExecutionResult(True)

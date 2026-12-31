@@ -91,7 +91,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
             elif len(consul_factions) > 1:
                 Log.create_object(
                     game_id,
-                    "The consuls declined to appoint a Dictator.",
+                    "The Consuls declined to appoint a Dictator.",
                 )
 
             # Clear SUGGESTED_DICTATOR from all senators
@@ -122,7 +122,7 @@ class DictatorAppointmentResolveEffect(EffectBase):
 
             Log.create_object(
                 game_id,
-                f"The consuls appointed {suggested.display_name} as Dictator.",
+                f"The Consuls appointed {suggested.display_name} as Dictator.",
             )
             suggested.remove_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
             suggested.save()

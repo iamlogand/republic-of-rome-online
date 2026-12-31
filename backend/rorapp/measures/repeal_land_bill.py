@@ -148,7 +148,7 @@ class RepealLandBillMeasure(MeasureBase):
     def get_description(cls, game_id: int, parameters: dict) -> str:
         bill_type = parameters["bill_type"]
         sponsor = Senator.objects.get(game_id=game_id, id=parameters["sponsor"])
-        return f"Repeal type {bill_type} land bill sponsored by {sponsor.display_name}"
+        return f"Repeal Type {bill_type} Land Bill sponsored by {sponsor.display_name}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
@@ -177,11 +177,11 @@ class RepealLandBillMeasure(MeasureBase):
         unrest_change = projection.game.change_unrest(bill["repeal_unrest_change"])
         if unrest_change > 0:
             projection.log_messages.append(
-                f"Repeal of the land bill increased unrest by {unrest_change}."
+                f"Repeal of the Land Bill increased Unrest by {unrest_change}."
             )
         else:
             projection.log_messages.append(
-                "Repeal of the land bill had no effect on unrest."
+                "Repeal of the Land Bill had no effect on Unrest."
             )
 
         # Apply sponsor popularity loss
@@ -191,7 +191,7 @@ class RepealLandBillMeasure(MeasureBase):
             pop_change = sponsor.change_popularity(-sponsor_pop_loss)
             if pop_change != 0:
                 projection.log_messages.append(
-                    f"{sponsor.display_name} lost {abs(pop_change)} popularity for sponsoring the land bill repeal."
+                    f"{sponsor.display_name} lost {abs(pop_change)} Popularity for sponsoring the Land Bill repeal."
                 )
 
         # Remove land bill marker

@@ -36,7 +36,7 @@ def _paymasters(
 
 
 class SwayTheLegionsAction(ActionBase):
-    NAME = "Sway the legions"
+    NAME = "Sway the Legions"
     POSITION = 1
 
     @classmethod
@@ -110,12 +110,12 @@ class SwayTheLegionsAction(ActionBase):
         bribed_ids = [int(i) for i in selection.get("Legions to bribe", [])]
         bribed = [l for l in legions if l.id in bribed_ids]
         if len(bribed) != len(bribed_ids):
-            return ExecutionResult(False, "Invalid legions selected.")
+            return ExecutionResult(False, "Invalid Legions selected.")
 
         paymasters = _paymasters(snapshot, campaign)
         if len(bribed) > sum(s.talents for s in paymasters):
             return ExecutionResult(
-                False, "Not enough talents to bribe that many legions."
+                False, "Not enough Talents to bribe that many Legions."
             )
 
         # Only one talent may be spent on each legion (1.11.31)
@@ -147,7 +147,7 @@ class SwayTheLegionsAction(ActionBase):
         commander.add_status_item(Senator.StatusItem.SWAYED_LEGIONS)
         commander.save()
 
-        text = f"{commander.display_name} attempted to sway his legions"
+        text = f"{commander.display_name} attempted to sway his Legions"
         if bribed:
             text += f", spending {len(bribed)}T"
         if not deserters:

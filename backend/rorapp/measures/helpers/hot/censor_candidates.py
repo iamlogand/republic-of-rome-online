@@ -26,7 +26,7 @@ def get_censor_candidates_with_availability(senators, defeated_senator_ids: set)
             reasons.append("Not in Rome")
         elif not is_fallback:
             if not s.has_title(Senator.Title.PRIOR_CONSUL):
-                reasons.append("Not a prior consul")
+                reasons.append("Not a Prior Consul")
             for title, reason in _TITLE_REASONS.items():
                 if s.has_title(title):
                     reasons.append(reason)

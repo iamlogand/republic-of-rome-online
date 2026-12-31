@@ -2,7 +2,6 @@
 
 import SelectLandBillField from "@/components/fields/SelectLandBillField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -63,7 +62,7 @@ const PassLandBillMeasure = ({
         />
       )
     }
-    if (params.bill_type) return `type ${params.bill_type}`
+    if (params.bill_type) return `Type ${params.bill_type}`
     return <span className="text-neutral-400">a type</span>
   }
 
@@ -94,10 +93,22 @@ const PassLandBillMeasure = ({
 
   return (
     <span>
-      Pass {renderBillType()} land bill sponsored by{" "}
-      {renderSenator("sponsor", sponsor, sponsors, options.sponsor ?? [], "a sponsor")} and
-      co-sponsored by{" "}
-      {renderSenator("cosponsor", cosponsor, cosponsors, options.cosponsor ?? [], "a co-sponsor")}
+      Pass {renderBillType()} Land Bill sponsored by{" "}
+      {renderSenator(
+        "sponsor",
+        sponsor,
+        sponsors,
+        options.sponsor ?? [],
+        "a Sponsor",
+      )}{" "}
+      and co-sponsored by{" "}
+      {renderSenator(
+        "cosponsor",
+        cosponsor,
+        cosponsors,
+        options.cosponsor ?? [],
+        "a Co-sponsor",
+      )}
     </span>
   )
 }

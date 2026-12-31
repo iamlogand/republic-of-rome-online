@@ -25,7 +25,7 @@ def test_faction_with_played_tribune_and_no_proposal_can_cancel(
     )
 
     # Act
-    result = submit_action(game.id, faction.id, "Cancel tribune", {}, resolver)
+    result = submit_action(game.id, faction.id, "Cancel Tribune", {}, resolver)
 
     # Assert
     assert result.success

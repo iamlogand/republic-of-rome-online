@@ -82,10 +82,10 @@ const PressureKnightsForm = ({
             context={availableAction.context}
           />
           <p className="text-sm text-neutral-600">
-            Choose how many knights to pressure under each of your senators.
-            Each pressured knight yields up to {Math.max(0, 6 - evilOmensLevel)}{" "}
-            talents
-            {evilOmensLevel > 0 ? " (reduced by evil omens)" : ""}.
+            Choose how many Knights to pressure under each of your senators.
+            Each pressured Knight yields up to {Math.max(0, 6 - evilOmensLevel)}{" "}
+            Talents
+            {evilOmensLevel > 0 ? " (reduced by Evil Omens)" : ""}.
           </p>
 
           {feedback && (
@@ -96,7 +96,7 @@ const PressureKnightsForm = ({
 
           {ownSenators.length === 0 ? (
             <p className="text-sm text-neutral-500">
-              You have no knights available to pressure.
+              You have no Knights available to pressure.
             </p>
           ) : (
             <div className="flex flex-col gap-4">
@@ -118,7 +118,7 @@ const PressureKnightsForm = ({
               })}
 
               <div className="mt-2 border-t pt-3 text-sm text-neutral-600">
-                Total knights to pressure:{" "}
+                Total Knights to pressure:{" "}
                 <span className="font-medium text-neutral-800">
                   {totalPressured}
                 </span>

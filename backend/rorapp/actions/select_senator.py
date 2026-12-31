@@ -85,7 +85,7 @@ class SelectSenatorAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"With fewer than {SENATORS_REQUIRED_IN_ROME} aligned senators in Rome, "
+            f"With fewer than {SENATORS_REQUIRED_IN_ROME} Aligned senators in Rome, "
             f"{senator.display_name} joined {faction.display_name}.",
         )
 

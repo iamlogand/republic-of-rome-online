@@ -9,7 +9,7 @@ from rorapp.models import AvailableAction, Faction, Game, Legion, Log, Senator
 
 
 class DisbandReleasedLegionsAction(ActionBase):
-    NAME = "Disband released legions"
+    NAME = "Disband released Legions"
     POSITION = 0
 
     @classmethod
@@ -92,7 +92,7 @@ class DisbandReleasedLegionsAction(ActionBase):
         if not isinstance(selected, list) or not all(
             str(i).isdecimal() for i in selected
         ):
-            return ExecutionResult(False, "Invalid legions selected.")
+            return ExecutionResult(False, "Invalid Legions selected.")
         legion_ids = [int(i) for i in selected]
 
         all_released_legions = list(
@@ -103,7 +103,7 @@ class DisbandReleasedLegionsAction(ActionBase):
         all_released_legion_ids = {l.id for l in all_released_legions}
 
         if any(i not in all_released_legion_ids for i in legion_ids):
-            return ExecutionResult(False, "Invalid legions selected.")
+            return ExecutionResult(False, "Invalid Legions selected.")
 
         disbanded_legions = [l for l in all_released_legions if l.id in legion_ids]
         maintained_legions = [l for l in all_released_legions if l.id not in legion_ids]

@@ -82,9 +82,9 @@ class GameOverEraEndsEffect(EffectBase):
         game.save()
         influence = influence_map[winners[0].id]
         if len(winners) == 1:
-            message = f"The era has ended! {winners[0].display_name} wins with {influence} influence."
+            message = f"The era has ended! {winners[0].display_name} wins with {influence} Influence."
         else:
             names = format_list([f.display_name for f in winners])
-            message = f"The era has ended! {names} share the win with {influence} influence each."
+            message = f"The era has ended! {names} share the win with {influence} Influence each."
         Log.create_object(game_id, message)
         return EffectResult()

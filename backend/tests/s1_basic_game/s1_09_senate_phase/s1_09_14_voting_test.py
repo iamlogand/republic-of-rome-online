@@ -11,9 +11,9 @@ from tests.helpers import create_test_motion
 def _call_faction_to_vote(game: Game, proposal: str) -> Faction:
     game.phase = Game.Phase.SENATE
     game.save()
-    if "Pass type" in proposal and "land bill" in proposal:
+    if "Pass Type" in proposal and "Land Bill" in proposal:
         motion = create_test_motion(game, measure_type=Measure.Type.PASS_LAND_BILL)
-    elif "Repeal type" in proposal and "land bill" in proposal:
+    elif "Repeal Type" in proposal and "Land Bill" in proposal:
         motion = create_test_motion(game, measure_type=Measure.Type.REPEAL_LAND_BILL)
     else:
         motion = create_test_motion(game)
@@ -26,7 +26,7 @@ def _call_faction_to_vote(game: Game, proposal: str) -> Faction:
 def _land_bill_pass_proposal(game: Game) -> str:
     sponsor, cosponsor = Senator.objects.filter(game=game, alive=True)[:2]
     return (
-        f"Pass type II land bill"
+        f"Pass Type II Land Bill"
         f" sponsored by {sponsor.display_name}"
         f" and co-sponsored by {cosponsor.display_name}"
     )
@@ -34,7 +34,7 @@ def _land_bill_pass_proposal(game: Game) -> str:
 
 def _land_bill_repeal_proposal(game: Game) -> str:
     sponsor = Senator.objects.filter(game=game, alive=True)[0]
-    return f"Repeal type II land bill sponsored by {sponsor.display_name}"
+    return f"Repeal Type II Land Bill sponsored by {sponsor.display_name}"
 
 
 @pytest.mark.django_db
@@ -149,7 +149,7 @@ def test_advanced_vote_rejects_abstention_during_land_bill_repeal_vote(
 
     # Assert
     assert not result.success
-    assert result.message == "Abstaining is not allowed during a land bill vote."
+    assert result.message == "Abstaining is not allowed during a Land Bill vote."
 
 
 @pytest.mark.django_db

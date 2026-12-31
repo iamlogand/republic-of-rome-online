@@ -70,7 +70,7 @@ class SkipDictatorElectionAction(ActionBase):
         Faction.objects.bulk_update(factions, ["status_items"])
         Log.create_object(
             game_id,
-            "The presiding magistrate declined to call for a Dictator election.",
+            "The Presiding Magistrate declined to call for a Dictator election.",
         )
         game.sub_phase = Game.SubPhase.CENSOR_ELECTION
         game.save()

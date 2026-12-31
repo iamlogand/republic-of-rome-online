@@ -90,7 +90,7 @@ def test_faction_with_tribune_can_veto_proposal(
 
     # Act
     result = submit_action(
-        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert
@@ -179,7 +179,7 @@ def test_veto_adds_proposal_to_defeated_proposals(
 
     # Act
     result = submit_action(
-        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert
@@ -206,7 +206,7 @@ def test_veto_removes_tribune_from_hand(
 
     # Act
     submit_action(
-        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert
@@ -239,7 +239,7 @@ def test_veto_clears_faction_done_and_called_to_vote_statuses(
 
     # Act
     submit_action(
-        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert
@@ -302,7 +302,7 @@ def test_veto_clears_named_in_proposal_status(
 
     # Act
     submit_action(
-        game.id, non_pm_faction.id, "Veto with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert
@@ -327,7 +327,7 @@ def test_veto_with_free_tribune_removes_status_not_card(
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Veto with tribune", {}, resolver
+        game.id, faction.id, "Veto with Tribune", {}, resolver
     )
 
     # Assert

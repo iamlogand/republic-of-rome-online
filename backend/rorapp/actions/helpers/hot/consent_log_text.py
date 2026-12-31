@@ -6,14 +6,14 @@ _GOVERN = (
     "{name} refused to govern again.",
 )
 _LAND_BILL = (
-    "must consent to sponsor the land bill",
-    "{name} agreed to sponsor the land bill.",
-    "{name} declined to sponsor the land bill.",
+    "must consent to sponsor the Land Bill",
+    "{name} agreed to sponsor the Land Bill.",
+    "{name} declined to sponsor the Land Bill.",
 )
 _PROSECUTOR = (
-    "must consent to serve as prosecutor",
-    "{name} accepted the role of prosecutor.",
-    "{name} refused the role of prosecutor.",
+    "must consent to serve as Prosecutor",
+    "{name} accepted the role of Prosecutor.",
+    "{name} refused the role of Prosecutor.",
 )
 _RISKY_COMMAND = (
     "must consent to the risky command",

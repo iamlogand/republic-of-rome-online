@@ -3,7 +3,7 @@ import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
 import { STATESMAN_ABILITIES } from "@/data/statesmen"
 import { formatSigned } from "@/helpers/numbers"
-import { toFamilyAdjective, toSentenceCase } from "@/helpers/text"
+import { toFamilyAdjective, toSentenceCase, toTitleCase } from "@/helpers/text"
 
 interface SenatorDisplayProps {
   senator: Senator
@@ -54,7 +54,7 @@ const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
                           <Popover
                             trigger={
                               <span className="text-yellow-900">
-                                {toSentenceCase(concession)}
+                                {toTitleCase(concession)}
                               </span>
                             }
                           >
@@ -64,12 +64,12 @@ const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
                           </Popover>
                         ) : (
                           <span className="text-yellow-900">
-                            {toSentenceCase(concession)}
+                            {toTitleCase(concession)}
                           </span>
                         )}
                         {senator.corruptConcessions.includes(concession) && (
                           <span className="flex text-sm text-red-600">
-                            (corrupt)
+                            (Corrupt)
                           </span>
                         )}
                       </div>
@@ -90,7 +90,7 @@ const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
             )}
             {senator.statusItems.includes("major corrupt") && (
               <div className="flex items-center rounded-full bg-red-100 px-2 py-0.5 text-center text-sm text-red-600">
-                Major corrupt
+                Major Corrupt
               </div>
             )}
             {senator.statusItems.filter((s) => s !== "major corrupt").length >

@@ -11,7 +11,7 @@ def get_minor_prosecution_reasons(
     if senator.has_status_item(Senator.StatusItem.MAJOR_CORRUPT):
         reasons.append("corruption in office")
     for concession in senator.get_corrupt_concessions():
-        formatted = f"corruption via {concession.value} concession"
+        formatted = f"corruption via {concession.display_name} Concession"
         if formatted not in reasons:
             reasons.append(formatted)
 

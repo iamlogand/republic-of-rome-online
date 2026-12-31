@@ -101,7 +101,7 @@ class AppointDictatorAction(ActionBase):
             # Other consul already suggested this senator — both consuls agree → appoint
             Log.create_object(
                 game_id,
-                f"Both consuls agreed to appoint {nominee.display_name} as Dictator.",
+                f"Both Consuls agreed to appoint {nominee.display_name} as Dictator.",
             )
             nominee.remove_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
             nominee.save()

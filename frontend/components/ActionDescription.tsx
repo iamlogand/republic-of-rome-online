@@ -3,7 +3,7 @@ import Accordion from "@/components/elements/Accordion"
 import { pluralize } from "@/helpers/text"
 
 const factionLeaderDescription = (
-  <p>Your faction leader will be immune from persuasion attempts.</p>
+  <p>Your Faction Leader will be immune from persuasion attempts.</p>
 )
 
 interface ActionDescriptionProps {
@@ -15,34 +15,34 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Appoint Dictator") {
     return (
       <p>
-        When Rome faces a military crisis, consuls may appoint a dictator, who
-        takes over as HRAO and presiding magistrate. The Dictator must appoint a
+        When Rome faces a military crisis, Consuls may appoint a Dictator, who
+        takes over as HRAO and Presiding Magistrate. The Dictator must appoint a
         Master of Horse, and together they may be deployed to a single war.
       </p>
     )
   }
-  if (actionName === "Attract knight") {
+  if (actionName === "Attract Knight") {
     return (
       <p>
-        A senator may attempt to attract a knight. Each knight a senator
+        A senator may attempt to attract a Knight. Each Knight a senator
         controls increases their personal revenue and votes by +1.
       </p>
     )
   }
-  if (actionName === "Change faction leader") {
+  if (actionName === "Change Faction Leader") {
     return factionLeaderDescription
   }
   if (actionName === "Contribute") {
     return (
       <>
         <p>
-          Senators may contribute talents to the State treasury, which increases
-          their influence.
+          Senators may contribute Talents to the State Treasury, which increases
+          their Influence.
         </p>
         <div className="text-sm">
-          <p>10 talents = +1 influence</p>
-          <p>25 talents = +3 influence</p>
-          <p>50 talents = +7 influence</p>
+          <p>10 Talents = +1 Influence</p>
+          <p>25 Talents = +3 Influence</p>
+          <p>50 Talents = +7 Influence</p>
         </div>
       </>
     )
@@ -50,7 +50,7 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Declare revolt") {
     return (
       <p>
-        Your commander keeps his legions and marches on Rome. His fleets return
+        Your commander keeps his Legions and marches on Rome. His Fleets return
         to the reserve.
       </p>
     )
@@ -63,29 +63,29 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
-  if (actionName === "Disband released legions") {
+  if (actionName === "Disband released Legions") {
     return (
       <p>
-        A rebel could not afford to maintain all his legions, and they have
-        returned to the reserve. As HRAO, select which legions to disband. Any
-        legions you do not disband will be maintained by the State at 2T each.
+        A Rebel could not afford to maintain all his Legions, and they have
+        returned to the reserve. As HRAO, select which Legions to disband. Any
+        Legions you do not disband will be maintained by the State at 2T each.
       </p>
     )
   }
   if (actionName === "Nominate Censor") {
     return (
       <p>
-        The Censor oversees prosecutions of corrupt senators. Candidates must be
-        prior consuls. The current Censor is eligible for re-election.
+        The Censor oversees prosecutions of Corrupt senators. Candidates must be
+        Prior Consuls. The current Censor is eligible for re-election.
       </p>
     )
   }
   if (actionName === "Nominate Consul for Life") {
     return (
       <p>
-        Any aligned senator in Rome with at least 21 influence may be nominated
+        Any Aligned senator in Rome with at least 21 Influence may be nominated
         Consul for Life, even one already holding an office. The nominee adds
-        his influence to his own vote. This can be proposed only once per turn
+        his Influence to his own vote. This can be proposed only once per turn
         and cannot be vetoed. Once elected, he cannot be assassinated, and his
         faction wins the game if he is still alive at the end of a revolution
         phase.
@@ -95,7 +95,7 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Nominate consuls") {
     return (
       <p>
-        Nominate two consuls for election. If the proposal passes, one will
+        Nominate two Consuls for election. If the proposal passes, one will
         serve as Rome Consul and the other Field Consul.
       </p>
     )
@@ -107,12 +107,12 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
     return (
       <>
         <p>
-          Bring a captive senator home to Rome. The ransom is paid from his own
-          treasury and your faction treasury, and he is killed if his war is
+          Bring a Captive senator home to Rome. The ransom is paid from his own
+          treasury and your Faction Treasury, and he is killed if his war is
           defeated first.
         </p>
         <p className="text-sm">
-          The ransom is 10T or 2T per point of his influence, whichever is
+          The ransom is 10T or 2T per point of his Influence, whichever is
           greater.
         </p>
       </>
@@ -125,23 +125,23 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
-  if (actionName === "Play influence peddling") {
+  if (actionName === "Play Influence Peddling") {
     return <p>Steal a random unplayed card from a rival faction&apos;s hand.</p>
   }
-  if (actionName === "Pressure knight") {
+  if (actionName === "Pressure Knight") {
     return (
       <p>
-        Instead of attempting to attract a knight, you may pressure your
-        senators&apos; knights. Each pressured knight adds talents to its controlling
-        senator&apos;s personal treasury, then is removed and no longer provides
-        personal revenue or votes.
+        Instead of attempting to attract a Knight, you may pressure your
+        senators&apos; Knights. Each pressured Knight adds Talents to its
+        controlling senator&apos;s Personal Treasury, then is removed and no
+        longer provides personal revenue or votes.
       </p>
     )
   }
   if (actionName === "Propose disbanding forces") {
     return (
       <p>
-        Disbanding a legion or fleet saves the State 2T per turn in maintenance.
+        Disbanding a Legion or Fleet saves the State 2T per turn in maintenance.
         You may only disband reserve forces, and cannot disband forces raised
         this turn.
       </p>
@@ -150,16 +150,16 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Propose major prosecution") {
     return (
       <p>
-        If convicted, the accused will be executed and the prosecutor will gain
-        influence.
+        If convicted, the accused will be executed and the Prosecutor will gain
+        Influence.
       </p>
     )
   }
   if (actionName === "Propose minor prosecution") {
     return (
       <p>
-        If convicted, the accused will lose popularity, influence, concessions
-        and prior consul status, and the prosecutor will gain influence.
+        If convicted, the accused will lose Popularity, Influence, Concessions
+        and Prior Consul status, and the Prosecutor will gain Influence.
       </p>
     )
   }
@@ -167,8 +167,8 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
     return (
       <>
         <p>
-          Land bills reduce unrest and increase the popularity of the sponsor
-          and co-sponsor, at a cost to the State treasury.
+          Land Bills reduce Unrest and increase the Popularity of the Sponsor
+          and Co-sponsor, at a cost to the State Treasury.
         </p>
         <Accordion
           items={[
@@ -176,14 +176,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
               label: (
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">Type I</span>
-                  <span className="text-sm">(−1 unrest)</span>
+                  <span className="text-sm">(−1 Unrest)</span>
                 </div>
               ),
               content: (
                 <ul className="ml-10 list-disc text-sm">
                   <li>Costs 20T once</li>
-                  <li>Sponsor gains 2 popularity</li>
-                  <li>Co-sponsor gains 1 popularity</li>
+                  <li>Sponsor gains 2 Popularity</li>
+                  <li>Co-sponsor gains 1 Popularity</li>
                   <li>Allowed up to 1 bill of this type</li>
                 </ul>
               ),
@@ -192,14 +192,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
               label: (
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">Type II</span>
-                  <span className="text-sm">(−2 unrest)</span>
+                  <span className="text-sm">(−2 Unrest)</span>
                 </div>
               ),
               content: (
                 <ul className="ml-10 list-disc text-sm">
                   <li>Costs 5T/turn</li>
-                  <li>Sponsor gains 2 popularity</li>
-                  <li>Co-sponsor gains 1 popularity</li>
+                  <li>Sponsor gains 2 Popularity</li>
+                  <li>Co-sponsor gains 1 Popularity</li>
                   <li>Allowed up to 2 bills of this type</li>
                 </ul>
               ),
@@ -208,14 +208,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
               label: (
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">Type III</span>
-                  <span className="text-sm">(−3 unrest)</span>
+                  <span className="text-sm">(−3 Unrest)</span>
                 </div>
               ),
               content: (
                 <ul className="ml-10 list-disc text-sm">
                   <li>Costs 10T/turn</li>
-                  <li>Sponsor gains 4 popularity</li>
-                  <li>Co-sponsor gains 2 popularity</li>
+                  <li>Sponsor gains 4 Popularity</li>
+                  <li>Co-sponsor gains 2 Popularity</li>
                   <li>Allowed up to 3 bills of this type</li>
                 </ul>
               ),
@@ -228,9 +228,9 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
   if (actionName === "Propose raising forces") {
     return (
       <p>
-        Raising a legion or fleet costs the State {context.cost_per_unit}T
+        Raising a Legion or Fleet costs the State {context.cost_per_unit}T
         {context.manpower_shortage === "True"
-          ? ", increased from 10T due to a manpower shortage"
+          ? ", increased from 10T due to a Manpower Shortage"
           : ""}
         , with a maintenance cost of 2T per turn.
       </p>
@@ -240,8 +240,8 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
     return (
       <>
         <p>
-          Repealing a land bill removes its treasury cost but raises unrest and
-          reduces the popularity of the sponsor and senators who vote for it.
+          Repealing a Land Bill removes its treasury cost but raises Unrest and
+          reduces the Popularity of the Sponsor and senators who vote for it.
           Only one repeal may be attempted per turn.
         </p>
         <Accordion
@@ -250,14 +250,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
               label: (
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">Type II repeal</span>
-                  <span className="text-sm">(+2 unrest)</span>
+                  <span className="text-sm">(+2 Unrest)</span>
                 </div>
               ),
               content: (
                 <ul className="ml-10 list-disc text-sm">
                   <li>Saves 5T/turn</li>
-                  <li>Sponsor loses 2 popularity</li>
-                  <li>Senators who vote yea lose 1 popularity</li>
+                  <li>Sponsor loses 2 Popularity</li>
+                  <li>Senators who vote yea lose 1 Popularity</li>
                 </ul>
               ),
             },
@@ -265,14 +265,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
               label: (
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">Type III repeal</span>
-                  <span className="text-sm">(+3 unrest)</span>
+                  <span className="text-sm">(+3 Unrest)</span>
                 </div>
               ),
               content: (
                 <ul className="ml-10 list-disc text-sm">
                   <li>Saves 10T/turn</li>
-                  <li>Sponsor loses 4 popularity</li>
-                  <li>Senators who vote yea lose 2 popularity</li>
+                  <li>Sponsor loses 4 Popularity</li>
+                  <li>Senators who vote yea lose 2 Popularity</li>
                 </ul>
               ),
             },
@@ -281,18 +281,18 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </>
     )
   }
-  if (actionName === "Release rebel legions") {
+  if (actionName === "Release Rebel Legions") {
     return (
       <p>
         You cannot afford to maintain all your forces. Select{" "}
         {context.legions_to_release === 1
           ? "1 legion"
-          : `${context.legions_to_release} legions`}{" "}
+          : `${context.legions_to_release} Legions`}{" "}
         to release back to the reserve forces.
       </p>
     )
   }
-  if (actionName === "Resolve new alliance") {
+  if (actionName === "Resolve New Alliance") {
     return context.another ? (
       <p>
         The State collects all spoils of the chosen war and the war is defeated.
@@ -304,23 +304,23 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
-  if (actionName === "Resolve storm at sea") {
+  if (actionName === "Resolve Storm at Sea") {
     return (
       <p>
-        Select exactly {pluralize(Number(context.fleet_losses), "Roman fleet")}{" "}
+        Select exactly {pluralize(Number(context.fleet_losses), "Roman Fleet")}{" "}
         to eliminate.
       </p>
     )
   }
-  if (actionName === "Select faction leader") {
+  if (actionName === "Select Faction Leader") {
     return factionLeaderDescription
   }
   if (actionName === "Select senator") {
     return (
       <p>
-        Rome needs 8 aligned senators. With fewer than that, the faction with
+        Rome needs 8 Aligned senators. With fewer than that, the faction with
         the fewest senators gains one, and no senator is waiting to be promoted,
-        so you may choose any unaligned senator to join your faction.
+        so you may choose any Unaligned senator to join your faction.
       </p>
     )
   }
@@ -328,38 +328,38 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
     return (
       <>
         <p>
-          Senators may spend talents to sponsor games. These games lower
-          Rome&apos;s unrest and increase the sponsor&apos;s popularity.
+          Senators may spend Talents to sponsor games. These games lower
+          Rome&apos;s Unrest and increase the sponsor&apos;s Popularity.
         </p>
         <div className="flex flex-col gap-2 text-sm">
           <div>
-            <p className="mt-1 font-semibold">Slice and dice</p>
-            <p>Costs 7 talents, -1 unrest, +1 popularity</p>
+            <p className="mt-1 font-semibold">Slice and Dice</p>
+            <p>Costs 7 Talents, -1 Unrest, +1 Popularity</p>
           </div>
           <div>
-            <p className="mt-1 font-semibold">Blood fest </p>
-            <p>Costs 13 talents, -2 unrest, +2 popularity</p>
+            <p className="mt-1 font-semibold">Blood Fest </p>
+            <p>Costs 13 Talents, -2 Unrest, +2 Popularity</p>
           </div>
           <div>
-            <p className="mt-1 font-semibold">Gladiator gala </p>
-            <p>Costs 18 talents, -3 unrest, +3 popularity</p>
+            <p className="mt-1 font-semibold">Gladiator Gala </p>
+            <p>Costs 18 Talents, -3 Unrest, +3 Popularity</p>
           </div>
         </div>
       </>
     )
   }
-  if (actionName === "Sway the legions") {
+  if (actionName === "Sway the Legions") {
     return (
       <>
         <p>
           Before deciding whether to revolt, your commander may sway his
-          legions. Each legion has a {context.chance}% chance of following him;
-          those that refuse return to the reserve. A talent spent on a legion
-          raises that to {context.chance_bribed}%, and only one talent may be
+          Legions. Each Legion has a {context.chance}% chance of following him;
+          those that refuse return to the reserve. A Talent spent on a Legion
+          raises that to {context.chance_bribed}%, and only one Talent may be
           spent on each.
         </p>
         <p className="text-sm">
-          Veteran legions already owing allegiance to him follow without
+          Veteran Legions already owing allegiance to him follow without
           question.
         </p>
         {context.talents !== undefined && (
@@ -370,8 +370,8 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </>
     )
   }
-  if (actionName === "Transfer talents") {
-    return <p>Send talents to a senator in another faction.</p>
+  if (actionName === "Transfer Talents") {
+    return <p>Send Talents to a senator in another faction.</p>
   }
   if (actionName === "Select enemy leader to die") {
     return context.sues_for_peace ? (

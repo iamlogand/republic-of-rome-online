@@ -276,7 +276,8 @@ const CombatCalculator = forwardRef<
           calculation.war,
         )
         const availableRegularLegions = publicGameState.legions.filter(
-          (legion) => !legion.destroyed && !legion.veteran && legion.campaign === null,
+          (legion) =>
+            !legion.destroyed && !legion.veteran && legion.campaign === null,
         )
         const additionalLegionsNeeded =
           calculation.regularLegions -
@@ -285,7 +286,7 @@ const CombatCalculator = forwardRef<
 
         if (additionalLegionsNeeded > 0) {
           unitsNeeded.push(
-            pluralize(additionalLegionsNeeded, "more regular legion"),
+            pluralize(additionalLegionsNeeded, "more regular Legion"),
           )
         }
       }
@@ -297,7 +298,8 @@ const CombatCalculator = forwardRef<
           calculation.war,
         )
         const availableVeteranLegions = publicGameState.legions.filter(
-          (legion) => !legion.destroyed && legion.veteran && legion.campaign === null,
+          (legion) =>
+            !legion.destroyed && legion.veteran && legion.campaign === null,
         )
         const additionalVeteransNeeded =
           calculation.veteranLegions -
@@ -305,7 +307,7 @@ const CombatCalculator = forwardRef<
           (availableVeteranLegions?.length ?? 0)
         if (additionalVeteransNeeded > 0) {
           unitsNeeded.push(
-            pluralize(additionalVeteransNeeded, "more veteran legion"),
+            pluralize(additionalVeteransNeeded, "more Veteran Legion"),
           )
         }
       }
@@ -322,7 +324,7 @@ const CombatCalculator = forwardRef<
         const additionalFleetsNeeded =
           calculation.fleets - deployed.fleets - (availableFleets?.length ?? 0)
         if (additionalFleetsNeeded > 0) {
-          unitsNeeded.push(pluralize(additionalFleetsNeeded, "more fleet"))
+          unitsNeeded.push(pluralize(additionalFleetsNeeded, "more Fleet"))
         }
       }
 

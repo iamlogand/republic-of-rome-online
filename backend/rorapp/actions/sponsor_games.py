@@ -64,8 +64,8 @@ class SponsorGamesAction(ActionBase):
                         "name": "Type",
                         "options": [
                             {
-                                "value": "Slice and dice",
-                                "name": "Slice and dice",
+                                "value": "Slice and Dice",
+                                "name": "Slice and Dice",
                                 "conditions": [
                                     {
                                         "value1": "signal:max_talents",
@@ -75,8 +75,8 @@ class SponsorGamesAction(ActionBase):
                                 ],
                             },
                             {
-                                "value": "Blood fest",
-                                "name": "Blood fest",
+                                "value": "Blood Fest",
+                                "name": "Blood Fest",
                                 "conditions": [
                                     {
                                         "value1": "signal:max_talents",
@@ -86,8 +86,8 @@ class SponsorGamesAction(ActionBase):
                                 ],
                             },
                             {
-                                "value": "Gladiator gala",
-                                "name": "Gladiator gala",
+                                "value": "Gladiator Gala",
+                                "name": "Gladiator Gala",
                                 "conditions": [
                                     {
                                         "value1": "signal:max_talents",
@@ -119,15 +119,15 @@ class SponsorGamesAction(ActionBase):
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=sender)
 
         # Determine changes based on type
-        if type == "Slice and dice":
+        if type == "Slice and Dice":
             talents = 7
             popularity = 1
             unrest = -1
-        elif type == "Blood fest":
+        elif type == "Blood Fest":
             talents = 13
             popularity = 2
             unrest = -2
-        elif type == "Gladiator gala":
+        elif type == "Gladiator Gala":
             talents = 18
             popularity = 3
             unrest = -3
@@ -143,12 +143,12 @@ class SponsorGamesAction(ActionBase):
         game = Game.objects.get(id=game_id)
         unrest_change = game.change_unrest(unrest)
 
-        log_text = f"{senator.display_name} sponsored games ({type.lower()}) at a cost of {talents}T"
+        log_text = f"{senator.display_name} sponsored games ({type}) at a cost of {talents}T"
         if unrest != 0:
-            log_text += f", lowering unrest by {-unrest_change}"
+            log_text += f", lowering Unrest by {-unrest_change}"
         log_text += "."
         if popularity_change > 0:
-            log_text += f" He gained {popularity} popularity."
+            log_text += f" He gained {popularity} Popularity."
         Log.create_object(game_id=game_id, text=log_text)
 
         # Progress game

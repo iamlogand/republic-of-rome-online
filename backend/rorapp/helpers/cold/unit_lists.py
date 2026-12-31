@@ -37,13 +37,13 @@ def unit_list_to_string(legions: List[Legion], fleets: List[Fleet]) -> str:
     text = ""
     if legions:
         legion_names = _unit_list_to_string_inner(legions)
-        text += f"{len(legions)} {'legions' if len(legions) > 1 else 'legion'} ({legion_names})"
+        text += f"{len(legions)} {'Legions' if len(legions) > 1 else 'Legion'} ({legion_names})"
     if legions and fleets:
         text += " and "
     if fleets:
         fleet_names = _unit_list_to_string_inner(fleets)
         text += (
-            f"{len(fleets)} {'fleets' if len(fleets) > 1 else 'fleet'} ({fleet_names})"
+            f"{len(fleets)} {'Fleets' if len(fleets) > 1 else 'Fleet'} ({fleet_names})"
         )
     return text
 
@@ -104,8 +104,8 @@ def string_to_unit_list(
 # Accepts a string containing unit lists produced by unit_list_to_string
 # (e.g. "2 legions (I, II) and 1 fleet (III)") and returns the Legions and Fleets
 def string_to_unit_lists(s: str, game_id: int) -> Tuple[List[Legion], List[Fleet]]:
-    legion_match = re.search(LEGION_LIST_PATTERN, s)
-    fleet_match = re.search(FLEET_LIST_PATTERN, s)
+    legion_match = re.search(LEGION_LIST_PATTERN, s, re.IGNORECASE)
+    fleet_match = re.search(FLEET_LIST_PATTERN, s, re.IGNORECASE)
 
     legions: List[Legion] = []
     if legion_match:
@@ -122,8 +122,8 @@ def string_to_unit_lists(s: str, game_id: int) -> Tuple[List[Legion], List[Fleet
         )
 
     if legion_match and len(legions) != int(legion_match.group("count")):
-        raise ValueError("Legion count didn't match legion names")
+        raise ValueError("Legion count didn't match Legion names")
     if fleet_match and len(fleets) != int(fleet_match.group("count")):
-        raise ValueError("Fleet count didn't match fleet names")
+        raise ValueError("Fleet count didn't match Fleet names")
 
     return legions, fleets

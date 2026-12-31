@@ -224,14 +224,14 @@ class InitiativeRollEffect(EffectBase):
                         )
                         Log.create_object(
                             game_id,
-                            f"{current_faction.display_name} drew {senator_name}, who entered play as an unaligned senator.",
+                            f"{current_faction.display_name} drew {senator_name}, who entered play as an Unaligned senator.",
                         )
 
             elif prefix == "era ends":
                 game.era_ends = True
                 Log.create_object(
                     game_id,
-                    f"{current_faction.display_name} drew the era ends card. At the end of this forum phase, the faction with the most influence wins.",
+                    f"{current_faction.display_name} drew the era ends card. At the end of this Forum Phase, the faction with the most Influence wins.",
                 )
 
             else:

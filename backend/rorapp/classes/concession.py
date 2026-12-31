@@ -16,6 +16,10 @@ class Concession(Enum):
     LUCANIA_TAX_FARMER = "Lucania tax farmer"
     LAND_COMMISSIONER = "land commissioner"
 
+    @property
+    def display_name(self) -> str:
+        return self.value.title()
+
 
 GRAIN_CONCESSION_REVENUE = {
     Concession.AEGYPTIAN_GRAIN: 5,

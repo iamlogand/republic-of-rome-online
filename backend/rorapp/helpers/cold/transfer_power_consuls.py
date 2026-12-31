@@ -53,7 +53,7 @@ def transfer_power_consuls(
         return False
     Log.create_object(
         game_id,
-        f"{rome_consul.display_name} of {rome_consul.faction.display_name} took over as presiding magistrate and Rome Consul. {'He' if field_consul_id is None else 'Both consuls'} gained 5 influence.",
+        f"{rome_consul.display_name} of {rome_consul.faction.display_name} took over as Presiding Magistrate and Rome Consul. {'He' if field_consul_id is None else 'Both Consuls'} gained 5 Influence.",
     )
 
     # Progress game — check if war situation warrants a Dictator

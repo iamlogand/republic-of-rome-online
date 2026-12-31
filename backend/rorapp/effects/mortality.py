@@ -57,7 +57,7 @@ class MortalityEffect(EffectBase):
         if not victims:
             Log.create_object(
                 game_id,
-                "All senators have survived the mortality phase.",
+                "All senators have survived the Mortality Phase.",
             )
 
         # Progress game

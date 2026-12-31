@@ -45,7 +45,7 @@ def test_pressure_one_knight_adds_roll_to_talents_and_removes_knight(forum_game:
     result = submit_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": {str(senator.id): 1}},
         resolver,
     )
@@ -76,7 +76,7 @@ def test_pressure_multiple_knights_rolls_separate_dice_for_each(forum_game: Game
     result = submit_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": {str(senator.id): 3}},
         resolver,
     )
@@ -90,7 +90,7 @@ def test_pressure_multiple_knights_rolls_separate_dice_for_each(forum_game: Game
 
     # Verify logging (integration-style check)
     logs = Log.objects.filter(game=game)
-    assert any("pressured 3 knights for 8T" in log.text for log in logs)
+    assert any("pressured 3 Knights for 8T" in log.text for log in logs)
 
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.SPONSOR_GAMES
@@ -116,7 +116,7 @@ def test_pressure_knights_from_two_senators_affects_each_correctly(forum_game: G
     result = submit_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": {str(senators[0].id): 1, str(senators[1].id): 2}},
         resolver,
     )
@@ -162,7 +162,7 @@ def test_pressure_zero_knights_advances_subphase_without_log_or_senator_changes(
     result = submit_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": {str(senator.id): 0}},
         resolver,
     )
@@ -210,7 +210,7 @@ def test_pressure_knights_rejected_when_targeting_another_factions_senator(forum
     result = execute_action(
         game.id,
         faction1.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": {str(senator_from_faction2.id): 1}},
         resolver,
     )
@@ -241,7 +241,7 @@ def test_pressure_knights_rejected_when_pressures_is_not_a_dict(forum_game: Game
     result = execute_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"Pressures": [1, 2, 3]},
         resolver,
     )
@@ -270,7 +270,7 @@ def test_pressure_knights_rejected_with_unrecognized_selection_key(forum_game: G
     result = execute_action(
         game.id,
         faction.id,
-        "Pressure knight",
+        "Pressure Knight",
         {"wrong_key": {str(senator.id): 1}},
         resolver,
     )
@@ -381,7 +381,7 @@ def test_pressure_knights_available_action_is_created_when_reaching_phase(forum_
     tick(game.id)
 
     # Assert - custom form approach means field_descriptors is empty
-    available_actions = AvailableAction.objects.filter(game=game, base_name="Pressure knight")
+    available_actions = AvailableAction.objects.filter(game=game, base_name="Pressure Knight")
     assert available_actions.count() == 1
 
     action = available_actions.first()

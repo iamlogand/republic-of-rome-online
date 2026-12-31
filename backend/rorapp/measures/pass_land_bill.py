@@ -143,7 +143,7 @@ class PassLandBillMeasure(MeasureBase):
         sponsor = Senator.objects.get(game_id=game_id, id=parameters["sponsor"])
         cosponsor = Senator.objects.get(game_id=game_id, id=parameters["cosponsor"])
         return (
-            f"Pass type {bill_type} land bill sponsored by "
+            f"Pass Type {bill_type} Land Bill sponsored by "
             f"{sponsor.display_name} and co-sponsored by {cosponsor.display_name}"
         )
 
@@ -188,7 +188,7 @@ class PassLandBillMeasure(MeasureBase):
         unrest_change = projection.game.change_unrest(bill["pass_unrest_change"])
         if unrest_change != 0:
             projection.log_messages.append(
-                f"Passage of the land bill lowered unrest by {abs(unrest_change)}."
+                f"Passage of the Land Bill lowered Unrest by {abs(unrest_change)}."
             )
 
         # Apply popularity changes
@@ -201,12 +201,12 @@ class PassLandBillMeasure(MeasureBase):
             if senator and senator.alive:
                 pop_change = senator.change_popularity(pop_amount)
                 popularity_changes.append(
-                    f"{senator.display_name} gained {pop_change} popularity"
+                    f"{senator.display_name} gained {pop_change} Popularity"
                 )
 
         if popularity_changes:
             projection.log_messages.append(
-                " and ".join(popularity_changes) + " for sponsoring the land bill."
+                " and ".join(popularity_changes) + " for sponsoring the Land Bill."
             )
 
         # Place land bill marker

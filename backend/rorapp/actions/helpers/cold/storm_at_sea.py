@@ -57,7 +57,7 @@ def destroy_storm_fleets(game: Game, fleets: Sequence[Fleet]) -> None:
     ).update(destroyed=True)
     Log.create_object(
         game.id,
-        f"Storm at sea destroyed {unit_list_to_string([], selected_fleets)}.",
+        f"Storm at Sea destroyed {unit_list_to_string([], selected_fleets)}.",
     )
 
     for campaign in sorted(newly_unsupported, key=lambda item: item.id):
@@ -65,10 +65,10 @@ def destroy_storm_fleets(game: Game, fleets: Sequence[Fleet]) -> None:
         if campaign.war.naval_strength == 0:
             Log.create_object(
                 game.id,
-                f"{campaign_name} no longer has sufficient fleet support for its land battle against the {campaign.war.name}. Unless sufficient fleet support is restored during the Senate phase, it will be automatically recalled.",
+                f"{campaign_name} no longer has sufficient Fleet support for its land battle against the {campaign.war.name}. Unless sufficient Fleet support is restored during the Senate Phase, it will be automatically recalled.",
             )
         else:
             Log.create_object(
                 game.id,
-                f"{campaign_name} no longer has any fleets for its naval battle against the {campaign.war.name}. Unless at least one fleet is assigned during the Senate phase, it will be automatically recalled.",
+                f"{campaign_name} no longer has any Fleets for its naval battle against the {campaign.war.name}. Unless at least one Fleet is assigned during the Senate Phase, it will be automatically recalled.",
             )

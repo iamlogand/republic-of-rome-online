@@ -48,18 +48,18 @@ test.describe("storm at sea (forum phase)", () => {
     const otherPage = await otherContext.newPage()
     await otherPage.goto(`/games/${gameId}`)
     await expect(
-      otherPage.getByText("State treasury", { exact: true }),
+      otherPage.getByText("State Treasury", { exact: true }),
     ).toBeVisible({ timeout: TIMEOUT })
     await expect(
       otherPage.getByRole("button", {
-        name: "Resolve storm at sea...",
+        name: "Resolve Storm at Sea...",
         exact: true,
       }),
     ).toHaveCount(0)
     await otherContext.close()
 
     const actionButton = page.getByRole("button", {
-      name: "Resolve storm at sea...",
+      name: "Resolve Storm at Sea...",
       exact: true,
     })
     await expect(actionButton).toBeVisible({ timeout: TIMEOUT })
@@ -68,7 +68,7 @@ test.describe("storm at sea (forum phase)", () => {
     const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible({ timeout: TIMEOUT })
     await expect(
-      dialog.getByText("Select exactly 2 Roman fleets to eliminate."),
+      dialog.getByText("Select exactly 2 Roman Fleets to eliminate."),
     ).toBeVisible()
     await expect(dialog.getByRole("group", { name: "Reserve" })).toBeVisible()
     await expect(
@@ -107,7 +107,7 @@ test.describe("storm at sea (forum phase)", () => {
 
     await expect(dialog).not.toBeVisible({ timeout: TIMEOUT })
     await expect(
-      page.getByText("Storm at sea destroyed 2 fleets (II and III)."),
+      page.getByText("Storm at Sea destroyed 2 Fleets (II and III)."),
     ).toBeVisible({
       timeout: TIMEOUT,
     })

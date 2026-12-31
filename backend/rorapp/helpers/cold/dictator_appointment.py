@@ -12,7 +12,7 @@ def appoint_dictator(game_id: int, senator_id: int) -> bool:
     if dictator.faction:
         Log.create_object(
             game_id,
-            f"{dictator.display_name} of {dictator.faction.display_name} was appointed Dictator. He gained 7 influence.",
+            f"{dictator.display_name} of {dictator.faction.display_name} was appointed Dictator. He gained 7 Influence.",
         )
 
     set_hrao(game_id, transfer_presiding_magistrate=True)

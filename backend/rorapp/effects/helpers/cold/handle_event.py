@@ -29,31 +29,31 @@ def handle_event(
     random_resolver: RandomResolver,
 ) -> bool:
     """Apply the event effect. Returns True if the event is implemented, False if not."""
-    if event_name == "Ally deserts":
+    if event_name == "Ally Deserts":
         advances = handle_ally_deserts(game, current_faction)
-    elif event_name == "Allied enthusiasm":
+    elif event_name == "Allied Enthusiasm":
         advances = handle_allied_enthusiasm(game, current_faction)
     elif event_name == "Drought":
         advances = handle_drought(game, current_faction)
-    elif event_name == "Enemy leader dies":
+    elif event_name == "Enemy Leader Dies":
         advances = handle_enemy_leader_dies(game, current_faction)
-    elif event_name == "Enemy's ally deserts":
+    elif event_name == "Enemy's Ally Deserts":
         advances = handle_enemys_ally_deserts(game, current_faction)
     elif event_name == "Epidemic":
         advances = handle_epidemic(game, current_faction, random_resolver)
-    elif event_name == "Evil omens":
+    elif event_name == "Evil Omens":
         advances = handle_evil_omens(game, current_faction)
-    elif event_name == "Manpower shortage":
+    elif event_name == "Manpower Shortage":
         advances = handle_manpower_shortage(game, current_faction)
-    elif event_name == "Mob violence":
+    elif event_name == "Mob Violence":
         advances = handle_mob_violence(game, current_faction, random_resolver)
-    elif event_name == "Natural disaster":
+    elif event_name == "Natural Disaster":
         advances = handle_natural_disaster(game, current_faction, random_resolver)
-    elif event_name == "New alliance":
+    elif event_name == "New Alliance":
         advances = handle_new_alliance(game, current_faction)
-    elif event_name == "Rhodian alliance":
+    elif event_name == "Rhodian Alliance":
         advances = handle_rhodian_alliance(game, current_faction)
-    elif event_name == "Storm at sea":
+    elif event_name == "Storm at Sea":
         advances = handle_storm_at_sea(game, current_faction, random_resolver)
     else:
         return False
@@ -72,10 +72,10 @@ def handle_storm_at_sea(
     modified_result = max(0, raw_result - evil_omens)
     fleets = list(Fleet.objects.filter(game=game, destroyed=False).order_by("number"))
     fleet_losses = min(modified_result, len(fleets))
-    prefix = f"{current_faction.display_name} drew storm at sea."
+    prefix = f"{current_faction.display_name} drew Storm at Sea."
 
     if fleet_losses == 0:
-        Log.create_object(game.id, f"{prefix} No fleets were lost.")
+        Log.create_object(game.id, f"{prefix} No Fleets were lost.")
         return True
 
     if fleet_losses == len(fleets):
@@ -100,7 +100,7 @@ def handle_storm_at_sea(
     game.save()
     Log.create_object(
         game.id,
-        f"{prefix} The HRAO must choose {pluralize(fleet_losses, 'Roman fleet')} to eliminate.",
+        f"{prefix} The HRAO must choose {pluralize(fleet_losses, 'Roman Fleet')} to eliminate.",
     )
     return False
 
@@ -112,11 +112,11 @@ def handle_enemy_leader_dies(game: Game, current_faction: Faction) -> bool:
         game.add_effect(GameEffect.ENEMY_LEADER_DIES)
         game.save()
 
-    prefix = f"{current_faction.display_name} drew enemy leader dies."
+    prefix = f"{current_faction.display_name} drew Enemy Leader Dies."
     if level == 0:
         Log.create_object(
             game.id,
-            f"{prefix} At the end of the forum phase, the HRAO will choose an enemy leader to die.",
+            f"{prefix} At the end of the Forum Phase, the HRAO will choose an enemy leader to die.",
         )
     elif level == 1:
         Log.create_object(
@@ -136,11 +136,11 @@ def handle_new_alliance(game: Game, current_faction: Faction) -> bool:
     game.add_effect(GameEffect.NEW_ALLIANCE)
     game.save()
 
-    prefix = f"{current_faction.display_name} drew new alliance."
+    prefix = f"{current_faction.display_name} drew New Alliance."
     if level == 0:
         Log.create_object(
             game.id,
-            f"{prefix} At the end of the Senate phase, a war of the HRAO's choice will end and half its spoils will go to the State.",
+            f"{prefix} At the end of the Senate Phase, a war of the HRAO's choice will end and half its spoils will go to the State.",
         )
     else:
         Log.create_object(
@@ -152,7 +152,7 @@ def handle_new_alliance(game: Game, current_faction: Faction) -> bool:
 
 def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
     level = game.count_effect(GameEffect.RHODIAN_ALLIANCE)
-    prefix = f"{current_faction.display_name} drew Rhodian maritime alliance."
+    prefix = f"{current_faction.display_name} drew Rhodian Maritime Alliance."
 
     if level == 2:
         Log.create_object(
@@ -169,7 +169,7 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
         ]
         if not wars:
             Log.create_object(
-                game.id, f"{prefix} With no war requiring fleets, Rhodes sent none."
+                game.id, f"{prefix} With no war requiring Fleets, Rhodes sent none."
             )
             return True
 
@@ -178,7 +178,7 @@ def handle_rhodian_alliance(game: Game, current_faction: Faction) -> bool:
     numbers = [n for n in range(1, 26) if n not in taken]
     if not numbers:
         Log.create_object(
-            game.id, f"{prefix} The State already has 25 fleets, so Rhodes lent none."
+            game.id, f"{prefix} The State already has 25 Fleets, so Rhodes lent none."
         )
         return True
 
@@ -220,7 +220,7 @@ def handle_evil_omens(game: Game, current_faction: Faction) -> bool:
     game.add_effect(GameEffect.EVIL_OMENS)
     game.save()
 
-    prefix = f"{current_faction.display_name} drew evil omens."
+    prefix = f"{current_faction.display_name} drew Evil Omens."
     if level == 0:
         Log.create_object(
             game.id,
@@ -229,7 +229,7 @@ def handle_evil_omens(game: Game, current_faction: Faction) -> bool:
     else:
         Log.create_object(
             game.id,
-            f"{prefix} With Rome already afflicted by evil omens, further omens make military campaigns even more perilous and senators even more susceptible to persuasion.",
+            f"{prefix} With Rome already afflicted by Evil Omens, further omens make military campaigns even more perilous and senators even more susceptible to persuasion.",
         )
     return True
 
@@ -239,7 +239,7 @@ def handle_drought(game: Game, current_faction: Faction) -> bool:
     game.add_effect(GameEffect.DROUGHT)
     game.save()
 
-    prefix = f"{current_faction.display_name} drew drought."
+    prefix = f"{current_faction.display_name} drew Drought."
     if level == 0:
         Log.create_object(
             game.id,
@@ -248,12 +248,12 @@ def handle_drought(game: Game, current_faction: Faction) -> bool:
     elif level == 1:
         Log.create_object(
             game.id,
-            f"{prefix} Drought conditions have worsened to a severe drought, increasing famine severity further.",
+            f"{prefix} Drought conditions have worsened to a Severe Drought, increasing famine severity further.",
         )
     else:
         Log.create_object(
             game.id,
-            f"{prefix} The severe drought has worsened, increasing famine severity further.",
+            f"{prefix} The Severe Drought has worsened, increasing famine severity further.",
         )
     return True
 
@@ -263,7 +263,7 @@ def handle_manpower_shortage(game: Game, current_faction: Faction) -> bool:
     game.add_effect(GameEffect.MANPOWER_SHORTAGE)
     game.save()
 
-    prefix = f"{current_faction.display_name} drew manpower shortage."
+    prefix = f"{current_faction.display_name} drew Manpower Shortage."
     if level == 0:
         Log.create_object(
             game.id,
@@ -273,7 +273,7 @@ def handle_manpower_shortage(game: Game, current_faction: Faction) -> bool:
         cost = 10 * (level + 2)
         Log.create_object(
             game.id,
-            f"{prefix} The manpower shortage has worsened, increasing recruitment costs to {cost}T per unit.",
+            f"{prefix} The Manpower Shortage has worsened, increasing recruitment costs to {cost}T per unit.",
         )
     return True
 
@@ -285,16 +285,16 @@ def handle_allied_enthusiasm(game: Game, current_faction: Faction) -> bool:
         game.add_effect(GameEffect.ALLIED_ENTHUSIASM)
         game.save()
 
-    prefix = f"{current_faction.display_name} drew allied enthusiasm."
+    prefix = f"{current_faction.display_name} drew Allied Enthusiasm."
     if level == 0:
         Log.create_object(
             game.id,
-            f"{prefix} With Rome's allies contributing additional funds, the State will receive 50T in the next revenue phase.",
+            f"{prefix} With Rome's allies contributing additional funds, the State will receive 50T in the next Revenue Phase.",
         )
     elif level == 1:
         Log.create_object(
             game.id,
-            f"{prefix} With Rome's allies already enthusiastic, they are now extremely enthusiastic. The State will receive 75T in the next revenue phase.",
+            f"{prefix} With Rome's allies already enthusiastic, they are now extremely enthusiastic. The State will receive 75T in the next Revenue Phase.",
         )
     else:
         Log.create_object(
@@ -311,7 +311,7 @@ def handle_ally_deserts(game: Game, current_faction: Faction) -> bool:
         game.add_effect(GameEffect.ALLIED_DESERTION)
         game.save()
 
-    prefix = f"{current_faction.display_name} drew allied desertion."
+    prefix = f"{current_faction.display_name} drew Allied Desertion."
     if level == 0:
         Log.create_object(
             game.id,
@@ -337,7 +337,7 @@ def handle_enemys_ally_deserts(game: Game, current_faction: Faction) -> bool:
         game.add_effect(GameEffect.ENEMY_DESERTION)
         game.save()
 
-    prefix = f"{current_faction.display_name} drew enemy desertion."
+    prefix = f"{current_faction.display_name} drew Enemy Desertion."
     if level == 0:
         Log.create_object(
             game.id,
@@ -367,7 +367,7 @@ def handle_epidemic(
         if s.location == "Rome" and get_senator_codes(s.code)[0] in codes
     ]
 
-    prefix = f"{current_faction.display_name} drew epidemic."
+    prefix = f"{current_faction.display_name} drew Epidemic."
     if victims:
         Log.create_object(
             game.id,
@@ -396,7 +396,7 @@ def handle_natural_disaster(
     game.add_effect(GameEffect.NATURAL_DISASTER)
     game.save()
 
-    prefix = f"{current_faction.display_name} drew natural disaster."
+    prefix = f"{current_faction.display_name} drew Natural Disaster."
     if level == 0:
         Log.create_object(
             game.id,
@@ -416,12 +416,12 @@ def handle_natural_disaster(
         if holder:
             Log.create_object(
                 game.id,
-                f"The {concession.value} concession held by {holder.display_name} was destroyed.",
+                f"The {concession.display_name} Concession held by {holder.display_name} was destroyed.",
             )
         else:
             Log.create_object(
                 game.id,
-                f"The unawarded {concession.value} concession was destroyed.",
+                f"The unawarded {concession.display_name} Concession was destroyed.",
             )
 
     return True
@@ -458,9 +458,9 @@ def handle_mob_violence(
     victims = [s for s in caught if s.popularity < threshold]
     spared = [s for s in caught if s.popularity >= threshold]
 
-    prefix = f"{current_faction.display_name} drew mob violence."
+    prefix = f"{current_faction.display_name} drew Mob Violence."
     if chit_count == 0:
-        message = f"{prefix} Due to low unrest, the mob dispersed without violence."
+        message = f"{prefix} Due to low Unrest, the mob dispersed without violence."
     elif caught:
         message = f"{prefix} An outraged mob rioted in Rome."
     else:
@@ -478,7 +478,7 @@ def handle_mob_violence(
         pronoun = "his" if len(spared) == 1 else "their"
         Log.create_object(
             game.id,
-            f"{names} {verb} caught by the mob but quickly released thanks to {pronoun} popularity.",
+            f"{names} {verb} caught by the mob but quickly released thanks to {pronoun} Popularity.",
         )
 
     # Reload the game, since deaths may have released concessions to the forum

@@ -6,13 +6,13 @@ export function unitListToString(legions: Legion[], fleets: Fleet[]): string {
   if (legions.length > 0) {
     const names = forceListToString(legions)
     parts.push(
-      `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${names})`,
+      `${legions.length} ${legions.length === 1 ? "Legion" : "Legions"} (${names})`,
     )
   }
   if (fleets.length > 0) {
     const names = forceListToString(fleets)
     parts.push(
-      `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${names})`,
+      `${fleets.length} ${fleets.length === 1 ? "Fleet" : "Fleets"} (${names})`,
     )
   }
   return parts.join(" and ")

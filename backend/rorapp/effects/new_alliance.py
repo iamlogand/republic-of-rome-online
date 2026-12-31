@@ -36,7 +36,7 @@ class NewAllianceEffect(EffectBase):
         if not wars:
             game.remove_effect(GameEffect.NEW_ALLIANCE)
             game.save()
-            Log.create_object(game_id, "The new alliance had no war to end.")
+            Log.create_object(game_id, "The New Alliance had no war to end.")
         elif len(wars) == 1:
             apply_new_alliance(game, wars[0], random_resolver)
         else:
@@ -50,6 +50,6 @@ class NewAllianceEffect(EffectBase):
             game.sub_phase = Game.SubPhase.NEW_ALLIANCE
             game.save()
             Log.create_object(
-                game_id, "The HRAO must choose a war for the new alliance to end."
+                game_id, "The HRAO must choose a war for the New Alliance to end."
             )
         return EffectResult()

@@ -174,7 +174,7 @@ def test_tribune_can_propose_dictator_election(
 
     # Act
     result = submit_action(
-        game.id, non_pm_faction.id, "Propose with tribune", {}, resolver
+        game.id, non_pm_faction.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert

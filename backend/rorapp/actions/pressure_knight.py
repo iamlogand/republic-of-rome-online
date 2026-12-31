@@ -11,7 +11,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class PressureKnightAction(ActionBase):
-    NAME = "Pressure knight"
+    NAME = "Pressure Knight"
     POSITION = 1
 
     @classmethod
@@ -84,10 +84,10 @@ class PressureKnightAction(ActionBase):
                     sid = int(key)
                 num = int(count)
             except (ValueError, TypeError):
-                return ExecutionResult(False, "Invalid senator id or knight count.")
+                return ExecutionResult(False, "Invalid senator id or Knight count.")
 
             if num < 0:
-                return ExecutionResult(False, "Cannot pressure a negative number of knights.")
+                return ExecutionResult(False, "Cannot pressure a negative number of Knights.")
             if num > 0:
                 pressures[sid] = pressures.get(sid, 0) + num
 
@@ -107,7 +107,7 @@ class PressureKnightAction(ActionBase):
             if not senator:
                 return ExecutionResult(False, f"Senator {sid} is not in your faction.")
             if num > senator.knights:
-                return ExecutionResult(False, f"{senator.display_name} does not have {num} knights.")
+                return ExecutionResult(False, f"{senator.display_name} does not have {num} Knights.")
 
         # Perform the pressure: one die roll per pressured knight
         rolls_by_senator: Dict[int, List[int]] = {}
@@ -133,7 +133,7 @@ class PressureKnightAction(ActionBase):
             gain = sum(rolls)
             n = len(rolls)
             log_parts.append(
-                f"{senator.display_name} pressured {pluralize(n, 'knight')} for {gain}T"
+                f"{senator.display_name} pressured {pluralize(n, 'Knight')} for {gain}T"
             )
 
         if log_parts:

@@ -28,7 +28,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, 
 
 
 class CallPopularAppealAction(ActionBase):
-    NAME = "Call popular appeal"
+    NAME = "Call Popular Appeal"
     POSITION = 0
 
     @classmethod
@@ -113,7 +113,7 @@ class CallPopularAppealAction(ActionBase):
         if table_value == ACCUSED_KILLED:
             Log.create_object(
                 game_id,
-                f"{accused.display_name} called a popular appeal but the mob turned on him.",
+                f"{accused.display_name} called a Popular Appeal but the mob turned on him.",
             )
 
             accused_had_prior_consul = accused.has_title(Senator.Title.PRIOR_CONSUL)
@@ -134,7 +134,7 @@ class CallPopularAppealAction(ActionBase):
         elif table_value == ACCUSED_FREED:
             Log.create_object(
                 game_id,
-                f"{accused.display_name} called a popular appeal and was freed by the crowd.",
+                f"{accused.display_name} called a Popular Appeal and was freed by the crowd.",
             )
 
             # Mortality chits for each point exceeding 11
@@ -159,9 +159,9 @@ class CallPopularAppealAction(ActionBase):
             # Numeric vote modifier - leave resolution to ResolveProsecutionEffect
             vote_modifier = int(table_value)
             if vote_modifier < 0:
-                direction = f"adding {pluralize(abs(vote_modifier), 'vote')} for conviction"
+                direction = f"adding {pluralize(abs(vote_modifier), 'Vote')} for conviction"
             elif vote_modifier > 0:
-                direction = f"adding {pluralize(vote_modifier, 'vote')} against conviction"
+                direction = f"adding {pluralize(vote_modifier, 'Vote')} against conviction"
             else:
                 direction = "which had no effect on the vote"
 
@@ -178,7 +178,7 @@ class CallPopularAppealAction(ActionBase):
 
             Log.create_object(
                 game_id,
-                f"{accused.display_name} called a popular appeal, {direction}.",
+                f"{accused.display_name} called a Popular Appeal, {direction}.",
             )
 
         return ExecutionResult(True)

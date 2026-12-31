@@ -141,7 +141,7 @@ const AttemptPersuasionForm = ({
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-6 px-6 pb-6">
           <p>
-            You may attempt to persuade any non-faction leader senator to join
+            You may attempt to persuade any non-Faction Leader senator to join
             your faction.
           </p>
           {feedback && (

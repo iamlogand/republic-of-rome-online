@@ -1,14 +1,14 @@
 import { useCallback } from "react"
 
 import CombatCalculation from "@/classes/CombatCalculation"
-import CheckboxField from "@/components/fields/CheckboxField"
-import NumberField from "@/components/fields/NumberField"
 import PublicGameState from "@/classes/PublicGameState"
 import Senator from "@/classes/Senator"
 import War from "@/classes/War"
+import WarStrength from "@/components/WarStrength"
+import CheckboxField from "@/components/fields/CheckboxField"
+import NumberField from "@/components/fields/NumberField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 import SelectWarField from "@/components/fields/SelectWarField"
-import WarStrength from "@/components/WarStrength"
 import { SERIES_NULLIFIERS } from "@/data/statesmen"
 import getDiceProbability from "@/helpers/dice"
 import { getEvilOmensLevel } from "@/helpers/gameEffects"
@@ -276,19 +276,19 @@ const CombatCalculatorItem = ({
           </button>
         </div>
         {renderNumberField(
-          "Regular legions",
+          "Regular Legions",
           combatCalculation.regularLegions,
           setRegularLegions,
         )}
         {renderNumberField(
-          "Veteran legions",
+          "Veteran Legions",
           combatCalculation.veteranLegions,
           setVeteranLegions,
         )}
         {renderNumberField("Fleets", combatCalculation.fleets, setFleets)}
         {actualEvilOmensLevel > 0 &&
           renderNumberField(
-            "Evil omens",
+            "Evil Omens",
             combatCalculation.evilOmens,
             setEvilOmens,
             actualEvilOmensLevel,
@@ -351,9 +351,9 @@ const CombatCalculatorItem = ({
                   <>
                     <div className="rounded-md bg-red-50 px-2 py-1 text-red-600">
                       <strong className="font-semibold">
-                        Insufficient fleet support
+                        Insufficient Fleet support
                       </strong>
-                      : a minimum of {war?.fleetSupport} fleets are required to
+                      : a minimum of {war?.fleetSupport} Fleets are required to
                       prosecute this war
                     </div>
                   </>

@@ -14,9 +14,9 @@ from rorapp.models import AvailableAction, Faction, Fleet, Game, Senator
 
 
 class ResolveStormAtSeaAction(ActionBase):
-    NAME = "Resolve storm at sea"
+    NAME = "Resolve Storm at Sea"
     POSITION = 0
-    FLEETS_FIELD = "Roman fleets to eliminate"
+    FLEETS_FIELD = "Roman Fleets to eliminate"
 
     @classmethod
     def is_allowed(
@@ -111,31 +111,31 @@ class ResolveStormAtSeaAction(ActionBase):
 
         selected_ids = selection.get(cls.FLEETS_FIELD)
         if not isinstance(selected_ids, list):
-            return ExecutionResult(False, "Select the required Roman fleets.")
+            return ExecutionResult(False, "Select the required Roman Fleets.")
 
         fleet_ids = []
         for fleet_id in selected_ids:
             if isinstance(fleet_id, bool):
-                return ExecutionResult(False, "Invalid Roman fleet selection.")
+                return ExecutionResult(False, "Invalid Roman Fleet selection.")
             if isinstance(fleet_id, int):
                 fleet_ids.append(fleet_id)
             elif isinstance(fleet_id, str) and fleet_id.isdecimal():
                 fleet_ids.append(int(fleet_id))
             else:
-                return ExecutionResult(False, "Invalid Roman fleet selection.")
+                return ExecutionResult(False, "Invalid Roman Fleet selection.")
 
         if any(fleet_id < 1 for fleet_id in fleet_ids):
-            return ExecutionResult(False, "Invalid Roman fleet selection.")
+            return ExecutionResult(False, "Invalid Roman Fleet selection.")
 
         if len(fleet_ids) != required_count or len(set(fleet_ids)) != required_count:
             return ExecutionResult(
                 False,
-                f"Select exactly {pluralize(required_count, 'Roman fleet')}.",
+                f"Select exactly {pluralize(required_count, 'Roman Fleet')}.",
             )
 
         fleets = list(Fleet.objects.filter(game=game, id__in=fleet_ids))
         if len(fleets) != required_count:
-            return ExecutionResult(False, "One or more selected fleets no longer exist.")
+            return ExecutionResult(False, "One or more selected Fleets no longer exist.")
 
         destroy_storm_fleets(game, fleets)
         clear_storm_at_sea_decision(game)

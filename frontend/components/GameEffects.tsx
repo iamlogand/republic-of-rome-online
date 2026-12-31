@@ -1,3 +1,5 @@
+import { toTitleCase } from "@/helpers/text"
+
 type EffectFormatter = {
   label: (level: number) => string
   annotation?: (level: number) => string
@@ -5,70 +7,70 @@ type EffectFormatter = {
 
 const EFFECT_FORMATTERS: Record<string, EffectFormatter> = {
   "evil omens": {
-    label: (level) => (level === 1 ? "Evil omens" : `Evil omens ×${level}`),
+    label: (level) => (level === 1 ? "Evil Omens" : `Evil Omens ×${level}`),
     annotation: (_level) => "Harder military campaigns, easier persuasions",
   },
   "allied desertion": {
     label: (level) =>
-      level === 1 ? "Allied desertion" : "Roman auxiliary desertion",
+      level === 1 ? "Allied Desertion" : "Roman Auxiliary Desertion",
     annotation: (level) =>
       `War strength may be increased by up to ${level === 1 ? "6" : "12"} in battle`,
   },
   "allied enthusiasm": {
     label: (level) =>
-      level === 1 ? "Allied enthusiasm" : "Extreme allied enthusiasm",
+      level === 1 ? "Allied Enthusiasm" : "Extreme Allied Enthusiasm",
     annotation: (level) => `+${level === 1 ? 50 : 75}T at revenue`,
   },
   "manpower shortage": {
     label: (level) =>
-      level === 1 ? "Manpower shortage" : "Increased manpower shortage",
-    annotation: (level) => `+${level * 10}T legion/fleet cost`,
+      level === 1 ? "Manpower Shortage" : "Increased Manpower Shortage",
+    annotation: (level) => `+${level * 10}T Legion/Fleet cost`,
   },
   "land bill I": {
-    label: () => "Type I land bill",
+    label: () => "Type I Land Bill",
     annotation: () => "20T due at revenue",
   },
   "land bill II": {
     label: (level) =>
-      level === 1 ? "Type II land bill" : `Type II land bill ×${level} `,
+      level === 1 ? "Type II Land Bill" : `Type II Land Bill ×${level} `,
     annotation: (level) => `costs ${level * 5}T/turn`,
   },
   "land bill III": {
     label: (level) =>
-      level === 1 ? "Type III land bill" : `Type III land bill ×${level}`,
+      level === 1 ? "Type III Land Bill" : `Type III Land Bill ×${level}`,
     annotation: (level) => `costs ${level * 10}T/turn`,
   },
   "enemy desertion": {
     label: (level) =>
-      level === 1 ? "Enemy desertion" : "Enemy mercenary desertion",
+      level === 1 ? "Enemy Desertion" : "Enemy Mercenary Desertion",
     annotation: (level) =>
       `War strength may be decreased by up to ${level === 1 ? "6" : "12"} in battle`,
   },
   drought: {
-    label: (level) => (level === 1 ? "Drought" : "Severe drought"),
+    label: (level) => (level === 1 ? "Drought" : "Severe Drought"),
     annotation: (level) => `famine severity +${level}`,
   },
   "enemy leader dies": {
     label: (level) =>
-      level === 1 ? "Enemy leader dies" : "Enemy sues for peace",
+      level === 1 ? "Enemy Leader Dies" : "Enemy Sues for Peace",
   },
   "mob violence": {
-    label: () => "Mob violence",
+    label: () => "Mob Violence",
   },
   "rhodian alliance": {
     label: (level) =>
       level === 1
-        ? "Rhodian maritime alliance"
-        : "Increased Rhodian involvement",
+        ? "Rhodian Maritime Alliance"
+        : "Increased Rhodian Involvement",
     annotation: () => "Fleets return to Rhodes when the allied war is defeated",
   },
   "natural disaster": {
     label: (level) =>
-      level === 1 ? "Natural disaster" : "Widespread natural disaster",
+      level === 1 ? "Natural Disaster" : "Widespread Natural Disaster",
   },
   "new alliance": {
-    label: (level) => (level === 1 ? "New alliance" : "Another new alliance"),
-    annotation: () => "Ends a war at the end of the Senate phase",
+    label: (level) => (level === 1 ? "New Alliance" : "Another New Alliance"),
+    annotation: () => "Ends a war at the end of the Senate Phase",
   },
 }
 
@@ -95,7 +97,7 @@ const formatEffect = (
       annotation: formatter.annotation?.(level),
     }
   }
-  return { label: baseName.charAt(0).toUpperCase() + baseName.slice(1) }
+  return { label: toTitleCase(baseName) }
 }
 
 interface GameEffectsProps {

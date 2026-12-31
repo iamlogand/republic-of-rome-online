@@ -128,7 +128,7 @@ def test_laying_down_command_is_logged(
     assert Log.objects.filter(
         game=game,
         text="Cornelius returned to Rome. "
-        "5 legions (I–V) returned to the reserve forces.",
+        "5 Legions (I–V) returned to the reserve forces.",
     ).exists()
 
 

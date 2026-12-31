@@ -10,7 +10,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class PlaySecretBodyguardAction(ActionBase):
-    NAME = "Play secret bodyguard"
+    NAME = "Play Secret Bodyguard"
     POSITION = 0
 
     @classmethod
@@ -54,7 +54,7 @@ class PlaySecretBodyguardAction(ActionBase):
                 field_descriptors=[
                     {
                         "type": "number",
-                        "name": "Secret bodyguards to play",
+                        "name": "Secret Bodyguards to play",
                         "min": [1],
                         "max": [bodyguard_count],
                     }
@@ -74,11 +74,11 @@ class PlaySecretBodyguardAction(ActionBase):
     ) -> ExecutionResult:
         game = Game.objects.get(id=game_id)
         faction = Faction.objects.get(game=game_id, id=faction_id)
-        count = int(selection["Secret bodyguards to play"])
+        count = int(selection["Secret Bodyguards to play"])
 
         available = sum(1 for c in faction.cards if c == "secret bodyguard")
         if count < 1 or count > available:
-            return ExecutionResult(False, "Invalid number of secret bodyguard cards.")
+            return ExecutionResult(False, "Invalid number of Secret Bodyguard cards.")
 
         senators = list(Senator.objects.filter(game=game_id, alive=True))
         assassin, target = get_assassination_participants(senators)
@@ -110,7 +110,7 @@ class PlaySecretBodyguardAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{faction.display_name} played {count} secret bodyguard card{'s' if count > 1 else ''}.",
+            f"{faction.display_name} played {count} Secret Bodyguard card{'s' if count > 1 else ''}.",
         )
 
         return ExecutionResult(True)

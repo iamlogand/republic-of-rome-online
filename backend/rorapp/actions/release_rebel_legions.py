@@ -24,7 +24,7 @@ from rorapp.models import (
 
 
 class ReleaseRebelLegionsAction(ActionBase):
-    NAME = "Release rebel legions"
+    NAME = "Release Rebel Legions"
     POSITION = 0
 
     @classmethod
@@ -130,7 +130,7 @@ class ReleaseRebelLegionsAction(ActionBase):
             game_id=game_id, dissolved=False, commander=primary_rebel
         ).first()
         if not rebel_campaign:
-            return ExecutionResult(False, "No rebel campaign found.")
+            return ExecutionResult(False, "No Rebel Campaign found.")
 
         rebel_senator_ids = set(
             Senator.objects.filter(game_id=game_id, rebel=True).values_list(
@@ -146,16 +146,16 @@ class ReleaseRebelLegionsAction(ActionBase):
         if not isinstance(selected, list) or not all(
             str(i).isdecimal() for i in selected
         ):
-            return ExecutionResult(False, "Invalid legion selected.")
+            return ExecutionResult(False, "Invalid Legion selected.")
         legion_ids = [int(i) for i in selected]
 
         if len(set(legion_ids)) != game.rebel_legions_to_release:
             return ExecutionResult(
                 False,
-                f"Select exactly {pluralize(game.rebel_legions_to_release, 'legion')} to release.",
+                f"Select exactly {pluralize(game.rebel_legions_to_release, 'Legion')} to release.",
             )
         if any(i not in chargeable_ids for i in legion_ids):
-            return ExecutionResult(False, "Invalid legion selected.")
+            return ExecutionResult(False, "Invalid Legion selected.")
 
         released_legions = [l for l in chargeable_legions if l.id in legion_ids]
 

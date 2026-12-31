@@ -86,7 +86,7 @@ class SelectMasterOfHorseAction(ActionBase):
         if master_of_horse.faction:
             Log.create_object(
                 game_id,
-                f"{master_of_horse.display_name} of {master_of_horse.faction.display_name} was appointed Master of Horse. He gained 3 influence.",
+                f"{master_of_horse.display_name} of {master_of_horse.faction.display_name} was appointed Master of Horse. He gained 3 Influence.",
             )
 
         game.sub_phase = Game.SubPhase.CENSOR_ELECTION

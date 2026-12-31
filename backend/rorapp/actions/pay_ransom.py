@@ -74,7 +74,7 @@ class PayRansomAction(ActionBase):
                     },
                     {
                         "type": "number",
-                        "name": "Talents from the faction treasury",
+                        "name": "Talents from the Faction Treasury",
                         "min": ["signal:min_from_treasury"],
                         "max": ["signal:max_from_treasury"],
                     },
@@ -100,13 +100,13 @@ class PayRansomAction(ActionBase):
             id=selection["Captive"],
         ).first()
         if not captive:
-            return ExecutionResult(False, "Invalid captive selected.")
+            return ExecutionResult(False, "Invalid Captive selected.")
 
         # Ransom money comes from the captive's own and faction treasuries (1.10.71)
         ransom = captive.ransom
-        from_treasury = int(selection.get("Talents from the faction treasury", 0))
+        from_treasury = int(selection.get("Talents from the Faction Treasury", 0))
         if from_treasury < 0 or from_treasury > min(faction.treasury, ransom):
-            return ExecutionResult(False, "The faction treasury cannot pay that much.")
+            return ExecutionResult(False, "The Faction Treasury cannot pay that much.")
         if ransom - from_treasury > captive.talents:
             return ExecutionResult(
                 False, f"{captive.display_name} cannot cover the rest of the ransom."

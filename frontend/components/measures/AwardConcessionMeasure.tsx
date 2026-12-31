@@ -2,7 +2,6 @@
 
 import SelectConcessionField from "@/components/fields/SelectConcessionField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -56,7 +55,7 @@ const AwardConcessionMeasure = ({
       )
     }
     if (params.concession) return params.concession
-    return <span className="text-neutral-400">a concession</span>
+    return <span className="text-neutral-400">a Concession</span>
   }
 
   const renderSenator = () => {
@@ -80,7 +79,7 @@ const AwardConcessionMeasure = ({
 
   return (
     <span>
-      Award the {renderConcession()} concession to {renderSenator()}
+      Award the {renderConcession()} Concession to {renderSenator()}
     </span>
   )
 }

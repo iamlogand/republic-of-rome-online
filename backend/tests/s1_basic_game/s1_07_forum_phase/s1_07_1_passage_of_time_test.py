@@ -31,7 +31,7 @@ def test_temporary_effects_expire_at_start_of_forum_phase(
     assert game.effects == []
     assert Log.objects.filter(
         game=game,
-        text="The manpower shortage has ended.",
+        text="The Manpower Shortage has ended.",
     ).exists()
 
 

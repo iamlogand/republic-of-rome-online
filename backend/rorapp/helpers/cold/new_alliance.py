@@ -14,7 +14,7 @@ def apply_new_alliance(game: Game, war: War, random_resolver: RandomResolver) ->
     game.state_treasury += spoils
     game.remove_effect(GameEffect.NEW_ALLIANCE)
 
-    log_text = f"Rome's new alliance brought an end to the {war.name}."
+    log_text = f"Rome's New Alliance brought an end to the {war.name}."
     if spoils:
         log_text += f" The State Treasury gained {spoils}T in spoils of war."
     if not another_new_alliance:

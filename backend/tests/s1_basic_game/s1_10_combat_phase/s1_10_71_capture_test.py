@@ -176,7 +176,7 @@ def test_captive_talents_are_left_out_of_redistribution(
 
     # Act
     result = execute_action(
-        game.id, captive.faction_id, "Redistribute talents", {"Allocation": allocation}, resolver
+        game.id, captive.faction_id, "Redistribute Talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -204,7 +204,7 @@ def test_paying_ransom_returns_the_captive_to_rome(
         game.id,
         faction.id,
         "Pay ransom",
-        {"Captive": captive.id, "Talents from the faction treasury": 6},
+        {"Captive": captive.id, "Talents from the Faction Treasury": 6},
         resolver,
     )
 
@@ -250,7 +250,7 @@ def test_ransom_is_paid_in_full_from_the_captive_and_faction_treasuries(
         game.id,
         faction.id,
         "Pay ransom",
-        {"Captive": captive.id, "Talents from the faction treasury": from_treasury},
+        {"Captive": captive.id, "Talents from the Faction Treasury": from_treasury},
         resolver,
     )
 

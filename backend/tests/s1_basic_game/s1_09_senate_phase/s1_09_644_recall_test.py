@@ -330,7 +330,7 @@ def test_replace_proconsul_not_available_when_commander_is_not_proconsul(senate_
 
     # Assert
     action_names = [a.base_name for a in AvailableAction.objects.filter(game=game)]
-    assert "Propose replacing proconsul" not in action_names
+    assert "Propose replacing Proconsul" not in action_names
 
 
 @pytest.mark.django_db

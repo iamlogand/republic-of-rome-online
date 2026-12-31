@@ -31,6 +31,29 @@ export function toSentenceCase(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
+const TITLE_CASE_SMALL_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "for",
+  "of",
+  "the",
+  "to",
+])
+
+/**
+ * Capitalize the first letter of every word except short connecting words.
+ */
+export function toTitleCase(str: string): string {
+  return str
+    .split(" ")
+    .map((word, i) =>
+      i > 0 && TITLE_CASE_SMALL_WORDS.has(word) ? word : toSentenceCase(word),
+    )
+    .join(" ")
+}
+
 /**
  * Formats a count with its noun, pluralizing the noun when the count is not 1.
  */

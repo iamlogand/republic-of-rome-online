@@ -54,7 +54,7 @@ def test_nominee_influence_is_merged_into_advanced_vote_log(
     assert len(bonus_logs) == 1
     assert f"Senators in {faction.display_name} split their vote." in bonus_logs[0]
     assert (
-        f"{candidate.display_name} added {candidate.influence} votes to his own total "
-        "from his influence as the Consul for Life nominee."
+        f"{candidate.display_name} added {candidate.influence} Votes to his own total "
+        "from his Influence as the Consul for Life nominee."
         in bonus_logs[0]
     )

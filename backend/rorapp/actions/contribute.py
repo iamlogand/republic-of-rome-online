@@ -116,10 +116,10 @@ class ContributeAction(ActionBase):
         game.save()
 
         message = (
-            f"{senator.display_name} contributed {talents}T to the State treasury."
+            f"{senator.display_name} contributed {talents}T to the State Treasury."
         )
         if influence_gain > 0:
-            message += f" He gained {influence_gain} influence."
+            message += f" He gained {influence_gain} Influence."
         Log.create_object(
             game_id=game.id,
             text=message,

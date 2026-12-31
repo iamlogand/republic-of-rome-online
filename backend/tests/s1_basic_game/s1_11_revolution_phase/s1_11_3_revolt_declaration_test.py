@@ -182,7 +182,7 @@ def test_declaration_is_logged(
     # Assert
     assert Log.objects.filter(
         game=game,
-        text="Cornelius declared himself in revolt with 5 legions (I–V).",
+        text="Cornelius declared himself in revolt with 5 Legions (I–V).",
     ).exists()
 
 
@@ -232,7 +232,7 @@ def test_displaced_rebel_takes_his_whole_force_home(
     assert Log.objects.filter(
         game=weaker.game,
         text="Cornelius and Fabius returned to Rome. "
-        "5 legions (I–V) and 2 fleets (I and II) returned to the reserve forces.",
+        "5 Legions (I–V) and 2 Fleets (I and II) returned to the reserve forces.",
     ).exists()
 
 

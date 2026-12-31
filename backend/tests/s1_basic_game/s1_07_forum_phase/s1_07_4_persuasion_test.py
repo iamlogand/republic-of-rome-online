@@ -1068,7 +1068,7 @@ def test_blackmail_penalty_stops_at_minus_nine_popularity(
     target.refresh_from_db()
     assert target.popularity == -9
     assert Log.objects.filter(
-        game=game, text__contains="lost 1 influence and 4 popularity"
+        game=game, text__contains="lost 1 Influence and 4 Popularity"
     ).exists()
 
 

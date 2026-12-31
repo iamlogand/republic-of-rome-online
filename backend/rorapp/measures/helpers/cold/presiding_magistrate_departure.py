@@ -16,7 +16,7 @@ def close_senate_on_presiding_magistrate_departure(
 
         Log.create_object(
             game.id,
-            f"Following the departure of {commander.display_name}, the presiding magistrate, the Senate meeting has closed.",
+            f"Following the departure of {commander.display_name}, the Presiding Magistrate, the Senate meeting has closed.",
         )
         if commander.has_title(Senator.Title.HRAO):
             set_hrao(game.id)
@@ -36,7 +36,7 @@ def close_senate_for_departure(state, departing_senator: Senator) -> None:
 
     state.log_messages.append(
         f"Following the departure of {departing_senator.display_name}, "
-        f"the presiding magistrate, the Senate meeting has closed."
+        f"the Presiding Magistrate, the Senate meeting has closed."
     )
 
     if departing_senator.has_title(Senator.Title.HRAO):

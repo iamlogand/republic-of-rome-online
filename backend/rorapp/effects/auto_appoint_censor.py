@@ -71,11 +71,11 @@ class AutoAppointCensorEffect(EffectBase):
 
         Log.create_object(
             game_id,
-            f"{censor.display_name}, the only eligible candidate, was automatically appointed Censor. He gained 5 influence.",
+            f"{censor.display_name}, the only eligible candidate, was automatically appointed Censor. He gained 5 Influence.",
         )
         Log.create_object(
             game_id,
-            f"{censor.display_name} took over as presiding magistrate to conduct prosecutions.",
+            f"{censor.display_name} took over as Presiding Magistrate to conduct prosecutions.",
         )
 
         game.sub_phase = Game.SubPhase.PROSECUTION

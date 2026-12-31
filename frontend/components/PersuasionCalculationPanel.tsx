@@ -138,7 +138,7 @@ const PersuasionCalculationPanel = ({
             <NumberField
               variant="form"
               id={`evil-omens-${calculation.id}`}
-              label="Evil omens"
+              label="Evil Omens"
               value={calculation.evilOmens}
               min={0}
               max={actualEvilOmens}

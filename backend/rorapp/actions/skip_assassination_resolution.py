@@ -54,7 +54,7 @@ class SkipAssassinationResolutionAction(ActionBase):
         faction.save()
         Log.create_object(
             game_id,
-            f"{faction.display_name} did not play a secret bodyguard.",
+            f"{faction.display_name} did not play a Secret Bodyguard.",
         )
         game.save()
         return ExecutionResult(True)

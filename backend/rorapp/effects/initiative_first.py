@@ -39,7 +39,7 @@ class InitiativeFirstEffect(EffectBase):
         for effect_value in expiring_effects:
             base_name = effect_value.split(":")[0]
             game.remove_effect(GameEffect(base_name))
-            Log.create_object(game_id, f"The {base_name} has ended.")
+            Log.create_object(game_id, f"The {base_name.title()} has ended.")
         game.save()
 
         factions = [

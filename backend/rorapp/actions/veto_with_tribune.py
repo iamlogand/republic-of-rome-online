@@ -26,7 +26,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Measure, Motion, 
 
 
 class VetoWithTribuneAction(ActionBase):
-    NAME = "Veto with tribune"
+    NAME = "Veto with Tribune"
     POSITION = 100
 
     @classmethod
@@ -102,7 +102,7 @@ class VetoWithTribuneAction(ActionBase):
 
         senators = list(Senator.objects.filter(game=game_id, faction=faction_id))
         if not faction_has_tribune(faction, senators):
-            return ExecutionResult(False, "No tribune available.")
+            return ExecutionResult(False, "No Tribune available.")
         if not has_active_proposal_cold(game):
             return ExecutionResult(False, "No proposal on the floor.")
 
@@ -138,7 +138,7 @@ class VetoWithTribuneAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{faction.display_name} played a tribune to veto the motion: {vetoed_proposal}.",
+            f"{faction.display_name} played a Tribune to veto the motion: {vetoed_proposal}.",
         )
 
         # If all prosecutions used up, close the prosecution phase

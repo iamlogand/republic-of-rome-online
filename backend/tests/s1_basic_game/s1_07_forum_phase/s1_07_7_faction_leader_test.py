@@ -47,5 +47,5 @@ def test_faction_with_senators_still_selects_a_faction_leader(basic_game: Game):
     game.refresh_from_db()
     assert game.sub_phase == Game.SubPhase.FACTION_LEADER
     assert AvailableAction.objects.filter(
-        game=game, faction=faction, base_name="Select faction leader"
+        game=game, faction=faction, base_name="Select Faction Leader"
     ).exists()

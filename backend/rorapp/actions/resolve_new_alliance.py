@@ -11,7 +11,7 @@ from rorapp.models import AvailableAction, Faction, Game, War
 
 
 class ResolveNewAllianceAction(ActionBase):
-    NAME = "Resolve new alliance"
+    NAME = "Resolve New Alliance"
     POSITION = 0
     WAR_FIELD = "War"
 

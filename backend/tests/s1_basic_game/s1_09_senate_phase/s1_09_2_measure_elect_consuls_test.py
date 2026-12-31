@@ -122,7 +122,7 @@ def test_validate_missing_consul(senate_consular_election_game: Game):
     errors = ElectConsulsMeasure.validate(projection, {"consul_1": fabius.id, "consul_2": None})
 
     # Assert
-    assert any("Second consul" in e for e in errors)
+    assert any("Second Consul" in e for e in errors)
 
 
 @pytest.mark.django_db

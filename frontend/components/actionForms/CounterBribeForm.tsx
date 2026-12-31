@@ -67,7 +67,7 @@ const CounterBribeForm = ({
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-6 px-6 pb-6">
           <p>
-            Prevent persuasion by transferring talents from your faction
+            Prevent persuasion by transferring Talents from your faction
             treasury to {target?.displayName} as a counter-bribe.
           </p>
           {feedback && (

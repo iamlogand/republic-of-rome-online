@@ -69,7 +69,7 @@ class CloseSenateAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{presiding_magistrate.display_name}, the presiding magistrate, closed the Senate meeting.",
+            f"{presiding_magistrate.display_name}, the Presiding Magistrate, closed the Senate meeting.",
         )
 
         game.sub_phase = Game.SubPhase.END

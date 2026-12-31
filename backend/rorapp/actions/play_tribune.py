@@ -16,7 +16,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Motion, Senator
 
 
 class PlayTribuneAction(ActionBase):
-    NAME = "Propose with tribune"
+    NAME = "Propose with Tribune"
     POSITION = 101
 
     @classmethod
@@ -85,14 +85,14 @@ class PlayTribuneAction(ActionBase):
 
         if faction_id in unsubmitted_tribune_owner_ids(snapshot.motions):
             return ExecutionResult(
-                False, "Your faction already has an unsubmitted tribune."
+                False, "Your faction already has an unsubmitted Tribune."
             )
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
         senators = list(Senator.objects.filter(game=game_id, faction=faction_id))
 
         if not faction_has_tribune(faction, senators):
-            return ExecutionResult(False, "No tribune available.")
+            return ExecutionResult(False, "No Tribune available.")
 
         draft = (
             Motion.objects.select_for_update()
@@ -104,7 +104,7 @@ class PlayTribuneAction(ActionBase):
         provider = spend_tribune(game_id, faction_id)
         if draft and not draft.proposed_via_tribune:
             transfer_draft(draft, faction, via_tribune=True)
-            message = "played a tribune to take over the current motion."
+            message = "played a Tribune to take over the current motion."
         else:
             Motion.objects.create(
                 game_id=game_id,
@@ -113,9 +113,9 @@ class PlayTribuneAction(ActionBase):
                 owner=faction,
                 proposed_via_tribune=True,
             )
-            message = "played a tribune to queue a motion."
+            message = "played a Tribune to queue a motion."
 
         if provider is not None:
-            message += f" This used {provider.display_name}'s free tribune."
+            message += f" This used {provider.display_name}'s free Tribune."
         Log.create_object(game_id, f"{faction.display_name} {message}")
         return ExecutionResult(True)

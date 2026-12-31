@@ -38,13 +38,13 @@ def handle_unanimous_defeat(game_id: int, motion: Motion) -> None:
     if presiding_magistrate.influence == 0:
         Log.create_object(
             game_id,
-            f"The proposal was unanimously defeated. With no influence left to lose, {presiding_magistrate.display_name} stepped down as presiding magistrate.",
+            f"The proposal was unanimously defeated. With no Influence left to lose, {presiding_magistrate.display_name} stepped down as Presiding Magistrate.",
         )
         do_step_down(game_id, presiding_magistrate, senators)
     else:
         Log.create_object(
             game_id,
-            f"The proposal was unanimously defeated. {presiding_magistrate.display_name} must lose 1 influence or step down.",
+            f"The proposal was unanimously defeated. {presiding_magistrate.display_name} must lose 1 Influence or step down.",
         )
         presiding_magistrate.add_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
         presiding_magistrate.save()
