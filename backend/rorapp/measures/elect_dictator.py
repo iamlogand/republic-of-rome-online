@@ -4,7 +4,6 @@ from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.helpers.hot.dictator_candidates import get_eligible_dictator_candidates
 from rorapp.measures.helpers.hot.dictator_candidates import get_dictator_candidates_with_availability
-from rorapp.helpers.cold.proposal_available import dictator_election_proposal_available
 from rorapp.measures.meta.base import MeasureBase, ParameterSchema
 import rorapp.measures.meta.measure_available_reasons as R
 import rorapp.measures.meta.measure_validate_reasons as V
@@ -22,8 +21,6 @@ class ElectDictatorMeasure(MeasureBase):
         reasons = []
         if projection.game.sub_phase != Game.SubPhase.DICTATOR_ELECTION:
             reasons.append(R.ONLY_DICTATOR_ELECTION)
-        if not dictator_election_proposal_available(projection):
-            reasons.append(R.DICTATOR_ELECTION_NOT_AVAILABLE)
         if any(
             s.has_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
             for s in projection.senators
