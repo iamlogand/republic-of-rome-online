@@ -143,7 +143,7 @@ export function getMeasureDescription(
     }
 
     case "elect governor":
-      return `Elect governor of ${provinceName(parameters.province)}: ${senatorName(parameters.senator)}`
+      return `Elect Governor of ${provinceName(parameters.province)}: ${senatorName(parameters.senator)}`
 
     case "disband forces": {
       const legionIds = (parameters.legion_ids as number[]) ?? []

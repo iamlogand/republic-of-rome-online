@@ -12,6 +12,7 @@ STATUS_ITEM_MAP = {
     "incoming censor": "incoming Censor",
     "incoming consul": "incoming Consul",
     "free tribune": "free Tribune",
+    "returned governor": "returned Governor",
     "swayed legions": "swayed Legions",
 }
 

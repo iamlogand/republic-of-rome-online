@@ -29,7 +29,7 @@ class Senator(models.Model):
         PERSUASION_TARGET = "persuasion target"
         ASSASSIN = "assassin"
         ASSASSINATION_TARGET = "assassination target"
-        RETURNED_GOVERNOR = "returned governor"
+        RETURNED_GOVERNOR = "returned Governor"
         CAUGHT = "caught"
         DECLARED_REVOLT = "declared revolt"
         SWAYED_LEGIONS = "swayed Legions"

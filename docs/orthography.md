@@ -19,7 +19,7 @@ Game-specific terms should be capitalized in all contexts, including mid-sentenc
 
 ### Office titles
 
-Censor, Consul, Consul for Life, Dictator, Faction Leader, Field Consul, Highest Ranking Available Official, Master of Horse, Pontifex Maximus, Presiding Magistrate, Priest, Prior Consul, Proconsul, Prosecutor, Rome Consul
+Censor, Consul, Consul for Life, Dictator, Faction Leader, Field Consul, Governor, Highest Ranking Available Official, Master of Horse, Pontifex Maximus, Presiding Magistrate, Priest, Prior Consul, Proconsul, Prosecutor, Rome Consul
 
 ### Phase names
 

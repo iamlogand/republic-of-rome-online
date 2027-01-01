@@ -250,7 +250,7 @@ class ElectGovernorMeasure(MeasureBase):
         senator.remove_status_item(Senator.StatusItem.RETURNED_GOVERNOR)
 
         projection.log_messages.append(
-            f"{senator.display_name} was elected governor of {province.name} and left Rome."
+            f"{senator.display_name} was elected Governor of {province.name} and left Rome."
         )
         if recalled:
             projection.log_messages.append(

@@ -63,7 +63,7 @@ export const InlineVariant: Story = {
     const provinces = allProvinces.slice(0, count)
     return (
       <p>
-        Elect Fabius governor of{" "}
+        Elect Fabius Governor of{" "}
         <SelectProvinceField
           variant="inline"
           value={value}

@@ -50,7 +50,7 @@ const PROCEDURAL_GROUPS: MeasureTypeGroup[] = [
   },
   {
     label: "Governorships",
-    types: [["elect governor", "Elect governor"]],
+    types: [["elect governor", "Elect Governor"]],
   },
 ]
 

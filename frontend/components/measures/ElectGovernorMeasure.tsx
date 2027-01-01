@@ -80,7 +80,7 @@ const ElectGovernorMeasure = ({
 
   return (
     <span>
-      Elect {renderSenator()} as governor of {renderProvince()}
+      Elect {renderSenator()} as Governor of {renderProvince()}
     </span>
   )
 }

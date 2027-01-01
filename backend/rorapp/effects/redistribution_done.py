@@ -92,7 +92,7 @@ class RedistributionDoneEffect(EffectBase):
             returned = True
             Log.create_object(
                 game_id,
-                f"{governor.display_name} completed his term as governor of {province.name} and returned to Rome.",
+                f"{governor.display_name} completed his term as Governor of {province.name} and returned to Rome.",
             )
         Province.objects.bulk_update(serving, ["term"])
 

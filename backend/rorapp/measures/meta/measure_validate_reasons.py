@@ -20,7 +20,7 @@ INVALID_DICTATOR_CANDIDATE = "Invalid Dictator candidate selected"
 
 PROVINCE_REQUIRED = "Province is required"
 INVALID_PROVINCE = "Invalid province selected"
-INVALID_GOVERNOR_CANDIDATE = "Invalid governor candidate selected"
+INVALID_GOVERNOR_CANDIDATE = "Invalid Governor candidate selected"
 SENATOR_NOT_ELIGIBLE_FOR_PROVINCE = (
     "Senator is not an eligible candidate for this province"
 )

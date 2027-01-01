@@ -14,7 +14,7 @@ def incompatible_motion_type(motion_type: str) -> str:
 ONLY_CONSULAR_ELECTION = "Only available during consular election"
 ONLY_CENSOR_ELECTION = "Only available during Censor election"
 ONLY_DICTATOR_ELECTION = "Only available during Dictator election"
-ONLY_GOVERNOR_ELECTION = "Only available during governor election"
+ONLY_GOVERNOR_ELECTION = "Only available during Governor election"
 ONLY_PROSECUTION_SUB_PHASE = "Only available during prosecution sub-phase"
 ONLY_OTHER_BUSINESS = "Only available during other business"
 ONLY_CENSOR_DICTATOR_OR_OTHER_BUSINESS = (
@@ -35,7 +35,7 @@ NO_ELIGIBLE_DICTATOR_CANDIDATES = "No eligible Dictator candidates"
 
 # Elect governor
 
-NO_PROVINCES_FOR_GOVERNOR = "No provinces available for governor election"
+NO_PROVINCES_FOR_GOVERNOR = "No provinces available for Governor election"
 GOVERNOR_RECENTLY_ELECTED = "Governor was recently elected"
 ALL_CANDIDATES_DEFEATED = "All candidates have been defeated this turn"
 SOLE_CANDIDATE_AUTO_ASSIGNED = "Only one eligible candidate (auto-assigned)"

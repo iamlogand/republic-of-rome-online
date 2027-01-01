@@ -78,7 +78,7 @@ def test_a_governor_returns_to_rome_when_his_term_runs_out(
     assert governor.location == "Rome"
     assert Log.objects.filter(
         game=game,
-        text=f"{governor.display_name} completed his term as governor of Sicilia and returned to Rome.",
+        text=f"{governor.display_name} completed his term as Governor of Sicilia and returned to Rome.",
     ).exists()
 
 
