@@ -2,8 +2,8 @@
   "Africa": {
     "name": "Africa",
     "undeveloped": {
-      "spoils": "1d6-1",
-      "state": "2d6-4",
+      "spoils": { "count": 1, "modifier": -1 },
+      "state": { "count": 2, "modifier": -4 },
       "taxes": 20,
       "land_base": 3,
       "land_max": 5,
@@ -11,8 +11,8 @@
       "naval_max": 3
     },
     "developed": {
-      "spoils": "1d6+3",
-      "state": "1d6+1",
+      "spoils": { "count": 1, "modifier": 3 },
+      "state": { "count": 1, "modifier": 1 },
       "taxes": 30,
       "land_base": 4,
       "land_max": 10,
@@ -31,8 +31,8 @@
   "Asia": {
     "name": "Asia",
     "undeveloped": {
-      "spoils": "1d6+2",
-      "state": "2d6-3",
+      "spoils": { "count": 1, "modifier": 2 },
+      "state": { "count": 2, "modifier": -3 },
       "taxes": 35,
       "land_base": 6,
       "land_max": 10,
@@ -40,8 +40,8 @@
       "naval_max": 10
     },
     "developed": {
-      "spoils": "1d6+6",
-      "state": "2d6+3",
+      "spoils": { "count": 1, "modifier": 6 },
+      "state": { "count": 2, "modifier": 3 },
       "taxes": 50,
       "land_base": 6,
       "land_max": 10,
@@ -63,8 +63,8 @@
   "Bithynia": {
     "name": "Bithynia",
     "undeveloped": {
-      "spoils": "1d6-4",
-      "state": "1d6-2",
+      "spoils": { "count": 1, "modifier": -4 },
+      "state": { "count": 1, "modifier": -2 },
       "taxes": 10,
       "land_base": 2,
       "land_max": 1,
@@ -72,8 +72,8 @@
       "naval_max": 3
     },
     "developed": {
-      "spoils": "1d6+2",
-      "state": "1d6+2",
+      "spoils": { "count": 1, "modifier": 2 },
+      "state": { "count": 1, "modifier": 2 },
       "taxes": 30,
       "land_base": 4,
       "land_max": 10,
@@ -96,8 +96,8 @@
   "Cilicia et Cyprus": {
     "name": "Cilicia et Cyprus",
     "undeveloped": {
-      "spoils": "1d6-4",
-      "state": "-1d6",
+      "spoils": { "count": 1, "modifier": -4 },
+      "state": { "count": -1, "modifier": 0 },
       "taxes": 10,
       "land_base": 2,
       "land_max": 0,
@@ -105,8 +105,8 @@
       "naval_max": 3
     },
     "developed": {
-      "spoils": "1d6",
-      "state": "-1d6+3",
+      "spoils": { "count": 1, "modifier": 0 },
+      "state": { "count": -1, "modifier": 3 },
       "taxes": 20,
       "land_base": 3,
       "land_max": 1,
@@ -126,8 +126,8 @@
   "Creta et Cyrenaica": {
     "name": "Creta et Cyrenaica",
     "undeveloped": {
-      "spoils": "1d6-1",
-      "state": "1d6-2",
+      "spoils": { "count": 1, "modifier": -1 },
+      "state": { "count": 1, "modifier": -2 },
       "taxes": 15,
       "land_base": 1,
       "land_max": 5,
@@ -135,8 +135,8 @@
       "naval_max": 5
     },
     "developed": {
-      "spoils": "1d6+1",
-      "state": "1d6+2",
+      "spoils": { "count": 1, "modifier": 1 },
+      "state": { "count": 1, "modifier": 2 },
       "taxes": 20,
       "land_base": 2,
       "land_max": 10,
@@ -155,8 +155,8 @@
   "Gallia Cisalpina": {
     "name": "Gallia Cisalpina",
     "undeveloped": {
-      "spoils": "1d6-1",
-      "state": "1d6-1",
+      "spoils": { "count": 1, "modifier": -1 },
+      "state": { "count": 1, "modifier": -1 },
       "taxes": 15,
       "land_base": 1,
       "land_max": 5,
@@ -164,8 +164,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6+3",
-      "state": "2d6-1",
+      "spoils": { "count": 1, "modifier": 3 },
+      "state": { "count": 2, "modifier": -1 },
       "taxes": 20,
       "land_base": 2,
       "land_max": 10,
@@ -187,8 +187,8 @@
   "Gallia Narbonensis": {
     "name": "Gallia Narbonensis",
     "undeveloped": {
-      "spoils": "1d6-3",
-      "state": "1d6-3",
+      "spoils": { "count": 1, "modifier": -3 },
+      "state": { "count": 1, "modifier": -3 },
       "taxes": 10,
       "land_base": 1,
       "land_max": 5,
@@ -196,8 +196,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6+1",
-      "state": "1d6+1",
+      "spoils": { "count": 1, "modifier": 1 },
+      "state": { "count": 1, "modifier": 1 },
       "taxes": 20,
       "land_base": 2,
       "land_max": 10,
@@ -218,8 +218,8 @@
   "Gallia Transalpina": {
     "name": "Gallia Transalpina",
     "undeveloped": {
-      "spoils": "1d6-4",
-      "state": "1d6-5",
+      "spoils": { "count": 1, "modifier": -4 },
+      "state": { "count": 1, "modifier": -5 },
       "taxes": 10,
       "land_base": 3,
       "land_max": 5,
@@ -227,8 +227,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6",
-      "state": "1d6+1",
+      "spoils": { "count": 1, "modifier": 0 },
+      "state": { "count": 1, "modifier": 1 },
       "taxes": 20,
       "land_base": 6,
       "land_max": 10,
@@ -249,8 +249,8 @@
   "Hispania Citerior": {
     "name": "Hispania Citerior",
     "undeveloped": {
-      "spoils": "1d6-2",
-      "state": "-1d6+1",
+      "spoils": { "count": 1, "modifier": -2 },
+      "state": { "count": -1, "modifier": 1 },
       "taxes": 10,
       "land_base": 1,
       "land_max": 5,
@@ -258,8 +258,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6+2",
-      "state": "1d6+1",
+      "spoils": { "count": 1, "modifier": 2 },
+      "state": { "count": 1, "modifier": 1 },
       "taxes": 15,
       "land_base": 2,
       "land_max": 10,
@@ -280,8 +280,8 @@
   "Hispania Ulterior": {
     "name": "Hispania Ulterior",
     "undeveloped": {
-      "spoils": "1d6-3",
-      "state": "-1d6-1",
+      "spoils": { "count": 1, "modifier": -3 },
+      "state": { "count": -1, "modifier": -1 },
       "taxes": 10,
       "land_base": 2,
       "land_max": 5,
@@ -289,8 +289,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6+1",
-      "state": "1d6-1",
+      "spoils": { "count": 1, "modifier": 1 },
+      "state": { "count": 1, "modifier": -1 },
       "taxes": 20,
       "land_base": 4,
       "land_max": 10,
@@ -310,8 +310,8 @@
   "Illyricum": {
     "name": "Illyricum",
     "undeveloped": {
-      "spoils": "1d6-3",
-      "state": "-1d6-1",
+      "spoils": { "count": 1, "modifier": -3 },
+      "state": { "count": -1, "modifier": -1 },
       "taxes": 5,
       "land_base": 2,
       "land_max": 5,
@@ -319,8 +319,8 @@
       "naval_max": null
     },
     "developed": {
-      "spoils": "1d6",
-      "state": "1d6",
+      "spoils": { "count": 1, "modifier": 0 },
+      "state": { "count": 1, "modifier": 0 },
       "taxes": 15,
       "land_base": 4,
       "land_max": 10,
@@ -341,8 +341,8 @@
   "Macedonia": {
     "name": "Macedonia",
     "undeveloped": {
-      "spoils": "1d6+1",
-      "state": "2d6-2",
+      "spoils": { "count": 1, "modifier": 1 },
+      "state": { "count": 2, "modifier": -2 },
       "taxes": 30,
       "land_base": 5,
       "land_max": 10,
@@ -350,8 +350,8 @@
       "naval_max": 10
     },
     "developed": {
-      "spoils": "2d6-1",
-      "state": "2d6+2",
+      "spoils": { "count": 2, "modifier": -1 },
+      "state": { "count": 2, "modifier": 2 },
       "taxes": 40,
       "land_base": 5,
       "land_max": 10,
@@ -374,8 +374,8 @@
   "Sardinia et Corsica": {
     "name": "Sardinia et Corsica",
     "undeveloped": {
-      "spoils": "1d6-5",
-      "state": "-1d6-1",
+      "spoils": { "count": 1, "modifier": -5 },
+      "state": { "count": -1, "modifier": -1 },
       "taxes": 5,
       "land_base": null,
       "land_max": null,
@@ -383,8 +383,8 @@
       "naval_max": 3
     },
     "developed": {
-      "spoils": "1d6-1",
-      "state": "-1d6+1",
+      "spoils": { "count": 1, "modifier": -1 },
+      "state": { "count": -1, "modifier": 1 },
       "taxes": 10,
       "land_base": 1,
       "land_max": 1,
@@ -403,8 +403,8 @@
   "Sicilia": {
     "name": "Sicilia",
     "undeveloped": {
-      "spoils": "1d6",
-      "state": "2d6-2",
+      "spoils": { "count": 1, "modifier": 0 },
+      "state": { "count": 2, "modifier": -2 },
       "taxes": 30,
       "land_base": 2,
       "land_max": 10,
@@ -412,8 +412,8 @@
       "naval_max": 5
     },
     "developed": {
-      "spoils": "1d6+4",
-      "state": "2d6+2",
+      "spoils": { "count": 1, "modifier": 4 },
+      "state": { "count": 2, "modifier": 2 },
       "taxes": 40,
       "land_base": 2,
       "land_max": 10,
@@ -433,8 +433,8 @@
   "Syria": {
     "name": "Syria",
     "undeveloped": {
-      "spoils": "1d6-1",
-      "state": "1d6",
+      "spoils": { "count": 1, "modifier": -1 },
+      "state": { "count": 1, "modifier": 0 },
       "taxes": 20,
       "land_base": 4,
       "land_max": 10,
@@ -442,8 +442,8 @@
       "naval_max": 10
     },
     "developed": {
-      "spoils": "1d6+3",
-      "state": "1d6",
+      "spoils": { "count": 1, "modifier": 3 },
+      "state": { "count": 1, "modifier": 0 },
       "taxes": 30,
       "land_base": 4,
       "land_max": 10,

@@ -48,6 +48,37 @@ def get_suspended_motion(motions: List[Motion]) -> Optional[Motion]:
     return next((m for m in motions if m.status == Motion.Status.SUSPENDED), None)
 
 
+def get_interrupted_motion(motions: List[Motion]) -> Optional[Motion]:
+    """Return the single motion whose vote a tribune interrupted, or None."""
+    return next((m for m in motions if m.status == Motion.Status.INTERRUPTED), None)
+
+
+def get_interruptible_motion(
+    motions: List[Motion], senators: List[Senator], faction_id: int
+) -> Optional[Motion]:
+    """Return the motion whose vote the faction's tribune would suspend.
+
+    Only a vote on sending the presiding magistrate to war can be suspended, by a
+    faction yet to vote (1.09.642), and not if a tribune raised it (1.09.151).
+    """
+    motion = get_voting_motion(motions)
+    if (
+        motion
+        and not motion.proposed_via_tribune
+        and not motion.is_faction_done_voting(faction_id)
+        and motion_has_any_measure_type(
+            motion, [Measure.Type.DEPLOY_FORCES, Measure.Type.REPLACE_PROCONSUL]
+        )
+        and any(
+            s.has_title(Senator.Title.PRESIDING_MAGISTRATE)
+            and motion.has_senator_role(s.id, Motion.SenatorRole.NAMED_IN_PROPOSAL)
+            for s in senators
+        )
+    ):
+        return motion
+    return None
+
+
 def has_active_motion(motions: List[Motion]) -> bool:
     """True if any motion is BUILDING or VOTING."""
     return any(
