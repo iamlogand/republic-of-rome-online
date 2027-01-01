@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import Log from "@/classes/Log"
+import Popover from "@/components/elements/Popover"
 import { formatElapsedDate } from "@/helpers/date"
 import useLocalStorage from "@/hooks/useLocalStorage"
 
@@ -153,7 +154,25 @@ const LogList = ({ logs, storageKey }: LogListProps) => {
                       <div className="h-2.5 w-2.5 rounded-full bg-blue-500"></div>
                     )}
                   </div>
-                  <div className="w-full">{log.text}</div>
+                  <div className="w-full">
+                    {log.details.length > 0 ? (
+                      <Popover
+                        trigger={
+                          <span className="block text-left underline decoration-neutral-400 decoration-dotted underline-offset-4">
+                            {log.text}
+                          </span>
+                        }
+                      >
+                        <ul className="flex w-max flex-col gap-1 rounded border border-neutral-300 bg-white p-4 shadow-lg">
+                          {log.details.map((detail, index) => (
+                            <li key={index}>{detail}</li>
+                          ))}
+                        </ul>
+                      </Popover>
+                    ) : (
+                      log.text
+                    )}
+                  </div>
                 </div>
               </div>
             )

@@ -22,14 +22,19 @@ class RandomResolver(ABC):
         """
         pass
 
-    def roll_dice(self, count: int = 1) -> int:
+    def roll_dice(self, count: int = 1, modifier: int = 0) -> int:
         """
         Roll 1d6 a given number of times.
 
+        Args:
+            count: Number of dice to roll, negative to subtract them (-1 for -1d6)
+            modifier: Amount to add to the total
+
         Returns:
-            Total from dice rolls
+            Total from dice rolls with the sign and modifier applied
         """
-        return sum(self.roll_dice_values(count))
+        total = sum(self.roll_dice_values(abs(count)))
+        return (total if count >= 0 else -total) + modifier
 
     def roll_dice_expression(self, expression: str) -> int:
         """
