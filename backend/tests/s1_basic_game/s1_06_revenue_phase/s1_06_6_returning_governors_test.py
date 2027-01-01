@@ -23,7 +23,7 @@ def governed_province(basic_game: Game) -> Province:
     province = Province.objects.create(
         game=game,
         name="Sicilia",
-        developed=False,
+        developed=True,
         **province_static_fields("Sicilia"),
     )
     assign_governor(province, governor)
