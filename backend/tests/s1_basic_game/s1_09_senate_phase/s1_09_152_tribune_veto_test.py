@@ -1,14 +1,8 @@
 import pytest
 
 from rorapp.actions.veto_with_tribune import VetoWithTribuneAction
-from rorapp.classes.concession import Concession
 from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import (
-    rebuild_motion_measures,
-    submit_action,
-    submit_motion_for_voting,
-    tick,
-)
+from rorapp.engine import submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import (
     get_defeated_measures,
@@ -20,7 +14,7 @@ from rorapp.helpers.hot.active_motion import (
     faction_is_done_voting,
     senator_is_named_in_active_motion,
 )
-from rorapp.models import Faction, Game, Legion, Measure, Motion, Senator
+from rorapp.models import Faction, Game, Measure, Motion, Senator
 from tests.helpers import create_test_motion
 
 
@@ -342,128 +336,3 @@ def test_veto_with_free_tribune_removes_status_not_card(
     assert not free_tribune_senator.has_status_item(Senator.StatusItem.FREE_TRIBUNE)
     faction.refresh_from_db()
     assert "tribune" not in faction.cards
-
-
-def _put_to_vote(game: Game, entries: list[dict]) -> bool:
-    tick(game.id)
-    draft = Motion.objects.get(game=game, status=Motion.Status.BUILDING)
-    assert rebuild_motion_measures(game.id, draft.id, entries, draft.owner)
-    draft.refresh_from_db()
-    return submit_motion_for_voting(game.id, draft, draft.owner)[0]
-
-
-def _veto(game: Game, resolver: FakeRandomResolver) -> None:
-    faction = Faction.objects.get(game=game, position=3)
-    faction.cards = ["tribune"]
-    faction.save()
-    assert submit_action(
-        game.id, faction.id, "Veto with tribune", {}, resolver
-    ).success
-
-
-@pytest.mark.django_db
-def test_vetoed_forces_motion_can_be_proposed_again(
-    senate_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = senate_game
-    legion = Legion.objects.create(game=game, number=1, recently_raised=False)
-    entries = [
-        {
-            "type": Measure.Type.RAISE_FORCES,
-            "parameters": {"legion_count": 1, "fleet_count": 0},
-        },
-        {
-            "type": Measure.Type.DISBAND_FORCES,
-            "parameters": {"legion_ids": [legion.id], "fleet_ids": []},
-        },
-    ]
-    assert _put_to_vote(game, entries)
-    _veto(game, resolver)
-
-    # Act
-    submitted = _put_to_vote(game, entries)
-
-    # Assert
-    assert submitted
-
-
-@pytest.mark.django_db
-def test_every_concession_in_vetoed_motion_can_be_proposed_again(
-    senate_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = senate_game
-    game.add_concession(Concession.MINING)
-    game.add_concession(Concession.HARBOR_FEES)
-    game.save()
-    senator = Senator.objects.get(game=game, family_name="Julius")
-    entries = [
-        {
-            "type": Measure.Type.AWARD_CONCESSION,
-            "parameters": {"concession": c.value, "senator": senator.id},
-        }
-        for c in (Concession.MINING, Concession.HARBOR_FEES)
-    ]
-    assert _put_to_vote(game, entries)
-    _veto(game, resolver)
-
-    # Act
-    submitted = _put_to_vote(game, entries)
-
-    # Assert
-    assert submitted
-
-
-@pytest.mark.django_db
-def test_vetoed_land_bill_type_cannot_be_proposed_again(
-    senate_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = senate_game
-    sponsors = Senator.objects.filter(game=game, faction__position=1)
-    entries = [
-        {
-            "type": Measure.Type.PASS_LAND_BILL,
-            "parameters": {
-                "bill_type": "I",
-                "sponsor": sponsors[0].id,
-                "cosponsor": sponsors[1].id,
-            },
-        }
-    ]
-    assert _put_to_vote(game, entries)
-    _veto(game, resolver)
-
-    # Act
-    submitted = _put_to_vote(game, entries)
-
-    # Assert
-    assert not submitted
-
-
-@pytest.mark.django_db
-def test_vetoed_consular_slate_cannot_be_nominated_again(
-    senate_consular_election_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = senate_consular_election_game
-    senators = list(
-        Senator.objects.filter(game=game).exclude(titles__contains="Rome Consul")
-    )
-    slate = [senators[0].id, senators[1].id]
-    entries = [
-        {
-            "type": Measure.Type.ELECT_CONSULS,
-            "parameters": {"consul_1": slate[0], "consul_2": slate[1]},
-        }
-    ]
-    assert _put_to_vote(game, entries)
-    _veto(game, resolver)
-    entries[0]["parameters"] = {"consul_1": slate[1], "consul_2": slate[0]}
-
-    # Act
-    submitted = _put_to_vote(game, entries)
-
-    # Assert
-    assert not submitted

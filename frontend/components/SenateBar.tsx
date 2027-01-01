@@ -122,7 +122,7 @@ const SenateBar = ({
   const defeatedProposals = publicGameState.motions
     .filter(
       (m) =>
-        ["rejected", "accused freed"].includes(m.status) &&
+        ["rejected", "vetoed", "accused freed"].includes(m.status) &&
         m.turn === game.turn,
     )
     .map((m) => motionDescription(m.id))
@@ -157,7 +157,7 @@ const SenateBar = ({
           </span>
         </Cell>
 
-        {/* Defeated proposals */}
+        {/* Defeated / vetoed proposals */}
         {defeatedProposals.length > 0 && (
           <Cell>
             <Popover

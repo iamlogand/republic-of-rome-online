@@ -82,13 +82,9 @@ _UNAVAILABLE_STATUSES = frozenset(
     {
         Motion.Status.PASSED,
         Motion.Status.REJECTED,
+        Motion.Status.VETOED,
         Motion.Status.INVALIDATED,
     }
-)
-
-# The senate may propose each type of land bill once per turn, voted on or not (1.09.62)
-_LAND_BILL_TYPES = frozenset(
-    {Measure.Type.PASS_LAND_BILL, Measure.Type.REPEAL_LAND_BILL}
 )
 
 
@@ -99,14 +95,9 @@ def has_unavailable_proposal(
     params_match: Optional[dict] = None,
 ) -> bool:
     """Check if a motion with the given measure type and matching parameters
-    has already been passed, rejected, or invalidated this turn. A veto only
-    uses up a land bill."""
+    has already been passed, vetoed, rejected, or invalidated this turn."""
     for motion in motions:
-        if motion.turn != turn:
-            continue
-        if motion.status not in _UNAVAILABLE_STATUSES and not (
-            motion.status == Motion.Status.VETOED and measure_type in _LAND_BILL_TYPES
-        ):
+        if motion.turn != turn or motion.status not in _UNAVAILABLE_STATUSES:
             continue
         for measure in motion.measures.all():
             if measure.type != measure_type:
@@ -147,36 +138,17 @@ def has_pm_submittable_motion(snapshot: "GameStateSnapshot", faction_id: int) ->
 _DEFEATED_STATUSES = frozenset(
     {
         Motion.Status.REJECTED,
+        Motion.Status.VETOED,
         Motion.Status.ACCUSED_FREED,
     }
 )
-
-# A veto cancels the vote rather than defeating the proposal, so only the slate of
-# a vetoed election and the accused of a vetoed prosecution stay barred (1.09.152)
-_BARRED_BY_VETO = frozenset(
-    {
-        Measure.Type.ELECT_CONSULS,
-        Measure.Type.ELECT_CENSOR,
-        Measure.Type.ELECT_DICTATOR,
-        Measure.Type.ELECT_GOVERNOR,
-        Measure.Type.MAJOR_PROSECUTION,
-        Measure.Type.MINOR_PROSECUTION,
-    }
-)
-
-
-def is_defeated_motion(motion: Motion) -> bool:
-    return motion.status in _DEFEATED_STATUSES or (
-        motion.status == Motion.Status.VETOED
-        and any(m.type in _BARRED_BY_VETO for m in motion.measures.all())
-    )
 
 
 def get_defeated_measures(motions: List[Motion]) -> List[Measure]:
     """Return all Measure objects from defeated motions (in-memory)."""
     result: List[Measure] = []
     for motion in motions:
-        if is_defeated_motion(motion):
+        if motion.status in _DEFEATED_STATUSES:
             result.extend(motion.measures.all())
     return result
 
