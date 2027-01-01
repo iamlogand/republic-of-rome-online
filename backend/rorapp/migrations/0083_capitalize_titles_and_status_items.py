@@ -57,7 +57,7 @@ def backwards(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("rorapp", "0081_motion_measure"),
+        ("rorapp", "0082_log_details"),
     ]
 
     operations = [
