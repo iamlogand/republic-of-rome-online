@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('rorapp', '0081_motion_measure'),
+        ('rorapp', '0082_log_details'),
     ]
 
     operations = [
