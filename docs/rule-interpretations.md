@@ -129,6 +129,16 @@ The rules hold elections for open governorships immediately after prosecutions a
 
 The implementation allows a recall at either point. Reading it the other way would leave a governor impossible to recall on any turn with no vacant province, which is most turns.
 
+### A vetoed proposal may not be proposed again in the same Senate Phase (rule 1.09.152)
+
+A veto cancels the vote "even if it already had enough votes for passage" (1.09.152), so the proposal is never defeated. The rule only goes on to stop a vetoed slate of candidates being nominated again that turn, and a vetoed Accused being prosecuted again for the same reason.
+
+The implementation extends this to every proposal, following rule 9.72 of the Avalon Hill rules, which forbids reintroducing a vetoed proposal in the same Senate Phase. A vetoed proposal is held to the same test as a defeated one (1.09.131): it may come back only with a significant change, and a Concession in it cannot be voted on again that turn (1.09.61). Otherwise the Presiding Magistrate could put a vetoed proposal straight back on the floor, and the veto would achieve nothing.
+
+For example, if a proposal to deploy Fabius to the 1st Punic War with 10 Fleets is vetoed, that proposal may not be made again that Senate Phase. A proposal to send him with 9 or 11 Fleets may, and so may one that groups the same deployment with another measure.
+
+A veto is not a defeat in any other way. The vote never finishes, so a vetoed proposal cannot be defeated unanimously and the Presiding Magistrate never loses Influence for it (1.09.144).
+
 ## Combat phase
 
 ### An enemy leader counts toward the minimum war strength of 0 (rule 1.07.21)
