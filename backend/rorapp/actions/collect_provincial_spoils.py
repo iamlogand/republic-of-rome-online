@@ -91,8 +91,8 @@ class CollectProvincialSpoilsAction(ActionBase):
 
         game = snapshot.game
         side = "developed" if province.developed else "undeveloped"
-        spoils = random_resolver.roll_dice_expression(
-            load_provinces()[province.name][side]["spoils"]
+        spoils = random_resolver.roll_dice(
+            **load_provinces()[province.name][side]["spoils"]
         ) - game.count_effect(GameEffect.EVIL_OMENS)
 
         # The governor need not pay a negative result, so the State does (1.06.13)
