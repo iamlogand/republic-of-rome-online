@@ -4,8 +4,9 @@ from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.effects.helpers.cold.rebel_maintenance import pay_rebel_maintenance
+from rorapp.helpers.hot.game_data import load_provinces
 from rorapp.helpers.hot.text import format_list, pluralize
-from rorapp.models import Faction, Game, Log, Senator, War
+from rorapp.models import Faction, Game, Log, Province, Senator, War
 
 
 class RevenueEffect(EffectBase):
@@ -72,6 +73,32 @@ class RevenueEffect(EffectBase):
             state_text += f" and spent {format_list(debits_descriptions)}"
         state_text += "."
         Log.create_object(game_id=game.id, text=state_text)
+
+        # Governors collect taxes for the State (1.06.51)
+        province_data = load_provinces()
+        evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
+        total_taxes = 0
+        tax_details = []
+        for province in Province.objects.filter(
+            game=game_id, governor__isnull=False
+        ).order_by("name"):
+            side = "developed" if province.developed else "undeveloped"
+            taxes = (
+                random_resolver.roll_dice(**province_data[province.name][side]["state"])
+                - evil_omens_level
+            )
+            total_taxes += taxes
+            if taxes >= 0:
+                tax_details.append(f"{province.name} paid {taxes}T.")
+            else:
+                tax_details.append(f"{province.name} cost {-taxes}T.")
+        if tax_details:
+            game.state_treasury += total_taxes
+            if total_taxes >= 0:
+                tax_text = f"The State collected {total_taxes}T of provincial revenue."
+            else:
+                tax_text = f"The State spent {-total_taxes}T subsidising its provinces."
+            Log.create_object(game_id=game.id, text=tax_text, details=tax_details)
 
         allied_enthusiasm_level = game.count_effect(GameEffect.ALLIED_ENTHUSIASM)
         if allied_enthusiasm_level > 0:

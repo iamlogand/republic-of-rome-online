@@ -463,3 +463,22 @@ def test_each_victor_decides_in_turn(
     assert first.commander is not None and second.commander is not None
     assert awaiting_before == [first.commander.faction_id]
     assert awaiting_after == [second.commander.faction_id]
+
+
+@pytest.mark.django_db
+def test_done_is_cleared_before_the_declaration(
+    land_victor: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_victor.game
+
+    # Act
+    tick(game.id, resolver)
+
+    # Assert
+    game.refresh_from_db()
+    assert game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
+    assert not any(
+        f.has_status_item(FactionStatusItem.DONE)
+        for f in Faction.objects.filter(game=game)
+    )
