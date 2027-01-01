@@ -5,10 +5,15 @@ from typing import List, Tuple
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.active_motion import get_current_description
-from rorapp.helpers.hot.active_motion import is_defeated_motion
 from rorapp.helpers.hot.measure import canonical_parameters
 from rorapp.measures.meta.registry import measure_registry
 from rorapp.models import Faction, Game, Log, Measure, Motion, Senator
+
+DEFEATED_STATUSES = [
+    Motion.Status.REJECTED,
+    Motion.Status.VETOED,
+    Motion.Status.ACCUSED_FREED,
+]
 
 
 def _stable_json(params: dict) -> str:
@@ -26,10 +31,10 @@ def is_defeated_motion_duplicate(game: Game, measures: List[Measure]) -> bool:
         (m.type, _stable_json(canonical_parameters(m))) for m in measures
     )
 
-    motions = Motion.objects.filter(game=game, turn=game.turn).prefetch_related(
-        "measures"
-    )
-    for motion in filter(is_defeated_motion, motions):
+    defeated_motions = Motion.objects.filter(
+        game=game, turn=game.turn, status__in=DEFEATED_STATUSES
+    ).prefetch_related("measures")
+    for motion in defeated_motions:
         defeated_sig = Counter(
             (m.type, _stable_json(canonical_parameters(m)))
             for m in motion.measures.all()

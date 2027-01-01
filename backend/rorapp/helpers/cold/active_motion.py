@@ -2,7 +2,6 @@ from typing import List, Optional, Tuple
 
 from django.db.models import QuerySet
 
-from rorapp.helpers.hot import active_motion as hot
 from rorapp.helpers.hot.measure import measure_description
 from rorapp.models import Fleet, Legion, Measure, Motion
 from rorapp.models.game import Game
@@ -74,22 +73,29 @@ def compute_motion_description(motion: Motion) -> str:
     return "; ".join(d for d in descriptions if d)
 
 
-def _motions_this_turn(game: Game) -> List[Motion]:
-    return list(
-        Motion.objects.filter(game=game, turn=game.turn).prefetch_related("measures")
-    )
+DEFEATED_STATUSES = [
+    Motion.Status.REJECTED,
+    Motion.Status.VETOED,
+    Motion.Status.ACCUSED_FREED,
+]
 
 
 def get_defeated_measures(game: Game) -> List[Measure]:
     """Return all Measure objects from defeated motions in the current turn."""
-    return hot.get_defeated_measures(_motions_this_turn(game))
+    return list(
+        Measure.objects.filter(
+            motion__game=game,
+            motion__turn=game.turn,
+            motion__status__in=DEFEATED_STATUSES,
+        )
+    )
 
 
 def has_unavailable_proposal(
     game: Game, measure_type: str, params_match: Optional[dict] = None
 ) -> bool:
     """Check if a motion with the given measure type and matching parameters
-    has already been passed, rejected, or invalidated this turn.
+    has already been passed, vetoed, or invalidated this turn.
 
     Note: this checks a different status set from get_defeated_measures().
     get_defeated_measures() includes ACCUSED_FREED (prosecution acquittals
@@ -99,9 +105,24 @@ def has_unavailable_proposal(
     ACCUSED_FREED (an acquittal doesn't block unrelated proposals like
     concession awards).
     """
-    return hot.has_unavailable_proposal(
-        _motions_this_turn(game), game.turn, measure_type, params_match
-    )
+    unavailable_statuses = [
+        Motion.Status.PASSED,
+        Motion.Status.REJECTED,
+        Motion.Status.VETOED,
+        Motion.Status.INVALIDATED,
+    ]
+    motions = Motion.objects.filter(
+        game=game, turn=game.turn, status__in=unavailable_statuses
+    ).prefetch_related("measures")
+    for motion in motions:
+        for measure in motion.measures.all():
+            if measure.type != measure_type:
+                continue
+            if params_match is None:
+                return True
+            if all(measure.parameters.get(k) == v for k, v in params_match.items()):
+                return True
+    return False
 
 
 def get_disbanded_numbers(game: Game) -> Tuple[List[int], List[int]]:
