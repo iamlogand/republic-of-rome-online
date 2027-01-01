@@ -43,7 +43,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [ ] Rebel maintenance
   - [x] Redistribution
   - [x] Contributions
-  - [ ] State debits
+  - [x] State debits
     - [x] Active war cost
     - [x] Land bill cost
     - [x] Unit maintenance cost
@@ -98,7 +98,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [x] State of the republic
   - [x] People revolt
   - [ ] People revolt to rebel end game
-- [ ] Senate phase
+- [x] Senate phase
   - [x] Assassination
   - [x] Special major prosecution
   - [x] Repopulate Rome
@@ -140,7 +140,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [x] Battle
   - [x] Veteran legions
   - [x] Commander continues attack
-  - [ ] New province
+  - [x] New province
   - [x] Capture
   - [ ] Revolt battle
   - [ ] Rebel attacks war
