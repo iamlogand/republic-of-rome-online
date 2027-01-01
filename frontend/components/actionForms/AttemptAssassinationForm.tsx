@@ -76,6 +76,7 @@ const AttemptAssassinationForm = ({
         s.location === "Rome" &&
         s.faction !== null &&
         s.faction !== myFactionId &&
+        !s.titles.includes("Consul for Life") &&
         targetableFactions.some((f) => f.id === s.faction),
     )
     .sort((a: Senator, b: Senator) => a.familyName.localeCompare(b.familyName))
