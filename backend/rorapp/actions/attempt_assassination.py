@@ -8,6 +8,8 @@ from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 _EXCLUDED_SUB_PHASES = {
+    # Adjourning the senate ends the opportunity for assassinations (1.09.6)
+    Game.SubPhase.ADJOURNMENT,
     Game.SubPhase.START,
     Game.SubPhase.END,
     Game.SubPhase.NEW_ALLIANCE,
