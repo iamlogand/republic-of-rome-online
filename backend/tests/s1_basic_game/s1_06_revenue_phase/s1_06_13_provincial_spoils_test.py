@@ -176,6 +176,7 @@ def test_spoils_can_be_collected_again_next_turn_but_corruption_stays(
     # Arrange
     governor = _setup_governor(basic_game)
     _collect(governor, resolver, 4)
+    resolver.dice_rolls = [1]
 
     # Act
     RedistributionDoneEffect.execute(
