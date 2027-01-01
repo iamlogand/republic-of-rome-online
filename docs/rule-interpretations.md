@@ -70,6 +70,16 @@ The senate may reject the alliance on the turn the card flips, since that is the
 
 ## Senate phase
 
+### Suspending a vote to send the Presiding Magistrate to war (rules 1.09.642, 1.09.151)
+
+A player who wants another proposal heard before the Presiding Magistrate leaves may play a tribune "before or during his turn to vote", which suspends the vote "until after his proposal has been acted upon". The rules leave a few details open:
+
+- A faction that has already voted can still play a tribune, but it only queues a proposal and does not suspend the vote. If the measure passes, the Senate closes and that proposal is lost.
+- Once the vote is suspended, every tribune in the queue is heard before it resumes.
+- Votes already cast stand when the vote resumes.
+- "A Tribune may not be used to interrupt an already played Tribune" (1.09.151), so the vote cannot be suspended if a tribune raised the measure.
+- A suspended measure that "automatically fails" was not voted down, so it does not count as defeated or as a unanimous defeat.
+
 ### Playing a tribune once the Senate is adjourned (rules 1.09.151, 1.09.6)
 
 "A Tribune can also be played immediately after the Presiding Magistrate adjourns the Senate" (1.09.151), to keep it open "in order to introduce a single proposal" (1.09.6). The implementation makes three decisions here:
