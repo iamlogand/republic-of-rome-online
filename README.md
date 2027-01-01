@@ -38,7 +38,7 @@ The checklist below tracks implementation of the **early republic scenario** —
 - [ ] Revenue phase
   - [x] Personal revenue
   - [ ] Provincial spoils
-  - [ ] Provincial development
+  - [x] Provincial development
   - [x] State revenue
   - [ ] Rebel maintenance
   - [x] Redistribution
@@ -78,7 +78,7 @@ The checklist below tracks implementation of the **early republic scenario** —
     - [x] Armaments and ship building
     - [x] Land commissioner
   - [x] Statesman card
-    - [ ] Statesmen opponents
+    - [x] Statesmen opponents
   - [x] Persuasion attempt
   - [x] Persuasion attempt with seduction
   - [x] Persuasion attempt with blackmail

@@ -1,6 +1,7 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.models import Faction, Game, Log, Senator
 
@@ -24,6 +25,7 @@ def resolve_persuasion(
     modifier = persuasion_modifier(
         persuading_senator,
         target,
+        get_effective_loyalty(target),
         2 * total_bribe,
         game.count_effect(GameEffect.EVIL_OMENS),
     )

@@ -7,6 +7,7 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.hot.active_motion import (
+    get_interrupted_motion,
     get_pending_motion,
     has_active_proposal,
     unsubmitted_tribune_owner_ids,
@@ -74,7 +75,10 @@ class CancelTribuneAction(ActionBase):
         )
         # Removing a draft with a waiting successor lets CreateMotionEffect
         # promote the reservation on this tick instead of returning control to the PM.
-        if get_pending_motion(snapshot.motions):
+        # Likewise an interrupted vote resumes.
+        if get_pending_motion(snapshot.motions) or get_interrupted_motion(
+            snapshot.motions
+        ):
             motion.delete()
         else:
             pm = find_presiding_magistrate_faction(snapshot)

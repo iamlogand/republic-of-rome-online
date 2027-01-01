@@ -1,12 +1,18 @@
 import Senator from "@/classes/Senator"
 import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
-import { STATESMAN_ABILITIES } from "@/data/statesmen"
+import { STATESMAN_ABILITIES, STATESMAN_OPPONENTS } from "@/data/statesmen"
 import { formatSigned } from "@/helpers/numbers"
-import { toFamilyAdjective, toSentenceCase, toTitleCase } from "@/helpers/text"
+import {
+  formatList,
+  toFamilyAdjective,
+  toSentenceCase,
+  toTitleCase,
+} from "@/helpers/text"
 
 interface SenatorDisplayProps {
   senator: Senator
+  factionSenators?: Senator[]
 }
 
 const majorOffices = [
@@ -17,7 +23,15 @@ const majorOffices = [
   "Master of Horse",
 ]
 
-const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
+const SenatorDisplay = ({
+  senator,
+  factionSenators = [],
+}: SenatorDisplayProps) => {
+  const opponents = STATESMAN_OPPONENTS[senator.code]
+  const opponentsInFaction = factionSenators
+    .map((s) => opponents?.[s.code])
+    .filter(Boolean)
+
   return (
     <div>
       <div className="flex flex-col gap-x-4 gap-y-2 py-2 pl-3 pr-4 lg:pl-5 lg:pr-6">
@@ -112,9 +126,19 @@ const SenatorDisplay = ({ senator }: SenatorDisplayProps) => {
           {senator.location !== "Rome" && <div>In {senator.location}</div>}
         </div>
         {senator.statesmanName && (
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-x-4 text-sm">
             {STATESMAN_ABILITIES[senator.code] && (
               <span>{STATESMAN_ABILITIES[senator.code]}</span>
+            )}
+            {opponentsInFaction.length > 0 ? (
+              <span className="text-red-600">
+                Loyalty 0 while in a faction with{" "}
+                {formatList(opponentsInFaction)}
+              </span>
+            ) : (
+              opponents && (
+                <span>Opposes {formatList(Object.values(opponents))}</span>
+              )
             )}
             {senator.family && (
               <span className="text-neutral-600">

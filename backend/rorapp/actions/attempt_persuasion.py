@@ -5,6 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
@@ -90,7 +91,11 @@ class AttemptPersuasionAction(ActionBase):
         game = Game.objects.get(id=game_id)
         threshold = 9 if game.era_ends else 10
         modifier = persuasion_modifier(
-            persuader, target, initial_bribe, game.count_effect(GameEffect.EVIL_OMENS)
+            persuader,
+            target,
+            get_effective_loyalty(target),
+            initial_bribe,
+            game.count_effect(GameEffect.EVIL_OMENS),
         )
         if not use_blackmail and persuasion_success_chance(modifier, threshold) == 0:
             return ExecutionResult(

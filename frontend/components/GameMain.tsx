@@ -163,7 +163,11 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                     </div>
                     <div className="divide-y divide-neutral-300 border-t border-neutral-300">
                       {senators.map((senator: Senator, i: number) => (
-                        <SenatorDisplay key={i} senator={senator} />
+                        <SenatorDisplay
+                          key={i}
+                          senator={senator}
+                          factionSenators={senators}
+                        />
                       ))}
                     </div>
                   </div>

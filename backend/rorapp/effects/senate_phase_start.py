@@ -63,5 +63,6 @@ class SenatePhaseStartEffect(EffectBase):
         # Progress game
         game.phase = Game.Phase.SENATE
         game.sub_phase = Game.SubPhase.CONSULAR_ELECTION
+        game.senate_adjourned = False
         game.save()
         return EffectResult()

@@ -503,3 +503,43 @@ def test_tribune_play_logs_provider_in_same_entry(
     if free:
         expected += " This used M. Porcius Cato the Elder's free Tribune."
     assert Log.objects.get(game=game).text == expected
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "sub_phase, measure_type",
+    [
+        (Game.SubPhase.CENSOR_ELECTION, Measure.Type.ELECT_CENSOR),
+        (Game.SubPhase.DICTATOR_ELECTION, Measure.Type.ELECT_DICTATOR),
+        (Game.SubPhase.GOVERNOR_ELECTIONS, Measure.Type.ELECT_GOVERNOR),
+    ],
+)
+def test_tribune_can_be_queued_while_a_faction_is_called_to_vote(
+    senate_game: Game,
+    resolver: FakeRandomResolver,
+    sub_phase: Game.SubPhase,
+    measure_type: Measure.Type,
+):
+    # Arrange
+    senate_game.sub_phase = sub_phase
+    senate_game.save()
+    senate_game.provinces.create(name="Sicilia")
+    motion = create_test_motion(senate_game, measure_type=measure_type)
+    called, tribune_holder = Faction.objects.filter(
+        game=senate_game, position__in=[2, 3]
+    ).order_by("position")
+    motion.call_faction_to_vote(called.id)
+    motion.save(update_fields=["faction_voting_states"])
+    tribune_holder.cards = ["tribune"]
+    tribune_holder.save()
+
+    # Act
+    result = submit_action(
+        senate_game.id, tribune_holder.id, "Propose with Tribune", {}, resolver
+    )
+
+    # Assert
+    assert result.success
+    motion.refresh_from_db()
+    assert motion.status == Motion.Status.VOTING
+    assert Motion.objects.get(status=Motion.Status.PENDING).owner == tribune_holder

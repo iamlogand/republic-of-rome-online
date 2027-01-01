@@ -4,6 +4,7 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
 from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
@@ -100,6 +101,7 @@ class ContinuePersuasionAction(ActionBase):
             modifier = persuasion_modifier(
                 persuading_senator,
                 target,
+                get_effective_loyalty(target),
                 2 * new_total,
                 game.count_effect(GameEffect.EVIL_OMENS),
             )

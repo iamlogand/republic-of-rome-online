@@ -5,6 +5,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
@@ -95,6 +96,7 @@ class CounterBribeAction(ActionBase):
             persuasion_modifier(
                 persuader,
                 target,
+                get_effective_loyalty(target),
                 2 * total_bribe,
                 game.count_effect(GameEffect.EVIL_OMENS),
             )

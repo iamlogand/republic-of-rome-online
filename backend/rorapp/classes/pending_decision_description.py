@@ -31,6 +31,7 @@ class PendingDecisionDescription:
     PAY_FOR_INITIATIVE = "pay for initiative"
     PLAY_SECRET_BODYGUARD = "play a Secret Bodyguard"
     PLAY_STATESMEN_AND_CONCESSIONS = "play Statesmen and Concessions"
+    PLAY_TRIBUNE = "decide whether to play a Tribune"
     PROPOSE_PROSECUTION = "propose a prosecution"
     PROSECUTOR_ROLE = "accept or refuse the Prosecutor role"
     RAISE_PROPOSAL = "build a motion"

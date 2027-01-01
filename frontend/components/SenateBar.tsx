@@ -115,7 +115,8 @@ const SenateBar = ({
 
   const sortedMotions = [...publicGameState.motions].sort((a, b) => b.id - a.id)
   const currentMotion =
-    sortedMotions.find((m) => m.status === "building") ?? sortedMotions[0]
+    sortedMotions.find((m) => ["building", "voting"].includes(m.status)) ??
+    sortedMotions[0]
   const currentProposal = currentMotion
     ? motionDescription(currentMotion.id)
     : null
