@@ -22,6 +22,7 @@ class Game(models.Model):
         REVOLUTION = "revolution", "revolution"
 
     class SubPhase(models.TextChoices):
+        ADJOURNMENT = "adjournment", "adjournment"
         ATTRACT_KNIGHT = "attract knight", "attract knight"
         CENSOR_ELECTION = "censor election", "censor election"
         CONSULAR_ELECTION = "consular election", "consular election"
@@ -120,6 +121,8 @@ class Game(models.Model):
     rhodian_alliance_rejectable = models.BooleanField(default=False)
     # Fleets Rhodes lent and takes back when the alliance ends (1.07.21)
     rhodian_fleets_owed = models.IntegerField(default=0)
+    # The meeting has been closed, though a tribune may keep it open for one proposal (1.09.6)
+    senate_adjourned = models.BooleanField(default=False)
     suspended_proposal = models.JSONField(default=dict, blank=True)
     # Trials awaiting the senate's attention, oldest first (1.09.74)
     special_major_prosecutions = models.JSONField(default=list, blank=True)

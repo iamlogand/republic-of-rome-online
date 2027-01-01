@@ -70,6 +70,7 @@ action_registry: List[Type[ActionBase]] = [
     SkipInitiativeAuctionAction,
     SkipPersuasionAttemptAction,
     SkipSponsorGamesAction,
+    SkipTribuneAction,
     SponsorGamesAction,
     StepDownAsPresidingMagistrateAction,
     SwayTheLegionsAction,
