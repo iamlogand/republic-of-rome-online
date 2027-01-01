@@ -62,6 +62,7 @@ from .skip_dictator_election import SkipDictatorElectionAction
 from .skip_initiative_auction import SkipInitiativeAuctionAction
 from .skip_persuasion_attempt import SkipPersuasionAttemptAction
 from .skip_sponsor_games import SkipSponsorGamesAction
+from .skip_tribune import SkipTribuneAction
 from .sponsor_games import SponsorGamesAction
 from .step_down_as_presiding_magistrate import StepDownAsPresidingMagistrateAction
 from .submit_motion import SubmitMotionAction

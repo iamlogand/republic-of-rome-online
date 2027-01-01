@@ -8,6 +8,8 @@ from rorapp.helpers.hot.faction_senators import get_faction_senators
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 _EXCLUDED_SUB_PHASES = {
+    # Adjourning the senate ends the opportunity for assassinations (1.09.6)
+    Game.SubPhase.ADJOURNMENT,
     Game.SubPhase.START,
     Game.SubPhase.END,
     Game.SubPhase.NEW_ALLIANCE,
@@ -138,8 +140,15 @@ class AttemptAssassinationAction(ActionBase):
         game.assassination_roll_modifier = assassin_cards_count
         # A trial keeps hold of the business it suspended, so that the senate
         # still has it to return to once every trial is resolved (1.09.74)
-        if game.sub_phase != Game.SubPhase.SPECIAL_MAJOR_PROSECUTION:
+        if game.sub_phase not in (
+            Game.SubPhase.SPECIAL_MAJOR_PROSECUTION,
+            Game.SubPhase.REPOPULATION,
+        ):
             game.interrupted_sub_phase = game.sub_phase or ""
+        if game.sub_phase == Game.SubPhase.REPOPULATION:
+            for faction in Faction.objects.filter(game=game_id):
+                faction.remove_status_item(FactionStatusItem.AWAITING_DECISION)
+                faction.save()
         game.sub_phase = Game.SubPhase.ASSASSINATION_RESOLUTION
         game.save()
 
