@@ -31,7 +31,6 @@ NO_ELIGIBLE_CENSOR_CANDIDATES = "No eligible censor candidates"
 
 # Elect dictator
 
-DICTATOR_ELECTION_NOT_AVAILABLE = "Dictator election is not available"
 NO_ELIGIBLE_DICTATOR_CANDIDATES = "No eligible dictator candidates"
 
 # Elect governor
