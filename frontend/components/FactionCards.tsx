@@ -1,6 +1,10 @@
 import { CONCESSION_INCOME } from "@/data/concessions"
-import { STATESMAN_ABILITIES, STATESMAN_NAMES } from "@/data/statesmen"
-import { toSentenceCase } from "@/helpers/text"
+import {
+  STATESMAN_ABILITIES,
+  STATESMAN_NAMES,
+  STATESMAN_OPPONENTS,
+} from "@/data/statesmen"
+import { formatList, toSentenceCase } from "@/helpers/text"
 
 const cardLabel = (card: string): string => {
   if (card.startsWith("statesman:")) return STATESMAN_NAMES[card.split(":")[1]]
@@ -81,6 +85,7 @@ const FactionCards = ({ cards }: FactionCardsProps) => {
           <ul className="flex flex-col gap-1">
             {groupCards.map((card, i) => {
               const detail = getDetail(card)
+              const opponents = STATESMAN_OPPONENTS[card.split(":")[1]]
               return (
                 <li
                   key={i}
@@ -89,6 +94,11 @@ const FactionCards = ({ cards }: FactionCardsProps) => {
                   <div>{toSentenceCase(cardLabel(card))}</div>
                   {detail && (
                     <span className="text-sm text-neutral-600">{detail}</span>
+                  )}
+                  {opponents && (
+                    <span className="text-sm text-neutral-600">
+                      Opposes {formatList(Object.values(opponents))}
+                    </span>
                   )}
                 </li>
               )

@@ -14,10 +14,17 @@ class Log(models.Model):
     )
     created_on = models.DateTimeField(default=now)
     text = models.TextField()
+    details = models.JSONField(default=list, blank=True)
 
     @classmethod
-    def create_object(cls, game_id: int, text: str) -> "Log":
+    def create_object(
+        cls, game_id: int, text: str, details: list[str] | None = None
+    ) -> "Log":
         game = Game.objects.get(id=game_id)
         return Log.objects.create(
-            game=game, turn=game.turn, phase=game.phase, text=text
+            game=game,
+            turn=game.turn,
+            phase=game.phase,
+            text=text,
+            details=details or [],
         )
