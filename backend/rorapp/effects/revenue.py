@@ -84,9 +84,7 @@ class RevenueEffect(EffectBase):
         ).order_by("name"):
             side = "developed" if province.developed else "undeveloped"
             taxes = (
-                random_resolver.roll_dice_expression(
-                    province_data[province.name][side]["state"]
-                )
+                random_resolver.roll_dice(**province_data[province.name][side]["state"])
                 - evil_omens_level
             )
             total_taxes += taxes
