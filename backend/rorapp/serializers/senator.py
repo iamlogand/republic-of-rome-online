@@ -1,10 +1,11 @@
 from rest_framework import serializers
 
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
 from rorapp.models import Senator
 
 
 class SenatorSerializer(serializers.ModelSerializer):
-    loyalty = serializers.ReadOnlyField(source="effective_loyalty")
+    loyalty = serializers.SerializerMethodField()
 
     class Meta:
         model = Senator
@@ -35,3 +36,6 @@ class SenatorSerializer(serializers.ModelSerializer):
             "location",
             "display_name",
         ]
+
+    def get_loyalty(self, senator: Senator) -> int:
+        return get_effective_loyalty(senator)

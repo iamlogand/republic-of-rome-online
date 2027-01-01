@@ -3,6 +3,7 @@ from rorapp.actions.attempt_persuasion import AttemptPersuasionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.delivery.get_game_state import get_public_game_state
+from rorapp.effects.persuasion_auto_skip import PersuasionAutoSkipEffect
 from rorapp.models import Faction, Game, Senator
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
@@ -79,3 +80,31 @@ def test_opposed_statesman_resists_persuasion_with_only_aligned_penalty(
     # Assert
     cato.refresh_from_db()
     assert cato.faction == forum_game.factions.get(position=final_position)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("opponent_position, skipped", [(2, False), (3, True)])
+def test_auto_skip_uses_reduced_loyalty_of_opposed_statesman(
+    forum_game: Game,
+    django_assert_num_queries,
+    opponent_position: int,
+    skipped: bool,
+):
+    # Arrange
+    forum_game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
+    forum_game.save()
+    faction: Faction = forum_game.factions.get(position=1)
+    faction.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
+    faction.save()
+    Senator.objects.filter(game=forum_game).exclude(faction=faction).delete()
+    faction.senators.update(oratory=5, influence=4, talents=0)
+    _setup_statesman(forum_game, 2, "22a", 10)
+    _setup_statesman(forum_game, opponent_position, "1a", 7)
+    snapshot = GameStateSnapshot(forum_game.id)
+
+    # Act
+    with django_assert_num_queries(0):
+        result = PersuasionAutoSkipEffect.validate(snapshot)
+
+    # Assert
+    assert result is skipped

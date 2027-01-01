@@ -3,6 +3,7 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.hot.effective_loyalty import get_effective_loyalty
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.models import Game, Senator
@@ -58,8 +59,11 @@ class PersuasionAutoSkipEffect(EffectBase):
             return False
 
         evil_omens = game_state.game.count_effect(GameEffect.EVIL_OMENS)
+        loyalties = {
+            t.id: get_effective_loyalty(t, game_state.senators) for t in targets
+        }
         best_modifier = max(
-            persuasion_modifier(p, t, p.talents, evil_omens)
+            persuasion_modifier(p, t, loyalties[t.id], p.talents, evil_omens)
             for p in persuaders
             for t in targets
         )
