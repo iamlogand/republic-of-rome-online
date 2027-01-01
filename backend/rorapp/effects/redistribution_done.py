@@ -44,6 +44,7 @@ class RedistributionDoneEffect(EffectBase):
             GameEffect.EVIL_OMENS
         )
         developed = []
+        rewarded = []
         development_details = []
         for province in (
             Province.objects.filter(
@@ -59,18 +60,19 @@ class RedistributionDoneEffect(EffectBase):
                 development_details.append(f"{province.name} was not developed.")
                 continue
             province.developed = True
-            province.save()
+            developed.append(province)
             governor.influence += 3
-            governor.save()
-            developed.append(province.name)
+            rewarded.append(governor)
             development_details.append(
                 f"{governor.display_name} developed {province.name} and gained 3 influence."
             )
+        Province.objects.bulk_update(developed, ["developed"])
+        Senator.objects.bulk_update(rewarded, ["influence"])
         if developed:
             verb = "was" if len(developed) == 1 else "were"
             Log.create_object(
                 game_id,
-                f"{format_list(developed)} {verb} developed.",
+                f"{format_list([p.name for p in developed])} {verb} developed.",
                 details=development_details,
             )
 
