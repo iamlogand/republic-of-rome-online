@@ -1,5 +1,5 @@
-from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import Campaign, Legion, Log, War
 
 
@@ -29,10 +29,7 @@ def desert_to_primary_rebel(game_id: int) -> None:
         legions__destroyed=False
     ).exclude(fleets__destroyed=False).update(dissolved=True)
 
-    revolt.land_strength = force_strength(
-        sum(l.strength for l in rebel_army.legions.all()), rebel.military
-    )
-    revolt.save()
+    update_revolt_strength(revolt)
     Log.create_object(
         game_id,
         f"{unit_list_to_string(deserters, [])} deserted to {rebel.display_name}.",
