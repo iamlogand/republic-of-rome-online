@@ -28,6 +28,13 @@ export const STATESMAN_ABILITIES: Record<string, string> = {
   "22a": "1 free tribune per turn",
 }
 
+// Opponents by statesman code, as shown with a "-" on the card (§1.07.411)
+export const STATESMAN_OPPONENTS: Record<string, Record<string, string>> = {
+  "1a": { "22a": "Cato the Elder" },
+  "18a": { "22a": "Cato the Elder" },
+  "22a": { "1a": "Scipio Africanus", "18a": "Flamininus" },
+}
+
 export const SERIES_NULLIFIERS: Record<string, string> = {
   "1a": "Punic",
   "18a": "Macedonian",
