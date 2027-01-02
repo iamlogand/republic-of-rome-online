@@ -12,6 +12,7 @@ from .cancel_tribune import CancelTribuneAction
 from .close_governor_elections import CloseGovernorElectionsAction
 from .close_prosecutions import CloseProsecutionsAction
 from .close_senate import CloseSenateAction
+from .collect_provincial_spoils import CollectProvincialSpoilsAction
 from .contribute import ContributeAction
 from .continue_persuasion import ContinuePersuasionAction
 from .counter_bribe import CounterBribeAction

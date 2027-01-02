@@ -12,6 +12,7 @@ from rorapp.models.game import Game
 
 class Senator(models.Model):
     class StatusItem(Enum):
+        COLLECTED_SPOILS = "collected spoils"
         CONTRIBUTED = "contributed"
         CORRUPT = "corrupt"
         MAJOR_CORRUPT = "major corrupt"

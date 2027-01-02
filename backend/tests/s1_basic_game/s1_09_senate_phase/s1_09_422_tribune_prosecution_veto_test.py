@@ -95,7 +95,7 @@ def test_vetoed_minor_prosecution_decrements_prosecutions_remaining(
     motion = create_test_motion(
         game,
         measure_type=Measure.Type.MINOR_PROSECUTION,
-        parameters={"accused": accused.id},
+        parameters={"accused": accused.id, "reason": "provincial corruption"},
     )
     motion.add_senator_role(accused.id, Motion.SenatorRole.ACCUSED)
     motion.save(update_fields=["senator_roles"])
