@@ -28,6 +28,7 @@ pending_decision_registry: List[Type[PendingDecisionBase]] = [
     CloseGovernorElectionsPendingDecision,
     CloseProsecutionsPendingDecision,
     CloseSenatePendingDecision,
+    PlayTribunePendingDecision,
     # Senate — special (PRIORITY 50)
     PlaySecretBodyguardPendingDecision,
     SenateRepopulationPendingDecision,
