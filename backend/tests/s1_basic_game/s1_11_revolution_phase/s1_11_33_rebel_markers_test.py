@@ -41,7 +41,7 @@ def test_rebel_returns_his_concessions(
     assert Concession.HARBOR_FEES.value in get_available_concessions(game)
     assert Log.objects.filter(
         game=game,
-        text="Cornelius forfeited the mining and harbor fees concessions.",
+        text="Cornelius forfeited the Mining and Harbor Fees Concessions.",
     ).exists()
 
 
@@ -59,7 +59,7 @@ def test_rebel_loses_his_knights(land_victor: Campaign, resolver: FakeRandomReso
     # Assert
     assert rebel.knights == 0
     assert Log.objects.filter(
-        game=rebel.game_id, text="Cornelius forfeited his 3 knights."
+        game=rebel.game_id, text="Cornelius forfeited his 3 Knights."
     ).exists()
 
 

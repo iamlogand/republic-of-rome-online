@@ -76,7 +76,7 @@ const ReinforceProconsulMeasure = ({
       )
     }
     if (campaign) return campaign.displayName
-    return <span className="text-neutral-400">a campaign</span>
+    return <span className="text-neutral-400">a Campaign</span>
   }
 
   const renderUnits = () => {

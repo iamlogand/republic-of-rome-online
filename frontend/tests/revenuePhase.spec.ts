@@ -62,7 +62,7 @@ test.describe("revenue phase tests", () => {
     })
 
     const redistributeButton = page
-      .getByRole("button", { name: "Redistribute talents" })
+      .getByRole("button", { name: "Redistribute Talents" })
       .first()
     await expect(redistributeButton).toBeVisible()
     await redistributeButton.click()
@@ -151,7 +151,7 @@ test.describe("revenue phase tests", () => {
     await player2.goto(`/games/${gameId}`)
 
     const p2RedistributeButton = player2
-      .getByRole("button", { name: "Redistribute talents" })
+      .getByRole("button", { name: "Redistribute Talents" })
       .first()
     await expect(p2RedistributeButton).toBeVisible({ timeout: TIMEOUT })
     await p2RedistributeButton.click()
@@ -172,11 +172,11 @@ test.describe("revenue phase tests", () => {
     const totalDisplay = p2Dialog.locator("div").filter({ hasText: /^Total:/ })
     const initialTotalText = await totalDisplay.textContent()
     const initialTotal = Number(
-      initialTotalText?.match(/\/ (\d+) talents/)?.[1],
+      initialTotalText?.match(/\/ (\d+) Talents/)?.[1],
     )
 
     const transferButton = page
-      .getByRole("button", { name: "Transfer talents" })
+      .getByRole("button", { name: "Transfer Talents" })
       .first()
     await expect(transferButton).toBeVisible({ timeout: TIMEOUT })
     await transferButton.click()
@@ -203,7 +203,7 @@ test.describe("revenue phase tests", () => {
     })
 
     await expect(totalDisplay).toHaveText(
-      new RegExp(`/ ${initialTotal + 1} talents`),
+      new RegExp(`/ ${initialTotal + 1} Talents`),
       { timeout: TIMEOUT },
     )
 
@@ -219,7 +219,7 @@ test.describe("revenue phase tests", () => {
     await page.goto(`/games/${gameId}`)
 
     const redistributeButton = page
-      .getByRole("button", { name: "Redistribute talents" })
+      .getByRole("button", { name: "Redistribute Talents" })
       .first()
     await expect(redistributeButton).toBeVisible({ timeout: TIMEOUT })
     await redistributeButton.click()
@@ -237,9 +237,8 @@ test.describe("revenue phase tests", () => {
     await expect(dialog).not.toBeVisible()
 
     await redistributeButton.click()
-    await expect(page.getByRole("dialog").getByLabel(firstSenatorName)).toHaveValue(
-      "0",
-      { timeout: TIMEOUT },
-    )
+    await expect(
+      page.getByRole("dialog").getByLabel(firstSenatorName),
+    ).toHaveValue("0", { timeout: TIMEOUT })
   })
 })

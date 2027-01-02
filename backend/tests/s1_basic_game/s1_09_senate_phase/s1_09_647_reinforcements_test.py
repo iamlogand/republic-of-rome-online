@@ -141,7 +141,7 @@ def test_commander_taking_over_uncommanded_campaign_cannot_be_reinforced_in_same
     # Assert
     campaign.refresh_from_db()
     assert campaign.commander_id == field_consul.id
-    assert not game.actions.filter(base_name="Propose reinforcing proconsul").exists()
+    assert not game.actions.filter(base_name="Propose reinforcing Proconsul").exists()
 
 
 @pytest.mark.django_db
@@ -167,7 +167,7 @@ def test_commander_replacing_proconsul_cannot_be_reinforced_in_same_senate(
     # Assert
     campaign.refresh_from_db()
     assert campaign.commander_id == field_consul.id
-    assert not game.actions.filter(base_name="Propose reinforcing proconsul").exists()
+    assert not game.actions.filter(base_name="Propose reinforcing Proconsul").exists()
 
 
 @pytest.mark.django_db

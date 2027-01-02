@@ -18,7 +18,7 @@ def _card_display_name(card: str) -> str:
     if card.startswith("concession:"):
         value = card[len("concession:"):]
         concession = next((c for c in Concession if c.value == value), None)
-        return concession.value.title() if concession else value
+        return concession.display_name if concession else value
     return card
 
 

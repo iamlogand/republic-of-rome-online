@@ -277,8 +277,8 @@ def test_nominee_influence_bonus_is_logged_when_he_votes(
     # Assert
     logs = Log.objects.filter(game=game)
     assert any(
-        f"{candidate.display_name} added {candidate.influence} votes to his own "
-        "total from his influence as the Consul for Life nominee." in log.text
+        f"{candidate.display_name} added {candidate.influence} Votes to his own "
+        "total from his Influence as the Consul for Life nominee." in log.text
         for log in logs
     )
 
@@ -469,7 +469,7 @@ def test_tribune_can_nominate_consul_for_life(
 
     # Act
     result = submit_action(
-        game.id, other_faction.id, "Propose with tribune", {}, resolver
+        game.id, other_faction.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert

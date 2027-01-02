@@ -4,7 +4,7 @@ from rorapp.helpers.hot.active_motion import senator_is_named_in_active_motion
 from rorapp.helpers.hot.hrao import MAJOR_OFFICES
 from rorapp.models import Measure, Motion, Province, Senator
 
-PROPOSAL_PREFIX = "Elect governor of "
+PROPOSAL_PREFIX = "Elect Governor of "
 
 
 def format_governor_proposal(province: Province, senator: Senator) -> str:

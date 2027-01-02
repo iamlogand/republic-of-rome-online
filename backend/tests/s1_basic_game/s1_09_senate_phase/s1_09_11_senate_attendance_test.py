@@ -52,7 +52,7 @@ def test_senator_away_from_rome_may_not_be_elected_consul(
     result = execute_action(
         game.id,
         faction.id,
-        "Nominate consuls",
+        "Nominate Consuls",
         {"Consul 1": abroad.id, "Consul 2": senators[1].id},
         resolver,
     )

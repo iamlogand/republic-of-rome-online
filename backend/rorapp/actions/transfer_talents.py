@@ -8,7 +8,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class TransferTalentsAction(ActionBase):
-    NAME = "Transfer talents"
+    NAME = "Transfer Talents"
     POSITION = 1
 
     @classmethod
@@ -63,8 +63,8 @@ class TransferTalentsAction(ActionBase):
         if faction.treasury > 0:
             sender_options.append(
                 {
-                    "value": "Faction treasury",
-                    "name": "Faction treasury",
+                    "value": "Faction Treasury",
+                    "name": "Faction Treasury",
                     "signals": {
                         "max_talents": faction.treasury,
                         "sender": "faction_treasury",
@@ -127,7 +127,7 @@ class TransferTalentsAction(ActionBase):
 
         # Take talents from sender
         sender_id = selection["Sender"]
-        if sender_id == "Faction treasury":
+        if sender_id == "Faction Treasury":
             if talents > faction.treasury:
                 return ExecutionResult(False)
             faction.treasury -= talents
@@ -145,7 +145,7 @@ class TransferTalentsAction(ActionBase):
 
         # Give talents to recipient
         recipient_id = selection["Recipient"]
-        if recipient_id == "Faction treasury":
+        if recipient_id == "Faction Treasury":
             return ExecutionResult(False)
         elif recipient_id.startswith("senator:"):
             recipient = Senator.objects.get(game=game_id, id=recipient_id.split(":")[1])

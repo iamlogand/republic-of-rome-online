@@ -56,8 +56,8 @@ const SelectCampaignField = ({
       <SelectField<number>
         value={value}
         options={options}
-        placeholder="Select a campaign"
-        emptyMessage="No campaigns available"
+        placeholder="Select a Campaign"
+        emptyMessage="No Campaigns available"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}
@@ -71,8 +71,8 @@ const SelectCampaignField = ({
       <SelectField<number>
         value={value}
         options={options}
-        placeholder="Select a campaign"
-        emptyMessage="No campaigns available"
+        placeholder="Select a Campaign"
+        emptyMessage="No Campaigns available"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}

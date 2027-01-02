@@ -7,7 +7,7 @@ from rorapp.models import AvailableAction, Faction, Log, Senator
 
 
 class Lose1Influence(ActionBase):
-    NAME = "Lose 1 influence"
+    NAME = "Lose 1 Influence"
     POSITION = 0
 
     @classmethod
@@ -64,7 +64,7 @@ class Lose1Influence(ActionBase):
         if not pm_senator:
             return ExecutionResult(False, "No unanimous defeat pending.")
         if pm_senator.influence == 0:
-            return ExecutionResult(False, "Senator has no influence to lose.")
+            return ExecutionResult(False, "Senator has no Influence to lose.")
 
         pm_senator.influence -= 1
         pm_senator.remove_status_item(Senator.StatusItem.UNANIMOUSLY_DEFEATED)
@@ -72,7 +72,7 @@ class Lose1Influence(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{pm_senator.display_name} decided to lose 1 influence.",
+            f"{pm_senator.display_name} decided to lose 1 Influence.",
         )
 
         return ExecutionResult(True)

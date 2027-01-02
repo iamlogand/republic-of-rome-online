@@ -39,7 +39,7 @@ const RedistributeTalentsForm = ({
       name: s.displayName,
       default: s.talents,
     })),
-    { id: "faction_treasury", name: "Faction treasury", default: treasury },
+    { id: "faction_treasury", name: "Faction Treasury", default: treasury },
   ]
 
   const alloc = (selection["Allocation"] ?? {}) as { [id: string]: number }
@@ -93,10 +93,10 @@ const RedistributeTalentsForm = ({
     >
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-6 px-6 pb-6">
-          <p>Move talents between your senators and faction treasury.</p>
+          <p>Move Talents between your senators and Faction Treasury.</p>
           <p className="text-sm">
-            Senators spend their personal treasuries on votes and bribes. The
-            faction treasury keeps your talents safe and defends against
+            Senators spend their Personal Treasuries on votes and bribes. The
+            Faction Treasury keeps your Talents safe and defends against
             persuasion attempts.
           </p>
           {feedback && (
@@ -108,7 +108,7 @@ const RedistributeTalentsForm = ({
             <span
               className={`min-w-[180px] ${balanced ? "text-neutral-600" : "text-red-600"}`}
             >
-              Total: {allocTotal} / {pluralize(total, "talent")}
+              Total: {allocTotal} / {pluralize(total, "Talent")}
             </span>
             <div className="flex gap-2">
               <button

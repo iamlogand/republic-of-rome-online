@@ -13,7 +13,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class CloseGovernorElectionsAction(ActionBase):
-    NAME = "Close governor elections"
+    NAME = "Close Governor elections"
     POSITION = 2
 
     @classmethod
@@ -86,7 +86,7 @@ class CloseGovernorElectionsAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{presiding_magistrate.display_name} closed governor elections.",
+            f"{presiding_magistrate.display_name} closed Governor elections.",
         )
 
         game.sub_phase = Game.SubPhase.OTHER_BUSINESS

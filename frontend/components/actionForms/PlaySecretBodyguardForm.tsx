@@ -31,14 +31,14 @@ const PlaySecretBodyguardForm = ({
       .length ?? 0
 
   const count = parseInt(
-    (selection["Secret bodyguards to play"] as string) ?? "1",
+    (selection["Secret Bodyguards to play"] as string) ?? "1",
   )
 
   const setCount = (val: number) => {
     const clamped = Math.max(1, Math.min(bodyguardCardCount, val))
     setSelection((prev) => ({
       ...(prev ?? {}),
-      "Secret bodyguards to play": String(clamped),
+      "Secret Bodyguards to play": String(clamped),
     }))
   }
 
@@ -50,7 +50,7 @@ const PlaySecretBodyguardForm = ({
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!canSubmit) return
-    await submit({ "Secret bodyguards to play": String(count) })
+    await submit({ "Secret Bodyguards to play": String(count) })
   }
 
   return (
@@ -77,7 +77,7 @@ const PlaySecretBodyguardForm = ({
             {/* Cards to play */}
             <NumberField
               variant="form"
-              label="Secret bodyguard cards to play"
+              label="Secret Bodyguard cards to play"
               value={count}
               onChange={setCount}
               min={1}
@@ -94,7 +94,7 @@ const PlaySecretBodyguardForm = ({
               </div>
               <div>
                 <p className="font-semibold">
-                  With {pluralize(count, "bodyguard")}:
+                  With {pluralize(count, "Secret Bodyguard")}:
                 </p>
                 <ul className="ml-10 list-disc">
                   <li>{outcomeLabel(modifiedRoll)}</li>

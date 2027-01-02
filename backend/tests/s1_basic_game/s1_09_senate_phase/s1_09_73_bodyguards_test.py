@@ -45,7 +45,7 @@ def test_bodyguard_subtracts_from_roll_result(
 
     # Act
     execute_action(
-        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
+        game.id, target_faction.id, "Play Secret Bodyguard", {"Secret Bodyguards to play": "2"}, resolver
     )
 
     # Assert
@@ -69,7 +69,7 @@ def test_bodyguard_subtraction_to_le_2_catches_assassin_immediately(
 
     # Act
     execute_action(
-        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "3"}, resolver
+        game.id, target_faction.id, "Play Secret Bodyguard", {"Secret Bodyguards to play": "3"}, resolver
     )
 
     # Assert
@@ -96,7 +96,7 @@ def test_bodyguard_schedules_catch_rerolls_when_result_still_above_2(
 
     # Act
     execute_action(
-        game.id, target_faction.id, "Play secret bodyguard", {"Secret bodyguards to play": "2"}, resolver
+        game.id, target_faction.id, "Play Secret Bodyguard", {"Secret Bodyguards to play": "2"}, resolver
     )
 
     # Assert

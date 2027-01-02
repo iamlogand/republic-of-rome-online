@@ -24,7 +24,7 @@ def test_influence_peddling_transfers_card_from_target(
     result = submit_action(
         game.id,
         faction.id,
-        "Play influence peddling",
+        "Play Influence Peddling",
         {"Target": f"faction:{target.id}"},
         resolver,
     )

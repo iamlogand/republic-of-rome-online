@@ -7,7 +7,7 @@ from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 class FactionLeaderKeepAction(ActionBase):
-    NAME = "Keep faction leader"
+    NAME = "Keep Faction Leader"
     POSITION = 1
 
     @classmethod

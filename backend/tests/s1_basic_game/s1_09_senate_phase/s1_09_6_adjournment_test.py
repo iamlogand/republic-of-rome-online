@@ -78,7 +78,7 @@ def test_everyone_but_the_presiding_magistrate_decides_whether_to_play_a_tribune
         (third, PendingDecisionDescription.PLAY_TRIBUNE),
     }
     assert set(game.actions.values_list("faction__position", "base_name")) == {
-        (2, "Propose with tribune"),
+        (2, "Propose with Tribune"),
         (2, "Skip"),
         (3, "Skip"),
     }
@@ -131,7 +131,7 @@ def test_tribune_keeps_the_senate_open(closed_senate, free: bool):
         senator.save()
 
     # Act
-    result = _play(game, player, "Propose with tribune")
+    result = _play(game, player, "Propose with Tribune")
 
     # Assert
     assert result
@@ -142,7 +142,7 @@ def test_tribune_keeps_the_senate_open(closed_senate, free: bool):
     assert draft.owner == player and draft.proposed_via_tribune
     assert Log.objects.filter(
         game=game,
-        text__startswith=f"{player.display_name} played a tribune, forcing the Senate to remain open.",
+        text__startswith=f"{player.display_name} played a Tribune, forcing the Senate to remain open.",
     ).exists()
     assert not game.actions.filter(
         faction=presiding, base_name__in=["Close Senate", "Call faction to vote"]
@@ -154,7 +154,7 @@ def test_everyone_is_asked_again_after_the_tribune_motion(closed_senate):
     # Arrange
     game, _, second, third = closed_senate
     assert _play(game, third, "Skip")
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
 
     # Act
     _vote_on_tribune_motion(game, second)
@@ -170,10 +170,10 @@ def test_everyone_is_asked_again_after_the_tribune_motion(closed_senate):
 def test_everyone_is_asked_again_when_the_tribune_is_cancelled(closed_senate):
     # Arrange
     game, _, second, _ = closed_senate
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
 
     # Act
-    _play(game, second, "Cancel tribune")
+    _play(game, second, "Cancel Tribune")
 
     # Assert
     game.refresh_from_db()
@@ -186,8 +186,8 @@ def test_second_tribune_is_heard_before_the_senate_closes_again(closed_senate):
     # Arrange
     game, _, second, third = closed_senate
     _give_tribune(third)
-    assert _play(game, second, "Propose with tribune")
-    assert _play(game, third, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
+    assert _play(game, third, "Propose with Tribune")
 
     # Act
     _vote_on_tribune_motion(game, second)
@@ -204,7 +204,7 @@ def test_governorship_vacated_while_the_senate_is_kept_open_is_filled_first(
 ):
     # Arrange
     game, presiding, second, _ = closed_senate
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     Province.objects.create(game=game, name="Sicilia")
 
     # Act
@@ -220,7 +220,7 @@ def test_governorship_vacated_while_the_senate_is_kept_open_is_filled_first(
 def test_everyone_is_asked_again_after_a_late_governor_election(closed_senate):
     # Arrange
     game, _, second, _ = closed_senate
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     province = Province.objects.create(game=game, name="Sicilia")
     _vote_on_tribune_motion(game, second)
     province.governor = Senator.objects.filter(game=game, faction=second).first()
@@ -241,7 +241,7 @@ def test_departure_of_the_presiding_magistrate_closes_the_senate_outright(
     senate_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
-    commander = Senator.objects.get(titles__contains="presiding magistrate")
+    commander = Senator.objects.get(titles__contains="Presiding Magistrate")
     commander.military = 5
     commander.save()
     for faction in senate_game.factions.all():

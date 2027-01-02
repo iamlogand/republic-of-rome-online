@@ -120,7 +120,7 @@ def _log_proposal(
     if is_tribune_proposal:
         Log.create_object(
             game_id,
-            f"{faction.display_name} used their tribune to propose the motion: {description}.",
+            f"{faction.display_name} used their Tribune to propose the motion: {description}.",
         )
     else:
         presiding_magistrate = next(

@@ -8,7 +8,7 @@ def step_down_by_choice(game_id: int, senator_id: int) -> None:
 
     Log.create_object(
         game_id,
-        f"{senator.display_name} decided to step down as presiding magistrate.",
+        f"{senator.display_name} decided to step down as Presiding Magistrate.",
     )
 
     do_step_down(game_id, senator, senators)

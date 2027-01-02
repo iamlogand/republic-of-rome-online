@@ -15,13 +15,13 @@ _LAND_BILL_VOTE_CONFIG = {
         "measure_type": Measure.Type.REPEAL_LAND_BILL,
         "pop_key": "repeal_voting_for_popularity_loss",
         "motion_method": "faction_vote_yea",
-        "log_reason": "voting to repeal the land bill",
+        "log_reason": "voting to repeal the Land Bill",
     },
     "nay": {
         "measure_type": Measure.Type.PASS_LAND_BILL,
         "pop_key": "pass_against_popularity",
         "motion_method": "faction_vote_nay",
-        "log_reason": "voting against the land bill",
+        "log_reason": "voting against the Land Bill",
     },
 }
 
@@ -80,7 +80,7 @@ def record_faction_vote(
 
     log_message = (
         f"Senators in {faction.display_name} voted {direction} with "
-        f"{pluralize(vote_count, 'vote')}."
+        f"{pluralize(vote_count, 'Vote')}."
     )
     bonus_message = consul_for_life_vote_bonus_message(
         senators, is_consul_for_life_vote, motion
@@ -93,5 +93,5 @@ def record_faction_vote(
         names = format_list([s.display_name for s in senators])
         Log.create_object(
             game_id,
-            f"{names} of {faction.display_name} lost {abs(land_bill_pop)} popularity for {config['log_reason']}.",
+            f"{names} of {faction.display_name} lost {abs(land_bill_pop)} Popularity for {config['log_reason']}.",
         )

@@ -8,7 +8,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log
 
 
 class PlayInfluencePeddlingAction(ActionBase):
-    NAME = "Play influence peddling"
+    NAME = "Play Influence Peddling"
     POSITION = 201
 
     @classmethod

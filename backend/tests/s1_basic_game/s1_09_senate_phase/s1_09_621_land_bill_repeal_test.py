@@ -225,7 +225,7 @@ def test_land_bill_repeal_veto_blocks_second_repeal(
     non_pm_faction.save()
 
     # Act
-    submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
+    submit_action(game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()

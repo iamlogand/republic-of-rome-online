@@ -150,9 +150,9 @@ def test_naval_victory_by_fleet_only_force_logs_the_return(naval_campaign: Campa
     # Assert
     log_texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
-        f"{commander.display_name} returned to Rome because no legions were "
+        f"{commander.display_name} returned to Rome because no Legions were "
         "present for the land battle. "
-        "10 fleets (I–X) returned to the reserve forces." in log_texts
+        "10 Fleets (I–X) returned to the reserve forces." in log_texts
     )
 
 
@@ -180,6 +180,6 @@ def test_naval_victory_that_destroys_every_fleet_still_logs_the_return(
     assert not Campaign.objects.filter(game=game, dissolved=False).exists()
     log_texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
-        f"{commander.display_name} returned to Rome because no legions were "
+        f"{commander.display_name} returned to Rome because no Legions were "
         "present for the land battle." in log_texts
     )

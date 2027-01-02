@@ -2,7 +2,6 @@
 
 import SelectCampaignField from "@/components/fields/SelectCampaignField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -81,7 +80,7 @@ const ReplaceProconsulMeasure = ({
     }
     if (oldCommander) return oldCommander.displayName
     if (campaign) return campaign.displayName
-    return <span className="text-neutral-400">a proconsul</span>
+    return <span className="text-neutral-400">a Proconsul</span>
   }
 
   const renderNewCommander = () => {

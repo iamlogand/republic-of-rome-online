@@ -40,7 +40,7 @@ def test_play_concession_during_initial_play_cards_phase(basic_game: Game):
     result = submit_action(
         game.id,
         hrao_faction.id,
-        "Play concession",
+        "Play Concession",
         {"Senator": str(julius.id), "Concession": f"concession:{Concession.MINING.value}"},
         FakeRandomResolver(),
     )

@@ -31,11 +31,11 @@ const customActionFormRegistry: Record<
   "Attempt persuasion": { Component: AttemptPersuasionForm },
   "Continue persuasion": { Component: ContinuePersuasionForm },
   "Counter-bribe": { Component: CounterBribeForm },
-  "Play secret bodyguard": { Component: PlaySecretBodyguardForm },
+  "Play Secret Bodyguard": { Component: PlaySecretBodyguardForm },
   "Propose deploying forces": { Component: ProposeDeployingForcesForm },
   "Propose replacing proconsul": { Component: ProposeReplacingProconsulForm },
-  "Redistribute talents": { Component: RedistributeTalentsForm },
-  "Pressure knight": { Component: PressureKnightsForm },
+  "Redistribute Talents": { Component: RedistributeTalentsForm },
+  "Pressure Knight": { Component: PressureKnightsForm },
 }
 
 interface ActionWrapperProps {

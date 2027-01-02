@@ -90,7 +90,7 @@ class ContinuePersuasionAction(ActionBase):
 
         if additional_bribe > 0:
             if persuading_senator.talents < additional_bribe:
-                return ExecutionResult(False, "Not enough talents.")
+                return ExecutionResult(False, "Not enough Talents.")
             persuading_senator.talents -= additional_bribe
             target.talents += additional_bribe
             new_total = (persuading_senator.get_bribe_amount() or 0) + additional_bribe

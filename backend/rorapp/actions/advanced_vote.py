@@ -152,7 +152,7 @@ class AdvancedVoteAction(ActionBase):
             senator_votes[str(s.id)]["decision"] == "abstain" for s in own_senators
         ):
             return ExecutionResult(
-                False, "Abstaining is not allowed during a land bill vote."
+                False, "Abstaining is not allowed during a Land Bill vote."
             )
 
         # Apply changes
@@ -235,28 +235,28 @@ class AdvancedVoteAction(ActionBase):
 
         decisions = {senator_votes[str(s.id)]["decision"] for s in own_senators}
         if decisions == {"yea"}:
-            log_message = f"Senators in {faction.display_name} voted yea with {pluralize(yea_count, 'vote')}"
+            log_message = f"Senators in {faction.display_name} voted yea with {pluralize(yea_count, 'Vote')}"
             if total_bought > 0:
-                log_message += f", spending {total_bought}T to buy {'a vote' if total_bought == 1 else 'votes'}"
+                log_message += f", spending {total_bought}T to buy {'a Vote' if total_bought == 1 else 'Votes'}"
             log_message += "."
         elif decisions == {"nay"}:
-            log_message = f"Senators in {faction.display_name} voted nay with {pluralize(nay_count, 'vote')}"
+            log_message = f"Senators in {faction.display_name} voted nay with {pluralize(nay_count, 'Vote')}"
             if total_bought > 0:
-                log_message += f", spending {total_bought}T to buy {'a vote' if total_bought == 1 else 'votes'}"
+                log_message += f", spending {total_bought}T to buy {'a Vote' if total_bought == 1 else 'Votes'}"
             log_message += "."
         elif decisions == {"abstain"}:
             log_message = f"Senators in {faction.display_name} abstained."
         else:
             log_message = f"Senators in {faction.display_name} split their vote."
             if yea_senators:
-                part = f" {format_list([s.display_name for s in yea_senators])} voted yea with {pluralize(yea_count, 'vote')}"
+                part = f" {format_list([s.display_name for s in yea_senators])} voted yea with {pluralize(yea_count, 'Vote')}"
                 if yea_bought > 0:
-                    part += f", spending {yea_bought}T to buy {'a vote' if yea_bought == 1 else 'votes'}"
+                    part += f", spending {yea_bought}T to buy {'a Vote' if yea_bought == 1 else 'Votes'}"
                 log_message += part + "."
             if nay_senators:
-                part = f" {format_list([s.display_name for s in nay_senators])} voted nay with {pluralize(nay_count, 'vote')}"
+                part = f" {format_list([s.display_name for s in nay_senators])} voted nay with {pluralize(nay_count, 'Vote')}"
                 if nay_bought > 0:
-                    part += f", spending {nay_bought}T to buy {'a vote' if nay_bought == 1 else 'votes'}"
+                    part += f", spending {nay_bought}T to buy {'a Vote' if nay_bought == 1 else 'Votes'}"
                 log_message += part + "."
             if abstain_senators:
                 log_message += f" {format_list([s.display_name for s in abstain_senators])} abstained."
@@ -272,14 +272,14 @@ class AdvancedVoteAction(ActionBase):
             names = format_list([s.display_name for s in nay_senators])
             Log.create_object(
                 game_id,
-                f"{names} of {faction.display_name} lost {abs(land_bill_against_pop)} popularity for voting against the land bill.",
+                f"{names} of {faction.display_name} lost {abs(land_bill_against_pop)} Popularity for voting against the Land Bill.",
             )
 
         if land_bill_repeal_yea_pop is not None and yea_senators:
             names = format_list([s.display_name for s in yea_senators])
             Log.create_object(
                 game_id,
-                f"{names} of {faction.display_name} lost {abs(land_bill_repeal_yea_pop)} popularity for voting to repeal the land bill.",
+                f"{names} of {faction.display_name} lost {abs(land_bill_repeal_yea_pop)} Popularity for voting to repeal the Land Bill.",
             )
 
         return ExecutionResult(True)

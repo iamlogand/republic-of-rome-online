@@ -21,7 +21,7 @@ def get_campaign_display_name(campaign: "Campaign") -> str:
         return (
             commander_name
             + ("'" if commander_name.endswith("s") else "'s")
-            + " campaign"
+            + " Campaign"
         )
     else:
-        return "uncommanded campaign"
+        return "uncommanded Campaign"

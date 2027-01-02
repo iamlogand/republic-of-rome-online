@@ -39,7 +39,7 @@ def test_non_pm_faction_with_tribune_can_play_it(
 
     # Act
     result = submit_action(
-        game.id, other_faction.id, "Propose with tribune", {}, resolver
+        game.id, other_faction.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert
@@ -114,7 +114,7 @@ def test_propose_with_both_free_tribune_and_card_spends_free_tribune_first(
 
     # Act
     result = submit_action(
-        game.id, other_faction.id, "Propose with tribune", {}, resolver
+        game.id, other_faction.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert
@@ -181,7 +181,7 @@ def test_faction_with_tribune_active_can_make_consular_proposal(
 
     # Act
     result = submit_action(
-        game.id, other_faction.id, "Propose with tribune", {}, resolver
+        game.id, other_faction.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert
@@ -256,7 +256,7 @@ def test_takeover_replaces_pm_draft_and_transfers_editing(
     )
 
     assert submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     draft.refresh_from_db()
     assert draft.owner == player and draft.proposed_via_tribune
@@ -264,7 +264,7 @@ def test_takeover_replaces_pm_draft_and_transfers_editing(
     assert draft.available_measure_types
     assert game.pending_decisions.get().faction == player
     assert not submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     player.refresh_from_db()
     assert player.cards == ["tribune"]
@@ -282,7 +282,7 @@ def test_takeover_replaces_pm_draft_and_transfers_editing(
     assert draft.status == Motion.Status.VOTING
     # Submission frees the faction's slot even while the vote is ongoing.
     assert submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     assert game.motions.get(status=Motion.Status.PENDING).owner == player
 
@@ -295,11 +295,11 @@ def test_cancel_returns_clean_draft_to_pm(senate_consular_election_game, resolve
     pm = draft.owner
     player = _give_tribune(game, pm.id)
     assert submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     Measure.objects.create(motion=draft, type=Measure.Type.ELECT_CONSULS)
-    assert not submit_action(game.id, pm.id, "Cancel tribune", {}, resolver).success
-    assert submit_action(game.id, player.id, "Cancel tribune", {}, resolver).success
+    assert not submit_action(game.id, pm.id, "Cancel Tribune", {}, resolver).success
+    assert submit_action(game.id, player.id, "Cancel Tribune", {}, resolver).success
     draft.refresh_from_db()
     assert draft.owner == pm and not draft.proposed_via_tribune
     assert not draft.measures.exists()
@@ -316,7 +316,7 @@ def test_queued_motion_waits_for_vote_before_becoming_editable(
     vote = create_test_motion(game, votes_yea=1, votes_nay=2)
     player = _give_tribune(game, vote.owner_id)
     assert submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     pending = game.motions.get(status=Motion.Status.PENDING)
     assert pending.owner == player and pending.proposed_via_tribune
@@ -325,7 +325,7 @@ def test_queued_motion_waits_for_vote_before_becoming_editable(
     assert rebuild_motion_measures(game.id, pending.id, [], player) is None
     assert not submit_motion_for_voting(game.id, pending, player)[0]
     assert not submit_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     vote.refresh_from_db()
     assert vote.status == Motion.Status.VOTING
@@ -373,7 +373,7 @@ def test_unactivated_tribune_expires_at_senate_end(
     game = senate_consular_election_game
     player = _give_tribune(game, game.factions.first().id)
     assert execute_action(
-        game.id, player.id, "Propose with tribune", {}, resolver
+        game.id, player.id, "Propose with Tribune", {}, resolver
     ).success
     assert game.motions.get().status == Motion.Status.PENDING
     game.sub_phase = Game.SubPhase.END
@@ -394,7 +394,7 @@ def test_queue_behind_tribune_draft(senate_consular_election_game, resolver, out
         faction.cards = ["tribune"]
         faction.save()
 
-    def play(faction, action="Propose with tribune"):
+    def play(faction, action="Propose with Tribune"):
         return submit_action(game.id, faction.id, action, {}, resolver).success
 
     assert play(first)
@@ -417,13 +417,13 @@ def test_queue_behind_tribune_draft(senate_consular_election_game, resolver, out
     assert rebuild_motion_measures(game.id, pending.id, [], second) is None
 
     if outcome == "cancel_queue":
-        assert play(second, "Cancel tribune")
+        assert play(second, "Cancel Tribune")
         assert not game.motions.filter(status=Motion.Status.PENDING).exists()
         draft.refresh_from_db()
         assert draft.owner == first and draft.measures.get() == measure
         return
     if outcome == "cancel_draft":
-        assert play(first, "Cancel tribune")
+        assert play(first, "Cancel Tribune")
     else:
         assert play(first, "Submit motion")
         pending.refresh_from_db()
@@ -446,7 +446,7 @@ def test_one_unsubmitted_tribune_per_faction_in_play_order(
     pm = draft.owner
     first, second = game.factions.exclude(id=pm.id)
 
-    def play(faction, action="Propose with tribune"):
+    def play(faction, action="Propose with Tribune"):
         return submit_action(game.id, faction.id, action, {}, resolver).success
 
     for faction in (first, second, pm):
@@ -457,20 +457,20 @@ def test_one_unsubmitted_tribune_per_faction_in_play_order(
         faction.refresh_from_db()
         assert faction.cards == ["tribune"]
         assert (
-            game.actions.filter(faction=faction, base_name="Cancel tribune").count()
+            game.actions.filter(faction=faction, base_name="Cancel Tribune").count()
             == 1
         )
 
     queued = list(game.motions.filter(status=Motion.Status.PENDING).order_by("id"))
     assert [m.owner for m in queued] == [second, pm]
     if cancel_first_queued:
-        assert play(second, "Cancel tribune")
+        assert play(second, "Cancel Tribune")
         assert game.motions.get(status=Motion.Status.BUILDING) == draft
         assert game.motions.get(status=Motion.Status.PENDING) == queued[1]
-    assert play(first, "Cancel tribune")
+    assert play(first, "Cancel Tribune")
     if not cancel_first_queued:
         assert game.motions.get(status=Motion.Status.BUILDING) == queued[0]
-        assert play(second, "Cancel tribune")
+        assert play(second, "Cancel Tribune")
     assert game.motions.get(status=Motion.Status.BUILDING) == queued[1]
     assert not game.motions.filter(status=Motion.Status.PENDING).exists()
 
@@ -496,12 +496,12 @@ def test_tribune_play_logs_provider_in_same_entry(
         provider.add_status_item(Senator.StatusItem.FREE_TRIBUNE)
         provider.save()
 
-    result = execute_action(game.id, player.id, "Propose with tribune", {}, resolver)
+    result = execute_action(game.id, player.id, "Propose with Tribune", {}, resolver)
 
     assert result.success
-    expected = f"{player.display_name} played a tribune to {action}."
+    expected = f"{player.display_name} played a Tribune to {action}."
     if free:
-        expected += " This used M. Porcius Cato the Elder's free tribune."
+        expected += " This used M. Porcius Cato the Elder's free Tribune."
     assert Log.objects.get(game=game).text == expected
 
 
@@ -535,7 +535,7 @@ def test_tribune_can_be_queued_while_a_faction_is_called_to_vote(
 
     # Act
     result = submit_action(
-        senate_game.id, tribune_holder.id, "Propose with tribune", {}, resolver
+        senate_game.id, tribune_holder.id, "Propose with Tribune", {}, resolver
     )
 
     # Assert

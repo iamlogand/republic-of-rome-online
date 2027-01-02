@@ -10,7 +10,7 @@ from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 class FactionLeaderSelectAction(ActionBase):
-    NAME = "Select faction leader"
+    NAME = "Select Faction Leader"
     POSITION = 0
 
     @classmethod
@@ -57,7 +57,7 @@ class FactionLeaderSelectAction(ActionBase):
                 field_descriptors=[
                     {
                         "type": "select",
-                        "name": "Faction leader",
+                        "name": "Faction Leader",
                         "options": [
                             senator_option(s)
                             for s in candidate_senators

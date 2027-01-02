@@ -105,7 +105,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
     if legions_to_release == 0:
         Log.create_object(
             game_id,
-            f"The rebels spent {total_cost}T maintaining {pluralize(len(chargeable_legions), 'legion')}.",
+            f"The Rebels spent {total_cost}T maintaining {pluralize(len(chargeable_legions), 'Legion')}.",
         )
         advance_to_redistribution(game)
 
@@ -119,7 +119,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         update_revolt_strength(revolt)
         Log.create_object(
             game_id,
-            f"The rebels couldn't afford to maintain any of their legions."
+            f"The Rebels couldn't afford to maintain any of their Legions."
             f" {unit_list_to_string(chargeable_legions, [])} returned to the reserve forces.",
         )
         advance_to_hrao_disbandment_or_redistribution(game)
@@ -128,9 +128,9 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         maintained_count = len(chargeable_legions) - legions_to_release
         Log.create_object(
             game_id,
-            f"The rebels spent {amount_paid}T maintaining {pluralize(maintained_count, 'legion')},"
+            f"The Rebels spent {amount_paid}T maintaining {pluralize(maintained_count, 'Legion')},"
             f" but couldn't afford to maintain the rest."
-            f" They must release {pluralize(legions_to_release, 'legion')}.",
+            f" They must release {pluralize(legions_to_release, 'Legion')}.",
         )
         game.rebel_legions_to_release = legions_to_release
         game.sub_phase = Game.SubPhase.REBEL_LEGIONS_RELEASE

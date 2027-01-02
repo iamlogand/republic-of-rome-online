@@ -67,7 +67,7 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
     result = submit_action(
         game.id,
         faction.id,
-        "Play concession",
+        "Play Concession",
         {
             "Senator": str(senator.id),
             "Concession": f"concession:{Concession.MINING.value}",
@@ -144,7 +144,7 @@ def test_play_statesman_upgrades_family_senator(basic_game: Game):
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -168,7 +168,7 @@ def test_play_statesman_removes_card_from_faction(basic_game: Game):
 
     # Act
     submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -205,7 +205,7 @@ def test_play_statesman_independently_when_no_family_senator_exists(basic_game: 
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:18a"}, FakeRandomResolver()
     )
 
     # Assert
@@ -256,7 +256,7 @@ def test_play_statesman_upgrades_unaligned_family_senator_in_forum(basic_game: G
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Play statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
+        game.id, faction.id, "Play Statesman", {"Statesman": "statesman:1a"}, FakeRandomResolver()
     )
 
     # Assert

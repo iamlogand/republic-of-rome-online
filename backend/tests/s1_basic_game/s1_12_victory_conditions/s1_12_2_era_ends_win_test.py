@@ -113,7 +113,7 @@ def test_era_ends_vote_tie_break_excludes_senators_outside_rome(basic_game: Game
     # Assert
     logs = Log.objects.filter(game=basic_game)
     assert any(
-        log.text == f"The era has ended! {faction1.display_name} wins with 10 influence."
+        log.text == f"The era has ended! {faction1.display_name} wins with 10 Influence."
         for log in logs
     )
 

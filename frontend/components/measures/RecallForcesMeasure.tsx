@@ -97,7 +97,7 @@ const RecallForcesMeasure = ({
       )
     }
     if (campaign) return campaign.displayName
-    return <span className="text-neutral-400">a campaign</span>
+    return <span className="text-neutral-400">a Campaign</span>
   }
 
   const renderRecallCommander = () => {
@@ -183,7 +183,7 @@ const RecallForcesMeasure = ({
         )}{" "}
         from{" "}
         {campaign?.displayName ?? (
-          <span className="text-neutral-400">a campaign</span>
+          <span className="text-neutral-400">a Campaign</span>
         )}
         {war && ` in the ${war.name}`}
       </span>

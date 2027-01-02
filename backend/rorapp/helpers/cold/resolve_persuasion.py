@@ -53,8 +53,8 @@ def resolve_persuasion(
             target.save()
             Log.create_object(
                 game_id,
-                f"Blackmail: {target.display_name} lost {influence_loss} influence"
-                f" and {popularity_loss} popularity.",
+                f"Blackmail: {target.display_name} lost {influence_loss} Influence"
+                f" and {popularity_loss} Popularity.",
             )
 
     for senator in Senator.objects.filter(game=game_id):

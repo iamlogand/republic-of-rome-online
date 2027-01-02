@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test"
 
 import { Player } from "./helpers/auth"
-import { deleteGame, setupGame } from "./helpers/game"
 import { loginAsBrowserUser } from "./helpers/auth"
+import { deleteGame, setupGame } from "./helpers/game"
 
 const TIMEOUT = 15000
 
@@ -32,11 +32,15 @@ test.describe("pressure knights (forum phase)", () => {
     page,
     playwright,
   }) => {
-    await loginAsBrowserUser(playwright.request, page.context(), players[0].username)
+    await loginAsBrowserUser(
+      playwright.request,
+      page.context(),
+      players[0].username,
+    )
     await page.goto(`/games/${gameId}`)
 
     const pressureButton = page
-      .getByRole("button", { name: "Pressure knight..." })
+      .getByRole("button", { name: "Pressure Knight..." })
       .first()
 
     await expect(pressureButton).toBeVisible({ timeout: TIMEOUT })
@@ -48,7 +52,7 @@ test.describe("pressure knights (forum phase)", () => {
 
     // Basic verification of the custom form UI
     await expect(dialog.getByText(/Pressure Knight/i)).toBeVisible()
-    await expect(dialog.getByText(/Total knights to pressure:/)).toBeVisible()
+    await expect(dialog.getByText(/Total Knights to pressure:/)).toBeVisible()
 
     const numberInputs = dialog.locator('input[type="number"]')
     await expect(numberInputs.first()).toBeVisible({ timeout: TIMEOUT })

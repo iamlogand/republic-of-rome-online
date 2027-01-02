@@ -17,7 +17,7 @@ from rorapp.models import AvailableAction, Faction, Log, Motion
 
 
 class CancelTribuneAction(ActionBase):
-    NAME = "Cancel tribune"
+    NAME = "Cancel Tribune"
     POSITION = 101
 
     @classmethod
@@ -65,7 +65,7 @@ class CancelTribuneAction(ActionBase):
 
         faction = cls.is_allowed(snapshot, faction_id)
         if not faction:
-            return ExecutionResult(False, "No cancellable tribune.")
+            return ExecutionResult(False, "No cancellable Tribune.")
         motion = Motion.objects.select_for_update().get(
             game_id=game_id,
             turn=snapshot.game.turn,
@@ -83,8 +83,8 @@ class CancelTribuneAction(ActionBase):
         else:
             pm = find_presiding_magistrate_faction(snapshot)
             if not pm:
-                return ExecutionResult(False, "No presiding magistrate.")
+                return ExecutionResult(False, "No Presiding Magistrate.")
             transfer_draft(motion, pm, via_tribune=False)
 
-        Log.create_object(game_id, f"{faction.display_name} cancelled their tribune.")
+        Log.create_object(game_id, f"{faction.display_name} cancelled their Tribune.")
         return ExecutionResult(True)

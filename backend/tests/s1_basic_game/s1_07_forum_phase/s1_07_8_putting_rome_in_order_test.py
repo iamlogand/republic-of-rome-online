@@ -393,7 +393,7 @@ def test_active_2nd_punic_war_destroys_a_tax_farmer(basic_game: Game):
     assert game.has_destroyed_concession(Concession.LATIUM_TAX_FARMER)
     logs = Log.objects.filter(game=game)
     assert any(
-        f"The 2nd Punic War destroyed the Latium tax farmer concession held by "
+        f"The 2nd Punic War destroyed the Latium Tax Farmer Concession held by "
         f"{holder.display_name}." == log.text
         for log in logs
     )
@@ -441,7 +441,7 @@ def test_active_hannibal_destroys_a_second_tax_farmer(basic_game: Game):
     assert game.has_destroyed_concession(Concession.ETRURIA_TAX_FARMER)
     logs = Log.objects.filter(game=game)
     assert any(
-        f"Hannibal destroyed the Etruria tax farmer concession held by "
+        f"Hannibal destroyed the Etruria Tax Farmer Concession held by "
         f"{holder.display_name}." == log.text
         for log in logs
     )

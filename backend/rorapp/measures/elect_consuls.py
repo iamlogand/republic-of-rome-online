@@ -87,7 +87,7 @@ class ElectConsulsMeasure(MeasureBase):
         consul_1 = Senator.objects.get(game_id=game_id, id=parameters["consul_1"])
         consul_2 = Senator.objects.get(game_id=game_id, id=parameters["consul_2"])
         names = sorted([consul_1.display_name, consul_2.display_name])
-        return f"Elect consuls {names[0]} and {names[1]}"
+        return f"Elect Consuls {names[0]} and {names[1]}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
@@ -119,5 +119,5 @@ class ElectConsulsMeasure(MeasureBase):
 
         names = sorted([consul_1.display_name, consul_2.display_name])
         projection.log_messages.append(
-            f"{names[0]} and {names[1]} were elected as the new consuls."
+            f"{names[0]} and {names[1]} were elected as the new Consuls."
         )

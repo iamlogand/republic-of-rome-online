@@ -11,7 +11,7 @@ from rorapp.models import AvailableAction, Faction, Game, Log, Senator
 
 
 class AttractKnightAction(ActionBase):
-    NAME = "Attract knight"
+    NAME = "Attract Knight"
     POSITION = 0
 
     @classmethod
@@ -94,7 +94,7 @@ class AttractKnightAction(ActionBase):
         sender = selection["Senator"]
         talents = int(selection["Talents"])
         if talents < 0:
-            return ExecutionResult(False, "Invalid talents amount.")
+            return ExecutionResult(False, "Invalid Talents amount.")
 
         senator = Senator.objects.get(game=game_id, faction=faction_id, id=sender)
 
@@ -105,7 +105,7 @@ class AttractKnightAction(ActionBase):
         # Spend talents
         senator.talents -= talents
         if senator.talents < 0:
-            return ExecutionResult(False, "Not enough talents.")
+            return ExecutionResult(False, "Not enough Talents.")
 
         # Dice roll
         game = Game.objects.get(id=game_id)
@@ -117,14 +117,14 @@ class AttractKnightAction(ActionBase):
         if modified_dice_roll >= 6:
             senator.knights += 1
             if guaranteed and talents > 0:
-                text = f"{senator.display_name} bought a knight for {talents}T."
+                text = f"{senator.display_name} bought a Knight for {talents}T."
             else:
-                text = f"{senator.display_name} successfully attracted a knight{' for free' if talents == 0 else f', spending {talents}T'}."
+                text = f"{senator.display_name} successfully attracted a Knight{' for free' if talents == 0 else f', spending {talents}T'}."
             Log.create_object(game_id=game_id, text=text)
         else:
             Log.create_object(
                 game_id=game_id,
-                text=f"{senator.display_name} failed to attract a knight{'' if talents == 0 else f', wasting {talents}T'}.",
+                text=f"{senator.display_name} failed to attract a Knight{'' if talents == 0 else f', wasting {talents}T'}.",
             )
         senator.save()
 

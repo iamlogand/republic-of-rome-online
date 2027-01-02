@@ -108,9 +108,9 @@ class RaiseForcesMeasure(MeasureBase):
     def _build_description(cls, legion_count: int, fleet_count: int) -> str:
         parts = []
         if legion_count > 0:
-            parts.append(pluralize(legion_count, "legion"))
+            parts.append(pluralize(legion_count, "Legion"))
         if fleet_count > 0:
-            parts.append(pluralize(fleet_count, "fleet"))
+            parts.append(pluralize(fleet_count, "Fleet"))
         return f"Raise {' and '.join(parts)}"
 
     @classmethod
@@ -208,18 +208,18 @@ class RaiseForcesMeasure(MeasureBase):
                 messages.append(
                     f"{armaments_senator.display_name} earned "
                     f"{armaments_amount + ship_building_amount}T from the "
-                    f"{Concession.ARMAMENTS.value} and {Concession.SHIP_BUILDING.value} concessions"
+                    f"{Concession.ARMAMENTS.display_name} and {Concession.SHIP_BUILDING.display_name} Concessions"
                 )
             else:
                 if armaments_senator:
                     messages.append(
                         f"{armaments_senator.display_name} earned "
-                        f"{armaments_amount}T from the {Concession.ARMAMENTS.value} concession"
+                        f"{armaments_amount}T from the {Concession.ARMAMENTS.display_name} Concession"
                     )
                 if ship_building_senator:
                     messages.append(
                         f"{ship_building_senator.display_name} earned "
-                        f"{ship_building_amount}T from the {Concession.SHIP_BUILDING.value} concession"
+                        f"{ship_building_amount}T from the {Concession.SHIP_BUILDING.display_name} Concession"
                     )
 
             projection.log_messages.append(format_list(messages) + ".")

@@ -8,7 +8,7 @@ from rorapp.models import AvailableAction, Faction, Senator
 
 
 class StepDownAsPresidingMagistrateAction(ActionBase):
-    NAME = "Step down as presiding magistrate"
+    NAME = "Step down as Presiding Magistrate"
     POSITION = 0
 
     @classmethod

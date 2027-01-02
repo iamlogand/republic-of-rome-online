@@ -115,7 +115,7 @@ def test_late_step_down_keeps_censor_as_only_presiding_magistrate(
 
     # Act
     submit_action(
-        game.id, former_pm.faction_id, "Step down as presiding magistrate", {}, resolver
+        game.id, former_pm.faction_id, "Step down as Presiding Magistrate", {}, resolver
     )
 
     # Assert

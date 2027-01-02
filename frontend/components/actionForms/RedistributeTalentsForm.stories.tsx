@@ -26,7 +26,7 @@ export const Default: Story = {
             availableAction={makeAvailableAction(
               5,
               1,
-              "Redistribute talents",
+              "Redistribute Talents",
               "redistribute_talents",
             )}
             publicGameState={makePublicGameState({

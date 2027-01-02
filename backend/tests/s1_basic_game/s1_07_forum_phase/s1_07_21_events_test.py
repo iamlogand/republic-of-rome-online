@@ -209,7 +209,7 @@ def test_storm_at_sea_pauses_for_the_hrao_and_preserves_the_initiative(
         "Reserve",
     ]
     assert field["options"][-1]["group"] == (
-        "Uncommanded campaign — 1st Macedonian War"
+        "Uncommanded Campaign — 1st Macedonian War"
     )
 
 
@@ -237,8 +237,8 @@ def test_storm_at_sea_applies_evil_omens_to_its_fleet_loss_roll(
     assert game.storm_at_sea_fleet_losses == 3
     assert game.logs.filter(
         text=(
-            f"{faction.display_name} drew storm at sea. "
-            "The HRAO must choose 3 Roman fleets to eliminate."
+            f"{faction.display_name} drew Storm at Sea. "
+            "The HRAO must choose 3 Roman Fleets to eliminate."
         )
     ).exists()
 
@@ -262,9 +262,9 @@ def test_storm_at_sea_automatically_destroys_all_existing_fleets(
     assert game.storm_at_sea_fleet_losses == 0
     assert not Fleet.objects.filter(game=game, destroyed=False).exists()
     assert game.logs.filter(
-        text=f"{faction.display_name} drew storm at sea."
+        text=f"{faction.display_name} drew Storm at Sea."
     ).exists()
-    assert game.logs.filter(text="Storm at sea destroyed 1 fleet (I).").exists()
+    assert game.logs.filter(text="Storm at Sea destroyed 1 Fleet (I).").exists()
     assert not AvailableAction.objects.filter(
         game=game, base_name=ResolveStormAtSeaAction.NAME
     ).exists()
@@ -287,7 +287,7 @@ def test_storm_at_sea_has_no_effect_when_rome_has_no_fleets(
     game.refresh_from_db()
     assert game.storm_at_sea_fleet_losses == 0
     assert game.logs.filter(
-        text=f"{faction.display_name} drew storm at sea. No fleets were lost."
+        text=f"{faction.display_name} drew Storm at Sea. No Fleets were lost."
     ).exists()
 
 
@@ -313,7 +313,7 @@ def test_storm_at_sea_has_no_effect_when_no_fleets_are_lost(
     assert game.storm_at_sea_fleet_losses == 0
     assert Fleet.objects.filter(game=game, number=1, destroyed=False).exists()
     assert game.logs.filter(
-        text=f"{faction.display_name} drew storm at sea. No fleets were lost."
+        text=f"{faction.display_name} drew Storm at Sea. No Fleets were lost."
     ).exists()
 
 
@@ -351,7 +351,7 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     result = submit_action(
         game.id,
         hrao_faction.id,
-        "Resolve storm at sea",
+        "Resolve Storm at Sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [land_fleet.id, naval_fleet.id]},
         resolver,
     )
@@ -369,10 +369,10 @@ def test_hrao_selects_exact_fleets_and_new_support_failures_are_logged(
     assert not Fleet.objects.filter(id__in=[land_fleet.id, naval_fleet.id], destroyed=False).exists()
     assert Fleet.objects.filter(game=game, number=3, campaign__isnull=True, destroyed=False).exists()
     assert game.logs.filter(
-        text__contains="no longer has sufficient fleet support for its land battle"
+        text__contains="no longer has sufficient Fleet support for its land battle"
     ).exists()
     assert game.logs.filter(
-        text__contains="no longer has any fleets for its naval battle"
+        text__contains="no longer has any Fleets for its naval battle"
     ).exists()
 
 
@@ -406,7 +406,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         resolver,
     )
     assert not too_few_result.success
-    assert too_few_result.message == "Select exactly 2 Roman fleets."
+    assert too_few_result.message == "Select exactly 2 Roman Fleets."
 
     too_many_result = execute_action(
         game.id,
@@ -422,7 +422,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         resolver,
     )
     assert not too_many_result.success
-    assert too_many_result.message == "Select exactly 2 Roman fleets."
+    assert too_many_result.message == "Select exactly 2 Roman Fleets."
 
     other_faction = game.factions.exclude(id=hrao_faction.id).first()
     assert other_faction is not None
@@ -444,7 +444,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
     )
     assert not wrong_game_result.success
     assert wrong_game_result.message == (
-        "One or more selected fleets no longer exist."
+        "One or more selected Fleets no longer exist."
     )
 
     duplicate_result = execute_action(
@@ -455,7 +455,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         resolver,
     )
     assert not duplicate_result.success
-    assert duplicate_result.message == "Select exactly 2 Roman fleets."
+    assert duplicate_result.message == "Select exactly 2 Roman Fleets."
 
     hrao.location = "Sicilia"
     hrao.save()
@@ -473,7 +473,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         resolver,
     )
     assert not stale_result.success
-    assert stale_result.message == "One or more selected fleets no longer exist."
+    assert stale_result.message == "One or more selected Fleets no longer exist."
 
     invalid_type_result = execute_action(
         game.id,
@@ -483,7 +483,7 @@ def test_storm_at_sea_rejects_an_invalid_or_stale_fleet_selection(
         resolver,
     )
     assert not invalid_type_result.success
-    assert invalid_type_result.message == "Invalid Roman fleet selection."
+    assert invalid_type_result.message == "Invalid Roman Fleet selection."
 
     success_result = execute_action(
         game.id,
@@ -520,7 +520,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     first_result = execute_action(
         game.id,
         hrao_faction.id,
-        "Resolve storm at sea",
+        "Resolve Storm at Sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[0].id, fleets[1].id]},
         resolver,
     )
@@ -530,7 +530,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     second_result = execute_action(
         game.id,
         hrao_faction.id,
-        "Resolve storm at sea",
+        "Resolve Storm at Sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [fleets[2].id, fleets[3].id]},
         resolver,
     )
@@ -541,7 +541,7 @@ def test_additional_storms_at_sea_are_resolved_normally(
     assert list(Fleet.objects.filter(game=game, destroyed=False).values_list("number", flat=True)) == [
         5
     ]
-    assert game.logs.filter(text__startswith="Storm at sea destroyed").count() == 2
+    assert game.logs.filter(text__startswith="Storm at Sea destroyed").count() == 2
 
 
 @pytest.mark.django_db
@@ -574,7 +574,7 @@ def test_campaign_without_restored_fleet_support_is_recalled_at_senate_end(
     storm_result = execute_action(
         game.id,
         hrao_faction.id,
-        "Resolve storm at sea",
+        "Resolve Storm at Sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
         resolver,
     )
@@ -637,7 +637,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     storm_result = execute_action(
         game.id,
         hrao_faction.id,
-        "Resolve storm at sea",
+        "Resolve Storm at Sea",
         {ResolveStormAtSeaAction.FLEETS_FIELD: [deployed_fleet.id]},
         resolver,
     )
@@ -681,7 +681,7 @@ def test_campaign_with_restored_fleet_support_is_not_recalled_at_senate_end(
     assert not game.logs.filter(
         text__contains=(
             "automatically recalled from the 1st Punic War due to "
-            "insufficient fleet support"
+            "insufficient Fleet support"
         )
     ).exists()
 
@@ -1282,7 +1282,7 @@ def test_mob_violence_spares_senators_as_popular_as_the_unrest_level(
     assert survivor.faction is not None
     assert Log.objects.filter(
         game=game,
-        text=f"{survivor.display_name} of {survivor.faction.display_name} was caught by the mob but quickly released thanks to his popularity.",
+        text=f"{survivor.display_name} of {survivor.faction.display_name} was caught by the mob but quickly released thanks to his Popularity.",
     ).exists()
 
 
@@ -2284,7 +2284,7 @@ def test_hrao_choice_of_war_returns_its_forces_and_withdraws_its_leader(
     result = submit_action(
         game.id,
         hrao_faction.id,
-        "Resolve new alliance",
+        "Resolve New Alliance",
         {ResolveNewAllianceAction.WAR_FIELD: punic_war.id},
         resolver,
     )

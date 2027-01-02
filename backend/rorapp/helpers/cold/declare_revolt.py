@@ -21,7 +21,7 @@ def declare_revolt(campaign: Campaign) -> None:
     commander.save()
 
     legions = list(campaign.legions.filter(destroyed=False).order_by("number"))
-    army = unit_list_to_string(legions, []) if legions else "no legions"
+    army = unit_list_to_string(legions, []) if legions else "no Legions"
     Log.create_object(
         game_id, f"{commander.display_name} declared himself in revolt with {army}."
     )
@@ -39,7 +39,7 @@ def declare_revolt(campaign: Campaign) -> None:
         displaced_rebel.save()
         Log.create_object(
             game_id,
-            f"{commander.display_name} fielded the stronger rebel army, so "
+            f"{commander.display_name} fielded the stronger Rebel army, so "
             f"{possessive(displaced_rebel.display_name)} declaration was ignored.",
         )
         lay_down_command(displaced_war.campaigns.get())

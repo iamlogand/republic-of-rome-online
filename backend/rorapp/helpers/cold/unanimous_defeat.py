@@ -33,5 +33,5 @@ def do_step_down(game_id: int, presiding_magistrate: Senator, senators: list) ->
 
     Log.create_object(
         game_id,
-        f"{next_presiding_magistrate.display_name} took over as presiding magistrate.",
+        f"{next_presiding_magistrate.display_name} took over as Presiding Magistrate.",
     )

@@ -43,7 +43,7 @@ def test_redistribute_talents_rebalances_senators_and_treasury(
 
     # Act
     result = submit_action(
-        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
+        basic_game.id, faction.id, "Redistribute Talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -73,7 +73,7 @@ def test_redistribute_talents_rejected_when_total_does_not_match(
 
     # Act
     result = execute_action(
-        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
+        basic_game.id, faction.id, "Redistribute Talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -97,7 +97,7 @@ def test_redistribute_talents_rejected_when_value_is_negative(
 
     # Act
     result = execute_action(
-        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
+        basic_game.id, faction.id, "Redistribute Talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -123,7 +123,7 @@ def test_transfer_talents_cross_faction_succeeds(
     result = submit_action(
         basic_game.id,
         faction.id,
-        "Transfer talents",
+        "Transfer Talents",
         {
             "Sender": f"senator:{own_senator.id}",
             "Recipient": f"senator:{other_senator.id}",
@@ -155,7 +155,7 @@ def test_transfer_talents_to_own_senator_rejected(
     result = execute_action(
         basic_game.id,
         faction.id,
-        "Transfer talents",
+        "Transfer Talents",
         {
             "Sender": f"senator:{senators[0].id}",
             "Recipient": f"senator:{senators[1].id}",
@@ -196,7 +196,7 @@ def test_redistribution_leaves_a_rebel_treasury_alone(
 
     # Act
     result = submit_action(
-        basic_game.id, faction.id, "Redistribute talents", {"Allocation": allocation}, resolver
+        basic_game.id, faction.id, "Redistribute Talents", {"Allocation": allocation}, resolver
     )
 
     # Assert
@@ -224,7 +224,7 @@ def test_rebel_may_not_transfer_talents(
     result = execute_action(
         basic_game.id,
         faction.id,
-        "Transfer talents",
+        "Transfer Talents",
         {
             "Sender": f"senator:{rebel.id}",
             "Recipient": f"senator:{other_senator.id}",
@@ -254,7 +254,7 @@ def test_rebel_may_not_receive_talents(
     result = execute_action(
         basic_game.id,
         faction.id,
-        "Transfer talents",
+        "Transfer Talents",
         {
             "Sender": f"senator:{own_senator.id}",
             "Recipient": f"senator:{rebel.id}",

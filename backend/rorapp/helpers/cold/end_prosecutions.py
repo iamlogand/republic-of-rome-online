@@ -29,7 +29,7 @@ def end_prosecutions(game_id: int) -> None:
     if hrao:
         Log.create_object(
             game_id,
-            f"With prosecutions over, {hrao.display_name} took over as presiding magistrate.",
+            f"With prosecutions over, {hrao.display_name} took over as Presiding Magistrate.",
         )
 
     clear_building_motions(game.motions.all())

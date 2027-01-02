@@ -56,7 +56,7 @@ def test_losses_are_applied_to_both_armies(
     assert Legion.objects.filter(campaign=army, destroyed=False).count() == 3
     assert Legion.objects.filter(campaign__commander__rebel=True, destroyed=False).count() == 3
     assert Log.objects.filter(
-        game=army.game_id, text__contains="The rebels lost 1 legion (I)."
+        game=army.game_id, text__contains="The Rebels lost 1 Legion (I)."
     ).exists()
 
 

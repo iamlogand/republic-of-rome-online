@@ -20,7 +20,7 @@ const Home = async () => {
           <p>
             This semi-cooperative political strategy game is set in the
             historical Roman Republic. Rival factions of senators compete for
-            influence and prestige within a corrupt oligarchy, while
+            Influence and prestige within a corrupt oligarchy, while
             collectively holding together a republic perpetually on the brink of
             collapse. If Rome falls, everyone loses — though that never seems to
             stop factions from stabbing each other in the back anyway, sometimes

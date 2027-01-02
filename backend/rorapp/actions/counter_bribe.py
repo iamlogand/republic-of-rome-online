@@ -57,11 +57,11 @@ class CounterBribeAction(ActionBase):
     ) -> ExecutionResult:
         talents = int(selection["Talents"])
         if talents < 1:
-            return ExecutionResult(False, "Must spend at least 1 talent.")
+            return ExecutionResult(False, "Must spend at least 1 Talent.")
 
         faction = Faction.objects.get(game=game_id, id=faction_id)
         if faction.treasury < talents:
-            return ExecutionResult(False, "Not enough talents in faction treasury.")
+            return ExecutionResult(False, "Not enough Talents in Faction Treasury.")
 
         target = next(
             (

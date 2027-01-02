@@ -3,7 +3,6 @@
 import Popover from "@/components/elements/Popover"
 import Tooltip from "@/components/elements/Tooltip"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -205,9 +204,9 @@ const MinorProsecutionMeasure = ({
         prosecutor,
         prosecutors,
         options.prosecutor ?? [],
-        "a prosecutor",
+        "a Prosecutor",
       )}{" "}
-      as prosecutor
+      as Prosecutor
     </span>
   )
 }

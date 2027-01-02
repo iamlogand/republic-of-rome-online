@@ -194,20 +194,20 @@ def kill_senator(
         log_text += " died of natural causes."
 
     if was_faction_leader and not deleted:
-        log_text += f" His heir {senator.display_name} replaced him as faction leader."
+        log_text += f" His heir {senator.display_name} replaced him as Faction Leader."
 
     Log.create_object(game.id, log_text)
 
     # Log released concessions
     if released_concessions:
         count = len(released_concessions)
-        concession_names = [concession.value for concession in released_concessions]
+        concession_names = [concession.display_name for concession in released_concessions]
         concession_log = f"The death of {display_name} has made the"
         if count == 1:
-            concession_log += f" {concession_names[0]} concession"
+            concession_log += f" {concession_names[0]} Concession"
         else:
             concession_list = format_list(concession_names)
-            concession_log += f" {concession_list} concessions"
+            concession_log += f" {concession_list} Concessions"
         concession_log += " available."
         Log.create_object(game.id, text=concession_log)
 

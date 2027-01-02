@@ -217,7 +217,7 @@ const AdvancedVoteForm = ({
         <div className="flex flex-col gap-6 px-6 pb-6">
           {isLandBillVote && (
             <p className="text-sm text-neutral-600">
-              Abstaining is not allowed during a land bill vote, so every
+              Abstaining is not allowed during a Land Bill vote, so every
               senator must vote yea or nay.
             </p>
           )}
@@ -276,7 +276,7 @@ const AdvancedVoteForm = ({
                   <div className="flex justify-between gap-6">
                     <div className="flex flex-col gap-1">
                       <span className="text-sm text-neutral-600">
-                        {pluralize(votesFor(senator), "vote")}
+                        {pluralize(votesFor(senator), "Vote")}
                       </span>
                       <div className="flex gap-1">
                         <button
@@ -354,11 +354,11 @@ const AdvancedVoteForm = ({
 
           <div className="text-sm">
             {totalCost === 0 ? (
-              <span className="text-neutral-600">No talents spent</span>
+              <span className="text-neutral-600">No Talents spent</span>
             ) : (
               <span>
                 Senators will spend{" "}
-                <span className="font-semibold">{totalCost}T</span> to buy votes
+                <span className="font-semibold">{totalCost}T</span> to buy Votes
               </span>
             )}
           </div>

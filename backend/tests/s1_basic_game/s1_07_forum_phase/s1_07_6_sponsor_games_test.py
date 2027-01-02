@@ -45,7 +45,7 @@ def test_captive_cannot_spend_frozen_talents_on_games(
         game.id,
         faction.id,
         "Sponsor games",
-        {"Sponsor": captive.id, "Type": "Slice and dice"},
+        {"Sponsor": captive.id, "Type": "Slice and Dice"},
         resolver,
     )
 

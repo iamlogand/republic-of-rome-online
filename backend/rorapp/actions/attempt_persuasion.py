@@ -86,7 +86,7 @@ class AttemptPersuasionAction(ActionBase):
             return ExecutionResult(False, "No Blackmail card in hand.")
 
         if persuader.talents < initial_bribe:
-            return ExecutionResult(False, "Not enough talents.")
+            return ExecutionResult(False, "Not enough Talents.")
 
         game = Game.objects.get(id=game_id)
         threshold = 9 if game.era_ends else 10
@@ -124,7 +124,7 @@ class AttemptPersuasionAction(ActionBase):
         message += (
             f" {target.display_name} of {target.faction.display_name}"
             if target.faction
-            else f" the unaligned senator {target.display_name}"
+            else f" the Unaligned senator {target.display_name}"
         )
         chance = persuasion_success_chance(modifier, threshold)
         if initial_bribe:

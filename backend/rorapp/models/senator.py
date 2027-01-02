@@ -15,24 +15,24 @@ class Senator(models.Model):
         CONTRIBUTED = "contributed"
         CORRUPT = "corrupt"
         MAJOR_CORRUPT = "major corrupt"
-        SUGGESTED_DICTATOR = "suggested dictator"
+        SUGGESTED_DICTATOR = "suggested Dictator"
         UNANIMOUSLY_DEFEATED = "unanimously defeated"
         STEPPED_DOWN = "stepped down"
-        INCOMING_CENSOR = "incoming censor"
-        INCOMING_CONSUL = "incoming consul"
+        INCOMING_CENSOR = "incoming Censor"
+        INCOMING_CONSUL = "incoming Consul"
         PREFERS_FIELD_CONSUL = "prefers Field Consul"
         PREFERS_ROME_CONSUL = "prefers Rome Consul"
         PREFERRED_ATTACKER = "preferred attacker"
         CONSIDERING_LAND_BATTLE = "considering land battle"
-        FREE_TRIBUNE = "free tribune"
+        FREE_TRIBUNE = "free Tribune"
         PERSUADER = "persuader"
         PERSUASION_TARGET = "persuasion target"
         ASSASSIN = "assassin"
         ASSASSINATION_TARGET = "assassination target"
-        RETURNED_GOVERNOR = "returned governor"
+        RETURNED_GOVERNOR = "returned Governor"
         CAUGHT = "caught"
         DECLARED_REVOLT = "declared revolt"
-        SWAYED_LEGIONS = "swayed legions"
+        SWAYED_LEGIONS = "swayed Legions"
 
         @classmethod
         def bribe(cls, n: int) -> str:
@@ -40,20 +40,20 @@ class Senator(models.Model):
 
         @classmethod
         def profiteered(cls, concession: Concession) -> str:
-            return f"profiteered from {concession.value}"
+            return f"profiteered from {concession.display_name}"
 
     class Title(Enum):
         CENSOR = "Censor"
         CONSUL_FOR_LIFE = "Consul for Life"
         DICTATOR = "Dictator"
-        FACTION_LEADER = "faction leader"
+        FACTION_LEADER = "Faction Leader"
         FIELD_CONSUL = "Field Consul"
         HRAO = "HRAO"
         MASTER_OF_HORSE = "Master of Horse"
         ROME_CONSUL = "Rome Consul"
-        PRESIDING_MAGISTRATE = "presiding magistrate"
-        PRIOR_CONSUL = "prior consul"
-        PROCONSUL = "proconsul"
+        PRESIDING_MAGISTRATE = "Presiding Magistrate"
+        PRIOR_CONSUL = "Prior Consul"
+        PROCONSUL = "Proconsul"
 
     game = models.ForeignKey(Game, related_name="senators", on_delete=models.CASCADE)
     family_name = models.CharField(max_length=20)

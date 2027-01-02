@@ -64,7 +64,7 @@ const VoteTotal = ({
     <Cell>
       <Popover trigger={display}>
         <dl className="grid w-max grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded border border-neutral-300 bg-white p-4 tabular-nums shadow-lg [&>dd]:text-right">
-          <dt>Senator votes</dt>
+          <dt>Senator Votes</dt>
           <dd>{total - accusedInfluence - popularAppeal}</dd>
           {accusedInfluence > 0 && (
             <>
@@ -99,7 +99,7 @@ const SenateBar = ({
   const senateDialogRef = useRef<SenateDialogHandle>(null)
 
   const presidingMagistrate = publicGameState.senators.find((s) =>
-    s.titles.includes("presiding magistrate"),
+    s.titles.includes("Presiding Magistrate"),
   )
 
   const votingMotion = publicGameState.motions.find(
@@ -148,7 +148,7 @@ const SenateBar = ({
         <Cell>
           <span className="flex shrink-0 flex-col justify-center whitespace-nowrap px-4">
             <span className="text-sm text-neutral-600">
-              Presiding magistrate
+              Presiding Magistrate
             </span>
             {presidingMagistrate ? (
               <span>{presidingMagistrate.displayName}</span>

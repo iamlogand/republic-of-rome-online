@@ -174,9 +174,9 @@ class SpecialMajorProsecutionAppealEffect(EffectBase):
     def _modify_votes(cls, game_id: int, accused: Senator, votes: int) -> None:
 
         if votes < 0:
-            outcome = f"added {pluralize(abs(votes), 'vote')} for conviction"
+            outcome = f"added {pluralize(abs(votes), 'Vote')} for conviction"
         elif votes > 0:
-            outcome = f"added {pluralize(votes, 'vote')} against conviction"
+            outcome = f"added {pluralize(votes, 'Vote')} against conviction"
         else:
             outcome = "had no effect on the vote"
 

@@ -51,11 +51,11 @@ class InstallCensorEffect(EffectBase):
 
         Log.create_object(
             game_id,
-            f"{censor.display_name} was elected Censor. He gained 5 influence.",
+            f"{censor.display_name} was elected Censor. He gained 5 Influence.",
         )
         Log.create_object(
             game_id,
-            f"{censor.display_name} took over as presiding magistrate to conduct prosecutions.",
+            f"{censor.display_name} took over as Presiding Magistrate to conduct prosecutions.",
         )
 
         # Transition to prosecution sub-phase

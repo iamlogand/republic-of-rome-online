@@ -74,7 +74,7 @@ class RepopulateRomeEffect(EffectBase):
             senator.save()
             Log.create_object(
                 game_id,
-                f"With fewer than {SENATORS_REQUIRED_IN_ROME} aligned senators in Rome, "
+                f"With fewer than {SENATORS_REQUIRED_IN_ROME} Aligned senators in Rome, "
                 f"{previous_name} heir {senator.display_name} joined {faction.display_name}.",
             )
             return EffectResult()

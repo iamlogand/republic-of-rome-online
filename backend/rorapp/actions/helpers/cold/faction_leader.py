@@ -16,7 +16,7 @@ def assign_faction_leader(
             senator.save()
 
     # Assign faction leader title
-    senator_id = int(selection["Faction leader"])
+    senator_id = int(selection["Faction Leader"])
     faction_leader = senators.get(id=senator_id)
     if not faction_leader.has_title(Senator.Title.FACTION_LEADER):
         faction_leader.add_title(Senator.Title.FACTION_LEADER)
@@ -28,10 +28,10 @@ def assign_faction_leader(
     if previous_faction_leader:
         Log.create_object(
             game_id=game.id,
-            text=f"{faction.display_name} selected {faction_leader.display_name} as their faction leader, replacing {previous_faction_leader.display_name}.",
+            text=f"{faction.display_name} selected {faction_leader.display_name} as their Faction Leader, replacing {previous_faction_leader.display_name}.",
         )
     else:
         Log.create_object(
             game_id=game.id,
-            text=f"{faction.display_name} selected {faction_leader.display_name} as their faction leader.",
+            text=f"{faction.display_name} selected {faction_leader.display_name} as their Faction Leader.",
         )

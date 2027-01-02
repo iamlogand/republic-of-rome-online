@@ -99,7 +99,7 @@ class ElectDictatorMeasure(MeasureBase):
         )
         if faction:
             projection.log_messages.append(
-                f"{dictator.display_name} of {faction.display_name} was appointed Dictator. He gained 7 influence."
+                f"{dictator.display_name} of {faction.display_name} was appointed Dictator. He gained 7 Influence."
             )
 
         recompute_hrao(projection, transfer_presiding_magistrate=True)

@@ -49,7 +49,7 @@ class AwardConcessionMeasure(MeasureBase):
                     reasons.append(R.NO_ACTIVE_LAND_BILLS)
             concession_options.append({
                 "id": c,
-                "name": c,
+                "name": Concession(c).display_name,
                 "available": len(reasons) == 0,
                 "reasons": reasons,
             })
@@ -100,7 +100,7 @@ class AwardConcessionMeasure(MeasureBase):
     @classmethod
     def get_description(cls, game_id: int, parameters: dict) -> str:
         senator = Senator.objects.get(game_id=game_id, id=parameters["senator"], alive=True)
-        return f"Award the {parameters['concession']} concession to {senator.display_name}"
+        return f"Award the {Concession(parameters['concession']).display_name} Concession to {senator.display_name}"
 
     @classmethod
     def get_named_senator_ids(cls, parameters: dict) -> List[int]:
@@ -130,5 +130,5 @@ class AwardConcessionMeasure(MeasureBase):
         if not faction:
             raise ValueError(f"Senator {senator.display_name} has no faction")
         projection.log_messages.append(
-            f"{senator.display_name} of {faction.display_name} was awarded the {concession.value} concession."
+            f"{senator.display_name} of {faction.display_name} was awarded the {concession.display_name} Concession."
         )

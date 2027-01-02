@@ -331,7 +331,7 @@ def test_trial_cannot_be_vetoed(senate_game: Game, resolver: FakeRandomResolver)
 
     # Assert
     assert not AvailableAction.objects.filter(
-        game=game, base_name="Veto with tribune"
+        game=game, base_name="Veto with Tribune"
     ).exists()
 
 
@@ -775,7 +775,7 @@ def test_second_caught_assassin_is_tried_after_the_first(
         game=game,
         text=(
             f"{aurelius.display_name} will stand trial for the attempted "
-            f"assassination of {julius.display_name} once the senate has "
+            f"assassination of {julius.display_name} once the Senate has "
             f"finished with {valerius.display_name}."
         ),
     ).exists()

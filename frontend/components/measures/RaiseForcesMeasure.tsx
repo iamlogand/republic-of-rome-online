@@ -76,8 +76,8 @@ const RaiseForcesMeasure = ({
   const isEditing = onUpdateParameters || disabled
 
   const parts: string[] = []
-  if (legionCount > 0) parts.push(pluralize(legionCount, "legion"))
-  if (fleetCount > 0) parts.push(pluralize(fleetCount, "fleet"))
+  if (legionCount > 0) parts.push(pluralize(legionCount, "Legion"))
+  if (fleetCount > 0) parts.push(pluralize(fleetCount, "Fleet"))
   const description = parts.length > 0 ? parts.join(" and ") : "forces"
 
   return (
@@ -90,10 +90,10 @@ const RaiseForcesMeasure = ({
               "legion_count",
               legionCount,
               legionMax,
-              "legions",
+              "Legions",
             )}{" "}
             and{" "}
-            {renderNumberInput("fleet_count", fleetCount, fleetMax, "fleets")}
+            {renderNumberInput("fleet_count", fleetCount, fleetMax, "Fleets")}
           </>
         ) : parts.length > 0 ? (
           description

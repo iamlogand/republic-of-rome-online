@@ -57,6 +57,6 @@ class AutoAppointGovernorEffect(EffectBase):
         Log.create_object(
             game_id,
             f"{senator.display_name} was the only remaining candidate, "
-            f"so he was appointed governor of {province.name} and left Rome.",
+            f"so he was appointed Governor of {province.name} and left Rome.",
         )
         return EffectResult()

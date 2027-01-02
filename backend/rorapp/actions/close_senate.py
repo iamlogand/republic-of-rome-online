@@ -65,7 +65,7 @@ class CloseSenateAction(ActionBase):
 
         Log.create_object(
             game_id,
-            f"{presiding_magistrate.display_name}, the presiding magistrate, adjourned the Senate.",
+            f"{presiding_magistrate.display_name}, the Presiding Magistrate, adjourned the Senate.",
         )
 
         game.senate_adjourned = True

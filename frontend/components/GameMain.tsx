@@ -14,7 +14,12 @@ import Popover from "@/components/elements/Popover"
 import { CONCESSION_INCOME } from "@/data/concessions"
 import getDiceProbability from "@/helpers/dice"
 import { forceListToString } from "@/helpers/forceLists"
-import { pluralize, toFamilyAdjective, toSentenceCase } from "@/helpers/text"
+import {
+  pluralize,
+  toFamilyAdjective,
+  toSentenceCase,
+  toTitleCase,
+} from "@/helpers/text"
 import { compareWars, getWarStrengthBreakdown } from "@/helpers/wars"
 
 interface GameMainProps {
@@ -29,7 +34,7 @@ const ConcessionList = ({ concessions }: { concessions: string[] }) => (
         key={index}
         className="flex flex-col rounded border border-neutral-400 px-3 py-2"
       >
-        <span>{toSentenceCase(concession)}</span>
+        <span>{toTitleCase(concession)}</span>
         {CONCESSION_INCOME[concession] && (
           <span className="text-sm text-neutral-600">
             {CONCESSION_INCOME[concession]}
@@ -58,7 +63,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
   // Destroyed concessions are left out of the count, being irrelevant until restored
   const concessionCount = (
     <span className="px-2 text-sm text-neutral-600">
-      {pluralize(game.concessions.length, "unawarded concession")}
+      {pluralize(game.concessions.length, "unawarded Concession")}
     </span>
   )
 
@@ -142,7 +147,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                               {votes}
                             </span>{" "}
                             <span className="text-sm">
-                              vote{votes !== 1 && "s"} in Rome
+                              Vote{votes !== 1 && "s"} in Rome
                             </span>
                           </div>
                         )}
@@ -206,7 +211,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                 ))
               ) : (
                 <div className="py-2 pl-3 pr-4 text-neutral-600 lg:pl-5 lg:pr-6">
-                  There are no unaligned senators right now
+                  There are no Unaligned senators right now
                 </div>
               )}
             </div>
@@ -500,17 +505,17 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                     recallReason = "lack of a commander"
                   } else if (war.navalStrength === 0) {
                     if (legions.length === 0) {
-                      recallReason = "lack of legions"
+                      recallReason = "lack of Legions"
                     } else if (fleets.length < war.fleetSupport) {
-                      recallReason = "insufficient fleet support"
+                      recallReason = "insufficient Fleet support"
                     }
                   } else if (fleets.length === 0) {
-                    recallReason = "lack of fleets"
+                    recallReason = "lack of Fleets"
                   }
                 }
 
                 let campaignStatus =
-                  "Awaiting the revolution phase to lay down command"
+                  "Awaiting the Revolution Phase to lay down command"
                 if (commander?.rebel) {
                   campaignStatus = "Marching on Rome"
                 } else if (war) {
@@ -557,7 +562,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                         )}
                         {legions.length > 0 && (
                           <span>
-                            {pluralize(legions.length, "legion")}
+                            {pluralize(legions.length, "Legion")}
                             <> ({forceListToString(legions)})</>
                           </span>
                         )}
@@ -566,7 +571,7 @@ const GameMain = ({ publicGameState, privateGameState }: GameMainProps) => {
                         )}
                         {fleets.length > 0 && (
                           <span>
-                            {pluralize(fleets.length, "fleet")}
+                            {pluralize(fleets.length, "Fleet")}
                             <> ({forceListToString(fleets)})</>
                           </span>
                         )}

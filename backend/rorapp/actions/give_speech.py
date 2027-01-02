@@ -83,7 +83,7 @@ def _get_bridge(dice_result: int, unrest_change: int, popularity: int) -> str:
         if popularity <= -5:
             return " Even so, the senator was held in deep contempt by the people."
         if popularity >= 5:
-            return " Even so, the mood in Rome was beyond even his influence."
+            return " Even so, the mood in Rome was beyond even his Influence."
         return " Even so, Rome was in no mood to listen."
     if bad_speech and unrest_change <= 0:
         return (
@@ -97,10 +97,10 @@ def _get_reaction(unrest_change: int, actual_unrest_change: int) -> str:
         return " The crowd offered little reaction either way."
     prefix = _get_reaction_prefix(unrest_change)
     if unrest_change > 0:
-        return f" {prefix}, causing unrest to increase by {actual_unrest_change}."
+        return f" {prefix}, causing Unrest to increase by {actual_unrest_change}."
     if actual_unrest_change == 0:
         return f" {prefix} and the mood in Rome remained content."
-    return f" {prefix}, causing unrest to decrease by {-actual_unrest_change}."
+    return f" {prefix}, causing Unrest to decrease by {-actual_unrest_change}."
 
 
 class GiveSpeechAction(ActionBase):
@@ -200,9 +200,9 @@ class GiveSpeechAction(ActionBase):
             game.add_effect(GameEffect.MANPOWER_SHORTAGE)
             total_manpower_shortage = game.count_effect(GameEffect.MANPOWER_SHORTAGE)
             if total_manpower_shortage == 1:
-                message += " There will be a manpower shortage."
+                message += " There will be a Manpower Shortage."
             else:
-                message += " The manpower shortage intensified."
+                message += " The Manpower Shortage intensified."
 
         # Mob
         mob_victims: List[Senator] = []

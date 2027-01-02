@@ -62,7 +62,7 @@ def test_hrao_follows_the_order_of_offices(
 @pytest.mark.parametrize(
     "was_hrao, was_pm, announcement",
     [
-        (True, True, "Cornelius of Faction 1 became HRAO and presiding magistrate."),
+        (True, True, "Cornelius of Faction 1 became HRAO and Presiding Magistrate."),
         (True, False, "Cornelius of Faction 1 became HRAO."),
         (False, True, "Cornelius became the new Presiding Magistrate."),
     ],

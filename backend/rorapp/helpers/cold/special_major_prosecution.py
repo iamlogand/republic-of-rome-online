@@ -80,7 +80,7 @@ def punish_caught_assassin(
     if influence_lost > 0:
         Log.create_object(
             game_id,
-            f"{faction_leader.display_name} lost {influence_lost} influence for the crime of his faction member.",
+            f"{faction_leader.display_name} lost {influence_lost} Influence for the crime of his faction member.",
         )
 
     # Only a faction leader in Rome faces the prosecution (1.09.74)
@@ -218,7 +218,7 @@ def _queue_prosecution(
         Log.create_object(
             game_id,
             f"{accused.display_name} will stand trial for {PROSECUTION_REASON} {target_name} "
-            f"once the senate has finished with {on_the_floor}.",
+            f"once the Senate has finished with {on_the_floor}.",
         )
         return
 
@@ -292,7 +292,7 @@ def _open_prosecution(game_id: int, accused: Senator, trial: Dict[str, Any]) -> 
     if accused.influence > 0:
         Log.create_object(
             game_id,
-            f"{possessive(accused.display_name)} influence adds {pluralize(accused.influence, 'vote')} against the conviction.",
+            f"{possessive(accused.display_name)} Influence adds {pluralize(accused.influence, 'Vote')} against the conviction.",
         )
 
     _install_censor_as_presiding_magistrate(game_id)
@@ -319,7 +319,7 @@ def _install_censor_as_presiding_magistrate(game_id: int) -> None:
     censor.save()
     Log.create_object(
         game_id,
-        f"{censor.display_name} took over as presiding magistrate for the prosecution.",
+        f"{censor.display_name} took over as Presiding Magistrate for the prosecution.",
     )
 
 
@@ -370,5 +370,5 @@ def _restore_presiding_magistrate(
     previous.save()
     Log.create_object(
         game_id,
-        f"{previous.display_name} resumed as presiding magistrate.",
+        f"{previous.display_name} resumed as Presiding Magistrate.",
     )

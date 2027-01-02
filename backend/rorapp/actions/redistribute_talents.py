@@ -7,7 +7,7 @@ from rorapp.models import AvailableAction, Faction, Game, Senator
 
 
 class RedistributeTalentsAction(ActionBase):
-    NAME = "Redistribute talents"
+    NAME = "Redistribute Talents"
     POSITION = 0
 
     @classmethod

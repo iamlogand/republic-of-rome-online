@@ -76,7 +76,7 @@ class SenatePhaseEndEffect(EffectBase):
                     Log.create_object(
                         game_id=game_id,
                         text=base_log_text
-                        + " because no legions were present for the land battle.",
+                        + " because no Legions were present for the land battle.",
                     )
 
                 elif not war.has_required_fleets(campaign.fleet_count):
@@ -84,7 +84,7 @@ class SenatePhaseEndEffect(EffectBase):
                     Log.create_object(
                         game_id=game_id,
                         text=base_log_text
-                        + " due to insufficient fleet support for the land battle.",
+                        + " due to insufficient Fleet support for the land battle.",
                     )
             else:
                 if not war.has_required_fleets(campaign.fleet_count):
@@ -92,7 +92,7 @@ class SenatePhaseEndEffect(EffectBase):
                     Log.create_object(
                         game_id=game_id,
                         text=base_log_text
-                        + " because no fleets were present for the naval battle.",
+                        + " because no Fleets were present for the naval battle.",
                     )
 
             if recall:
@@ -130,7 +130,7 @@ class SenatePhaseEndEffect(EffectBase):
                     game.add_concession(Concession.LAND_COMMISSIONER)
                     Log.create_object(
                         game_id,
-                        f"With no land bill in effect, {senator.display_name} lost the {Concession.LAND_COMMISSIONER.value} concession.",
+                        f"With no Land Bill in effect, {senator.display_name} lost the {Concession.LAND_COMMISSIONER.display_name} Concession.",
                     )
 
         # Reset the recruitment restrictions that only last a senate phase (1.09.63)

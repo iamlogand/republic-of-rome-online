@@ -177,7 +177,7 @@ def test_describe_land_bill(senate_game: Game):
         senate_game.id, dict(measure.parameters)
     )
 
-    assert description.startswith("Pass type II land bill")
+    assert description.startswith("Pass Type II Land Bill")
     assert sponsor.display_name in description
     assert cosponsor.display_name in description
 

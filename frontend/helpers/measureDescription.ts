@@ -41,14 +41,14 @@ function unitListToString(legions: Legion[], fleets: Fleet[]): string {
   let text = ""
   if (legions.length > 0) {
     const names = unitListToStringInner(legions)
-    text += `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${names})`
+    text += `${legions.length} ${legions.length === 1 ? "Legion" : "Legions"} (${names})`
   }
   if (legions.length > 0 && fleets.length > 0) {
     text += " and "
   }
   if (fleets.length > 0) {
     const names = unitListToStringInner(fleets)
-    text += `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${names})`
+    text += `${fleets.length} ${fleets.length === 1 ? "Fleet" : "Fleets"} (${names})`
   }
   return text
 }
@@ -69,8 +69,7 @@ export function getMeasureDescription(
     pgs.provinces.find((p) => p.id === id)?.name ?? TBD
 
   // Object resolvers — still needed where we use fields beyond the name
-  const senator = (id: unknown) =>
-    pgs.senators.find((s) => s.id === id) ?? null
+  const senator = (id: unknown) => pgs.senators.find((s) => s.id === id) ?? null
   const campaign = (id: unknown) =>
     pgs.campaigns.find((c) => c.id === id) ?? null
   const legions = (ids: number[]) =>
@@ -91,9 +90,9 @@ export function getMeasureDescription(
       const fleetCount = (parameters.fleet_count as number) ?? 0
       const parts: string[] = []
       if (legionCount > 0)
-        parts.push(`${legionCount} ${legionCount === 1 ? "legion" : "legions"}`)
+        parts.push(`${legionCount} ${legionCount === 1 ? "Legion" : "Legions"}`)
       if (fleetCount > 0)
-        parts.push(`${fleetCount} ${fleetCount === 1 ? "fleet" : "fleets"}`)
+        parts.push(`${fleetCount} ${fleetCount === 1 ? "Fleet" : "Fleets"}`)
       return `Raise ${parts.length > 0 ? parts.join(" and ") : TBD}`
     }
 
@@ -122,7 +121,7 @@ export function getMeasureDescription(
 
     case "award concession": {
       const concession = (parameters.concession as string) ?? TBD
-      return `Award the ${concession} concession to ${senatorName(parameters.senator)}`
+      return `Award the ${concession} Concession to ${senatorName(parameters.senator)}`
     }
 
     case "elect consuls": {
@@ -130,21 +129,21 @@ export function getMeasureDescription(
         senatorName(parameters.consul_1),
         senatorName(parameters.consul_2),
       ].sort()
-      return `Elect consuls ${names[0]} and ${names[1]}`
+      return `Elect Consuls ${names[0]} and ${names[1]}`
     }
 
     case "pass land bill": {
       const billType = parameters.bill_type ?? TBD
-      return `Pass type ${billType} land bill sponsored by ${senatorName(parameters.sponsor)} and co-sponsored by ${senatorName(parameters.cosponsor)}`
+      return `Pass Type ${billType} Land Bill sponsored by ${senatorName(parameters.sponsor)} and co-sponsored by ${senatorName(parameters.cosponsor)}`
     }
 
     case "repeal land bill": {
       const billType = parameters.bill_type ?? TBD
-      return `Repeal type ${billType} land bill sponsored by ${senatorName(parameters.sponsor)}`
+      return `Repeal Type ${billType} Land Bill sponsored by ${senatorName(parameters.sponsor)}`
     }
 
     case "elect governor":
-      return `Elect governor of ${provinceName(parameters.province)}: ${senatorName(parameters.senator)}`
+      return `Elect Governor of ${provinceName(parameters.province)}: ${senatorName(parameters.senator)}`
 
     case "disband forces": {
       const legionIds = (parameters.legion_ids as number[]) ?? []
@@ -247,7 +246,12 @@ export function getMeasureDescription(
 
 export function getMotionDescription(
   motionId: number,
-  measures: { motion: number; position: number; type: string; parameters: Record<string, unknown> }[],
+  measures: {
+    motion: number
+    position: number
+    type: string
+    parameters: Record<string, unknown>
+  }[],
   pgs: PublicGameState,
 ): string | null {
   const descriptions = measures

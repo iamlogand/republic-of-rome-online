@@ -1,7 +1,6 @@
 "use client"
 
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
-
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -67,10 +66,17 @@ const MajorProsecutionMeasure = ({
 
   return (
     <span>
-      Prosecute {renderSenator("accused", accused, availableAccused, [], "a senator")}{" "}
-      for major corruption in office, with{" "}
-      {renderSenator("prosecutor", prosecutor, prosecutors, options.prosecutor ?? [], "a prosecutor")}{" "}
-      as prosecutor
+      Prosecute{" "}
+      {renderSenator("accused", accused, availableAccused, [], "a senator")} for
+      major corruption in office, with{" "}
+      {renderSenator(
+        "prosecutor",
+        prosecutor,
+        prosecutors,
+        options.prosecutor ?? [],
+        "a Prosecutor",
+      )}{" "}
+      as Prosecutor
     </span>
   )
 }

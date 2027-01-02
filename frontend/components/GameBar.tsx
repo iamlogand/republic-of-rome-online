@@ -73,7 +73,7 @@ const GameBar = ({
             <div className="flex h-full w-36 flex-col items-center justify-center">
               <span className="shrink-0 tabular-nums">Turn {game.turn}</span>
               <span className="text-sm">
-                {toSentenceCase(game.phase)} phase
+                {toSentenceCase(game.phase)} Phase
               </span>
             </div>
           }
@@ -88,7 +88,7 @@ const GameBar = ({
       <Cell>
         <span className="flex flex-col items-center justify-center px-4">
           <span className="text-nowrap text-sm text-neutral-600">
-            State treasury
+            State Treasury
           </span>
           <span className="tabular-nums">{game.stateTreasury}T</span>
         </span>
@@ -116,7 +116,7 @@ const GameBar = ({
             {reserveLegions.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
-                  {pluralize(reserveLegions.length, "legion")} in reserve
+                  {pluralize(reserveLegions.length, "Legion")} in reserve
                 </span>
                 <div className="text-sm text-neutral-600">
                   {forceListToString(reserveLegions)}
@@ -126,7 +126,7 @@ const GameBar = ({
             {campaignLegions.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
-                  {pluralize(campaignLegions.length, "legion")} on campaign
+                  {pluralize(campaignLegions.length, "Legion")} on Campaign
                 </span>
                 <div className="text-sm text-neutral-600">
                   {forceListToString(campaignLegions)}
@@ -134,7 +134,7 @@ const GameBar = ({
               </div>
             )}
             {reserveLegions.length + campaignLegions.length === 0 && (
-              <span className="text-neutral-600">No legions</span>
+              <span className="text-neutral-600">No Legions</span>
             )}
           </div>
         </Popover>
@@ -174,7 +174,7 @@ const GameBar = ({
               <div className="flex flex-col gap-1">
                 <span>
                   {pluralize(campaignVeterans.length, "Veteran Legion")} on
-                  campaign
+                  Campaign
                 </span>
                 <div className="text-sm text-neutral-600">
                   {forceListToString(campaignVeterans)}
@@ -210,7 +210,7 @@ const GameBar = ({
             {reserveFleets.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
-                  {pluralize(reserveFleets.length, "fleet")} in reserve
+                  {pluralize(reserveFleets.length, "Fleet")} in reserve
                 </span>
 
                 <div className="text-sm text-neutral-600">
@@ -221,7 +221,7 @@ const GameBar = ({
             {campaignFleets.length > 0 && (
               <div className="flex flex-col gap-1">
                 <span>
-                  {pluralize(campaignFleets.length, "fleet")} on campaign
+                  {pluralize(campaignFleets.length, "Fleet")} on Campaign
                 </span>
                 <div className="text-sm text-neutral-600">
                   {forceListToString(campaignFleets)}
@@ -229,7 +229,7 @@ const GameBar = ({
               </div>
             )}
             {reserveFleets.length + campaignFleets.length === 0 && (
-              <span className="text-neutral-600">No fleets</span>
+              <span className="text-neutral-600">No Fleets</span>
             )}
           </div>
         </Popover>
@@ -311,7 +311,7 @@ const GameBar = ({
                   {pluralize(privateGameState.faction.cards.length, "card")}
                 </span>
                 <span>
-                  {privateGameState.faction.treasury}T in faction treasury
+                  {privateGameState.faction.treasury}T in Faction Treasury
                 </span>
               </div>
               <hr className="-mx-4 border-neutral-300" />

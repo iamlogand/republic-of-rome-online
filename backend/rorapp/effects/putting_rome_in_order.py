@@ -44,12 +44,12 @@ class PuttingRomeInOrderEffect(EffectBase):
             if roll >= 5:
                 game.remove_destroyed_concession(concession)
                 game.add_concession(concession)
-                revived_concessions.append(concession.value)
+                revived_concessions.append(concession.display_name)
         if revived_concessions:
             subject = (
-                f"The {revived_concessions[0]} concession was"
+                f"The {revived_concessions[0]} Concession was"
                 if len(revived_concessions) == 1
-                else f"The {format_list(revived_concessions)} concessions were"
+                else f"The {format_list(revived_concessions)} Concessions were"
             )
             Log.create_object(
                 game_id,
@@ -86,7 +86,7 @@ class PuttingRomeInOrderEffect(EffectBase):
                 senator.save()
                 Log.create_object(
                     game_id,
-                    f"{previous_name} heir {senator.display_name} became an unaligned senator.",
+                    f"{previous_name} heir {senator.display_name} became an Unaligned senator.",
                 )
 
         inactive_leaders = list(EnemyLeader.objects.filter(game=game_id, dead=False, active=False))
@@ -138,7 +138,7 @@ class PuttingRomeInOrderEffect(EffectBase):
             if not destroyed:
                 continue
             if holder:
-                text = f"{cause} destroyed the {concession.value} concession held by {holder.display_name}."
+                text = f"{cause} destroyed the {concession.display_name} Concession held by {holder.display_name}."
             else:
-                text = f"{cause} destroyed the unawarded {concession.value} concession."
+                text = f"{cause} destroyed the unawarded {concession.display_name} Concession."
             Log.create_object(game.id, text)

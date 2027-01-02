@@ -36,9 +36,9 @@ const PROCEDURAL_GROUPS: MeasureTypeGroup[] = [
   {
     label: "Elections",
     types: [
-      ["elect consuls", "Elect consuls"],
-      ["elect dictator", "Elect dictator"],
-      ["elect censor", "Elect censor"],
+      ["elect consuls", "Elect Consuls"],
+      ["elect dictator", "Elect Dictator"],
+      ["elect censor", "Elect Censor"],
     ],
   },
   {
@@ -50,23 +50,23 @@ const PROCEDURAL_GROUPS: MeasureTypeGroup[] = [
   },
   {
     label: "Governorships",
-    types: [["elect governor", "Elect governor"]],
+    types: [["elect governor", "Elect Governor"]],
   },
 ]
 
 const OTHER_BUSINESS_GROUP: MeasureTypeGroup = {
   label: "Other Business",
   types: [
-    ["award concession", "Award concession"],
-    ["pass land bill", "Pass land bill"],
-    ["repeal land bill", "Repeal land bill"],
+    ["award concession", "Award Concession"],
+    ["pass land bill", "Pass Land Bill"],
+    ["repeal land bill", "Repeal Land Bill"],
     ["raise forces", "Raise forces"],
     ["disband forces", "Disband forces"],
     ["deploy forces", "Deploy forces"],
     ["recall forces", "Recall forces"],
-    ["reinforce proconsul", "Reinforce proconsul"],
-    ["replace proconsul", "Replace proconsul"],
-    ["nominate consul for life", "Nominate consul for life"],
+    ["reinforce proconsul", "Reinforce Proconsul"],
+    ["replace proconsul", "Replace Proconsul"],
+    ["nominate consul for life", "Nominate Consul for Life"],
     ["reject Rhodian alliance", "Reject Rhodian alliance"],
   ],
 }
@@ -407,9 +407,7 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
                 localMeasures={activeMeasures}
                 updateMotionMeasures={updateMotionMeasures}
                 measuresLoading={
-                  currentMotion.id === activeMotionId
-                    ? measuresLoading
-                    : false
+                  currentMotion.id === activeMotionId ? measuresLoading : false
                 }
                 myFactionId={myFactionId}
                 measureTypeInfo={activeMeasureTypes}

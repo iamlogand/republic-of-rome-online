@@ -166,7 +166,7 @@ def test_nothing_is_logged_when_no_province_is_developed(
             [6, 1],
             "Sardinia et Corsica was developed.",
             [
-                "{first} developed Sardinia et Corsica and gained 3 influence.",
+                "{first} developed Sardinia et Corsica and gained 3 Influence.",
                 "Sicilia was not developed.",
             ],
         ),
@@ -174,8 +174,8 @@ def test_nothing_is_logged_when_no_province_is_developed(
             [6, 6],
             "Sardinia et Corsica and Sicilia were developed.",
             [
-                "{first} developed Sardinia et Corsica and gained 3 influence.",
-                "{second} developed Sicilia and gained 3 influence.",
+                "{first} developed Sardinia et Corsica and gained 3 Influence.",
+                "{second} developed Sicilia and gained 3 Influence.",
             ],
         ),
     ],

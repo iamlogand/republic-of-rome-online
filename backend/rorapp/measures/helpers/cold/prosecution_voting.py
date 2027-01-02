@@ -26,6 +26,6 @@ def prepare_prosecution_for_voting(
     if accused.influence > 0:
         Log.create_object(
             game.id,
-            f"{possessive(accused.display_name)} influence adds "
-            f"{pluralize(accused.influence, 'vote')} against the conviction.",
+            f"{possessive(accused.display_name)} Influence adds "
+            f"{pluralize(accused.influence, 'Vote')} against the conviction.",
         )

@@ -54,7 +54,7 @@ def test_hrao_disbands_no_legions_maintains_all(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": []}, FakeRandomResolver()
+        revenue_game.id, hrao_faction.id, "Disband released Legions", {"Legions": []}, FakeRandomResolver()
     )
 
     # Assert
@@ -73,7 +73,7 @@ def test_hrao_disbands_all_legions(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
+        revenue_game.id, hrao_faction.id, "Disband released Legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -93,7 +93,7 @@ def test_hrao_maintains_some_and_eliminates_others(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": drop_ids}, FakeRandomResolver()
+        revenue_game.id, hrao_faction.id, "Disband released Legions", {"Legions": drop_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -111,7 +111,7 @@ def test_game_progresses_to_redistribution_after_hrao_decision(revenue_game: Gam
 
     # Act
     submit_action(
-        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
+        revenue_game.id, hrao_faction.id, "Disband released Legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -127,7 +127,7 @@ def test_hrao_awaiting_decision_cleared_after_action(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, hrao_faction.id, "Disband released legions", {"Legions": legion_ids}, FakeRandomResolver()
+        revenue_game.id, hrao_faction.id, "Disband released Legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -144,7 +144,7 @@ def test_released_flag_cleared_after_hrao_decision(revenue_game: Game):
     submit_action(
         revenue_game.id,
         hrao_faction.id,
-        "Disband released legions",
+        "Disband released Legions",
         {"Legions": []},
         FakeRandomResolver(),
     )

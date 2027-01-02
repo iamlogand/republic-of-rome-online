@@ -98,7 +98,7 @@ def test_vote_resumes_where_it_left_off_after_the_tribune_proposal(departure_vot
     votes = motion.senator_votes
 
     # Act
-    played = _play(game, second, "Propose with tribune")
+    played = _play(game, second, "Propose with Tribune")
     motion.refresh_from_db()
     status_while_waiting = motion.status
     _propose(game, second, _raise_forces())
@@ -113,10 +113,10 @@ def test_vote_resumes_where_it_left_off_after_the_tribune_proposal(departure_vot
     assert motion.is_faction_done_voting(presiding.id)
     assert not motion.is_faction_done_voting(second.id)
     assert not game.motions.filter(status=Motion.Status.BUILDING).exists()
-    description = f"Deploy {commander.display_name} with command of 1 legion (I) to the Syrian War"
+    description = f"Deploy {commander.display_name} with command of 1 Legion (I) to the Syrian War"
     texts = list(Log.objects.filter(game=game).values_list("text", flat=True))
     assert (
-        f"{second.display_name} played a tribune to suspend voting until their proposal has been acted upon."
+        f"{second.display_name} played a Tribune to suspend voting until their proposal has been acted upon."
         in texts
     )
     assert f"The vote resumed on the motion: {description}." in texts
@@ -129,7 +129,7 @@ def test_resumed_departure_can_pass_and_close_the_senate(
     # Arrange
     game, motion, _, _, legion = departure_vote
     second = game.factions.get(position=2)
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     _propose(game, second, _raise_forces())
     _resolve_vote(game, passed=False)
     resolver.dice_rolls = [18]
@@ -152,7 +152,7 @@ def test_departure_fails_if_the_tribune_proposal_disbands_its_forces(departure_v
     # Arrange
     game, motion, commander, _, legion = departure_vote
     presiding, second, _ = game.factions.order_by("position")
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     disbandment = {
         "type": Measure.Type.DISBAND_FORCES,
         "parameters": {"legion_ids": [legion.id], "fleet_ids": []},
@@ -182,7 +182,7 @@ def test_departure_fails_if_the_tribune_proposal_closes_the_senate(
     # Arrange
     game, motion, commander, war, legion = departure_vote
     second = game.factions.get(position=2)
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     _propose(game, second, _deployment(commander, war, legion))
     resolver.dice_rolls = [18]
     resolver.mortality_chits = [[]]
@@ -204,8 +204,8 @@ def test_every_queued_tribune_is_heard_before_the_vote_resumes(departure_vote):
     # Arrange
     game, motion, *_ = departure_vote
     _, second, third = game.factions.order_by("position")
-    assert _play(game, second, "Propose with tribune")
-    assert _play(game, third, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
+    assert _play(game, third, "Propose with Tribune")
     _propose(game, second, _raise_forces())
 
     # Act
@@ -222,10 +222,10 @@ def test_cancelling_the_tribune_resumes_the_vote(departure_vote):
     # Arrange
     game, motion, *_ = departure_vote
     second = game.factions.get(position=2)
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
 
     # Act
-    cancelled = _play(game, second, "Cancel tribune")
+    cancelled = _play(game, second, "Cancel Tribune")
 
     # Assert
     assert cancelled
@@ -242,7 +242,7 @@ def test_faction_that_has_voted_only_queues_its_proposal(departure_vote):
     assert _play(game, presiding, "Vote yea")
 
     # Act
-    played = _play(game, presiding, "Propose with tribune")
+    played = _play(game, presiding, "Propose with Tribune")
 
     # Assert
     assert played
@@ -259,7 +259,7 @@ def test_departure_raised_by_a_tribune_cannot_be_suspended(departure_vote):
     motion.save()
 
     # Act
-    played = _play(game, game.factions.get(position=3), "Propose with tribune")
+    played = _play(game, game.factions.get(position=3), "Propose with Tribune")
 
     # Assert
     assert played
@@ -281,7 +281,7 @@ def test_vote_that_keeps_the_presiding_magistrate_in_rome_is_not_suspended(
     tick(game.id, FakeRandomResolver())
 
     # Act
-    played = _play(game, game.factions.get(position=2), "Propose with tribune")
+    played = _play(game, game.factions.get(position=2), "Propose with Tribune")
 
     # Assert
     assert played
@@ -296,7 +296,7 @@ def test_assassinating_the_commander_while_the_vote_is_suspended(
     # Arrange
     game, motion, commander, *_ = departure_vote
     second = game.factions.get(position=2)
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     tribune_motion = _propose(game, second, _raise_forces())
     assassin = game.senators.filter(faction=second, alive=True).first()
     # Without cards the commander's faction cannot answer with bodyguards
@@ -337,7 +337,7 @@ def test_special_major_prosecution_while_the_vote_is_suspended(
     leader = game.senators.get(family_name="Valerius")
     leader.add_title(Senator.Title.FACTION_LEADER)
     leader.save()
-    assert _play(game, second, "Propose with tribune")
+    assert _play(game, second, "Propose with Tribune")
     if submitted:
         _propose(game, second, _raise_forces())
     tribune_motion = game.motions.get(proposed_via_tribune=True)

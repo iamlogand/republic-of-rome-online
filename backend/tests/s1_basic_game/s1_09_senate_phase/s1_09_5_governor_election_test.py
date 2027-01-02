@@ -79,7 +79,7 @@ def test_pm_can_close_elections_when_no_vacant_provinces_remain(
 
     # Act
     result = submit_action(
-        game.id, faction.id, "Close governor elections", {}, resolver
+        game.id, faction.id, "Close Governor elections", {}, resolver
     )
 
     # Assert

@@ -29,7 +29,7 @@ def test_knight_not_attracted_on_low_roll(forum_game: Game, resolver: FakeRandom
     result = submit_action(
         game.id,
         faction.id,
-        "Attract knight",
+        "Attract Knight",
         {"Senator": str(senator.id), "Talents": 3},
         resolver,
     )

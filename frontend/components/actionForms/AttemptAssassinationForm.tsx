@@ -229,7 +229,7 @@ const AttemptAssassinationForm = ({
               </table>
               {targetFactionCardCount > 0 && (
                 <p className="mt-2 text-sm text-neutral-500">
-                  The target&apos;s faction may hold a secret bodyguard that
+                  The target&apos;s faction may hold a Secret Bodyguard that
                   could change the outcome.
                 </p>
               )}

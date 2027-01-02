@@ -48,11 +48,11 @@ class RevolutionPhaseEndEffect(EffectBase):
                 forfeited = []
                 released_concessions = senator.get_concessions()
                 if released_concessions:
-                    names = [c.value for c in released_concessions]
-                    noun = "concession" if len(names) == 1 else "concessions"
+                    names = [c.display_name for c in released_concessions]
+                    noun = "Concession" if len(names) == 1 else "Concessions"
                     forfeited.append(f"the {format_list(names)} {noun}")
                 if senator.knights:
-                    forfeited.append(f"his {pluralize(senator.knights, 'knight')}")
+                    forfeited.append(f"his {pluralize(senator.knights, 'Knight')}")
                 if forfeited:
                     Log.create_object(
                         game_id,

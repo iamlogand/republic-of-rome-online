@@ -30,7 +30,7 @@ class SenatePhaseStartEffect(EffectBase):
                 senator.save()
                 Log.create_object(
                     game_id=game.id,
-                    text=f"{senator.display_name} opened the senate as presiding magistrate.",
+                    text=f"{senator.display_name} opened the Senate as Presiding Magistrate.",
                 )
 
         # Assign MAJOR markers to senators who hold a major office

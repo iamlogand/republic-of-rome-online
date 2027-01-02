@@ -260,7 +260,7 @@ def test_type_iii_land_bill_proposal_respects_available_markers(
     if expected_valid:
         assert errors == []
     else:
-        assert any("Invalid land bill type" in e for e in errors)
+        assert any("Invalid Land Bill type" in e for e in errors)
 
 
 @pytest.mark.django_db
@@ -309,7 +309,7 @@ def test_land_bill_veto_blocks_same_type_reproposal(
     non_pm_faction.save()
 
     # Act
-    submit_action(game.id, non_pm_faction.id, "Veto with tribune", {}, resolver)
+    submit_action(game.id, non_pm_faction.id, "Veto with Tribune", {}, resolver)
 
     # Assert
     game.refresh_from_db()

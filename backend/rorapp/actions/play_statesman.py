@@ -15,7 +15,7 @@ _STATESMAN_PREFIX = "statesman:"
 
 
 class PlayStatesmanAction(ActionBase):
-    NAME = "Play statesman"
+    NAME = "Play Statesman"
     POSITION = 0
 
     @classmethod
@@ -119,7 +119,7 @@ class PlayStatesmanAction(ActionBase):
             None,
         )
         if not match:
-            return ExecutionResult(False, "Unknown statesman.")
+            return ExecutionResult(False, "Unknown Statesman.")
         statesman_full_name, statesman_data = match
 
         faction = Faction.objects.get(game=game_id, id=faction_id)

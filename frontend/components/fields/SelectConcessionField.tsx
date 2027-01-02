@@ -55,8 +55,8 @@ const SelectConcessionField = ({
       <SelectField<string>
         value={value}
         options={options}
-        placeholder="Select a concession"
-        emptyMessage="No concessions available"
+        placeholder="Select a Concession"
+        emptyMessage="No Concessions available"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}
@@ -70,8 +70,8 @@ const SelectConcessionField = ({
       <SelectField<string>
         value={value}
         options={options}
-        placeholder="Select a concession"
-        emptyMessage="No concessions available"
+        placeholder="Select a Concession"
+        emptyMessage="No Concessions available"
         onChange={onChange}
         disabled={disabled}
         disabledReason={disabledReason}

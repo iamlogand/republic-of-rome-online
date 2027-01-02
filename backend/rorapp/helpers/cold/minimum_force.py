@@ -2,13 +2,13 @@ from typing import Optional
 
 from rorapp.models import War
 
-MINIMUM_LEGION_REQUIRED = "A minimum of 1 legion is required for the land battle."
-MINIMUM_FLEET_REQUIRED = "A minimum of 1 fleet is required for the naval battle."
+MINIMUM_LEGION_REQUIRED = "A minimum of 1 Legion is required for the land battle."
+MINIMUM_FLEET_REQUIRED = "A minimum of 1 Fleet is required for the naval battle."
 
 
 def insufficient_fleet_support(fleet_count: int) -> str:
-    fleets_text = f"{fleet_count} fleet{'s are' if fleet_count > 1 else ' is'}"
-    return f"Insufficient fleet support: at least {fleets_text} required to support the land battle."
+    fleets_text = f"{fleet_count} Fleet{'s are' if fleet_count > 1 else ' is'}"
+    return f"Insufficient Fleet support: at least {fleets_text} required to support the land battle."
 
 
 def get_minimum_force_error(

@@ -61,7 +61,7 @@ def consul_for_life_vote_bonus_message(
         bonus = consul_for_life_vote_bonus(senator, is_consul_for_life_vote, motion)
         if bonus > 0:
             return (
-                f"{senator.display_name} added {pluralize(bonus, 'vote')} to his "
-                f"own total from his influence as the Consul for Life nominee."
+                f"{senator.display_name} added {pluralize(bonus, 'Vote')} to his "
+                f"own total from his Influence as the Consul for Life nominee."
             )
     return ""

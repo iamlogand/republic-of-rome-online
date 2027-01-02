@@ -81,9 +81,9 @@ class ResolveProsecutionEffect(EffectBase):
                 prosecutor.influence += math.ceil(accused_influence_before / 2)
                 prosecutor.save()
                 if accused_had_prior_consul:
-                    verdict_text = f"{accused.display_name} was found guilty of major corruption and executed. {prosecutor.display_name} gained prior consul status and {math.ceil(accused_influence_before / 2)} influence."
+                    verdict_text = f"{accused.display_name} was found guilty of major corruption and executed. {prosecutor.display_name} gained Prior Consul status and {math.ceil(accused_influence_before / 2)} Influence."
                 else:
-                    verdict_text = f"{accused.display_name} was found guilty of major corruption and executed. {prosecutor.display_name} gained {math.ceil(accused_influence_before / 2)} influence."
+                    verdict_text = f"{accused.display_name} was found guilty of major corruption and executed. {prosecutor.display_name} gained {math.ceil(accused_influence_before / 2)} Influence."
                 Log.create_object(game_id=game.id, text=verdict_text)
             else:
                 accused = Senator.objects.get(id=accused.id)
@@ -107,28 +107,28 @@ class ResolveProsecutionEffect(EffectBase):
 
                 losses = []
                 if influence_lost > 0:
-                    losses.append(f"{influence_lost} influence")
-                losses.append("5 popularity")
+                    losses.append(f"{influence_lost} Influence")
+                losses.append("5 Popularity")
                 if accused_had_prior_consul:
-                    losses.append("prior consul status")
+                    losses.append("Prior Consul status")
                 if concessions_taken:
                     n = len(concessions_taken)
-                    losses.append(f"{n} concession{'s' if n > 1 else ''}")
+                    losses.append(f"{n} Concession{'s' if n > 1 else ''}")
                 gained_pc = (
-                    " gained prior consul status and"
+                    " gained Prior Consul status and"
                     if accused_had_prior_consul
                     else " gained"
                 )
                 Log.create_object(
                     game_id=game.id,
-                    text=f"{accused.display_name} was found guilty of minor corruption, losing {format_list(losses)}. {prosecutor.display_name}{gained_pc} {math.ceil(influence_lost / 2)} influence.",
+                    text=f"{accused.display_name} was found guilty of minor corruption, losing {format_list(losses)}. {prosecutor.display_name}{gained_pc} {math.ceil(influence_lost / 2)} Influence.",
                 )
                 if concessions_taken:
                     n = len(concessions_taken)
                     if n == 1:
-                        concession_log = f"The conviction of {accused.display_name} has made the {concessions_taken[0].value} concession available."
+                        concession_log = f"The conviction of {accused.display_name} has made the {concessions_taken[0].display_name} Concession available."
                     else:
-                        concession_log = f"The conviction of {accused.display_name} has made the {format_list([c.value for c in concessions_taken])} concessions available."
+                        concession_log = f"The conviction of {accused.display_name} has made the {format_list([c.display_name for c in concessions_taken])} Concessions available."
                     Log.create_object(game_id=game.id, text=concession_log)
 
             cls._update_motion_status(game_id, Motion.Status.ACCUSED_KILLED)
@@ -137,8 +137,8 @@ class ResolveProsecutionEffect(EffectBase):
         else:
             # Not guilty
             reason = measure.parameters.get("reason", "") if measure else ""
-            if reason.startswith("corruption via ") and reason.endswith(" concession"):
-                concession = Concession(reason[len("corruption via ") : -len(" concession")])
+            if reason.startswith("corruption via ") and reason.endswith(" Concession"):
+                concession = Concession(reason[len("corruption via ") : -len(" Concession")])
                 accused.remove_corrupt_concession(concession)
                 accused.save()
             log_motion_result(game, passed=False)

@@ -41,12 +41,12 @@ function forcesSummary(legions: Legion[], fleets: Fleet[]): string {
   const parts: string[] = []
   if (legions.length > 0) {
     parts.push(
-      `${legions.length} ${legions.length === 1 ? "legion" : "legions"} (${forceListToString(legions)})`,
+      `${legions.length} ${legions.length === 1 ? "Legion" : "Legions"} (${forceListToString(legions)})`,
     )
   }
   if (fleets.length > 0) {
     parts.push(
-      `${fleets.length} ${fleets.length === 1 ? "fleet" : "fleets"} (${forceListToString(fleets)})`,
+      `${fleets.length} ${fleets.length === 1 ? "Fleet" : "Fleets"} (${forceListToString(fleets)})`,
     )
   }
   return parts.join(", ")
@@ -98,12 +98,8 @@ const Field = ({
             options.map((option) => {
               if (!option.available) {
                 return (
-                  <Tooltip
-                    key={option.id}
-                    content={option.reasons}
-                    delay={200}
-                  >
-                    <label className="flex cursor-not-allowed items-center gap-2 px-3 py-1.5 text-neutral-400 select-none">
+                  <Tooltip key={option.id} content={option.reasons} delay={200}>
+                    <label className="flex cursor-not-allowed select-none items-center gap-2 px-3 py-1.5 text-neutral-400">
                       <input type="checkbox" disabled checked={false} />
                       {option.label}
                     </label>

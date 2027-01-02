@@ -81,7 +81,7 @@ def assign_hrao_titles(
         selected.add_title(pm)
 
     if gained_hrao:
-        office = "HRAO and presiding magistrate" if gained_pm else "HRAO"
+        office = "HRAO and Presiding Magistrate" if gained_pm else "HRAO"
         return f"{get_display_name_with_faction(selected)} became {office}."
     if gained_pm:
         return f"{selected.display_name} became the new Presiding Magistrate."

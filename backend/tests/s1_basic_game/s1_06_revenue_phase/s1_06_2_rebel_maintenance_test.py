@@ -37,7 +37,7 @@ def _execute_rebel_release(game: Game, senator: Senator, legion_ids: list) -> No
     faction = senator.faction
     assert faction is not None
     submit_action(
-        game.id, faction.id, "Release rebel legions", {"Legions": legion_ids}, FakeRandomResolver()
+        game.id, faction.id, "Release Rebel Legions", {"Legions": legion_ids}, FakeRandomResolver()
     )
 
 
@@ -238,7 +238,7 @@ def test_rebel_maintenance_logged_when_paid(revenue_game: Game):
     # Assert
     assert Log.objects.filter(
         game=revenue_game,
-        text__contains="The rebels spent 2T maintaining 1 legion.",
+        text__contains="The Rebels spent 2T maintaining 1 Legion.",
     ).exists()
 
 
@@ -419,7 +419,7 @@ def test_rebel_chooses_which_legions_to_release(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -437,7 +437,7 @@ def test_released_legions_marked_with_flag(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -452,7 +452,7 @@ def test_game_progresses_to_released_legions_disbandment_after_release(revenue_g
 
     # Act
     submit_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -468,7 +468,7 @@ def test_rebel_awaiting_decision_cleared_after_release(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -488,7 +488,7 @@ def test_release_logged_with_rebel_name(revenue_game: Game):
 
     # Act
     submit_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": release_ids}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": release_ids}, FakeRandomResolver()
     )
 
     # Assert
@@ -508,7 +508,7 @@ def test_cannot_release_wrong_number_of_units(revenue_game: Game):
 
     # Act
     result = execute_action(
-        revenue_game.id, faction.id, "Release rebel legions", {"Legions": [legions[0].id]}, FakeRandomResolver()
+        revenue_game.id, faction.id, "Release Rebel Legions", {"Legions": [legions[0].id]}, FakeRandomResolver()
     )
 
     # Assert
@@ -525,7 +525,7 @@ def test_cannot_release_units_outside_rebel_campaign(revenue_game: Game):
     result = execute_action(
         revenue_game.id,
         faction.id,
-        "Release rebel legions",
+        "Release Rebel Legions",
         {"Legions": [reserve_legion.id, legions[0].id]},
         FakeRandomResolver(),
     )
