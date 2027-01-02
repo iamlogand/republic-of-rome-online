@@ -17,6 +17,9 @@ class Motion(models.Model):
         REJECTED = "rejected", "rejected"
         VETOED = "vetoed", "vetoed"
         SUSPENDED = "suspended", "suspended"
+        # A tribune's proposal comes first (1.09.642). Apart from SUSPENDED so that a
+        # special major prosecution meanwhile cannot mistake it for its own.
+        INTERRUPTED = "interrupted", "interrupted"
         INVALIDATED = "invalidated", "invalidated"
         ACCUSED_FREED = "accused freed", "accused freed"
         ACCUSED_KILLED = "accused killed", "accused killed"

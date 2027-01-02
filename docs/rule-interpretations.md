@@ -78,6 +78,24 @@ The implementation skips the joint appointment and goes straight to the Dictator
 
 The alternative reading takes 1.09.32 at its word: the election is held "if the Consuls cannot agree", so with no consuls to disagree there would be no Dictator that turn.
 
+### Suspending a vote to send the Presiding Magistrate to war (rules 1.09.642, 1.09.151)
+
+A player who wants another proposal heard before the Presiding Magistrate leaves may play a tribune "before or during his turn to vote", which suspends the vote "until after his proposal has been acted upon". The rules leave a few details open:
+
+- A faction that has already voted can still play a tribune, but it only queues a proposal and does not suspend the vote. If the measure passes, the Senate closes and that proposal is lost.
+- Once the vote is suspended, every tribune in the queue is heard before it resumes.
+- Votes already cast stand when the vote resumes.
+- "A Tribune may not be used to interrupt an already played Tribune" (1.09.151), so the vote cannot be suspended if a tribune raised the measure.
+- A suspended measure that "automatically fails" was not voted down, so it does not count as defeated or as a unanimous defeat.
+
+### Playing a tribune once the Senate is adjourned (rules 1.09.151, 1.09.6)
+
+"A Tribune can also be played immediately after the Presiding Magistrate adjourns the Senate" (1.09.151), to keep it open "in order to introduce a single proposal" (1.09.6). The implementation makes three decisions here:
+
+1. Every faction except the presiding magistrate's has to play a tribune or skip, even if it doesn't hold one. Otherwise the wait would reveal who does.
+2. The presiding magistrate doesn't get the floor back. Once the tribune's motion has been dealt with the Senate is adjourned again, and every other faction is asked again.
+3. The Senate is in session while a tribune keeps it open, so assassinations can be attempted, but not while the factions are deciding.
+
 ### Minimum force (rule 1.09.643)
 
 When a presiding magistrate wants to propose deploying forces or recalling forces that results in a commander fighting a war below minimum force, their consent is required. This raises the question of what happens when a commander doesn't give consent due to minimum force concerns.
@@ -128,6 +146,16 @@ An unaligned senator has no player to give his consent, so an unaligned returned
 The rules hold elections for open governorships immediately after prosecutions and before other business, and allow recalls to be voted on alongside them (1.09.5), but they do not say whether a recall can also be proposed once those elections are over.
 
 The implementation allows a recall at either point. Reading it the other way would leave a governor impossible to recall on any turn with no vacant province, which is most turns.
+
+### A vetoed proposal may not be proposed again in the same Senate Phase (rule 1.09.152)
+
+A veto cancels the vote "even if it already had enough votes for passage" (1.09.152), so the proposal is never defeated. The rule only goes on to stop a vetoed slate of candidates being nominated again that turn, and a vetoed Accused being prosecuted again for the same reason.
+
+The implementation extends this to every proposal, following rule 9.72 of the Avalon Hill rules, which forbids reintroducing a vetoed proposal in the same Senate Phase. A vetoed proposal is held to the same test as a defeated one (1.09.131): it may come back only with a significant change, and a Concession in it cannot be voted on again that turn (1.09.61). Otherwise the Presiding Magistrate could put a vetoed proposal straight back on the floor, and the veto would achieve nothing.
+
+For example, if a proposal to deploy Fabius to the 1st Punic War with 10 Fleets is vetoed, that proposal may not be made again that Senate Phase. A proposal to send him with 9 or 11 Fleets may, and so may one that groups the same deployment with another measure.
+
+A veto is not a defeat in any other way. The vote never finishes, so a vetoed proposal cannot be defeated unanimously and the Presiding Magistrate never loses Influence for it (1.09.144).
 
 ## Combat phase
 
