@@ -32,6 +32,7 @@ interface MeasureItemProps {
   disabled?: boolean
   disabledReason?: string | string[]
   showValidation?: boolean
+  matchingWarWarning?: string | null
 }
 
 const MEASURE_COMPONENTS: Record<string, React.ComponentType<MeasureItemProps>> = {
@@ -108,6 +109,12 @@ const MeasureItem = (props: MeasureItemProps) => {
         </button>
       </div>
       <Component {...props} />
+      {props.matchingWarWarning && (
+        <div className="rounded-md bg-red-50 px-2 py-1 text-sm text-red-600">
+          <strong className="font-semibold">Sequential Wars</strong>:{" "}
+          {props.matchingWarWarning}
+        </div>
+      )}
     </div>
   )
 }

@@ -151,6 +151,16 @@ A veto is not a defeat in any other way. The vote never finishes, so a vetoed pr
 
 ## Combat phase
 
+### An army on a later matching war stays put while an earlier one is not prosecuted (rules 1.07.332, 1.10.1)
+
+"Rome may not attack the latter of any currently active Matching Wars unless she first (or simultaneously) prosecutes (or ends via New Alliance) all earlier" ones (1.07.332), yet "Each Commander on a War must attack" (1.10.1). The rules do not say what becomes of a commander who is already on the later war, or whether the Senate may send him there in the first place.
+
+The implementation lets the Senate send forces to the later war and applies the restriction when combat begins. If any earlier active war in the series has no commander on it, every army on the later war stays where it is and does not fight. This overrides 1.10.1. The later war is then unprosecuted like any other war Rome did not fight, and its commander becomes a proconsul like any other commander left in the field.
+
+A commander on the earlier war is enough, whichever battle is fought first and however his own battle ends.
+
+The alternative would stop the Senate sending the force. That would not cover a proconsul who is already on the later war when the earlier one becomes active, and it would forbid a deployment that New Alliance makes legal when the Senate closes.
+
 ### An enemy leader counts toward the minimum war strength of 0 (rule 1.07.21)
 
 The Enemy's Ally Deserts event lowers a war's strength on an odd battle roll, and adds that "the minimum Strength it can be lowered to is 0". A leader increases the Land and Fleet Strength of his wars after any multiplier for matching wars (1.07.342), and the desertion lowers them at that same point, so the implementation treats a war and its leaders as one strength for the purpose of that floor.
