@@ -84,6 +84,38 @@ def test_concession_played_to_senator_during_revolution(basic_game: Game):
 
 
 @pytest.mark.django_db
+def test_a_rebel_may_not_be_given_a_concession(basic_game: Game):
+    # Arrange
+    game = basic_game
+    faction: Faction = game.factions.get(position=1)
+    card = f"concession:{Concession.ARMAMENTS.value}"
+    _setup_play_phase(game, faction, [card])
+    rebel = Senator.objects.get(game=game, family_name="Cornelius")
+    rebel.rebel = True
+    rebel.location = "Italia"
+    rebel.save()
+
+    # Act
+    schema = PlayConcessionAction.get_schema(GameStateSnapshot(game.id), faction)
+    result = PlayConcessionAction.execute(
+        game.id,
+        faction.id,
+        GameStateSnapshot(game.id),
+        {"Senator": str(rebel.id), "Concession": card},
+        FakeRandomResolver(),
+    )
+
+    # Assert
+    options = schema[0].field_descriptors[1]["options"]
+    assert options and rebel.id not in [o["id"] for o in options]
+    assert not result.success
+    rebel.refresh_from_db()
+    faction.refresh_from_db()
+    assert rebel.concessions == []
+    assert faction.cards == [card]
+
+
+@pytest.mark.django_db
 def test_land_commissioner_not_playable_when_no_land_bill_in_effect(basic_game: Game):
     # Arrange
     game = basic_game

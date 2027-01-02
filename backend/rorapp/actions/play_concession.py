@@ -60,9 +60,15 @@ class PlayConcessionAction(ActionBase):
         if not concession_cards:
             return []
         senators = sorted(
-            get_faction_senators(snapshot.senators, faction.id),
+            [
+                s
+                for s in get_faction_senators(snapshot.senators, faction.id)
+                if not s.rebel
+            ],
             key=lambda s: s.family_name,
         )
+        if not senators:
+            return []
 
         return [
             AvailableAction(
@@ -108,6 +114,8 @@ class PlayConcessionAction(ActionBase):
         senator = Senator.objects.get(
             game=game_id, faction=faction_id, id=selection["Senator"], alive=True
         )
+        if senator.rebel:
+            return ExecutionResult(False, "A rebel can't hold a concession.")
 
         # Parse concession
         concession_card = selection["Concession"]
