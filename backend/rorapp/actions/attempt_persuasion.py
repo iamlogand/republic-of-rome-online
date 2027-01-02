@@ -6,10 +6,43 @@ from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
+from rorapp.helpers.hot.effective_loyalty import (
+    get_effective_loyalty as get_effective_loyalty_from_snapshot,
+)
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
 from rorapp.models import AvailableAction, Faction, Game, Log, Senator
+
+
+def _has_viable_attempt(game_state: GameStateSnapshot, faction: Faction) -> bool:
+    in_rome = [s for s in game_state.senators if s.alive and s.location == "Rome"]
+    persuaders = [s for s in in_rome if s.faction_id == faction.id]
+    targets = [
+        s
+        for s in in_rome
+        if s.faction_id != faction.id
+        and not (s.faction_id and s.has_title(Senator.Title.FACTION_LEADER))
+    ]
+
+    # A 0% attempt is still worth making with Blackmail (1.07.35)
+    if faction.has_card("blackmail"):
+        return bool(persuaders and targets)
+
+    evil_omens = game_state.game.count_effect(GameEffect.EVIL_OMENS)
+    threshold = 9 if game_state.game.era_ends else 10
+    loyalties = {
+        t.id: get_effective_loyalty_from_snapshot(t, game_state.senators)
+        for t in targets
+    }
+    return any(
+        persuasion_success_chance(
+            persuasion_modifier(p, t, loyalties[t.id], p.talents, evil_omens),
+            threshold,
+        )
+        for p in persuaders
+        for t in targets
+    )
 
 
 class AttemptPersuasionAction(ActionBase):
@@ -26,6 +59,7 @@ class AttemptPersuasionAction(ActionBase):
             and game_state.game.phase == Game.Phase.FORUM
             and game_state.game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
             and faction.has_status_item(FactionStatusItem.CURRENT_INITIATIVE)
+            and _has_viable_attempt(game_state, faction)
         ):
             return faction
         return None

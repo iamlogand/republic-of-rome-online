@@ -3,7 +3,9 @@ from rorapp.actions.attempt_persuasion import AttemptPersuasionAction
 from rorapp.actions.counter_bribe import CounterBribeAction
 from rorapp.actions.continue_persuasion import ContinuePersuasionAction
 from rorapp.actions.skip_counter_bribe import SkipCounterBribeAction
+from rorapp.actions.skip_persuasion_attempt import SkipPersuasionAttemptAction
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.pending_decision_description import PendingDecisionDescription
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action, tick
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -11,7 +13,14 @@ from rorapp.effects.persuasion_counter_bribe_first import (
     PersuasionCounterBribeFirstEffect,
 )
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.models import Faction, Game, Log, Senator
+from rorapp.models import (
+    AvailableAction,
+    Faction,
+    Game,
+    Log,
+    PendingDecision,
+    Senator,
+)
 
 
 # NOTE on execute_action: Many persuasion tests deliberately check intermediate
@@ -839,63 +848,6 @@ def test_additional_bribe_triggers_new_counter_bribe_round(
 
 
 @pytest.mark.django_db
-def test_persuasion_auto_skipped_when_no_success_possible(
-    forum_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = forum_game
-    game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
-    game.save()
-    faction1: Faction = game.factions.get(position=1)
-    faction1.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
-    faction1.save()
-
-    persuader = faction1.senators.filter(alive=True).first()
-    assert persuader is not None
-    persuader.oratory = 1
-    persuader.influence = 1
-    persuader.talents = 0
-    persuader.location = "Rome"
-    persuader.save()
-
-    Senator.objects.create(
-        game=game,
-        faction=None,
-        family_name="Testius",
-        code="99",
-        military=0,
-        oratory=1,
-        loyalty=6,
-        influence=1,
-        talents=0,
-        location="Rome",
-    )
-
-    # Act
-    tick(game.id)
-
-    # Assert
-    game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.ATTRACT_KNIGHT
-
-
-@pytest.mark.django_db
-def test_persuasion_not_auto_skipped_when_success_possible(
-    forum_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = forum_game
-    faction1, persuader, target = _setup_persuasion_attempt(game)
-
-    # Act
-    tick(game.id)
-
-    # Assert
-    game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
-
-
-@pytest.mark.django_db
 def test_evil_omens_grants_bonus_to_persuasion(
     forum_game: Game, resolver: FakeRandomResolver
 ):
@@ -959,48 +911,6 @@ def test_evil_omens_counted_in_zero_chance_check(
     # Assert
     assert result.success
     assert Log.objects.filter(game=game, text__contains="(3% success chance)").exists()
-
-
-@pytest.mark.django_db
-def test_persuasion_not_auto_skipped_when_evil_omens_give_a_chance(
-    forum_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = forum_game
-    game.add_effect(GameEffect.EVIL_OMENS)
-    game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
-    game.save()
-    faction1: Faction = game.factions.get(position=1)
-    faction1.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
-    faction1.save()
-
-    persuader = faction1.senators.filter(alive=True).first()
-    assert persuader is not None
-    persuader.oratory = 1
-    persuader.influence = 1
-    persuader.talents = 0
-    persuader.location = "Rome"
-    persuader.save()
-
-    Senator.objects.create(
-        game=game,
-        faction=None,
-        family_name="Testius",
-        code="99",
-        military=0,
-        oratory=1,
-        loyalty=6,
-        influence=1,
-        talents=0,
-        location="Rome",
-    )
-
-    # Act
-    tick(game.id)
-
-    # Assert
-    game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
 
 
 @pytest.mark.django_db
@@ -1138,43 +1048,101 @@ def test_zero_chance_attempt_allowed_with_blackmail(
     assert target.popularity == 2
 
 
-@pytest.mark.django_db
-def test_persuasion_not_auto_skipped_when_faction_holds_a_card(
-    forum_game: Game, resolver: FakeRandomResolver
-):
-    # Arrange
-    game = forum_game
-    game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
-    game.save()
-    faction1: Faction = game.factions.get(position=1)
-    faction1.add_status_item(FactionStatusItem.CURRENT_INITIATIVE)
-    faction1.add_card("blackmail")
-    faction1.save()
-
-    persuader = faction1.senators.filter(alive=True).first()
-    assert persuader is not None
+def _setup_hopeless_persuasion_attempt(game: Game) -> Faction:
+    faction, persuader, target = _setup_persuasion_attempt(game)
     persuader.oratory = 1
     persuader.influence = 1
     persuader.talents = 0
-    persuader.location = "Rome"
     persuader.save()
+    target.loyalty = 6
+    target.save()
+    return faction
 
-    Senator.objects.create(
-        game=game,
-        faction=None,
-        family_name="Testius",
-        code="99",
-        military=0,
-        oratory=1,
-        loyalty=6,
-        influence=1,
-        talents=0,
-        location="Rome",
+
+def _offered_actions(game: Game, faction: Faction) -> set[str]:
+    return set(
+        AvailableAction.objects.filter(game=game, faction=faction).values_list(
+            "base_name", flat=True
+        )
     )
 
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("cards", [[], ["seduction"]])
+def test_only_skipping_is_offered_when_no_attempt_can_succeed(
+    forum_game: Game, cards: list[str]
+):
+    # Arrange
+    faction = _setup_hopeless_persuasion_attempt(forum_game)
+    faction.cards = cards
+    faction.save()
+
     # Act
-    tick(game.id)
+    tick(forum_game.id)
 
     # Assert
-    game.refresh_from_db()
-    assert game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
+    forum_game.refresh_from_db()
+    assert forum_game.sub_phase == Game.SubPhase.PERSUASION_ATTEMPT
+    offered = _offered_actions(forum_game, faction)
+    assert AttemptPersuasionAction.NAME not in offered
+    assert SkipPersuasionAttemptAction.NAME in offered
+
+
+@pytest.mark.django_db
+def test_attempt_is_offered_when_it_can_succeed(forum_game: Game):
+    # Arrange
+    faction, _, _ = _setup_persuasion_attempt(forum_game)
+
+    # Act
+    tick(forum_game.id)
+
+    # Assert
+    assert AttemptPersuasionAction.NAME in _offered_actions(forum_game, faction)
+
+
+@pytest.mark.django_db
+def test_attempt_is_offered_when_evil_omens_give_a_chance(forum_game: Game):
+    # Arrange
+    forum_game.add_effect(GameEffect.EVIL_OMENS)
+    faction = _setup_hopeless_persuasion_attempt(forum_game)
+
+    # Act
+    tick(forum_game.id)
+
+    # Assert
+    assert AttemptPersuasionAction.NAME in _offered_actions(forum_game, faction)
+
+
+@pytest.mark.django_db
+def test_hopeless_attempt_is_offered_with_blackmail(forum_game: Game):
+    # Arrange
+    faction = _setup_hopeless_persuasion_attempt(forum_game)
+    faction.add_card("blackmail")
+    faction.save()
+
+    # Act
+    tick(forum_game.id)
+
+    # Assert
+    assert AttemptPersuasionAction.NAME in _offered_actions(forum_game, faction)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("cards", [[], ["blackmail"]])
+def test_pending_decision_is_the_same_whatever_cards_the_faction_holds(
+    forum_game: Game, cards: list[str]
+):
+    # Arrange
+    faction = _setup_hopeless_persuasion_attempt(forum_game)
+    faction.cards = cards
+    faction.save()
+
+    # Act
+    tick(forum_game.id)
+
+    # Assert
+    assert list(
+        PendingDecision.objects.filter(game=forum_game).values_list(
+            "faction_id", "description"
+        )
+    ) == [(faction.id, PendingDecisionDescription.ATTEMPT_PERSUASION)]

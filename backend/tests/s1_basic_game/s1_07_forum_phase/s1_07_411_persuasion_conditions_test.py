@@ -3,7 +3,6 @@ from rorapp.actions.attempt_persuasion import AttemptPersuasionAction
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.delivery.get_game_state import get_public_game_state
-from rorapp.effects.persuasion_auto_skip import PersuasionAutoSkipEffect
 from rorapp.models import Faction, Game, Senator
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 
@@ -83,12 +82,12 @@ def test_opposed_statesman_resists_persuasion_with_only_aligned_penalty(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("opponent_position, skipped", [(2, False), (3, True)])
-def test_auto_skip_uses_reduced_loyalty_of_opposed_statesman(
+@pytest.mark.parametrize("opponent_position, offered", [(2, True), (3, False)])
+def test_attempt_is_offered_using_reduced_loyalty_of_opposed_statesman(
     forum_game: Game,
     django_assert_num_queries,
     opponent_position: int,
-    skipped: bool,
+    offered: bool,
 ):
     # Arrange
     forum_game.sub_phase = Game.SubPhase.PERSUASION_ATTEMPT
@@ -104,7 +103,7 @@ def test_auto_skip_uses_reduced_loyalty_of_opposed_statesman(
 
     # Act
     with django_assert_num_queries(0):
-        result = PersuasionAutoSkipEffect.validate(snapshot)
+        result = AttemptPersuasionAction.is_allowed(snapshot, faction.id)
 
     # Assert
-    assert result is skipped
+    assert (result is not None) is offered
