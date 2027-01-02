@@ -132,11 +132,15 @@ const CombatCalculatorItem = ({
   const combinedMilitary =
     (commander?.military ?? 0) + (mohSenator?.military ?? 0)
   forceStrength += Math.min(combinedMilitary, forceStrength)
+  // Attacking an imminent war makes it active (§1.07.3321)
+  const warsOnceAttacked = publicGameState.wars.map((w: War) =>
+    w.id === war?.id ? { ...w, status: "active" as const } : w,
+  )
   const warStrengthBreakdown = war
     ? getWarStrengthBreakdown(
         war,
         combatCalculation.battle,
-        publicGameState.wars,
+        warsOnceAttacked,
         publicGameState.enemyLeaders,
       )
     : null
@@ -173,21 +177,41 @@ const CombatCalculatorItem = ({
     ...effectiveStandoffNumbers,
     ...effectiveDisasterNumbers,
   ]
-  const victoryProbability = Math.round(
-    getDiceProbability(3, modifier, { min: 14 }, ignoredNumbers) * 100,
-  )
-  const stalemateProbability = Math.round(
-    getDiceProbability(3, modifier, { min: 8, max: 13 }, ignoredNumbers) * 100,
-  )
-  const defeatProbability = Math.round(
-    getDiceProbability(3, modifier, { max: 7 }, ignoredNumbers) * 100,
-  )
+  const getResultProbability = (
+    range: { min?: number; max?: number },
+    rollModifier: number,
+  ) =>
+    Math.round(getDiceProbability(3, rollModifier, range, ignoredNumbers) * 100)
   const standoffProbability = Math.round(
     getDiceProbability(3, 0, { exacts: effectiveStandoffNumbers }) * 100,
   )
   const disasterProbability = Math.round(
     getDiceProbability(3, 0, { exacts: effectiveDisasterNumbers }) * 100,
   )
+
+  const renderResultProbability = (
+    label: string,
+    range: { min?: number; max?: number },
+  ) => {
+    const probability = getResultProbability(range, modifier)
+    const probabilityWithoutOmens = getResultProbability(
+      range,
+      modifier + evilOmensLevel,
+    )
+    return (
+      <div className="whitespace-nowrap rounded-md bg-neutral-100 px-2 py-1 text-neutral-600">
+        {label}:{" "}
+        {probability === probabilityWithoutOmens ? (
+          <>{probability}%</>
+        ) : (
+          <>
+            <s>{probabilityWithoutOmens}%</s>{" "}
+            <span className="font-semibold text-red-600">{probability}%</span>
+          </>
+        )}
+      </div>
+    )
+  }
 
   const renderNumberField = (
     label: string,
@@ -317,15 +341,9 @@ const CombatCalculatorItem = ({
             <div className="font-semibold">Probabilities</div>
             <div className="flex gap-1">
               <div className="flex min-w-[135px] flex-col items-start gap-2">
-                <div className="rounded-md bg-neutral-100 px-2 py-1 text-neutral-600">
-                  Victory: {victoryProbability}%
-                </div>
-                <div className="rounded-md bg-neutral-100 px-2 py-1 text-neutral-600">
-                  Stalemate: {stalemateProbability}%
-                </div>
-                <div className="rounded-md bg-neutral-100 px-2 py-1 text-neutral-600">
-                  Defeat: {defeatProbability}%
-                </div>
+                {renderResultProbability("Victory", { min: 14 })}
+                {renderResultProbability("Stalemate", { min: 8, max: 13 })}
+                {renderResultProbability("Defeat", { max: 7 })}
               </div>
               <div className="flex min-w-[135px] flex-col items-start gap-2">
                 <div className="rounded-md bg-neutral-100 px-2 py-1 text-neutral-600">
@@ -340,7 +358,8 @@ const CombatCalculatorItem = ({
         )}
         {((combatCalculation.battle === "land" &&
           (war?.fleetSupport ?? 0) > combatCalculation.fleets) ||
-          (modifier < 0 &&
+          (warStrength > 0 && evilOmensLevel > 0) ||
+          (forceStrength < warStrength &&
             combatCalculation.commander !== null &&
             combatCalculation.war !== null)) && (
           <div className="flex flex-col gap-1">
@@ -358,7 +377,13 @@ const CombatCalculatorItem = ({
                     </div>
                   </>
                 )}
-              {modifier < 0 &&
+              {warStrength > 0 && evilOmensLevel > 0 && (
+                <div className="rounded-md bg-red-50 px-2 py-1 text-red-600">
+                  <strong className="font-semibold">Evil omens</strong>: the
+                  combat roll is reduced by {evilOmensLevel}
+                </div>
+              )}
+              {forceStrength < warStrength &&
                 combatCalculation.commander !== null &&
                 combatCalculation.war !== null && (
                   <>

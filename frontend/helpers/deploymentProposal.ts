@@ -2,6 +2,7 @@ import CombatCalculation, {
   CombatCalculationData,
 } from "@/classes/CombatCalculation"
 import PublicGameState from "@/classes/PublicGameState"
+import { getEvilOmensLevel } from "@/helpers/gameEffects"
 
 export interface DeployedForces {
   legions: number
@@ -76,6 +77,7 @@ export function createProposalCalculation(
     fleets: proposedFleets.length + deployed.fleets,
     is_dictator: masterOfHorseId !== null,
     master_of_horse: masterOfHorseId,
+    evil_omens: getEvilOmensLevel(publicGameState.game!.effects ?? []),
   }
 
   return new CombatCalculation(calculationData)
