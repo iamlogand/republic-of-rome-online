@@ -20,6 +20,9 @@ from rorcli.parsers.wars import parse_wars
 def _normalize_dice_expression(value):
     if isinstance(value, str):
         return value.replace("\u2212", "-")
+    if isinstance(value, dict):
+        modifier = f"{value['modifier']:+}" if value["modifier"] else ""
+        return f"{value['count']}d6{modifier}"
     return value
 
 
