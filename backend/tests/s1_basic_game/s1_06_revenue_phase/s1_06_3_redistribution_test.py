@@ -2,6 +2,7 @@ import pytest
 from rorapp.actions.contribute import ContributeAction
 from rorapp.actions.redistribute_talents import RedistributeTalentsAction
 from rorapp.actions.transfer_talents import TransferTalentsAction
+from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import execute_action, submit_action
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -285,3 +286,22 @@ def test_rebel_may_not_contribute(basic_game: Game, resolver: FakeRandomResolver
     assert not result.success
     rebel.refresh_from_db()
     assert rebel.talents == 5
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "action", [RedistributeTalentsAction, TransferTalentsAction, ContributeAction]
+)
+def test_redistribution_actions_are_unavailable_once_done(basic_game: Game, action):
+    # Arrange
+    faction = _setup_redistribution(basic_game)
+    allowed_before = action.is_allowed(GameStateSnapshot(basic_game.id), faction.id)
+    faction.add_status_item(FactionStatusItem.DONE)
+    faction.save()
+
+    # Act
+    allowed = action.is_allowed(GameStateSnapshot(basic_game.id), faction.id)
+
+    # Assert
+    assert allowed_before == faction
+    assert allowed is None
