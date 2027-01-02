@@ -8,7 +8,6 @@ This guide is primarily aimed at Windows users, but the frontend and backend app
 - [Node.js](https://nodejs.org/en/download)
 - [Docker](https://docs.docker.com/get-docker/)
 - [Python 3.12](https://www.python.org/downloads/release/python-31213/) — use this version specifically, as it matches production
-- [PostgreSQL 12](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads)
 - A [Google Cloud Platform](https://console.cloud.google.com/) account
 
 ## Setup
@@ -74,11 +73,15 @@ SOCIALACCOUNT_GOOGLE_SECRET=googlesecret
 POSTHOG_API_KEY=
 ```
 
-Replace `rdspassword` with your PostgreSQL superuser password, `googleclientid` with your Google Client ID, and `googlesecret` with your Google secret. `POSTHOG_API_KEY` is optional — leave it blank for local development.
+Replace `googleclientid` with your Google Client ID and `googlesecret` with your Google secret. `RDS_PASSWORD` must match the password the database container is created with in the next step. `POSTHOG_API_KEY` is optional and can be left blank for local development.
 
 ### 7. Start PostgreSQL
 
-On Windows, open **Services** (`services.msc`) and verify the PostgreSQL service is running. Look for a service beginning with "postgresql".
+```
+docker run --name ror-postgres -e POSTGRES_PASSWORD=rdspassword -p 5432:5432 -v ror-postgres:/var/lib/postgresql/data --restart unless-stopped -d postgres:16
+```
+
+The `ror-postgres` volume keeps the database if the container is removed, and the container starts again whenever Docker does. If PostgreSQL is already installed and using port 5432, stop that service or publish the container on another port (e.g. `-p 5433:5432`) and set `RDS_PORT` to match.
 
 ### 8. Initialize the database
 
