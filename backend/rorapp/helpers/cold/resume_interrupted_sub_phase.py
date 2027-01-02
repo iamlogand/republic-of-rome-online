@@ -26,7 +26,7 @@ def resume_interrupted_sub_phase(game_id: int) -> None:
     game.sub_phase = game.interrupted_sub_phase
     game.interrupted_sub_phase = ""
 
-    # If returning to dictator appointment but no consuls remain, skip ahead.
+    # With no consuls left to appoint a Dictator, the senate may elect one (1.09.3)
     if game.sub_phase == Game.SubPhase.DICTATOR_APPOINTMENT:
         consuls = Senator.objects.filter(
             game=game_id, alive=True,
@@ -34,20 +34,24 @@ def resume_interrupted_sub_phase(game_id: int) -> None:
             models.Q(titles__contains=Senator.Title.ROME_CONSUL.value)
             | models.Q(titles__contains=Senator.Title.FIELD_CONSUL.value)
         )
-        if not consuls:
-            game.sub_phase = Game.SubPhase.CENSOR_ELECTION
-        elif not Senator.objects.filter(
+        suggested = list(Senator.objects.filter(
             game=game_id, alive=True,
             status_items__contains=Senator.StatusItem.SUGGESTED_DICTATOR.value,
-        ).exists():
-            # A dead suggestion no longer counts as a consul's decision.
-            consul_faction_ids = {s.faction_id for s in consuls if s.faction_id}
-            factions = list(
-                Faction.objects.filter(game=game_id, id__in=consul_faction_ids)
-            )
+        ))
+        factions = list(Faction.objects.filter(game=game_id))
+        if not consuls:
+            game.sub_phase = Game.SubPhase.DICTATOR_ELECTION
+            for senator in suggested:
+                senator.remove_status_item(Senator.StatusItem.SUGGESTED_DICTATOR)
+            Senator.objects.bulk_update(suggested, ["status_items"])
             for faction in factions:
                 faction.remove_status_item(FactionStatusItem.DONE)
-            Faction.objects.bulk_update(factions, ["status_items"])
+                faction.remove_status_item(FactionStatusItem.SKIPPED)
+        elif not suggested:
+            # A dead suggestion no longer counts as a consul's decision.
+            for faction in factions:
+                faction.remove_status_item(FactionStatusItem.DONE)
+        Faction.objects.bulk_update(factions, ["status_items"])
 
     # If returning to MoH appointment but the Dictator is dead, skip ahead.
     if game.sub_phase == Game.SubPhase.MASTER_OF_HORSE_APPOINTMENT:

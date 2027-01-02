@@ -70,6 +70,14 @@ The senate may reject the alliance on the turn the card flips, since that is the
 
 ## Senate phase
 
+### The senate may elect a Dictator when there are no consuls (rules 1.09.3, 1.09.31, 1.09.32)
+
+A pair of consuls is elected once a turn, even if both die (1.09.173), so Rome can face a military crisis with no consuls at all. The consuls appoint a Dictator together, and a lone survivor may act alone (1.09.31), but nobody is left to do that when both are dead.
+
+The implementation skips the joint appointment and goes straight to the Dictator election, whether the pair died before taking office or while they were deciding on a Dictator. 1.09.3 lets a Dictator be "elected or appointed" in a crisis without asking for consuls, and only a consul or a Dictator can be sent to war (1.09.641).
+
+The alternative reading takes 1.09.32 at its word: the election is held "if the Consuls cannot agree", so with no consuls to disagree there would be no Dictator that turn.
+
 ### Suspending a vote to send the Presiding Magistrate to war (rules 1.09.642, 1.09.151)
 
 A player who wants another proposal heard before the Presiding Magistrate leaves may play a tribune "before or during his turn to vote", which suspends the vote "until after his proposal has been acted upon". The rules leave a few details open:
