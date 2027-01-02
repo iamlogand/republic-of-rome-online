@@ -291,3 +291,138 @@ def test_second_recall_uses_projected_force_strength(proconsul_campaign, django_
     with django_assert_num_queries(0):
         assert snapshot.outstanding_consents(first) == []
         assert snapshot.outstanding_consents(second) == [commander.id]
+
+
+def _setup_punic_wars(
+    game: Game, land_strength: int, naval_strength: int, second_war_status: str
+) -> tuple[War, War]:
+    first, second = (
+        War.objects.create(
+            game=game,
+            name=name,
+            series_name="Punic",
+            index=index,
+            land_strength=land_strength,
+            fleet_support=0,
+            naval_strength=naval_strength,
+            spoils=35,
+            location="Sicilia",
+            status=status,
+        )
+        for index, (name, status) in enumerate(
+            [("1st Punic War", War.Status.ACTIVE), ("2nd Punic War", second_war_status)]
+        )
+    )
+    return first, second
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("naval", [False, True])
+@pytest.mark.parametrize(
+    "second_war_status, consent_required",
+    [(War.Status.ACTIVE, True), (War.Status.IMMINENT, False)],
+)
+def test_only_active_matching_wars_multiply_strength_for_consent(
+    senate_game: Game, naval: bool, second_war_status: str, consent_required: bool
+):
+    # Arrange
+    game = senate_game
+    field_consul = Senator.objects.get(game=game, family_name="Julius")
+    field_consul.add_title(Senator.Title.FIELD_CONSUL)
+    field_consul.military = 0
+    field_consul.save()
+    war, _ = _setup_punic_wars(game, 5, 5 if naval else 0, second_war_status)
+    legions = [Legion.objects.create(game=game, number=i) for i in range(1, 6)]
+    fleets = [Fleet.objects.create(game=game, number=i) for i in range(1, 6)]
+
+    # Act
+    motion, _ = _build_deploy_motion(
+        game, field_consul, war,
+        [l.id for l in legions], [f.id for f in fleets],
+    )
+
+    # Assert
+    measure = Measure.objects.get(motion=motion)
+    assert measure.validation_errors == []
+    assert GameStateSnapshot(game.id).consent_requirements[measure.id] == (
+        (field_consul.id,) if consent_required else ()
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "legion_count, consent_required", [(12, True), (13, False)]
+)
+def test_deployment_to_imminent_war_counts_the_strength_it_activates(
+    senate_game: Game, legion_count: int, consent_required: bool
+):
+    # Arrange
+    game = senate_game
+    field_consul = Senator.objects.get(game=game, family_name="Julius")
+    field_consul.add_title(Senator.Title.FIELD_CONSUL)
+    field_consul.military = 0
+    field_consul.save()
+    _, war = _setup_punic_wars(game, 5, 0, War.Status.IMMINENT)
+    EnemyLeader.objects.create(
+        game=game,
+        name="Hannibal",
+        series_name="Punic",
+        strength=3,
+        disaster_number=9,
+        standoff_number=16,
+        active=False,
+    )
+    # 5 land strength doubled by the 1st Punic War, plus Hannibal
+    legions = [
+        Legion.objects.create(game=game, number=i)
+        for i in range(1, legion_count + 1)
+    ]
+
+    # Act
+    motion, _ = _build_deploy_motion(
+        game, field_consul, war, [l.id for l in legions], [],
+    )
+
+    # Assert
+    measure = Measure.objects.get(motion=motion)
+    assert GameStateSnapshot(game.id).consent_requirements[measure.id] == (
+        (field_consul.id,) if consent_required else ()
+    )
+
+
+@pytest.mark.django_db
+def test_recall_below_matching_war_strength_requires_consent(proconsul_campaign: Game):
+    # Arrange
+    game = proconsul_campaign
+    war = War.objects.get(game=game, name="1st Punic War")
+    war.fleet_support = 0
+    war.land_strength = 5
+    war.save()
+    War.objects.create(
+        game=game,
+        name="2nd Punic War",
+        series_name="Punic",
+        index=1,
+        land_strength=15,
+        fleet_support=5,
+        naval_strength=0,
+        spoils=25,
+        location="Africa",
+        status=War.Status.ACTIVE,
+    )
+    campaign = Campaign.objects.get(game=game)
+    proconsul = campaign.commander
+    assert proconsul is not None
+    proconsul.military = 0
+    proconsul.save()
+    legions = [
+        Legion.objects.create(game=game, number=i, campaign=campaign)
+        for i in range(1, 11)
+    ]
+
+    # Act
+    motion, _ = _build_recall_motion(game, campaign, [legions[0].id], [])
+
+    # Assert
+    measure = Measure.objects.get(motion=motion)
+    assert GameStateSnapshot(game.id).consent_requirements[measure.id] == (proconsul.id,)

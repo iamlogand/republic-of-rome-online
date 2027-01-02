@@ -7,6 +7,7 @@ from rorapp.helpers.cold.enemy_leaders import get_matching_enemy_leaders
 from rorapp.effects.helpers.cold.enemy_leaders import get_matching_wars
 from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.helpers.hot.game_data import get_senator_codes, load_statesmen
+from rorapp.helpers.hot.matching_wars import matching_war_multiplier
 from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import (
     CauseOfDeath,
@@ -23,20 +24,6 @@ from rorapp.models import Campaign, Game, Log, Senator
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
 from rorapp.models.war import War
-
-
-def _get_matching_war_multiplier(war: War) -> int:
-    """Return the strength multiplier from active matching wars (1, 2, 3, or 4)."""
-    if not war.series_name:
-        return 1
-    return max(
-        1,
-        War.objects.filter(
-            game=war.game_id,
-            series_name=war.series_name,
-            status=War.Status.ACTIVE,
-        ).count(),
-    )
 
 
 def _get_desertion_strength(level: int, dice: List[int], on_even: bool) -> int:
@@ -95,7 +82,7 @@ def resolve_combat(
     naval_battle = war.naval_strength > 0
     active_leaders = list(get_matching_enemy_leaders(game_id, war, active=True))
     leader_strength = sum(l.strength for l in active_leaders)
-    matching_war_multiplier = _get_matching_war_multiplier(war)
+    multiplier = matching_war_multiplier(war, War.objects.filter(game=game_id))
 
     combined_military = commander.military + (
         master_of_horse.military if master_of_horse else 0
@@ -104,14 +91,14 @@ def resolve_combat(
         naval_force = len(campaign.fleets.filter(destroyed=False))
         positive_modifier = force_strength(naval_force, combined_military)
         negative_modifier = (
-            war.naval_strength * matching_war_multiplier + leader_strength
+            war.naval_strength * multiplier + leader_strength
         )
         war.fought_naval_battle = True
     else:
         land_force = sum(l.strength for l in campaign.legions.filter(destroyed=False))
         positive_modifier = force_strength(land_force, combined_military)
         negative_modifier = (
-            war.land_strength * matching_war_multiplier + leader_strength
+            war.land_strength * multiplier + leader_strength
         )
         war.fought_land_battle = True
     game = Game.objects.get(id=game_id)
