@@ -19,6 +19,7 @@ from rorapp.helpers.cold.lay_down_command import lay_down_command
 from rorapp.helpers.hot.text import format_list
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
 from rorapp.helpers.cold.provinces import award_provinces_for_war
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import Campaign, Game, Log, Senator
 from rorapp.models.fleet import Fleet
 from rorapp.models.legion import Legion
@@ -584,10 +585,7 @@ def resolve_combat(
             )
             kill_senator(rebel, CauseOfDeath.BATTLE)
         else:
-            war.land_strength = force_strength(
-                sum(l.strength for l in surviving_rebel_legions), rebel.military
-            )
-            war.save(update_fields=["land_strength"])
+            update_revolt_strength(war)
             if result == "defeat":
                 # Every surviving Senate army returns to the reserve (1.11.373)
                 for senate_army in Campaign.objects.filter(war=war, dissolved=False).exclude(
