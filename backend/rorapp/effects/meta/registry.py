@@ -11,7 +11,10 @@ effect_registry: List[Type[EffectBase]] = [
     GameOverMilitaryOverwhelmedEffect,
     GameOverRebelEffect,
     GameOverStateBankruptcyEffect,
+    # PRIORITY = 5: before anything else can take the Senate floor
+    ResumeInterruptedVoteEffect,
     # PRIORITY = 10: standard effects
+    AdjournmentEndEffect,
     AutoAppointCensorEffect,
     AutoAppointConsulsEffect,
     AutoAppointGovernorEffect,
@@ -65,6 +68,8 @@ effect_registry: List[Type[EffectBase]] = [
     SenatePhaseStartEffect,
     SpecialMajorProsecutionAppealEffect,
     SponsorGamesAutoSkipEffect,
+    # PRIORITY = 20: once the standard effects have settled
+    AdjournmentStartEffect,
 ]
 
 effect_registry.sort(key=lambda cls: cls.PRIORITY)

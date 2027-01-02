@@ -5,6 +5,10 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.game_effect_item import GameEffect
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.helpers.cold.effective_loyalty import get_effective_loyalty
+from rorapp.helpers.hot.effective_loyalty import (
+    get_effective_loyalty as get_effective_loyalty_from_snapshot,
+)
 from rorapp.helpers.hot.persuasion_modifier import persuasion_modifier
 from rorapp.helpers.hot.persuasion_success_chance import persuasion_success_chance
 from rorapp.helpers.cold.resolve_persuasion import resolve_persuasion
@@ -27,9 +31,14 @@ def _has_viable_attempt(game_state: GameStateSnapshot, faction: Faction) -> bool
 
     evil_omens = game_state.game.count_effect(GameEffect.EVIL_OMENS)
     threshold = 9 if game_state.game.era_ends else 10
+    loyalties = {
+        t.id: get_effective_loyalty_from_snapshot(t, game_state.senators)
+        for t in targets
+    }
     return any(
         persuasion_success_chance(
-            persuasion_modifier(p, t, p.talents, evil_omens), threshold
+            persuasion_modifier(p, t, loyalties[t.id], p.talents, evil_omens),
+            threshold,
         )
         for p in persuaders
         for t in targets
@@ -116,7 +125,11 @@ class AttemptPersuasionAction(ActionBase):
         game = Game.objects.get(id=game_id)
         threshold = 9 if game.era_ends else 10
         modifier = persuasion_modifier(
-            persuader, target, initial_bribe, game.count_effect(GameEffect.EVIL_OMENS)
+            persuader,
+            target,
+            get_effective_loyalty(target),
+            initial_bribe,
+            game.count_effect(GameEffect.EVIL_OMENS),
         )
         if not use_blackmail and persuasion_success_chance(modifier, threshold) == 0:
             return ExecutionResult(
