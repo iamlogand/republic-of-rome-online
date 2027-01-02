@@ -70,6 +70,7 @@ from .step_down_as_presiding_magistrate import StepDownAsPresidingMagistrateActi
 from .submit_motion import SubmitMotionAction
 from .sway_the_legions import SwayTheLegionsAction
 from .trade_card import TradeCardAction
+from .transfer_rebel_talents import TransferRebelTalentsAction
 from .transfer_talents import TransferTalentsAction
 from .veto_with_tribune import VetoWithTribuneAction
 from .vote_nay import VoteNayAction

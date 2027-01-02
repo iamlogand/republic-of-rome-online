@@ -402,6 +402,14 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </>
     )
   }
+  if (actionName === "Transfer rebel talents") {
+    return (
+      <p>
+        Move talents from one rebel to another. Rebels can&apos;t share talents
+        with loyal senators or your faction treasury.
+      </p>
+    )
+  }
   if (actionName === "Transfer talents") {
     return <p>Send talents to a senator in another faction.</p>
   }
