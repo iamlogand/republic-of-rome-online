@@ -2,7 +2,7 @@ from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.models import Game
+from rorapp.models import Faction, Game
 
 
 class PlayCardsDoneEffect(EffectBase):
@@ -25,4 +25,9 @@ class PlayCardsDoneEffect(EffectBase):
         game = Game.objects.get(id=game_id)
         game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
         game.save()
+
+        factions = Faction.objects.filter(game=game_id)
+        for faction in factions:
+            faction.remove_status_item(FactionStatusItem.DONE)
+        Faction.objects.bulk_update(factions, ["status_items"])
         return EffectResult()

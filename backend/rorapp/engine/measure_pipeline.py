@@ -55,6 +55,21 @@ def run_measure_pipeline(motion: Motion, previous: list[Measure] | None = None) 
     motion.save(update_fields=["available_measure_types"])
 
 
+def is_motion_valid(motion: Motion) -> bool:
+    """Check a submitted motion against the current game state."""
+    projection = GameStateProjection(GameStateSnapshot(motion.game_id))
+    for measure in motion.measures.order_by("position"):
+        measure_cls = measure_registry[measure.type]
+        if measure_cls.validate(
+            projection, measure.parameters
+        ) or measure.outstanding_consents(
+            required_consents(projection, measure, motion.owner_id)
+        ):
+            return False
+        measure_cls.project(projection, measure.parameters)
+    return True
+
+
 def execute_motion(motion: Motion) -> None:
     """Execute all measures of a passed motion in order.
 
