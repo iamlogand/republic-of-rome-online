@@ -110,6 +110,7 @@ const statusSentence = (
     case "vetoed":
       return `${factionName}'s motion was vetoed`
     case "suspended":
+    case "interrupted":
       return `${factionName}'s motion was suspended`
     case "invalidated":
       return `${factionName}'s motion was invalidated`
@@ -220,9 +221,13 @@ const MotionContent = ({
   const isBuilding = motion.status === "building"
   const isOwner = myFactionId !== undefined && motion.owner === myFactionId
   const editable = isBuilding && isOwner
-  const isUndecided = ["pending", "building", "voting", "suspended"].includes(
-    motion.status,
-  )
+  const isUndecided = [
+    "pending",
+    "building",
+    "voting",
+    "suspended",
+    "interrupted",
+  ].includes(motion.status)
 
   const handleRemoveMeasure = (index: number) => {
     const updated = localMeasures.map((m) => ({
@@ -345,8 +350,10 @@ const SenateDialog = forwardRef<SenateDialogHandle, SenateDialogProps>(
       [publicGameState.motions],
     )
 
-    const buildingIndex = motions.findLastIndex((m) => m.status === "building")
-    const defaultIndex = buildingIndex >= 0 ? buildingIndex : motions.length - 1
+    const activeIndex = motions.findLastIndex((m) =>
+      ["building", "voting"].includes(m.status),
+    )
+    const defaultIndex = activeIndex >= 0 ? activeIndex : motions.length - 1
     const currentIndex =
       selectedIndex !== null &&
       selectedIndex >= 0 &&

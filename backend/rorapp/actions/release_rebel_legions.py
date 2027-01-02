@@ -4,13 +4,13 @@ from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.helpers.cold.rebel_maintenance import (
     advance_to_hrao_disbandment_or_redistribution,
     filter_chargeable_rebel_legions,
 )
 from rorapp.helpers.hot.text import pluralize
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import (
     AvailableAction,
     Campaign,
@@ -163,11 +163,7 @@ class ReleaseRebelLegionsAction(ActionBase):
             legion.campaign = None
             legion.released_by_rebel = True
         Legion.objects.bulk_update(released_legions, ["campaign", "released_by_rebel"])
-        revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.filter(destroyed=False)),
-            primary_rebel.military,
-        )
-        revolt.save()
+        update_revolt_strength(revolt)
 
         Log.create_object(
             game_id,
