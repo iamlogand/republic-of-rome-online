@@ -1,3 +1,5 @@
+from .adjournment_end import AdjournmentEndEffect
+from .adjournment_start import AdjournmentStartEffect
 from .appoint_consul_for_life import AppointConsulForLifeEffect
 from .auto_appoint_censor import AutoAppointCensorEffect
 from .auto_appoint_consuls import AutoAppointConsulsEffect
@@ -48,6 +50,7 @@ from .resolve_assassination import ResolveAssassinationEffect
 from .resolve_motion import ResolveMotionEffect
 from .resolve_prosecution import ResolveProsecutionEffect
 from .resolve_special_major_prosecution import ResolveSpecialMajorProsecutionEffect
+from .resume_interrupted_vote import ResumeInterruptedVoteEffect
 from .revenue import RevenueEffect
 from .revolt_declaration_next import RevoltDeclarationNextEffect
 from .revolution_phase_end import RevolutionPhaseEndEffect

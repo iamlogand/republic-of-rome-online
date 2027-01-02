@@ -28,6 +28,7 @@ from .nominate_governors import NominateGovernorsPendingDecision
 from .pay_for_initiative import PayForInitiativePendingDecision
 from .play_secret_bodyguard import PlaySecretBodyguardPendingDecision
 from .play_statesmen_and_concessions import PlayStatesmenAndConcessionsPendingDecision
+from .play_tribune import PlayTribunePendingDecision
 from .propose_prosecution import ProposeProsecutionPendingDecision
 from .raise_proposal import RaiseProposalPendingDecision
 from .release_rebel_legions import ReleaseRebelLegionsPendingDecision
