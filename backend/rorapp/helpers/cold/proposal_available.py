@@ -1,10 +1,7 @@
 from typing import List, Tuple
 
 from rorapp.classes.game_effect_item import GameEffect
-from rorapp.helpers.hot.active_motion import (
-    any_faction_called_to_vote,
-    has_unavailable_proposal,
-)
+from rorapp.helpers.hot.active_motion import has_unavailable_proposal
 from rorapp.helpers.hot.campaign_properties import is_land_victory, is_rebel_army
 from rorapp.helpers.hot.consul_for_life import (
     get_consul_for_life,
@@ -45,27 +42,15 @@ def consular_election_proposal_available(game_state) -> bool:
     )
 
 
-def censor_election_proposal_available(game_state) -> bool:
-    return not any_faction_called_to_vote(game_state.motions)
-
-
-def dictator_election_proposal_available(game_state) -> bool:
-    return censor_election_proposal_available(game_state)
-
-
 def consul_for_life_proposal_available(game_state) -> bool:
     if _consul_for_life_proposed(game_state):
         return False
     if get_consul_for_life(game_state.senators) is not None:
         return False
-    if any_faction_called_to_vote(game_state.motions):
-        return False
     return bool(get_eligible_consul_for_life_candidates(game_state.senators))
 
 
 def governor_election_proposal_available(game_state) -> bool:
-    if any_faction_called_to_vote(game_state.motions):
-        return False
     return bool(
         nominatable_provinces(
             game_state.provinces,
