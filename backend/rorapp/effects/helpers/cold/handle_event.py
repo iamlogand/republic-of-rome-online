@@ -10,7 +10,7 @@ from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
 from rorapp.actions.helpers.cold.storm_at_sea import destroy_storm_fleets
 from rorapp.helpers.hot.text import format_list, pluralize, to_sentence_case
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
-from rorapp.models import Faction, Fleet, Game, Log, Senator, War
+from rorapp.models import Faction, Fleet, Game, Log, Province, Senator, War
 
 NATURAL_DISASTER_CONCESSIONS = {
     1: Concession.MINING,
@@ -359,25 +359,42 @@ def handle_enemys_ally_deserts(game: Game, current_faction: Faction) -> bool:
 def handle_epidemic(
     game: Game, current_faction: Faction, random_resolver: RandomResolver
 ) -> bool:
-    codes = set(random_resolver.draw_mortality_chits(6))
-    senators = Senator.objects.filter(game=game.id, alive=True)
-    victims = [
-        s
-        for s in senators
-        if s.location == "Rome" and get_senator_codes(s.code)[0] in codes
-    ]
+    level = game.count_effect(GameEffect.EPIDEMIC)
+    if level < 2:
+        game.add_effect(GameEffect.EPIDEMIC)
+        game.save()
 
+    codes = random_resolver.draw_mortality_chits(6)
+    senators = Senator.objects.filter(game=game.id, alive=True)
     prefix = f"{current_faction.display_name} drew epidemic."
-    if victims:
-        Log.create_object(
-            game.id,
-            f"{prefix} A plague swept through Rome.",
-        )
+
+    if level == 0:
+        victims = [
+            s
+            for s in senators
+            if s.location == "Rome" and get_senator_codes(s.code)[0] in codes
+        ]
+        outbreak = "A plague swept through Rome"
     else:
-        Log.create_object(
-            game.id,
-            f"{prefix} A plague swept through Rome, but every senator survived.",
+        governor_ids = set(
+            Province.objects.filter(game=game.id).values_list("governor_id", flat=True)
         )
+        senators_away = {
+            get_senator_codes(s.code)[0]: s
+            for s in senators
+            if s.id in governor_ids
+            or s.has_title(Senator.Title.PROCONSUL)
+            or s.captive
+            or s.rebel
+        }
+        # Only the first senator away from Rome to be drawn dies (1.07.21)
+        victims = [senators_away[c] for c in codes if c in senators_away][:1]
+        outbreak = "A foreign epidemic broke out"
+
+    if victims:
+        Log.create_object(game.id, f"{prefix} {outbreak}.")
+    else:
+        Log.create_object(game.id, f"{prefix} {outbreak}, but every senator survived.")
 
     kill_senators(victims, CauseOfDeath.EPIDEMIC)
 

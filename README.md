@@ -57,7 +57,7 @@ The checklist below tracks implementation of the **early republic scenario** —
     - [x] Enemy leader dies
     - [x] Enemy's ally deserts
     - [x] Epidemic
-      - [ ] Foreign epidemic
+      - [x] Foreign epidemic
     - [x] Evil omens
     - [x] Manpower shortage
     - [x] Mob violence
