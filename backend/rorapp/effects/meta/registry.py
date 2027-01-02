@@ -28,6 +28,7 @@ effect_registry: List[Type[EffectBase]] = [
     CombatResolutionEffect,
     CreateMotionEffect,
     DictatorAppointmentResolveEffect,
+    FactionCardDiscardDoneEffect,
     FactionLeaderAutoSkipEffect,
     GovernorElectionStartEffect,
     InitialPhaseDoneEffect,

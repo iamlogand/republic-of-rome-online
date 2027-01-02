@@ -28,6 +28,7 @@ from .initiative_auction_pay import InitiativeAuctionPayAction
 from .lay_down_command import LayDownCommandAction
 from .lose_1_influence import Lose1Influence
 from .disband_released_legions import DisbandReleasedLegionsAction
+from .discard_faction_cards import DiscardFactionCardsAction
 from .pay_ransom import PayRansomAction
 from .play_concession import PlayConcessionAction
 from .play_influence_peddling import PlayInfluencePeddlingAction

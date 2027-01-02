@@ -13,6 +13,7 @@ from .combat_phase_end import CombatPhaseEndEffect
 from .combat_phase_start import CombatPhaseStartEffect
 from .combat_resolution import CombatResolutionEffect
 from .dictator_appointment_resolve import DictatorAppointmentResolveEffect
+from .faction_card_discard_done import FactionCardDiscardDoneEffect
 from .faction_leader_auto_skip import FactionLeaderAutoSkipEffect
 from .game_over_consul_for_life import GameOverConsulForLifeEffect
 from .game_over_era_ends import GameOverEraEndsEffect

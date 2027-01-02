@@ -150,7 +150,7 @@ The checklist below tracks implementation of the **early republic scenario** —
   - [x] Trade cards
   - [x] Play statesmen
   - [x] Play concessions
-  - [ ] Discard faction card
+  - [x] Discard faction card
   - [ ] Check rebel legions
   - [ ] Declare revolt
   - [x] Consul for life wins game

@@ -23,7 +23,7 @@ class PlayCardsDoneEffect(EffectBase):
         cls, game_id: int, snapshot: GameStateSnapshot, random_resolver: RandomResolver
     ) -> EffectResult:
         game = Game.objects.get(id=game_id)
-        game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
+        game.sub_phase = Game.SubPhase.FACTION_CARD_DISCARD
         game.save()
 
         factions = Faction.objects.filter(game=game_id)

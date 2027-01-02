@@ -14,6 +14,7 @@ from .counter_bribe import CounterBribePendingDecision
 from .decide_land_battle import DecideLandBattlePendingDecision
 from .decide_whether_to_revolt import DecideWhetherToRevoltPendingDecision
 from .disband_released_legions import DisbandReleasedLegionsPendingDecision
+from .discard_faction_cards import DiscardFactionCardsPendingDecision
 from .finish_card_trading import FinishCardTradingPendingDecision
 from .finish_redistribution import FinishRedistributionPendingDecision
 from .forum_choose_faction_leader import ForumChooseFactionLeaderPendingDecision

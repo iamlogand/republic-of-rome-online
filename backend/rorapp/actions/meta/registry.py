@@ -23,6 +23,7 @@ action_registry: List[Type[ActionBase]] = [
     CounterBribeAction,
     DeclareRevoltAction,
     DisbandReleasedLegionsAction,
+    DiscardFactionCardsAction,
     DoneAction,
     FactionLeaderChangeAction,
     FactionLeaderKeepAction,

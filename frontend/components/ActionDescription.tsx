@@ -72,6 +72,9 @@ const ActionDescription = ({ actionName, context }: ActionDescriptionProps) => {
       </p>
     )
   }
+  if (actionName === "Discard faction cards") {
+    return <p>You may keep no more than five faction cards in your hand.</p>
+  }
   if (actionName === "Nominate Censor") {
     return (
       <p>

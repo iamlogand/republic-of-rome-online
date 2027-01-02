@@ -29,6 +29,7 @@ class Game(models.Model):
         DICTATOR_APPOINTMENT = "dictator appointment", "dictator appointment"
         DICTATOR_ELECTION = "dictator election", "dictator election"
         END = "end", "end"
+        FACTION_CARD_DISCARD = "faction card discard", "faction card discard"
         FACTION_LEADER = "faction leader", "faction leader"
         GOVERNOR_ELECTIONS = "governor elections", "governor elections"
         MASTER_OF_HORSE_APPOINTMENT = (
