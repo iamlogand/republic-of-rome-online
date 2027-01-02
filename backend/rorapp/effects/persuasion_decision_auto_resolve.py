@@ -11,8 +11,8 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
 
     """Auto-resolve persuasion when the persuader has no meaningful decision to make.
 
-    This is the case when nobody counter-bribed (so raising the bribe is not
-    allowed) or when the persuader has no talents left to raise with.
+    This is the case when nobody spent any talents in the round, the persuader
+    included, or when the persuader has no talents left to raise with (1.07.414).
     """
 
     @classmethod
@@ -34,12 +34,14 @@ class PersuasionDecisionAutoResolveEffect(EffectBase):
         if not persuading_senator:
             return False
 
-        no_counter_bribe = not any(
+        # Every round after the first opens with the persuader spending talents, so
+        # any bribe on record means that he spent some in this one
+        no_spending = not persuading_senator.get_bribe_amount() and not any(
             f.has_status_item(FactionStatusItem.COUNTER_BRIBED)
             for f in game_state.factions
         )
         no_talents = persuading_senator.talents == 0
-        return no_counter_bribe or no_talents
+        return no_spending or no_talents
 
     @classmethod
     def execute(
