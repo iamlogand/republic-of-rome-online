@@ -13,6 +13,7 @@ class PendingDecisionDescription:
     CLOSE_SENATE = "close the Senate"
     DECIDE_WHETHER_TO_REVOLT = "decide whether to revolt"
     DISBAND_RELEASED_LEGIONS = "disband released legions"
+    DISCARD_FACTION_CARDS = "discard faction cards"
     CONTINUE_PERSUASION = "continue the persuasion attempt"
     COUNTER_BRIBE = "decide whether to counter-bribe"
     DECIDE_LAND_BATTLE = "decide whether to fight the land battle"

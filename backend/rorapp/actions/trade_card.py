@@ -1,25 +1,10 @@
 from typing import Any, Dict, List, Optional
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
-from rorapp.classes.concession import Concession
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.hot.game_data import load_statesmen
+from rorapp.helpers.hot.faction_cards import get_card_display_name
 from rorapp.models import AvailableAction, Faction, Game, Log
-
-
-def _card_display_name(card: str) -> str:
-    if card.startswith("statesman:"):
-        code = card[len("statesman:"):]
-        statesmen = load_statesmen()
-        return next(
-            (k for k, v in statesmen.items() if v["code"] == code), card
-        )
-    if card.startswith("concession:"):
-        value = card[len("concession:"):]
-        concession = next((c for c in Concession if c.value == value), None)
-        return concession.value.title() if concession else value
-    return card
 
 
 class TradeCardAction(ActionBase):
@@ -46,7 +31,7 @@ class TradeCardAction(ActionBase):
         cls, snapshot: GameStateSnapshot, faction: Faction
     ) -> List[AvailableAction]:
         card_options = [
-            {"value": card, "name": _card_display_name(card)}
+            {"value": card, "name": get_card_display_name(card)}
             for card in faction.cards
         ]
         recipient_options = [
