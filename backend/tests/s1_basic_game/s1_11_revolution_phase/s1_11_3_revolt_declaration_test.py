@@ -317,6 +317,7 @@ def test_declaration_order_starts_with_the_hraos_faction(
     first = add_land_victor("Manlius", [1, 2, 3])
     later = add_land_victor("Cornelius", [4, 5, 6])
     hrao = Senator.objects.get(game=later.game, family_name="Claudius")
+    hrao.add_title(Senator.Title.ROME_CONSUL)
     hrao.add_title(Senator.Title.HRAO)
     hrao.save()
 
@@ -326,6 +327,31 @@ def test_declaration_order_starts_with_the_hraos_faction(
 
     # Assert
     assert first_offered == True
+    assert later_offered == False
+
+
+@pytest.mark.django_db
+def test_declaration_order_ranks_senators_as_if_they_were_all_in_rome(
+    add_land_victor: Callable[..., Campaign], resolver: FakeRandomResolver
+):
+    # Arrange
+    dictator = add_land_victor("Manlius", [1, 2, 3])
+    later = add_land_victor("Cornelius", [4, 5, 6])
+    commander = dictator.commander
+    assert commander is not None
+    commander.add_title(Senator.Title.DICTATOR)
+    commander.save()
+    hrao = Senator.objects.get(game=later.game, family_name="Fabius")
+    hrao.add_title(Senator.Title.ROME_CONSUL)
+    hrao.add_title(Senator.Title.HRAO)
+    hrao.save()
+
+    # Act
+    dictator_offered = _declaration_offered(dictator, resolver)
+    later_offered = _declaration_offered(later, resolver)
+
+    # Assert
+    assert dictator_offered == True
     assert later_offered == False
 
 
