@@ -6,7 +6,11 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.engine import run_measure_pipeline, tick
 from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.measures.meta.measure_validate_reasons import INVALID_CAMPAIGN
+from rorapp.helpers.cold.minimum_force import insufficient_fleet_support
+from rorapp.measures.meta.measure_validate_reasons import (
+    INVALID_CAMPAIGN,
+    legion_not_available,
+)
 from rorapp.measures.recall_forces import RecallForcesMeasure
 from rorapp.measures.replace_proconsul import ReplaceProconsulMeasure
 from rorapp.models import (
@@ -547,3 +551,141 @@ def test_replacement_rejects_missing_fleet_support(proconsul_campaign: Game):
 
     # Assert
     assert len(errors) > 0
+
+
+@pytest.mark.django_db
+def test_additional_forces_join_campaign_with_replacement_commander(senate_game: Game):
+    # Arrange
+    game = senate_game
+    proconsul, field_consul, war = _setup_replace(game)
+    campaign = Campaign.objects.create(
+        game=game, commander=proconsul, war=war, recently_deployed=False
+    )
+    _setup_campaign_forces(game, campaign)
+    legions = [Legion.objects.create(game=game, number=i) for i in range(11, 14)]
+    fleet = Fleet.objects.create(game=game, number=6)
+    create_test_motion(
+        game,
+        votes_yea=15,
+        measure_type=Measure.Type.REPLACE_PROCONSUL,
+        parameters={
+            "campaign": campaign.id,
+            "new_commander": field_consul.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [fleet.id],
+        },
+    )
+    complete_voting(game)
+
+    # Act
+    tick(game.id, FakeRandomResolver())
+
+    # Assert
+    campaign.refresh_from_db()
+    assert campaign.commander_id == field_consul.id
+    assert campaign.legions.count() == 13
+    assert campaign.fleets.count() == 6
+    logs = Log.objects.filter(game=game)
+    assert logs.filter(
+        text="Fabius departed Rome, relieving Julius in the 1st Punic War and adding 3 legions (XI–XIII) and 1 fleet (VI). Julius returned to Rome."
+    ).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "new_legions, new_fleets, forces_text",
+    [
+        (0, 0, ""),
+        (3, 0, " and sending 3 additional legions (I–III)"),
+        (1, 2, " and sending 1 additional legion (I) and 2 fleets (I and II)"),
+    ],
+)
+def test_replacement_motion_names_additional_forces(
+    proconsul_campaign: Game, new_legions: int, new_fleets: int, forces_text: str
+):
+    # Arrange
+    game = proconsul_campaign
+    field_consul = Senator.objects.get(game=game, family_name="Fabius")
+    legions = [
+        Legion.objects.create(game=game, number=i + 1) for i in range(new_legions)
+    ]
+    fleets = [Fleet.objects.create(game=game, number=i + 1) for i in range(new_fleets)]
+
+    # Act
+    description = ReplaceProconsulMeasure.get_description(
+        game.id,
+        {
+            "campaign": Campaign.objects.get(game=game).id,
+            "new_commander": field_consul.id,
+            "legion_ids": [l.id for l in legions],
+            "fleet_ids": [f.id for f in fleets],
+        },
+    )
+
+    # Assert
+    assert (
+        description
+        == f"Relieve Julius of command in the 1st Punic War, replacing him with Fabius{forces_text}"
+    )
+
+
+@pytest.mark.django_db
+def test_additional_forces_count_toward_replacement_requirements(senate_game: Game):
+    # Arrange
+    game = senate_game
+    proconsul, field_consul, war = _setup_replace(game)
+    campaign = Campaign.objects.create(
+        game=game, commander=proconsul, war=war, recently_deployed=False
+    )
+    Legion.objects.create(game=game, number=1, campaign=campaign)
+    legions = [Legion.objects.create(game=game, number=i) for i in range(2, 11)]
+    fleets = [Fleet.objects.create(game=game, number=i) for i in range(1, 6)]
+    parameters = {"campaign": campaign.id, "new_commander": field_consul.id}
+    reinforced_parameters = {
+        **parameters,
+        "legion_ids": [l.id for l in legions],
+        "fleet_ids": [f.id for f in fleets],
+    }
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    errors = ReplaceProconsulMeasure.validate(projection, parameters)
+    consents = ReplaceProconsulMeasure.get_consent_senator_ids(projection, parameters)
+    reinforced_errors = ReplaceProconsulMeasure.validate(
+        projection, reinforced_parameters
+    )
+    reinforced_consents = ReplaceProconsulMeasure.get_consent_senator_ids(
+        projection, reinforced_parameters
+    )
+
+    # Assert
+    assert errors == [insufficient_fleet_support(5)]
+    assert consents == [field_consul.id]
+    assert reinforced_errors == []
+    assert reinforced_consents == []
+
+
+@pytest.mark.django_db
+def test_deployed_forces_cannot_accompany_replacement_commander(senate_game: Game):
+    # Arrange
+    game = senate_game
+    proconsul, field_consul, war = _setup_replace(game)
+    campaign = Campaign.objects.create(
+        game=game, commander=proconsul, war=war, recently_deployed=False
+    )
+    _setup_campaign_forces(game, campaign)
+    deployed_legion = campaign.legions.first()
+    assert deployed_legion is not None
+
+    # Act
+    errors = ReplaceProconsulMeasure.validate(
+        GameStateProjection(GameStateSnapshot(game.id)),
+        {
+            "campaign": campaign.id,
+            "new_commander": field_consul.id,
+            "legion_ids": [deployed_legion.id],
+        },
+    )
+
+    # Assert
+    assert errors == [legion_not_available(deployed_legion.id, "deployment")]

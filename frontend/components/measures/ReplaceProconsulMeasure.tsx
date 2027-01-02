@@ -1,8 +1,10 @@
 "use client"
 
 import SelectCampaignField from "@/components/fields/SelectCampaignField"
+import SelectForcesField from "@/components/fields/SelectForcesField"
 import SelectSenatorField from "@/components/fields/SelectSenatorField"
 
+import { unitListToString } from "@/helpers/forceLists"
 import { type OptionRef } from "@/helpers/measureTypes"
 
 import { type MeasureItemProps } from "../MeasureItem"
@@ -18,10 +20,14 @@ const ReplaceProconsulMeasure = ({
     campaign?: number | null
     new_commander?: number | null
     master_of_horse?: number | null
+    legion_ids?: number[] | null
+    fleet_ids?: number[] | null
   }
   const options = measure.parameterOptions as {
     campaign?: OptionRef[]
     new_commander?: OptionRef[]
+    legion_ids?: OptionRef[]
+    fleet_ids?: OptionRef[]
   }
 
   const campaignId = params.campaign
@@ -54,6 +60,22 @@ const ReplaceProconsulMeasure = ({
     (options.new_commander ?? []).some((o) => o.id === s.id),
   )
 
+  const legionIds = params.legion_ids ?? []
+  const fleetIds = params.fleet_ids ?? []
+  const legions = publicGameState.legions
+    .filter((l) => legionIds.includes(l.id))
+    .sort((a, b) => a.number - b.number)
+  const fleets = publicGameState.fleets
+    .filter((f) => fleetIds.includes(f.id))
+    .sort((a, b) => a.number - b.number)
+
+  const availableLegions = publicGameState.legions.filter((l) =>
+    (options.legion_ids ?? []).some((o) => o.id === l.id),
+  )
+  const availableFleets = publicGameState.fleets.filter((f) =>
+    (options.fleet_ids ?? []).some((o) => o.id === f.id),
+  )
+
   const updateParam = (key: string, value: unknown) => {
     onUpdateParameters?.({ ...params, [key]: value })
   }
@@ -72,6 +94,8 @@ const ReplaceProconsulMeasure = ({
               campaign: id,
               new_commander: null,
               master_of_horse: null,
+              legion_ids: [],
+              fleet_ids: [],
             })
           }}
           disabled={disabled}
@@ -113,10 +137,49 @@ const ReplaceProconsulMeasure = ({
     return <span className="text-neutral-400">a commander</span>
   }
 
+  const renderUnits = () => {
+    if (onUpdateParameters || disabled) {
+      return (
+        <SelectForcesField
+          variant="inline"
+          legionIds={legionIds}
+          fleetIds={fleetIds}
+          availableLegions={availableLegions}
+          availableFleets={availableFleets}
+          optionRefs={{
+            legion_ids: options.legion_ids,
+            fleet_ids: options.fleet_ids,
+          }}
+          onChange={(newLegionIds, newFleetIds) => {
+            onUpdateParameters?.({
+              ...params,
+              legion_ids: newLegionIds,
+              fleet_ids: newFleetIds,
+            })
+          }}
+          disabled={disabled}
+          disabledReason={disabledReason}
+        />
+      )
+    }
+    return unitListToString(legions, fleets).replace(" ", " additional ")
+  }
+
+  // Additional forces are optional when replacing a proconsul (§1.09.644)
+  const isEditable = onUpdateParameters || disabled
+  const showUnits = isEditable || legions.length > 0 || fleets.length > 0
+
   return (
     <span>
-      Replace {renderCampaign()} with {renderNewCommander()}
-      {war && ` in the ${war.name}`}
+      Relieve {renderCampaign()} of command
+      {war && ` in the ${war.name}`}, replacing him with {renderNewCommander()}
+      {showUnits && (
+        <>
+          {" "}
+          and sending {isEditable && "additional "}
+          {renderUnits()}
+        </>
+      )}
     </span>
   )
 }
