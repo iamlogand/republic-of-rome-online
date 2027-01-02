@@ -7,10 +7,12 @@ from django.db.models import Max
 from rorapp.classes.concession import Concession
 from rorapp.helpers.cold.elect_governor import clear_governorship
 from rorapp.helpers.cold.fail_revolt import fail_revolt
+from rorapp.helpers.hot.campaign_properties import is_rebel_army
 from rorapp.helpers.hot.game_data import get_senator_codes, load_senators
 from rorapp.helpers.hot.senator_properties import get_display_name_with_faction
 from rorapp.helpers.cold.hrao import rank_key, set_hrao
 from rorapp.helpers.hot.text import format_list, to_sentence_case
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import (
     Campaign,
     Fleet,
@@ -70,6 +72,8 @@ def leave_campaigns(senator: Senator) -> None:
         master_of_horse_campaign: Campaign = master_of_horse_campaigns[0]
         master_of_horse_campaign.master_of_horse = None
         master_of_horse_campaign.save()
+        if is_rebel_army(master_of_horse_campaign):
+            update_revolt_strength(master_of_horse_campaign.war)
 
 
 def kill_senators(

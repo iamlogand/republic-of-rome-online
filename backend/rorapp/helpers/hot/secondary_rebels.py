@@ -23,6 +23,9 @@ def secondary_rebel_candidates(game_state: GameStateSnapshot) -> List[Senator]:
         and s.alive
         and not s.rebel
         and not s.captive
-        and not s.has_title(Senator.Title.MASTER_OF_HORSE)
+        and (
+            not s.has_title(Senator.Title.MASTER_OF_HORSE)
+            or primary_rebel.has_title(Senator.Title.DICTATOR)
+        )
         and s.id not in governor_ids
     ]

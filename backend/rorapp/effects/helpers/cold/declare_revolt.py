@@ -21,8 +21,10 @@ def march_on_rome(campaign: Campaign) -> None:
         fleet.campaign = None
     Fleet.objects.bulk_update(fleets, ["campaign"])
 
-    # The Master of Horse returns to Rome (1.11.32)
+    # A loyal Master of Horse returns to Rome (1.11.32)
     master_of_horse = campaign.master_of_horse
+    if master_of_horse and master_of_horse.rebel:
+        master_of_horse = None
     if master_of_horse:
         master_of_horse.location = "Rome"
         master_of_horse.save()

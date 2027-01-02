@@ -10,7 +10,8 @@ from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import leave_campaigns
 from rorapp.helpers.hot.secondary_rebels import secondary_rebel_candidates
 from rorapp.helpers.hot.text import format_list
-from rorapp.models import AvailableAction, Faction, Game, Log
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
+from rorapp.models import AvailableAction, Faction, Game, Log, Senator, War
 
 
 class JoinRevoltAction(ActionBase):
@@ -78,7 +79,8 @@ class JoinRevoltAction(ActionBase):
             return ExecutionResult(False, "Invalid senator selected.")
 
         for senator in joining:
-            leave_campaigns(senator)
+            if not senator.has_title(Senator.Title.MASTER_OF_HORSE):
+                leave_campaigns(senator)
             senator.rebel = True
             senator.location = REVOLT_LOCATION
             senator.save()
@@ -88,6 +90,13 @@ class JoinRevoltAction(ActionBase):
             names = format_list([s.display_name for s in joining])
             Log.create_object(game_id, f"{names} joined the revolt.")
             set_hrao(game_id)
+            update_revolt_strength(
+                War.objects.get(
+                    game=game_id,
+                    primary_rebel__isnull=False,
+                    status=War.Status.ACTIVE,
+                )
+            )
         else:
             Log.create_object(
                 game_id,
