@@ -2,8 +2,22 @@ from typing import Callable, Optional, Sequence
 
 import pytest
 from rorapp.helpers.hot.force_strength import force_strength
-from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
+from rorapp.actions.recall_veterans import RecallVeteransAction
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
+from rorapp.helpers.cold.declare_revolt import declare_revolt
+from rorapp.models import (
+    Campaign,
+    Fleet,
+    Game,
+    Legion,
+    Log,
+    Senator,
+    War,
+    AvailableAction,
+    Faction,
+)
 
 pytestmark = pytest.mark.usefixtures("civil_war_flag")
 
@@ -55,6 +69,39 @@ def rebel_can_afford_maintenance(land_victor: Campaign) -> None:
     assert faction is not None
     faction.treasury = 100
     faction.save()
+
+
+def _faction_of(game: Game, family_name: str) -> Faction:
+    faction = Senator.objects.get(game=game, family_name=family_name).faction
+    assert faction is not None
+    return faction
+
+
+def _send_army_against_revolt(game: Game) -> Campaign:
+    commander = Senator.objects.get(game=game, family_name="Manlius")
+    commander.location = "Italia"
+    commander.save()
+    return Campaign.objects.create(
+        game=game,
+        war=War.objects.get(game=game, primary_rebel__isnull=False),
+        commander=commander,
+    )
+
+
+def _recall(
+    game: Game, resolver: FakeRandomResolver, numbers: Sequence[int], destination: str
+) -> bool:
+    legion_ids = [
+        str(l.id) for l in Legion.objects.filter(game=game, number__in=numbers)
+    ]
+    result = RecallVeteransAction.execute(
+        game.id,
+        _faction_of(game, "Manlius").id,
+        GameStateSnapshot(game.id),
+        {"Legions": legion_ids, "Destination": destination},
+        resolver,
+    )
+    return result.success
 
 
 def _legion_numbers(campaign: Campaign) -> list[int]:
@@ -167,3 +214,135 @@ def test_an_uncommanded_army_with_fleets_left_keeps_its_campaign(
 
     # Assert
     assert not Campaign.objects.get(id=senate_army.id).dissolved
+
+
+@pytest.mark.django_db
+def test_a_loyal_senators_veterans_can_leave_the_rebel_army_for_the_reserve(
+    land_victor: Campaign,
+    declare_and_end_phase: Callable[[Campaign], None],
+    resolver: FakeRandomResolver,
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6, 7], "Manlius", land_victor)
+    declare_and_end_phase(land_victor)
+
+    # Act
+    recalled = _recall(game, resolver, [6], "Reserve forces")
+
+    # Assert
+    assert recalled
+    assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 7]
+    assert Legion.objects.get(game=game, number=6).campaign is None
+    rebel = Senator.objects.get(game=game, family_name="Cornelius")
+    revolt = War.objects.get(game=game, primary_rebel=rebel)
+    assert revolt.land_strength == force_strength(5 + 2, rebel.military)
+    assert Log.objects.filter(
+        game=game,
+        text="1 legion (VI) deserted the rebel army and returned to the reserve forces.",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_a_loyal_senators_veterans_can_join_an_army_facing_the_revolt(
+    land_victor: Campaign,
+    declare_and_end_phase: Callable[[Campaign], None],
+    resolver: FakeRandomResolver,
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6], "Manlius", land_victor)
+    declare_and_end_phase(land_victor)
+    senate_army = _send_army_against_revolt(game)
+
+    # Act
+    recalled = _recall(game, resolver, [6], str(senate_army.id))
+
+    # Assert
+    assert recalled
+    assert _legion_numbers(senate_army) == [6]
+
+
+@pytest.mark.django_db
+def test_veterans_cannot_join_an_army_fighting_another_war(
+    land_victor: Campaign,
+    declare_and_end_phase: Callable[[Campaign], None],
+    resolver: FakeRandomResolver,
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6], "Manlius", land_victor)
+    declare_and_end_phase(land_victor)
+    other_army = _add_senate_campaign(game, "Manlius")
+
+    # Act
+    recalled = _recall(game, resolver, [6], str(other_army.id))
+
+    # Assert
+    assert not recalled
+    assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6]
+
+
+@pytest.mark.django_db
+def test_only_a_factions_own_veterans_can_be_recalled(
+    land_victor: Campaign,
+    declare_and_end_phase: Callable[[Campaign], None],
+    resolver: FakeRandomResolver,
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6], "Manlius", land_victor)
+    _add_veterans(game, [7], None, land_victor)
+    declare_and_end_phase(land_victor)
+
+    # Act
+    recalled = _recall(game, resolver, [1, 6, 7], "Reserve forces")
+
+    # Assert
+    assert not recalled
+    action = AvailableAction.objects.get(game=game, base_name="Recall veterans")
+    assert action.faction == _faction_of(game, "Manlius")
+    veteran = Legion.objects.get(game=game, number=6)
+    assert [o["value"] for o in action.field_descriptors[0]["options"]] == [veteran.id]
+
+
+@pytest.mark.django_db
+def test_veterans_cannot_be_recalled_before_the_primary_rebel_is_determined(
+    land_victor: Campaign, resolver: FakeRandomResolver
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6], "Manlius", land_victor)
+    rebel = Senator.objects.get(game=game, family_name="Cornelius")
+    tick(game.id, resolver)
+
+    # Act
+    declare_revolt(land_victor)
+
+    # Assert
+    rebel.refresh_from_db()
+    assert rebel.rebel
+    assert not RecallVeteransAction.is_allowed(
+        GameStateSnapshot(game.id), _faction_of(game, "Manlius").id
+    )
+
+
+@pytest.mark.django_db
+def test_veterans_cannot_be_recalled_while_the_rebel_releases_legions(
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
+):
+    # Arrange
+    game = land_victor.game
+    _add_veterans(game, [6], "Manlius", land_victor)
+    declare_and_end_phase(land_victor)
+    game.refresh_from_db()
+    game.phase = Game.Phase.REVENUE
+
+    # Act
+    game.sub_phase = Game.SubPhase.REBEL_LEGIONS_RELEASE
+    game.save()
+
+    # Assert
+    assert not RecallVeteransAction.is_allowed(
+        GameStateSnapshot(game.id), _faction_of(game, "Manlius").id
+    )

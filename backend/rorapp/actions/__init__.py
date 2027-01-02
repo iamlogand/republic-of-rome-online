@@ -41,6 +41,7 @@ from .ready_redistribution import ReadyRedistributionAction
 from .ready_card_trading import ReadyCardTradingAction
 from .ready_not_redistribution import ReadyNotRedistributionAction
 from .ready_not_card_trading import ReadyNotCardTradingAction
+from .recall_veterans import RecallVeteransAction
 from .redistribute_talents import RedistributeTalentsAction
 from .refuse_consent import RefuseConsentAction
 from .request_consent import RequestConsentAction
