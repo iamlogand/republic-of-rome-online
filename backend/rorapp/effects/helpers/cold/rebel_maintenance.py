@@ -1,5 +1,4 @@
 from rorapp.classes.faction_status_item import FactionStatusItem
-from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.helpers.cold.rebel_maintenance import (
     advance_to_hrao_disbandment_or_redistribution,
     advance_to_redistribution,
@@ -7,6 +6,7 @@ from rorapp.helpers.cold.rebel_maintenance import (
 )
 from rorapp.helpers.hot.text import pluralize
 from rorapp.helpers.cold.unit_lists import unit_list_to_string
+from rorapp.helpers.cold.revolt_strength import update_revolt_strength
 from rorapp.models import Campaign, Faction, Game, Legion, Log, Senator, War
 
 
@@ -116,11 +116,7 @@ def pay_rebel_maintenance(game_id: int, game: Game) -> None:
         Legion.objects.bulk_update(
             chargeable_legions, ["campaign", "released_by_rebel"]
         )
-        revolt.land_strength = force_strength(
-            sum(l.strength for l in rebel_campaign.legions.filter(destroyed=False)),
-            primary_rebel.military,
-        )
-        revolt.save()
+        update_revolt_strength(revolt)
         Log.create_object(
             game_id,
             f"The rebels couldn't afford to maintain any of their legions."
