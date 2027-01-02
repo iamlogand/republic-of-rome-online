@@ -110,11 +110,10 @@ def test_consul_for_life_wins_the_era_ends_check_despite_lower_influence(
 
 @pytest.mark.django_db
 def test_consul_for_life_wins_after_land_victor_lays_down_command(
-    basic_game: Game, resolver: FakeRandomResolver, settings
+    basic_game: Game, resolver: FakeRandomResolver
 ):
     # Arrange
     game = basic_game
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": True}
     faction1: Faction = game.factions.get(position=1)
     faction2: Faction = game.factions.get(position=2)
     _make_consul_for_life(game, faction1)

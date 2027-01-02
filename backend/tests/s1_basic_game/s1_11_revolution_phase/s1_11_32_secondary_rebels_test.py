@@ -25,8 +25,6 @@ from rorapp.models import (
     War,
 )
 
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
-
 
 def _senator(game: Game, family_name: str) -> Senator:
     return Senator.objects.get(game=game, family_name=family_name)

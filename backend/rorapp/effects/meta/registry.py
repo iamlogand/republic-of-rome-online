@@ -42,7 +42,6 @@ effect_registry: List[Type[EffectBase]] = [
     InstallCensorEffect,
     JoinRevoltStartEffect,
     KnightAutoSkipEffect,
-    LayDownCommandEffect,
     MortalityEffect,
     NewAllianceEffect,
     PersuasionAutoSkipEffect,

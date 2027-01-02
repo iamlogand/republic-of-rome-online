@@ -1,5 +1,3 @@
-from django.conf import settings
-
 from rorapp.classes.faction_status_item import FactionStatusItem
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
@@ -19,7 +17,6 @@ class RevoltDeclarationNextEffect(EffectBase):
         return (
             game_state.game.phase == Game.Phase.REVOLUTION
             and game_state.game.sub_phase == Game.SubPhase.REVOLT_DECLARATION
-            and settings.FEATURE_FLAGS.get("civil_war", False)
             and any(is_land_victory(c) for c in game_state.campaigns)
             and not any(
                 f.has_status_item(FactionStatusItem.AWAITING_DECISION)

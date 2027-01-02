@@ -86,11 +86,6 @@ def land_victor(add_land_victor: Callable[..., Campaign]) -> Campaign:
 
 
 @pytest.fixture
-def civil_war_flag(settings) -> None:
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": True}
-
-
-@pytest.fixture
 def declare_and_end_phase(
     resolver: FakeRandomResolver,
 ) -> Callable[[Campaign], None]:

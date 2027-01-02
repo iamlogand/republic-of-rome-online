@@ -11,19 +11,15 @@ from rorapp.models import Campaign, Game, Legion, Log, Senator
 LayDown = Callable[[Campaign, FakeRandomResolver], None]
 
 
-@pytest.fixture(params=[False, True], ids=["flag off", "flag on"])
-def lay_down(request, settings) -> LayDown:
-    flagged = request.param
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": flagged}
-
+@pytest.fixture
+def lay_down() -> LayDown:
     def run(campaign: Campaign, resolver: FakeRandomResolver) -> None:
         game_id = campaign.game.id
         tick(game_id, resolver)
-        if flagged:
-            commander = campaign.commander
-            assert commander is not None and commander.faction_id is not None
-            execute_action(game_id, commander.faction_id, "Lay down command", {}, resolver)
-            tick(game_id, resolver)
+        commander = campaign.commander
+        assert commander is not None and commander.faction_id is not None
+        execute_action(game_id, commander.faction_id, "Lay down command", {}, resolver)
+        tick(game_id, resolver)
 
     return run
 
@@ -167,29 +163,6 @@ def test_revolution_ends_when_there_is_no_land_victor(
     game.refresh_from_db()
     assert game.phase != Game.Phase.REVOLUTION
     assert game.turn == 2
-
-
-@pytest.mark.django_db
-def test_lay_down_command_is_not_offered_with_the_flag_off(
-    land_victor: Campaign, settings
-):
-    # Arrange
-    game = land_victor.game
-    game.sub_phase = Game.SubPhase.REVOLT_DECLARATION
-    game.save()
-    commander = land_victor.commander
-    assert commander is not None and commander.faction is not None
-    commander.faction.add_status_item(FactionStatusItem.AWAITING_DECISION)
-    commander.faction.save()
-    settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": False}
-
-    # Act
-    faction = LayDownCommandAction.is_allowed(
-        GameStateSnapshot(game.id), commander.faction.id
-    )
-
-    # Assert
-    assert faction is None
 
 
 @pytest.mark.django_db

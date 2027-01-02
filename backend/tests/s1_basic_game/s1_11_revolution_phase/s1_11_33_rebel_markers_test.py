@@ -6,8 +6,6 @@ from rorapp.engine import tick
 from rorapp.helpers.cold.game_properties import get_available_concessions
 from rorapp.models import Campaign, Game, Log, Senator
 
-pytestmark = pytest.mark.usefixtures("civil_war_flag")
-
 
 @pytest.mark.django_db
 def test_rebel_returns_his_concessions(

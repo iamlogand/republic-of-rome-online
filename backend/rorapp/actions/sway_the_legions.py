@@ -1,7 +1,5 @@
 from typing import Any, Dict, List, Optional
 
-from django.conf import settings
-
 from rorapp.actions.meta.base import ActionBase, ExecutionResult
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -43,8 +41,6 @@ class SwayTheLegionsAction(ActionBase):
     def is_allowed(
         cls, game_state: GameStateSnapshot, faction_id: int
     ) -> Optional[Faction]:
-        if not settings.FEATURE_FLAGS.get("civil_war"):
-            return None
         campaign = declaring_campaign(game_state, faction_id)
         if (
             not campaign
