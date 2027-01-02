@@ -10,6 +10,7 @@ from rorapp.helpers.hot.game_data import get_senator_codes, load_statesmen
 from rorapp.helpers.cold.hrao import set_hrao
 from rorapp.helpers.cold.kill_senator import (
     CauseOfDeath,
+    kill_secondary_rebels,
     kill_senator,
     kill_senators,
     leave_campaigns,
@@ -451,6 +452,7 @@ def resolve_combat(
             war.status = War.Status.DEFEATED
             war.save(update_fields=["status"])
             kill_senator(rebel, CauseOfDeath.BATTLE)
+            kill_secondary_rebels(game_id)
         # no province awarded for naval-only war
         if not naval_battle:
             award_provinces_for_war(game, war)

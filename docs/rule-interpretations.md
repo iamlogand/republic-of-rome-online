@@ -173,3 +173,9 @@ The implementation follows 1.12.2: the rebel wins at the end of any Combat Phase
 
 
 ## Revolution phase
+
+### A Captive cannot join a revolt (rule 1.11.32)
+
+Each other senator in the Primary Rebel's faction must declare his loyalty or join the revolt (1.11.32). The rule only mentions Captives when saying which Military ratings count, so it is unclear whether one may join.
+
+The implementation treats a Captive as loyal. A Secondary Rebel leaves Rome to share the Primary Rebel's fate, and a Captive is not free to go anywhere until his ransom is paid.

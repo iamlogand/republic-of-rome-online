@@ -32,6 +32,7 @@ action_registry: List[Type[ActionBase]] = [
     HaltAfterNavalVictoryAction,
     InitiativeAuctionBidAction,
     InitiativeAuctionPayAction,
+    JoinRevoltAction,
     LayDownCommandAction,
     Lose1Influence,
     PayRansomAction,

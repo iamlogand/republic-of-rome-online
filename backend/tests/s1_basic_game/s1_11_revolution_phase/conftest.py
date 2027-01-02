@@ -1,7 +1,12 @@
 from typing import Callable, Optional, Sequence
 
 import pytest
+from rorapp.actions.declare_revolt import DeclareRevoltAction
+from rorapp.actions.join_revolt import JoinRevoltAction
 from rorapp.classes.faction_status_item import FactionStatusItem
+from rorapp.classes.random_resolver import FakeRandomResolver
+from rorapp.engine import tick
+from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.models import Campaign, Fleet, Game, Legion, Senator, War
 
 
@@ -83,3 +88,28 @@ def land_victor(add_land_victor: Callable[..., Campaign]) -> Campaign:
 @pytest.fixture
 def civil_war_flag(settings) -> None:
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, "civil_war": True}
+
+
+@pytest.fixture
+def declare_and_end_phase(
+    resolver: FakeRandomResolver,
+) -> Callable[[Campaign], None]:
+    def declare(campaign: Campaign) -> None:
+        commander = campaign.commander
+        assert commander is not None and commander.faction_id is not None
+        game_id = campaign.game_id
+        tick(game_id, resolver)
+        DeclareRevoltAction.execute(
+            game_id, commander.faction_id, GameStateSnapshot(game_id), {}, resolver
+        )
+        tick(game_id, resolver)
+        JoinRevoltAction.execute(
+            game_id,
+            commander.faction_id,
+            GameStateSnapshot(game_id),
+            {"Senators": []},
+            resolver,
+        )
+        tick(game_id, resolver)
+
+    return declare

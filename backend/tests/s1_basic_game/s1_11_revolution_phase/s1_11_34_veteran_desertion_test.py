@@ -1,9 +1,6 @@
 from typing import Callable, Optional, Sequence
 
 import pytest
-from rorapp.actions.declare_revolt import DeclareRevoltAction
-from rorapp.classes.random_resolver import FakeRandomResolver
-from rorapp.engine import tick
 from rorapp.helpers.hot.force_strength import force_strength
 from rorapp.models import Campaign, Fleet, Game, Legion, Log, Senator, War
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
@@ -51,15 +48,13 @@ def _add_senate_campaign(game: Game, commander_name: Optional[str]) -> Campaign:
     return Campaign.objects.create(game=game, war=war, commander=commander)
 
 
-def _declare_and_end_phase(campaign: Campaign, resolver: FakeRandomResolver) -> None:
-    game = campaign.game
-    rebel = campaign.commander
-    assert rebel is not None and rebel.faction is not None
-    rebel.faction.treasury = 100
-    rebel.faction.save()
-    tick(game.id, resolver)
-    DeclareRevoltAction.execute(game.id, rebel.faction.id, GameStateSnapshot(game.id), {}, resolver)
-    tick(game.id, resolver)
+@pytest.fixture(autouse=True)
+def rebel_can_afford_maintenance(land_victor: Campaign) -> None:
+    assert land_victor.commander is not None
+    faction = land_victor.commander.faction
+    assert faction is not None
+    faction.treasury = 100
+    faction.save()
 
 
 def _legion_numbers(campaign: Campaign) -> list[int]:
@@ -72,14 +67,14 @@ def _legion_numbers(campaign: Campaign) -> list[int]:
 
 @pytest.mark.django_db
 def test_veterans_in_the_reserve_desert_to_the_rebel_they_owe_allegiance(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     game = land_victor.game
     _add_veterans(game, [6, 7], "Cornelius")
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6, 7]
@@ -90,14 +85,14 @@ def test_veterans_in_the_reserve_desert_to_the_rebel_they_owe_allegiance(
 
 @pytest.mark.django_db
 def test_deserting_veterans_strengthen_the_revolt(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     game = land_victor.game
     _add_veterans(game, [6, 7], "Cornelius")
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     rebel = Senator.objects.get(game=game, family_name="Cornelius")
@@ -107,7 +102,7 @@ def test_deserting_veterans_strengthen_the_revolt(
 
 @pytest.mark.django_db
 def test_veterans_desert_a_senate_army_abroad(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     game = land_victor.game
@@ -116,7 +111,7 @@ def test_veterans_desert_a_senate_army_abroad(
     _add_veterans(game, [7], "Cornelius", senate_army)
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 7]
@@ -126,13 +121,15 @@ def test_veterans_desert_a_senate_army_abroad(
 @pytest.mark.django_db
 @pytest.mark.parametrize("allegiance", ["Manlius", None])
 def test_other_veterans_stay_with_the_senate(
-    land_victor: Campaign, resolver: FakeRandomResolver, allegiance: Optional[str]
+    land_victor: Campaign,
+    declare_and_end_phase: Callable[[Campaign], None],
+    allegiance: Optional[str],
 ):
     # Arrange
     _add_veterans(land_victor.game, [6], allegiance)
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5]
@@ -140,7 +137,7 @@ def test_other_veterans_stay_with_the_senate(
 
 @pytest.mark.django_db
 def test_an_uncommanded_army_that_deserts_entirely_leaves_no_campaign(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     game = land_victor.game
@@ -148,7 +145,7 @@ def test_an_uncommanded_army_that_deserts_entirely_leaves_no_campaign(
     _add_veterans(game, [6], "Cornelius", senate_army)
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     assert _legion_numbers(land_victor) == [1, 2, 3, 4, 5, 6]
@@ -157,7 +154,7 @@ def test_an_uncommanded_army_that_deserts_entirely_leaves_no_campaign(
 
 @pytest.mark.django_db
 def test_an_uncommanded_army_with_fleets_left_keeps_its_campaign(
-    land_victor: Campaign, resolver: FakeRandomResolver
+    land_victor: Campaign, declare_and_end_phase: Callable[[Campaign], None]
 ):
     # Arrange
     game = land_victor.game
@@ -166,7 +163,7 @@ def test_an_uncommanded_army_with_fleets_left_keeps_its_campaign(
     _add_veterans(game, [6], "Cornelius", senate_army)
 
     # Act
-    _declare_and_end_phase(land_victor, resolver)
+    declare_and_end_phase(land_victor)
 
     # Assert
     assert not Campaign.objects.get(id=senate_army.id).dissolved

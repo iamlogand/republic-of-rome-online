@@ -31,6 +31,7 @@ class Game(models.Model):
         END = "end", "end"
         FACTION_LEADER = "faction leader", "faction leader"
         GOVERNOR_ELECTIONS = "governor elections", "governor elections"
+        JOINING_REVOLT = "joining revolt", "joining revolt"
         MASTER_OF_HORSE_APPOINTMENT = (
             "master of horse appointment",
             "master of horse appointment",
