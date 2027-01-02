@@ -43,7 +43,9 @@ class GameStateSnapshot(GameStateBase):
                 Prefetch("measures", queryset=Measure.objects.order_by("position"))
             )
         )
-        self.provinces: List[Province] = list(Province.objects.filter(game=game_id))
+        self.provinces: List[Province] = list(
+            Province.objects.filter(game=game_id).select_related("governor")
+        )
         self.senators: List[Senator] = list(
             Senator.objects.filter(game=game_id).select_related("faction")
         )

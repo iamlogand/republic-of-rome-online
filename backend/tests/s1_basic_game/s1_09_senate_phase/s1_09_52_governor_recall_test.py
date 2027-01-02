@@ -4,8 +4,10 @@ from rorapp.classes.random_resolver import FakeRandomResolver
 from rorapp.effects.helpers.cold.elect_governor import assign_governor
 from rorapp.effects.senate_phase_end import SenatePhaseEndEffect
 from rorapp.engine import tick
+from rorapp.game_state.game_state_projection import GameStateProjection
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
 from rorapp.helpers.cold.provinces import province_static_fields
+from rorapp.measures.elect_governor import ElectGovernorMeasure
 from rorapp.models import Faction, Game, Log, Measure, Province, Senator
 from tests.helpers import complete_voting, create_test_motion
 
@@ -86,3 +88,25 @@ def test_electing_a_replacement_brings_the_governor_home(
         game=game,
         text=f"{sitting.display_name} was recalled from Sicilia and returned to Rome.",
     ).exists()
+
+
+@pytest.mark.django_db
+def test_a_rebel_governor_may_not_be_recalled(seated_governor: Province):
+    # Arrange
+    game = seated_governor.game
+    seated_governor.recently_elected = False
+    seated_governor.save()
+    governor = seated_governor.governor
+    assert governor is not None
+    governor.rebel = True
+    governor.save()
+    projection = GameStateProjection(GameStateSnapshot(game.id))
+
+    # Act
+    options = ElectGovernorMeasure.get_options(projection)
+
+    # Assert
+    province_option = next(
+        o for o in options["province"] if o["id"] == seated_governor.id
+    )
+    assert not province_option["available"]

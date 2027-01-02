@@ -15,7 +15,6 @@ def secondary_rebel_candidates(game_state: GameStateSnapshot) -> List[Senator]:
     )
     if not primary_rebel:
         return []
-    governor_ids = {p.governor_id for p in game_state.provinces}
     return [
         s
         for s in sorted(game_state.senators, key=lambda senator: senator.family_name)
@@ -27,5 +26,4 @@ def secondary_rebel_candidates(game_state: GameStateSnapshot) -> List[Senator]:
             not s.has_title(Senator.Title.MASTER_OF_HORSE)
             or primary_rebel.has_title(Senator.Title.DICTATOR)
         )
-        and s.id not in governor_ids
     ]

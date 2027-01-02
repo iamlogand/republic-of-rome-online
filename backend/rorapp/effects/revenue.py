@@ -74,13 +74,13 @@ class RevenueEffect(EffectBase):
         state_text += "."
         Log.create_object(game_id=game.id, text=state_text)
 
-        # Governors collect taxes for the State (1.06.51)
+        # Loyal governors collect taxes for the State (1.06.51)
         province_data = load_provinces()
         evil_omens_level = game.count_effect(GameEffect.EVIL_OMENS)
         total_taxes = 0
         tax_details = []
         for province in Province.objects.filter(
-            game=game_id, governor__isnull=False
+            game=game_id, governor__isnull=False, governor__rebel=False
         ).order_by("name"):
             side = "developed" if province.developed else "undeveloped"
             taxes = (

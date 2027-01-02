@@ -143,6 +143,25 @@ def test_developed_and_ungoverned_provinces_do_not_roll(
 
 
 @pytest.mark.django_db
+def test_a_rebel_governor_does_not_roll(
+    redistribution_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    province = _create_province(redistribution_game, "Sicilia")
+    governor = _govern(province)
+    governor.rebel = True
+    governor.save()
+    resolver.dice_rolls = [6]
+
+    # Act
+    _end_redistribution(redistribution_game, resolver)
+
+    # Assert
+    province.refresh_from_db()
+    assert not province.developed
+
+
+@pytest.mark.django_db
 def test_nothing_is_logged_when_no_province_is_developed(
     redistribution_game: Game, resolver: FakeRandomResolver
 ):

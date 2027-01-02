@@ -69,6 +69,23 @@ def test_province_without_governor_pays_no_taxes(
 
 
 @pytest.mark.django_db
+def test_a_rebel_governors_province_pays_no_taxes(
+    revenue_game: Game, resolver: FakeRandomResolver
+):
+    # Arrange
+    governor = _govern(_create_province(revenue_game, "Sicilia"))
+    governor.rebel = True
+    governor.save()
+
+    # Act
+    tick(revenue_game.id, resolver)
+
+    # Assert
+    revenue_game.refresh_from_db()
+    assert revenue_game.state_treasury == 300
+
+
+@pytest.mark.django_db
 def test_unaligned_governor_collects_taxes(
     revenue_game: Game, resolver: FakeRandomResolver
 ):
