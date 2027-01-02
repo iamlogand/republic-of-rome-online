@@ -2,7 +2,7 @@ from django.utils.timezone import now
 from rorapp.classes.random_resolver import RandomResolver
 from rorapp.effects.meta.base import EffectBase, EffectResult
 from rorapp.game_state.game_state_snapshot import GameStateSnapshot
-from rorapp.helpers.cold.rebel_victory import describe_rebel_outcome, get_primary_rebel
+from rorapp.helpers.cold.rebel_victory import get_primary_rebel, resolve_rebel_victory
 from rorapp.models import Game, Log
 
 
@@ -21,6 +21,7 @@ class GameOverStateBankruptcyEffect(EffectBase):
                     Game.SubPhase.RELEASED_LEGIONS_DISBANDMENT,
                 )
             )
+            and game_state.game.sub_phase != Game.SubPhase.REBEL_END_GAME
             and game_state.game.state_treasury < 0
         )
 
@@ -30,15 +31,16 @@ class GameOverStateBankruptcyEffect(EffectBase):
     ) -> EffectResult:
 
         game = Game.objects.get(id=game_id)
-        game.finished_on = now()
-        game.save()
-
-        text = "Game over! The State Treasury fell into bankruptcy. With no means to sustain her obligations, the Republic"
+        text = "The State Treasury fell into bankruptcy. With no means to sustain her obligations, the Republic"
         rebel = get_primary_rebel(game_id)
         if rebel:
-            text += f" fell to {rebel.display_name}{describe_rebel_outcome(rebel)}"
-        else:
-            text += " collapsed."
-        Log.create_object(game.id, text)
+            resolve_rebel_victory(
+                game, rebel, f"{text} fell to {rebel.display_name}", coup=False
+            )
+            return EffectResult()
+
+        game.finished_on = now()
+        game.save()
+        Log.create_object(game.id, f"Game over! {text} collapsed.")
 
         return EffectResult()

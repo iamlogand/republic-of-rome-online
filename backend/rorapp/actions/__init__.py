@@ -3,6 +3,7 @@ from .accept_consent import AcceptConsentAction
 from .advanced_vote import AdvancedVoteAction
 from .appoint_dictator import AppointDictatorAction
 from .change_appointed_dictator import ChangeAppointedDictatorAction
+from .attack_war import AttackWarAction
 from .attempt_assassination import AttemptAssassinationAction
 from .attempt_persuasion import AttemptPersuasionAction
 from .attract_knight import AttractKnightAction

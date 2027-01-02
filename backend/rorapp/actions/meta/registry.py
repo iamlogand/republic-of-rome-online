@@ -7,6 +7,7 @@ action_registry: List[Type[ActionBase]] = [
     AcceptConsentAction,
     AdvancedVoteAction,
     AppointDictatorAction,
+    AttackWarAction,
     AttemptAssassinationAction,
     AttemptPersuasionAction,
     AttractKnightAction,

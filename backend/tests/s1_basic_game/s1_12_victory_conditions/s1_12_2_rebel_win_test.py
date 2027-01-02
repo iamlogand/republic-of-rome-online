@@ -184,7 +184,7 @@ def test_revolt_stops_counting_toward_four_active_wars_once_the_rebel_wins(
 
 
 @pytest.mark.django_db
-def test_four_other_active_wars_end_the_game_in_defeat_for_all(
+def test_an_unopposed_rebel_must_reduce_four_other_active_wars(
     revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
 ):
     # Arrange
@@ -197,10 +197,13 @@ def test_four_other_active_wars_end_the_game_in_defeat_for_all(
     tick(game.id, resolver)
 
     # Assert
+    game.refresh_from_db()
+    assert game.finished_on is None
+    assert game.sub_phase == Game.SubPhase.REBEL_END_GAME
     assert Log.objects.filter(
         game=game,
-        text="Game over! Cornelius' march on Rome went unopposed, but with 4 "
-        "ongoing wars the Republic collapsed soon after.",
+        text="Cornelius' march on Rome went unopposed, but he must reduce the 4 "
+        "ongoing wars to 3 to win the game.",
     ).exists()
 
 
@@ -227,7 +230,7 @@ def test_rebel_wins_when_the_state_goes_bankrupt(
 
 
 @pytest.mark.django_db
-def test_bankruptcy_with_four_other_active_wars_ends_the_game_in_defeat_for_all(
+def test_after_bankruptcy_the_rebel_must_reduce_four_other_active_wars(
     revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
 ):
     # Arrange
@@ -240,12 +243,14 @@ def test_bankruptcy_with_four_other_active_wars_ends_the_game_in_defeat_for_all(
 
     # Assert
     game.refresh_from_db()
-    assert game.finished_on is not None
+    assert game.finished_on is None
+    assert game.phase == Game.Phase.COMBAT
+    assert game.sub_phase == Game.SubPhase.REBEL_END_GAME
     assert Log.objects.filter(
         game=game,
-        text="Game over! The State Treasury fell into bankruptcy. With no means to "
-        "sustain her obligations, the Republic fell to Cornelius, but with 4 ongoing "
-        "wars the Republic collapsed soon after.",
+        text="The State Treasury fell into bankruptcy. With no means to sustain her "
+        "obligations, the Republic fell to Cornelius, but he must reduce the 4 "
+        "ongoing wars to 3 to win the game.",
     ).exists()
 
 
@@ -299,7 +304,7 @@ def test_rebel_wins_when_the_people_revolt(
 
 
 @pytest.mark.django_db
-def test_people_revolt_with_four_other_active_wars_ends_the_game_in_defeat_for_all(
+def test_after_a_people_revolt_the_rebel_must_reduce_four_other_active_wars(
     revolt_battle: Callable[..., Campaign], resolver: FakeRandomResolver
 ):
     # Arrange
@@ -314,10 +319,12 @@ def test_people_revolt_with_four_other_active_wars_ends_the_game_in_defeat_for_a
 
     # Assert
     game = Game.objects.get(id=faction.game_id)
-    assert game.finished_on is not None
+    assert game.finished_on is None
+    assert game.phase == Game.Phase.COMBAT
+    assert game.sub_phase == Game.SubPhase.REBEL_END_GAME
     assert Log.objects.filter(
         game=game,
-        text="Game over! Fulvius gave a disastrous State of the Republic speech. The "
-        "people revolted, overthrowing the senatorial government, and Cornelius "
-        "seized power, but with 4 ongoing wars the Republic collapsed soon after.",
+        text="Fulvius gave a disastrous State of the Republic speech. The people "
+        "revolted, overthrowing the senatorial government, and Cornelius seized "
+        "power, but he must reduce the 4 ongoing wars to 3 to win the game.",
     ).exists()

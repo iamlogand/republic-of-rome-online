@@ -63,6 +63,7 @@ class Game(models.Model):
             "released legions disbandment",
             "released legions disbandment",
         )
+        REBEL_END_GAME = "rebel end game", "rebel end game"
         REBEL_LEGIONS_RELEASE = "rebel legions release", "rebel legions release"
         ERA_ENDS = "era ends", "era ends"
         STATE_OF_REPUBLIC_SPEECH = (
@@ -115,6 +116,7 @@ class Game(models.Model):
     rebel_legions_to_release = models.IntegerField(default=0)
     # A Primary Rebel who survives a Senate Defeat has met a Winning Condition (1.12.2)
     rebel_defeated_senate = models.BooleanField(default=False)
+    coup_succeeded = models.BooleanField(default=False)
     # The Rhodian alliance can only be rejected on the turn it appears (1.07.21)
     rhodian_alliance_rejectable = models.BooleanField(default=False)
     # Fleets Rhodes lent and takes back when the alliance ends (1.07.21)
